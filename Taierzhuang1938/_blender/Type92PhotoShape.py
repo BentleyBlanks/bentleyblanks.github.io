@@ -86,10 +86,14 @@ def AlongAxis(exterior, name, surface, start, end, profile, *, sides=22, flatten
             radius *= 1 + weight * (scale - 1)
         ringSide, ringUp = wide, tall
         if sectionAdjustments is not None:
-            offsetX, offsetY, offsetZ, width, height = sectionAdjustments[index]
+            offsetX, offsetY, offsetZ, width, height, *shear = sectionAdjustments[index]
             center += Vector((offsetX, offsetY, offsetZ))
             ringSide = wide * width
             ringUp = tall * height
+            if shear:
+                widthAcross, heightAcross = shear
+                ringSide += tall * widthAcross
+                ringUp += wide * heightAcross
         rings.append([center + radius * (math.cos(math.tau * i / sides) * ringSide
                       + math.sin(math.tau * i / sides) * ringUp * flatten) for i in range(sides)])
     return AddRings(exterior, name, surface, rings)
@@ -692,17 +696,21 @@ def RebuildTripod(exterior):
         StandCuff(exterior,label,foot,contact)
         Shaft(exterior,label+"FootFastener","ContactSteel",(foot[0],-.420,foot[2]),(foot[0],-.410,foot[2]),.008,18)
     foot=(-.00229,-.41245,.22495)
-    # The collar broadens as the rear tube enters the heel casting.
+    # Match the slightly elliptical rear tube and the collar at the heel casting.
     rearSupportProfile = (
         (0.000000, 0.024000), (0.080000, 0.019746), (0.150000, 0.016667),
-        (0.720000, 0.011999), (0.870000, 0.014604), (0.940000, 0.020578),
-        (1.000000, 0.021250),
+        (0.430000, 0.014374), (0.720000, 0.011999), (0.870000, 0.014604),
+        (0.940000, 0.020578), (1.000000, 0.021250),
     )
     rearSupportSections = (
-        (0.000000, 0.000000, -0.000000, 1.000000, 1.000000), (0.000000, 0.000290, -0.000506, 1.003900, 1.007780),
-        (0.000000, 0.000502, -0.000876, 1.007312, 1.014587), (0.000000, 0.000794, -0.001386, 1.066234, 1.132126),
-        (0.000000, -0.003577, -0.001304, 1.051468, 1.102671), (0.000000, -0.002368, -0.000727, 1.031687, 1.063211),
-        (0.000000, -0.000000, -0.000000, 1.000000, 1.000000),
+        (0.000000, 0.000000, 0.000000, 1.000000, 1.000000, -0.000000, -0.000000),
+        (0.000882, -0.000219, -0.000724, 0.989536, 0.970907, 0.003977, 0.003993),
+        (0.001654, -0.000453, -0.001285, 0.980289, 0.944984, 0.007483, 0.007537),
+        (0.001234, -0.001090, -0.001838, 1.021557, 1.023988, 0.004932, 0.005082),
+        (0.000383, -0.000177, -0.001779, 1.065681, 1.148483, -0.002838, -0.003013),
+        (0.000074, -0.000948, -0.000261, 0.941952, 1.095239, -0.018214, -0.019101),
+        (0.000034, -0.001155, -0.000245, 0.982092, 1.059904, -0.008248, -0.008500),
+        (0.000000, 0.000000, 0.000000, 1.000000, 1.000000, -0.000000, -0.000000),
     )
     AlongAxis(exterior, "LongRearSupport", "TripodSteel", (-.0102,-.2386,-.2125), foot,
               rearSupportProfile, sides=30, sectionAdjustments=rearSupportSections)
