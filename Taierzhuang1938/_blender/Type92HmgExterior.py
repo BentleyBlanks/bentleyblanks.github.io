@@ -10,12 +10,13 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
+from AssetBudgets import TriangleTarget, WEAPON_TRIANGLE_LIMIT
 from TzmCore import AUTHORED_NORMAL_LAYER, Node
 
 PROJECT = Path(__file__).resolve().parents[1]
 ASSET_ID = "Type92Hmg"
 SOURCE_ROOT = Path(os.environ.get("TZ1938_TYPE92_HMG_SOURCE") or
-                   Path.home() / "OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/ForkOpening")
+                   Path.home() / "OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/CastEdges")
 REST_POSE = "Type92HmgExterior"
 ATLAS_UV = "FinishAtlas"
 GAME_TO_BLEND = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))
@@ -42,7 +43,7 @@ class Exterior:
         self.collection = collection
         self.nodes = {node["name"]: node for node in nodes}
 
-    def Mesh(self, name, part, surface, points, faces):
+    def Mesh(self, name, part, surface, points, faces, *, edgeBevel=0):
         if not faces:
             return None
         pivot = Vector(self.nodes[part]["t"])
@@ -52,6 +53,11 @@ class Exterior:
         edit.from_mesh(mesh)
         bmesh.ops.remove_doubles(edit, verts=edit.verts[:], dist=0.000024)
         bmesh.ops.dissolve_degenerate(edit, edges=edit.edges[:], dist=0.000010)
+        if edgeBevel:
+            edit.normal_update()
+            edges = [edge for edge in edit.edges if edge.is_manifold and edge.calc_face_angle() > math.radians(28)]
+            bmesh.ops.bevel(edit, geom=edges, offset=edgeBevel, offset_type="OFFSET", segments=2,
+                           affect="EDGES", profile=.5, clamp_overlap=True)
         edit.to_mesh(mesh)
         edit.free()
         mesh.validate()
@@ -133,7 +139,9 @@ def Builder():
                 if obj.type == "MESH":
                     obj.data.calc_loop_triangles()
             Build.sourceTriangles = sum(len(obj.data.loop_triangles) for obj in model.objects if obj.type == "MESH")
-            Build.targetTriangles = Build.sourceTriangles
+            Build.targetTriangles = TriangleTarget(ASSET_ID, "weapon", Build.sourceTriangles)
+            Build.triangleLimit = WEAPON_TRIANGLE_LIMIT
+            Build.budget = Build.targetTriangles
             return ExportNodes(model)
         finally:
             for obj in list(model.objects):

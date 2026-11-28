@@ -122,7 +122,7 @@ def CircularPhoto(exterior, name, surface, stations, *, center=70, sides=28):
                             sides=sides, y=Up(center))
 
 
-def ThinSidePlate(exterior, name, surface, outline, x, thickness, *, xSlope=0, anchorY=0):
+def ThinSidePlate(exterior, name, surface, outline, x, thickness, *, xSlope=0, anchorY=0, edgeBevel=0):
     # Keep the ornament solid behind its perimeter.
     winding = sum(y * nextZ - z * nextY for (y,z), (nextY,nextZ)
                   in zip(outline, outline[1:] + outline[:1]))
@@ -135,7 +135,7 @@ def ThinSidePlate(exterior, name, surface, outline, x, thickness, *, xSlope=0, a
     for i in range(count):
         j = (i + 1) % count
         faces.append((i, j, j + count, i + count))
-    obj = exterior.Mesh(name, "body", surface, points, faces)
+    obj = exterior.Mesh(name, "body", surface, points, faces, edgeBevel=edgeBevel)
     return obj
 
 
@@ -647,7 +647,8 @@ def RebuildTripod(exterior):
                 (-0.15460, -0.22210), (-0.17250, -0.21010), (-0.18800, -0.19510),
                 (-0.20270, -0.17700), (-0.21710, -0.15600), (-0.22500, -0.13900),
             )
-        ThinSidePlate(exterior,label+"RisingTripodCheek","TripodSteel",silhouette,x,0.01875 if side > 0 else .019)
+        ThinSidePlate(exterior, label + "RisingTripodCheek", "TripodSteel", silhouette, x,
+                      .01875 if side > 0 else .019, edgeBevel=.00115)
         bridge = (
             (-0.268877, -0.153161), (-0.264877, -0.131161), (-0.218738, -0.132571),
             (-0.206968, -0.165948), (-0.201000, -0.215000), (-0.231000, -0.240000),
@@ -659,7 +660,7 @@ def RebuildTripod(exterior):
                 (-0.207200, -0.178309), (-0.201300, -0.228000), (-0.231100, -0.244300),
                 (-0.242999, -0.219313), (-0.253989, -0.170244),
             )
-        ThinSidePlate(exterior,label+"TripodHeelBridge","TripodSteel",bridge,x*.71,.022)
+        ThinSidePlate(exterior, label + "TripodHeelBridge", "TripodSteel", bridge, x*.71, .022, edgeBevel=.00085)
         webBase = (0.02750, -0.18285, -0.15170) if side > 0 else (x,-.207,-.146)
         webTop = (0.02750, -0.10268, -0.20056) if side > 0 else (x,-.107,-.198)
         Shaft(exterior, label + "TripodWebEdge", "ContactSteel", webBase, webTop,
@@ -684,7 +685,7 @@ def RebuildTripod(exterior):
             earOpeningOffset = (-0.000656, 0.001036)
             earScale = 0.993891
             earOutline = (-0.001049, -0.000908, 0.998801, 0.969120)
-        ThinSidePlate(exterior, label + "TripodForkLeaf", "TripodSteel", leaf, x, .016)
+        ThinSidePlate(exterior, label + "TripodForkLeaf", "TripodSteel", leaf, x, .016, edgeBevel=.00085)
         ForkEar(exterior, label + "UpperSaddleEar", earX, earY, earZ, earScale,
                 openingOffset=earOpeningOffset, outline=earOutline)
         Shaft(exterior, label + "TripodDiagonalStay", "ContactSteel", (x,-.099,-.246), (x,-.061,-.191), .0055, 18,
