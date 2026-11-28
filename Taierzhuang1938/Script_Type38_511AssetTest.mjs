@@ -79,6 +79,14 @@ const detail=contract.specimenDetails;
 assert(detail.images.length>=26&&detail.images.every(index=>doc.images[index]));
 const contrast=contract.specimenContrast;
 assert(contrast.images.length>=10&&contrast.images.every(index=>doc.images[index]));
+const fit=contract.referenceFit;
+assert(fit.images.length>=12&&fit.images.every(index=>doc.images[index]));
+assert(fit.diskClearanceSamples>80_000);
+assert.equal(fit.bow.photo.length,9);
+assert(fit.bow.openingVertices>240);
+const profileError=values=>values.reduce((sum,value,index)=>sum+Math.abs(value-fit.bow.photo[index]),0);
+assert(profileError(fit.bow.after)<.45*profileError(fit.bow.before),
+ 'the guard exterior must follow both historical side profiles through the middle and lower arc');
 assert(detail.diskClearanceSamples>80_000);
 for(const part of ['Exterior_Guard02','T38_460G_WoodGroove_VisualCandidate','T38_433E_VisibleSideBlockRimInset']){
  assert(detail.contours[part]>100,`visible contour needs photo refinement: ${part}`);

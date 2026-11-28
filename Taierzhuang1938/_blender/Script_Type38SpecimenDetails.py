@@ -68,36 +68,38 @@ def RefineContours(doc, views):
         result[:, 1] += .00058 * outward * longFace * Ramp(.030, .044, up)
         return result
 
-    counts = {}
-    for part, warp in ((GUARD, GuardBow), (STOCK, WoodShoulders), (SIDE_BLOCK, RaisedPlate)):
-        entry = Track(doc, views, part)
-        source = entry[1][0].astype('d')
-        faces = entry[0][3]
-        _, weld = np.unique(source, axis=0, return_inverse=True)
-        weight = np.ones(weld.max() + 1)
+    return {part: ApplyContour(doc, views, part, warp)
+            for part, warp in ((GUARD, GuardBow), (STOCK, WoodShoulders), (SIDE_BLOCK, RaisedPlate))}
 
-        def Area(points):
-            rows = points[faces]
-            return np.cross(rows[:, 1] - rows[:, 0], rows[:, 2] - rows[:, 0])
 
-        change = warp(source) - source
-        before = Area(source.astype('f'))
-        valid = np.linalg.norm(before, axis=1) > 1e-11
-        for attempt in range(24):
-            after = Area((source + change * weight[weld, None]).astype('f'))
-            folded = valid & (np.sum(before * after, axis=1) <= 0)
-            if not folded.any():
-                break
-            affected = np.unique(weld[faces[folded]])
-            if attempt < 6:
-                weight[affected] *= .22
-            else:
-                weight[affected] = 0
+def ApplyContour(doc, views, part, warp):
+    entry = Track(doc, views, part)
+    source = entry[1][0].astype('d')
+    faces = entry[0][3]
+    _, weld = np.unique(source, axis=0, return_inverse=True)
+    weight = np.ones(weld.max() + 1)
+
+    def Area(points):
+        rows = points[faces]
+        return np.cross(rows[:, 1] - rows[:, 0], rows[:, 2] - rows[:, 0])
+
+    change = warp(source) - source
+    before = Area(source.astype('f'))
+    valid = np.linalg.norm(before, axis=1) > 1e-11
+    for attempt in range(24):
+        after = Area((source + change * weight[weld, None]).astype('f'))
+        folded = valid & (np.sum(before * after, axis=1) <= 0)
+        if not folded.any():
+            break
+        affected = np.unique(weld[faces[folded]])
+        if attempt < 6:
+            weight[affected] *= .22
         else:
-            raise ValueError(f'{part} has a flipped exterior face')
-        moved = Transform(doc, views, entry, lambda sample: sample + (warp(sample) - sample) * weight[weld, None])
-        counts[part] = int(np.count_nonzero(np.linalg.norm(moved - entry[1][0], axis=1) > .000005))
-    return counts
+            weight[affected] = 0
+    else:
+        raise ValueError(f'{part} has a flipped exterior face')
+    moved = Transform(doc, views, entry, lambda sample: sample + (warp(sample) - sample) * weight[weld, None])
+    return int(np.count_nonzero(np.linalg.norm(moved - entry[1][0], axis=1) > .000005))
 
 
 def Raster(doc, views, primitive, size, indices):

@@ -1,8 +1,8 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v36
+## 当前交付版 v37
 
-游戏使用 `511-specimen-contrast-36`。近景 79,894 三角，普通 NPC 75,286 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-reference-fit-37`。近景 79,894 三角，普通 NPC 75,286 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
@@ -10,7 +10,13 @@
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
 
-## 红棕木色与暗钢大面 · 2026-11-29
+## 实物侧影、木色与滚边 · 2026-11-29
+
+在相册第 19、70 张的护圈侧照各取九个高度的轮廓跨度，以肩下同一处宽度归一化。调整中段及下弧后，平均外轮廓跨度差由 1.95 个百分点降到 0.04 个百分点。参照两侧照片收薄可见内弧，并补另一侧前肩可见圆头。侧板下缘与前后转肩重整后，将大面的暗钢、边角的磨光及圆角法线组合成随光位变化的反光。 [左侧护圈](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?p=18&n=1) · [右侧护圈](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?p=69&n=1) · [侧板](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?p=17&n=1)
+
+对照第 6、8、20、50 张高光以外的木面校色。前托、木槽、握颈和托尾分别调回实物的琥珀棕过渡，浅色磨光区与深色积漆随木纹分布。木托肩线圆角写入外层网格，清漆图控制圆角附近的磨光与缎光。参照第 50 张调整托尾钢片圆舌、木钢接合高度和钢片表面的细纹。用固定机位的掠射光及近轴点光复核木漆、箍口、侧板、护圈与托底板。可用 `Script_Type38ReferenceFit.py --input <v36 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [托尾圆舌](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?p=49&n=1) · [外观拟合脚本](../../_blender/Script_Type38ReferenceFit.py)
+
+## 红棕木色与暗钢大面 · v36
 
 对应实物照第 6、8、18、20 张，在高光以外的木面取中段色比，分别校准前托、木槽、握颈和托尾的底色。前托样区的 G/R 由 0.581 调至 0.446，参考照同区域约为 0.434。光泽单独由原有清漆和粗糙度图表现。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0)
 
