@@ -949,7 +949,7 @@ def FinishSteelAtlas(doc, views, source, load, store):
 def SaveType38Assets(folder, doc, views, manifest, lod, author=False):
     folder.mkdir(exist_ok=True,parents=True)
     digest = WriteGlb(folder/'Model_Type38_511.glb',doc,views)
-    versions = ('edgeHighlights','rearContact','stockSeat','serviceWear','compactTail','albumExterior','photoFinish','specimenDetails','specimenContrast','referenceFit','heelAppearance','heelTransition','rearSurface','materialMatch')
+    versions = ('edgeHighlights','rearContact','stockSeat','serviceWear','compactTail','albumExterior','photoFinish','specimenDetails','specimenContrast','referenceFit','heelAppearance','heelTransition','rearSurface','materialMatch','foreExterior')
     version = 30 + 2 * sum(key in manifest for key in versions) + int(not author)
     manifest.update(version=version,runtimeSha256=digest,renderMeshes=len(doc['meshes']),
                     images=len(doc['images']))
@@ -977,6 +977,7 @@ def WriteType38Assets(repo, folder, doc, views, manifest, lod, author=False):
     from Script_Type38HeelTransition import FinishHeelTransition
     from Script_Type38RearSurface import FinishRearSurface
     from Script_Type38MaterialMatch import FinishMaterialMatch
+    from Script_Type38ForeFinish import FinishForeExterior
 
     manifest['authorImages'] = len(doc['images'])
     if not author:
@@ -996,6 +997,7 @@ def WriteType38Assets(repo, folder, doc, views, manifest, lod, author=False):
     manifest['heelTransition'] = FinishHeelTransition(doc, views)
     manifest['rearSurface'] = FinishRearSurface(doc, views)
     manifest['materialMatch'] = FinishMaterialMatch(doc, views)
+    manifest['foreExterior'] = FinishForeExterior(doc, views)
     SaveType38Assets(folder, doc, views, manifest, lod, author)
 
 
