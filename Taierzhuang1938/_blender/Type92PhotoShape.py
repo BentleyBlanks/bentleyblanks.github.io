@@ -111,6 +111,73 @@ def ThinSidePlate(exterior, name, surface, outline, x, thickness):
     return obj
 
 
+def PhotographedSideRelief(exterior, name, surface, outline, back, face):
+    """Shallow, closed relief on the photographed side of the game shell."""
+    winding = sum(u * nextV - v * nextU for (u, v), (nextU, nextV)
+                  in zip(outline, outline[1:] + outline[:1]))
+    if winding > 0:
+        outline = outline[::-1]
+    centerU = sum(u for u, _ in outline) / len(outline)
+    centerV = sum(v for _, v in outline) / len(outline)
+    rings = [
+        [Vector((depth, Up(centerV + (v - centerV) * scale),
+                 Along(centerU + (u - centerU) * scale))) for u, v in outline]
+        for depth, scale in ((back, 1), (face - .0011, 1), (face, .975))
+    ]
+    AddRings(exterior, name, surface, rings)
+
+
+def PhotographedSideRibbon(exterior, name, surface, stations, back, face):
+    outline = tuple((u, top) for u, top, _ in stations)
+    outline += tuple((u, bottom) for u, _, bottom in reversed(stations))
+    PhotographedSideRelief(exterior, name, surface, outline, back, face)
+
+
+def RebuildPhotographedReceiverRelief(exterior):
+    # The seams at the receiver heel curl and change height where they meet the bridge.
+    ribs = (
+        ((68.1,56.4,60.3),(74.2,56.15,60.0),(101,56.3,60.1),(128,56.6,60.2),
+         (135.7,56.7,60.8),(139.4,57.6,61.7),(146,57.4,61.5),(153.3,58.1,61.7)),
+        ((68.8,66.8,69.8),(76.4,65.6,68.1),(106,65.5,68.4),(132,65.1,67.5),
+         (138.3,64.2,67.8),(145.7,64.5,67.9),(154.2,64.6,68.6)),
+        ((68.4,78.7,81.8),(76,77.7,80.0),(107,77.0,80.1),(132.8,77.1,80.2),
+         (138.2,78.2,82.6),(144.5,77.0,80.4),(153.3,77.0,80.3)),
+        ((68.4,89.7,92.3),(77.2,89.3,92.5),(96,87.7,91.3),(111,88.2,91.9),
+         (132,87.1,90.8),(139,88.1,92.1),(147.3,88.6,92.8),(153.7,89.4,92.7)),
+    )
+    for index, stations in enumerate(ribs):
+        PhotographedSideRibbon(exterior, f"FarLongExteriorBead{index}", "RailSteel", stations, .034, .0439)
+    PhotographedSideRelief(exterior, "FarVerticalBridge", "ContactSteel", (
+        (151.2,53.7),(158.4,53.9),(160.1,58.4),(159.2,70.3),(158.3,78.3),
+        (159.6,89.1),(157.9,98.9),(151.7,99.9),(150.4,93.2),(151.0,79.6),
+        (149.7,70.0),(150.5,57.8),
+    ), .035, .0464)
+
+    # Trace the outer cheek and the two shallow, irregular ledges visible in the side photograph.
+    # The darkest area is a backed surface on the game exterior.
+    PhotographedSideRelief(exterior, "FarExteriorCheek", "ReceiverSteel", (
+        (164.6,60.1),(167.8,55.3),(176.3,53.8),(207.8,52.9),(217.8,53.7),
+        (223.5,56.0),(225.1,60.3),(226.7,66.8),(226.3,75.1),(227,82.7),
+        (224.1,88.0),(218,90.3),(180,90.1),(171.4,87.0),(166.8,82.5),
+        (164.8,74.3),(164.4,67.5),
+    ), .034, .05085)
+    PhotographedSideRibbon(exterior, "FarInsetUpperLip", "RailSteel", (
+        (174.8,65.9,69.9),(180.7,65.1,69.4),(187.5,64.8,70.0),
+        (199.0,65.1,69.2),(210.5,65.2,69.0),(219.7,66.2,70.4),(223.8,67.1,70.2),
+    ), .045, .0536)
+    PhotographedSideRibbon(exterior, "FarInsetLowerLip", "ContactSteel", (
+        (174.5,81.4,85.1),(180.4,80.8,85.6),(188.3,79.6,86.7),
+        (198.4,81.0,85.1),(205.7,80.0,85.7),(212.0,79.4,86.4),
+        (219.5,80.6,86.1),(225.1,82.0,85.3),
+    ), .0446, .0531)
+    PhotographedSideRelief(exterior, "FarInsetShadow", "RecessSteel", (
+        (184.7,77.1),(186.7,74.4),(189.9,73.6),(191.6,74.8),(192.4,76.7),
+        (197.2,77.3),(198.1,73.6),(202.2,72.5),(207.7,72.5),(211.4,73.8),
+        (212.6,75.4),(212.2,78.1),(208.2,79.5),(202.7,79.8),(198.4,79.2),
+        (192.7,79.9),(187.4,79.8),(184.8,79.1),
+    ), .0458, .05145)
+
+
 def RebuildBody(exterior):
     Housing(exterior, "LongReceiverCasting", "ReceiverSteel", (
         (54, 54, 103, .030, .006), (58, 51, 104, .042, .006),
@@ -149,15 +216,17 @@ def RebuildBody(exterior):
     PhotoBox(exterior, "RearSilhouetteCrest", "ContactSteel", 54, 65, 43.5, 52, .025, .0036, -.012)
     for side in (-1, 1):
         sideName = "Near" if side < 0 else "Far"
-        for n, (top, bottom) in enumerate(((55, 60), (66, 69), (78, 81), (91, 95))):
-            PhotoBox(exterior, f"{sideName}LongExteriorBead{n}", "RailSteel", 69, 156,
-                     top, bottom, .0068, .0019, side * .0401)
-        PhotoBox(exterior, sideName+"VerticalBridge", "ContactSteel", 150, 160, 53, 101, .010, .0022, side * .041)
-        x = side * (.049 if side < 0 else .046)
-        PhotoBox(exterior,sideName+"DarkExteriorInset","RecessSteel",167,225,61,88,.0075,.003,x)
-        PhotoBox(exterior,sideName+"InsetUpperLip","RailSteel",166,226,57,63,.009,.0027,x)
-        PhotoBox(exterior,sideName+"InsetLowerLip","RailSteel",168,225,83.2,90,.010,.0023,x)
-        PhotoBox(exterior,sideName+"InsetSquare","ContactSteel",188,211,66,78,.010,.0023,x+side*.004)
+        if side > 0:
+            RebuildPhotographedReceiverRelief(exterior)
+        else:
+            for n, (top, bottom) in enumerate(((55, 60), (66, 69), (78, 81), (91, 95))):
+                PhotoBox(exterior, f"NearLongExteriorBead{n}", "RailSteel", 69, 156,
+                         top, bottom, .0068, .0019, -.0401)
+            PhotoBox(exterior, "NearVerticalBridge", "ContactSteel", 150, 160, 53, 101, .010, .0022, -.041)
+            PhotoBox(exterior, "NearDarkExteriorInset", "RecessSteel", 167, 225, 61, 88, .0075, .003, -.049)
+            PhotoBox(exterior, "NearInsetUpperLip", "RailSteel", 166, 226, 57, 63, .009, .0027, -.049)
+            PhotoBox(exterior, "NearInsetLowerLip", "RailSteel", 168, 225, 83.2, 90, .010, .0023, -.049)
+            PhotoBox(exterior, "NearInsetSquare", "ContactSteel", 188, 211, 66, 78, .010, .0023, -.053)
         for n, (pixel, vertical) in enumerate(((75, 66), (75, 92), (155, 88), (195, 58), (222, 86))):
             outer = side * (.044 if pixel < 160 else .053)
             Shaft(exterior,f"{sideName}SurfaceStud{n}","PolishedSteel",

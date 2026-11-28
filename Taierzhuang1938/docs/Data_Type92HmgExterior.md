@@ -1,6 +1,6 @@
 # 九二式重机枪外观复原
 
-游戏内资产为 `Type92Hmg`。枪体依据澳大利亚战争纪念馆侧照重建，配套三脚架照片用于脚架部件形态，后斜档案照用于机匣体积、木柄和使用姿态。CadNav.com 的原游戏资产保留为对照和挂点基准。成品总长 1.156 m，29,730 个三角面，单材质批次。沿用原七个节点的数据、横向占地和脚架落地高度。
+游戏内资产为 `Type92Hmg`。枪体依据澳大利亚战争纪念馆侧照重建，配套三脚架照片用于脚架部件形态，后斜档案照用于机匣体积、木柄和使用姿态。CadNav.com 的原游戏资产保留为对照和挂点基准。成品总长 1.156 m，29,544 个三角面，单材质批次。沿用原七个节点的数据、横向占地和脚架落地高度。
 
 | 资料 | 可对照的外观 |
 | --- | --- |
@@ -24,9 +24,11 @@
 
 枪体再次按锁定侧照校正机匣尾板、顶部和下缘、两段散热环及前肩。把准星底座纳入两版的同一口径后，原始暗部阈值下枪体叠合由 92.7% 升至 94.2%，机匣由 93.3% 升至 95.5%。填补照片内部的闭合亮区后，整体叠合由 93.6% 升至 95.1%。
 
+机匣侧照再按同一机位重做可见外壳的四条后段浅棱、边桥和凹缘。用照片明暗交界定位，上沿 7 个取样点的平均偏差由 7.6 降至 0.0 像素，下沿由 3.0 降至 0.7 像素。选定局部暗区的投影叠合由 24.2% 升至 77.0%。深度为游戏美术估计。
+
 ## 本机重建
 
-可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/BodyProfiles/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
+可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/ReceiverRelief/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
 
 ```powershell
 node scripts/Script_BlenderMcp.mjs start --task Type92HmgExterior
