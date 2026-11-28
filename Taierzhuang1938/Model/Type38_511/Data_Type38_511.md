@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v41
+## 当前交付版 v42
 
-游戏使用 `511-rear-surface-41`。近景 79,894 三角，普通 NPC 75,286 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-material-match-42`。近景 79,894 三角，普通 NPC 75,286 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 前托、覆壳与圆角反光 · v42
+
+对照第 6、8、10、67 张照片分区调整前托、左右木槽和握颈底色。木槽端部保留磨亮漆面，握颈的粗纹过渡到较平缓的旧漆。第 18、72 张用于校准覆壳和侧板的暗钢缎光，调整定位后的覆壳下沿亮带。中箍重新拟合环向法线，保留轴向倒角的转向。尾盘细棱的磨亮处在斜光下更清楚。可用 `Script_Type38MaterialMatch.py --input <v41 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [材质重建](../../_blender/Script_Type38MaterialMatch.py)
 
 ## 尾盘细棱与把手曲面 · v41
 
