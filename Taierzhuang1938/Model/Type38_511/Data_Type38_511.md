@@ -1,8 +1,8 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v37
+## 当前交付版 v38
 
-游戏使用 `511-reference-fit-37`。近景 79,894 三角，普通 NPC 75,286 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-heel-appearance-38`。近景 79,894 三角，普通 NPC 75,286 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
@@ -10,7 +10,11 @@
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
 
-## 实物侧影、木色与滚边 · 2026-11-29
+## 托尾旧漆与钢木过渡 · v38
+
+用第 20、49、50、21 张照片对照托尾侧面、顶面和斜后视角。顶面琥珀棕、侧面暗斑和凸肩磨光分别写入底色与清漆图。钢木上沿网格重新顺圆，钢片和托底板叠加细碎磨损与氧化后的缎光。托底板的亮边沿圆角随光位移动。可用 `Script_Type38HeelAppearance.py --input <v37 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [托尾重建](../../_blender/Script_Type38HeelAppearance.py)
+
+## 实物侧影、木色与滚边 · v37
 
 在相册第 19、70 张的护圈侧照各取九个高度的轮廓跨度，以肩下同一处宽度归一化。调整中段及下弧后，平均外轮廓跨度差由 1.95 个百分点降到 0.04 个百分点。参照两侧照片收薄可见内弧，并补另一侧前肩可见圆头。侧板下缘与前后转肩重整后，将大面的暗钢、边角的磨光及圆角法线组合成随光位变化的反光。 [左侧护圈](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?p=18&n=1) · [右侧护圈](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?p=69&n=1) · [侧板](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?p=17&n=1)
 
