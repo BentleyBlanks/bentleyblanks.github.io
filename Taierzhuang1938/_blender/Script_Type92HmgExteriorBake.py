@@ -12,9 +12,11 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
-from Type92HmgExterior import (ASSET_ID, ATLAS_UV, BASE_REV, REST_POSE, Exterior,
+from Type92HmgExterior import (ASSET_ID, ATLAS_UV, BASE_REV, GAME_TO_BLEND, REST_POSE, Exterior,
                                ReadBaseline, SourcePath)
-from Type92PhotoShape import BuildPhotoExterior
+from Type92PhotoShape import BuildPhotoExterior, WoodHandleEndpoints
+
+WOOD_FINISH = ((.056, .051, .041), (.130, .119, .100), None, .57, .00, .00015)
 
 SURFACES = {
     # Linear reflectance of coating and exposed steel, roughness, metalness, micro-relief in metres.
@@ -27,7 +29,8 @@ SURFACES = {
     "PolishedSteel": ((.163, .177, .166), (.308, .328, .309), (.367, .383, .368), .307, .92, .000014),
     "TripodSteel": ((.09, .097, .079), (.151, .155, .127), (.206, .218, .191), .55, .66, .000031),
     "TripodGripSteel": ((.155, .143, .113), (.245, .217, .167), (.335, .295, .233), .405, .80, .000020),
-    "HandleWood": ((.072, .036, .018), (.159, .091, .045), None, .57, .00, .00015),
+    "NearHandleWood": WOOD_FINISH,
+    "FarHandleWood": WOOD_FINISH,
 }
 SURFACES["NearCuffSteel"] = SURFACES["TripodSteel"]
 
@@ -100,11 +103,11 @@ def Surface(name):
                 links.new(value, socket)
         return node.outputs[0]
 
-    def Noise(scale, detail, stretch):
+    def Noise(scale, detail, stretch, coordinates=None):
         mapping = nodes.new("ShaderNodeVectorMath")
         mapping.operation = "MULTIPLY"
         mapping.inputs[1].default_value = stretch
-        links.new(position.outputs["Position"], mapping.inputs[0])
+        links.new(position.outputs["Position"] if coordinates is None else coordinates, mapping.inputs[0])
         node = nodes.new("ShaderNodeTexNoise")
         node.inputs["Scale"].default_value = scale
         node.inputs["Detail"].default_value = detail
@@ -134,9 +137,22 @@ def Surface(name):
     bump = nodes.new("ShaderNodeBump")
     bump.inputs["Distance"].default_value = bumpDistance
     if isWood:
-        coarse = Noise(18, 3, (2.0, .32, 2.0))
-        grain = Noise(255, 2, (2.3, .062, 2))
-        micro = Noise(940, 1, (1, .32, 1))
+        # Align elongated grain with each grip in the assembled presentation pose.
+        base, tip = WoodHandleEndpoints(-1 if name == "NearHandleWood" else 1)
+        lengthwise = (GAME_TO_BLEND @ (tip - base)).normalized()
+        side = lengthwise.cross(Vector((0, 0, 1))).normalized()
+        thickness = side.cross(lengthwise).normalized()
+        coordinates = nodes.new("ShaderNodeCombineXYZ")
+        for direction, socket in zip((side, lengthwise, thickness), coordinates.inputs):
+            projected = nodes.new("ShaderNodeVectorMath")
+            projected.operation = "DOT_PRODUCT"
+            projected.inputs[1].default_value = direction
+            links.new(position.outputs["Position"], projected.inputs[0])
+            links.new(projected.outputs["Value"], socket)
+        axis = coordinates.outputs["Vector"]
+        coarse = Noise(18, 3, (2.0, .32, 2.0), axis)
+        grain = Noise(255, 2, (2.3, .062, 2), axis)
+        micro = Noise(940, 1, (1, .32, 1), axis)
         finish = Math("ADD", Math("MULTIPLY", coarse, .57), Math("MULTIPLY", grain, .43))
         color = Ramp(finish, dark, light, .29, .84)
         rough = Math("ADD", roughness, Math("MULTIPLY", Math("SUBTRACT", coarse, .5), .22))

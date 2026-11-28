@@ -190,6 +190,10 @@ def RebuildPhotographedReceiverRelief(exterior):
     ), .0458, .05145)
 
 
+def WoodHandleEndpoints(side):
+    return Vector((side * .050, Up(104), Along(57))), Vector((side * .107, -.110, .228))
+
+
 def RebuildBody(exterior):
     Housing(exterior, "LongReceiverCasting", "ReceiverSteel", (
         (54, 54, 103, .030, .006), (58, 51, 104, .042, .006),
@@ -243,12 +247,16 @@ def RebuildBody(exterior):
             outer = side * (.044 if pixel < 160 else .053)
             Shaft(exterior,f"{sideName}SurfaceStud{n}","PolishedSteel",
                   (side*.031, Up(vertical), Along(pixel)),(outer, Up(vertical), Along(pixel)),.0048,18)
-        heel = (side * .050, Up(104), Along(57))
-        handle = (side * .107, -.110, .228)
-        Shaft(exterior,sideName+"HandleJoint","ContactSteel",(side*.023,Up(105),Along(57)),heel,.014,26)
-        AlongAxis(exterior, sideName+"WoodHandle", "HandleWood", heel, handle,
-                  ((0,.010),(.07,.014),(.21,.015),(.60,.0155),(.79,.016),(.92,.015),(.99,.011),(1,.005)),
-                  sides=30,flatten=.88)
+        heel, handle = WoodHandleEndpoints(side)
+        Shaft(exterior, sideName + "HandleJoint", "ContactSteel", (side*.023, Up(105), Along(57)), heel, .014, 26)
+        # The photographed grip swells toward its free end before rounding off.
+        gripProfile = (
+            (0.000000, 0.010000), (0.070000, 0.014000), (0.260000, 0.015744),
+            (0.550000, 0.015436), (0.700000, 0.017312), (0.830000, 0.018720),
+            (0.910000, 0.016857), (0.955000, 0.009346), (1.000000, 0.005000),
+        )
+        AlongAxis(exterior, sideName + "WoodHandle", sideName + "HandleWood", heel, handle, gripProfile,
+                  sides=30, flatten=.88)
 
 
 def RebuildFront(exterior):
