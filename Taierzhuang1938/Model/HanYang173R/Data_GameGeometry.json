@@ -1,6 +1,6 @@
 {
   "sourceSha256": "3f380317c1930c7c141f6f0c0abb415a336354e25b78f24cc7bb9aa8c650a38c",
-  "gameSha256": "2b1b0dd0947a9c1abade821b4347253995e33558c58d0cdb76d1dbe2b089d919",
+  "gameSha256": "4a2fdd2c886f52169b53977710e038ed16de03d5bdeedb0f9c14e6e1c12c4795",
   "triangles": 79513,
   "repairedTangents": 45491,
   "parts": [
@@ -668,216 +668,216 @@
   "texturePayloads": [
     {
       "name": "HanYang173R_body_Atlas1_BaseColor",
-      "sha256": "09278dacd204b5728dc489dbb87ae3ddb70670426eb4932532850ef8b52baba7",
-      "sourceSha256": "868bcc2cf9d87c8a82a02b19ec300dbd6138f7c665c383dbb7cfaaad60304e1e",
+      "sha256": "7db895bf1d5eb4d06ec632d4f704ea704807276a0286223f20e2e8e8409720e1",
+      "sourceSha256": "ec831df7bbb8e093ece341525a2a9d54f29a7468f590ce9ead92d0dba0932556",
       "mimeType": "image/webp",
       "islandCoverage": 0.407206,
       "rebake": true
     },
     {
       "name": "HanYang173R_body_Atlas1_ORM",
-      "sha256": "e31dad5b7cb4f9df1c8e946167e0eb456d4de6041cfc5758fbcbfeecdd86d460",
-      "sourceSha256": "554b0cc8afe340801ee148eeb0bb9ecdc7a62a5ceb8dc6c7c4e60a47513dfe06",
+      "sha256": "50d8a50c94846177960d41b65fa13f7ed9f32df24fb771c8b3c7ef97d2ea573d",
+      "sourceSha256": "596949f5bb8b93f02f8365f812b5c0f62a449159c958b18c7e6fea1b493c1571",
       "mimeType": "image/webp",
       "islandCoverage": 0.407206,
       "rebake": true
     },
     {
       "name": "HanYang173R_body_Atlas1_Normal",
-      "sha256": "0eb2552cc12a4c795990cdff67bdabdc70b6ddb20449c7a087c0e9827ef926ac",
-      "sourceSha256": "80e9cb6cdab44878def2d0028290048e726d504555b081b939dc957a14319669",
+      "sha256": "688fc723b3c250af0307c80328b0433ff911ee93047970a50dc2d846b4ecd76a",
+      "sourceSha256": "ba2356fe9368eb1468d114cc318e5db8d760c15eab548bb9837d79ee36ef5e98",
       "mimeType": "image/webp",
       "islandCoverage": 0.407206,
       "rebake": true
     },
     {
       "name": "HanYang173R_body_Atlas2_BaseColor",
-      "sha256": "51fc1c6b89d0221f8704dd902df064bb57a0248cf58cb7f5b176e482fd64d0ff",
-      "sourceSha256": "fad313a9f573bde1d53a5d7ac354333ab5df2ad8ef74bc64cd282122067a5197",
+      "sha256": "7a0f6c0b9133bda21feb975c0151acc6ba5e65b010515fffff1b98183a2515f0",
+      "sourceSha256": "9e2bf6634accc683a019d042bd743a4fae63f48e62334d09519f94af783ec114",
       "mimeType": "image/webp",
       "islandCoverage": 0.275843,
       "rebake": true
     },
     {
       "name": "HanYang173R_body_Atlas2_ORM",
-      "sha256": "29473a8e9a7c1f36b5314eb628198c1c88c923e09422d0fb848927870beeb6e3",
-      "sourceSha256": "125f9813d945e7f15d2c142fd6566590cc4c179c934d9851f424bf1bfd53d86b",
+      "sha256": "96952245341bfd8424db66e7f73502f9652e0e75f8ac0f98180ac6aab2de5a7e",
+      "sourceSha256": "9237ed875a3a87c31b5c3b16d8ff59b12c61eef116d6e233e6e761ba3b3fdee8",
       "mimeType": "image/webp",
       "islandCoverage": 0.275843,
       "rebake": true
     },
     {
       "name": "HanYang173R_body_Atlas2_Normal",
-      "sha256": "c51e3d0eadefeeab247a9920d82e1cf6f96224eb939d8909c2ba22eca107c3a3",
-      "sourceSha256": "c705af9383a7b776589cf1b07e7b395756e63f7acc36e4818321edeed739a98e",
+      "sha256": "5b3ca5f78c23787fb8fca6661e8f508abdd8a4f2b1172e9a2c7f01472195ac32",
+      "sourceSha256": "ba2c057dfa1138c01b5121d3eba95fc43c92342c47ac1887c266cf4f4fca0eac",
       "mimeType": "image/webp",
       "islandCoverage": 0.275843,
       "rebake": true
     },
     {
       "name": "HanYang173R_body_Atlas3_BaseColor",
-      "sha256": "c0598d03fdc03903981ea9294bb00ce900fb8ac15e3255e089e36a8c5d2763ca",
-      "sourceSha256": "94a4bcb03fca14e04bba2501048a28c19171bf28867fbee748aeff22f58a573e",
+      "sha256": "51ea8f839e5028cb4422443507dc6a05f4626d4ff3976dfc356fd3bb8bb13cef",
+      "sourceSha256": "9e4519464eb9abc65a7824d1db71251ea8f03baf27884d3b3c31c584d9dd6d23",
       "mimeType": "image/webp",
       "islandCoverage": 0.688503,
       "rebake": true
     },
     {
       "name": "HanYang173R_body_Atlas3_ORM",
-      "sha256": "ffcfdd2758bcf9adb6cd9c7517c795db2759cb01cae93ed54b4919c1384362ea",
-      "sourceSha256": "a664509e294492d2dace1cc4c96fc0bb944b4ede389a8b7eaba65ff0738ac2db",
+      "sha256": "53669fc986eced50c4fc97f4eaeb22852b399b71fa0014da8c0c4bce0a299958",
+      "sourceSha256": "959d3e25e60fb092458e55871104de82bf06c8e416c2933ea60e900239833617",
       "mimeType": "image/webp",
       "islandCoverage": 0.688503,
       "rebake": true
     },
     {
       "name": "HanYang173R_body_Atlas3_Normal",
-      "sha256": "f8e0741c0ec7b1a537b0b5bd13ca596c2a1262bce8ce5a7944548c0de0a0a240",
-      "sourceSha256": "748089cfb5c85d59cebd66fa290f61c9edc40dbbae59eed5bc2fe6091f0662db",
+      "sha256": "78ffc55e6e8382ea8d3cebb89df6eb98086f32e18752763bccc6c2530d87fff5",
+      "sourceSha256": "fef5abbd0efbdae8c4331b429f0814171f8607e8c6cc2502e29b6e5162cdfaad",
       "mimeType": "image/webp",
       "islandCoverage": 0.688503,
       "rebake": true
     },
     {
       "name": "HanYang173R_body_Atlas4_BaseColor",
-      "sha256": "aad111fa19a69bd7bb1efd87f097fa987bb69e4afb7f3f778f4ef1541a3b2dc3",
-      "sourceSha256": "610845f4e3e7a926ee858144686661d5081977bcb6866df73ce1ca7c035f49ab",
+      "sha256": "8b9d0faa7a2412a15321bd216fec16b640b55b0c8fab77cf6a64f33ffa6cd6b0",
+      "sourceSha256": "1438128ddd8bc8e447fa3040bd82a38bac656de190e0aacdd8aab14442bb072c",
       "mimeType": "image/webp",
       "islandCoverage": 0.449166,
       "rebake": true
     },
     {
       "name": "HanYang173R_body_Atlas4_ORM",
-      "sha256": "7e6535d2eab49375a40705bccca758012f61c5542d5d37ededa25b03bfb6c8a1",
-      "sourceSha256": "dcc5526a3f1a7100219a5a8126a92fe6d688d34b5999df79dfb20c5010961bed",
+      "sha256": "691f6544c94b446474d32b5077b4fb22a8d641dfa35e889b57f7fd1000fadcc0",
+      "sourceSha256": "fed3ce3c1894ffcc4bc290486601ea1a44e546994565c9d01c16a961ea1db5cb",
       "mimeType": "image/webp",
       "islandCoverage": 0.449166,
       "rebake": true
     },
     {
       "name": "HanYang173R_body_Atlas4_Normal",
-      "sha256": "f36b0deded0541026420571b25680be03aacab56226b7e2a2b46d1b67dcab7fc",
-      "sourceSha256": "cb3e757373e38ad5863508a9ba2cc8e7092df830a0c863c0561f471c44f0bd78",
+      "sha256": "71054387843af985b91b27b38fb7857ae53b1b6191499fa9f8ef40636279879d",
+      "sourceSha256": "b7e1f4ae71a7277277ad181bad2a68b05e23ec1a47a3c753e36c3e03e148fc61",
       "mimeType": "image/webp",
       "islandCoverage": 0.449166,
       "rebake": true
     },
     {
       "name": "HanYang173R_body_Atlas5_BaseColor",
-      "sha256": "6cdbd8d63b32833c5acc111181907fd0a0f0fb364b4fba866ace5a92ac17c94a",
-      "sourceSha256": "433e7bcded8e7ab0cd3210a1a775f339104a9a5c886f76e590ffc98fc1b19b12",
+      "sha256": "8945af88b9784c88fa4a0b3cdacbfdde81d4c7559a897a77fbafbda461230d2c",
+      "sourceSha256": "3ee9b7f89c01a3891351e9e5187a176a9e4adcf849ccf8769580fa15c4731679",
       "mimeType": "image/webp",
       "islandCoverage": 0.294369,
       "rebake": true
     },
     {
       "name": "HanYang173R_body_Atlas5_ORM",
-      "sha256": "ee70f069fc325f5d1a2224d308bf05e8a22b7135995492fc1e40d21e071db213",
-      "sourceSha256": "f01926bc955719b82e3c9813a85129913bcd0a5083ad07a3cd744d5d078bb1f3",
+      "sha256": "5631cfa220af2cc768d7fc521317e5ed3c9ca2a57b662291120c8ba510337a36",
+      "sourceSha256": "ebec689c274b2f82561db9300e0de0e8e8806846eb546a96465fcf67de8427b9",
       "mimeType": "image/webp",
       "islandCoverage": 0.294369,
       "rebake": true
     },
     {
       "name": "HanYang173R_body_Atlas5_Normal",
-      "sha256": "216374179a42b08b6bed582fdc721f14e2f2eedfb922f89668e7ddc1652fed0c",
-      "sourceSha256": "ab852606adec66a9c7d89b6a9968f044557c5bac413b387c165233190b4b2928",
+      "sha256": "4b5535d597ccf248de02150b8dca50d801b4e1bd4b3c06ba1d165ea18387f255",
+      "sourceSha256": "22566edbc48709939076e2c87b2632adb1944211491bfbbe84458f13819ac86c",
       "mimeType": "image/webp",
       "islandCoverage": 0.294369,
       "rebake": true
     },
     {
       "name": "HanYang173R_boltBody_Atlas6_BaseColor",
-      "sha256": "52e338dee771287b17c0fcdfe21cdd7bad33071ed445039f3ebb7c7bcabb562c",
-      "sourceSha256": "db19a08b3b2e037854b8ed9422db32ab19e79062f58de6151a35f53a53ef36e4",
+      "sha256": "843e1043721d6ba4f700f819c77471e2bdbd1a799508d4ad9c1e3ae3fb895181",
+      "sourceSha256": "0b4fff3fd8b0aa18907ebe7afacb8d0398f57815929d9989f64236ec336241c8",
       "mimeType": "image/webp",
       "islandCoverage": 0.634682,
       "rebake": true
     },
     {
       "name": "HanYang173R_boltBody_Atlas6_ORM",
-      "sha256": "9e1628a8acb9a5bf4317a4372e525bf0dd7547a8c66283a4c9a7b3a7477a19fc",
-      "sourceSha256": "cfefccecb03010e69373e6cc3c14340f030dc84e95947d2df3c63c63a9bcb942",
+      "sha256": "0423cc352dab77f9df049b108fcac3e1840b46f3e06e1fdbd71db89d4c016d27",
+      "sourceSha256": "2b20861e68587f3e348f90a78e2e6ad78f0c14ca2eab8412df02615db005e362",
       "mimeType": "image/webp",
       "islandCoverage": 0.634682,
       "rebake": true
     },
     {
       "name": "HanYang173R_boltBody_Atlas6_Normal",
-      "sha256": "8de89fb0651af5923fb0f0db3f4cd05f9500af4cf231fefced5e0c7a5410c877",
-      "sourceSha256": "25101f4fd078d52f1d53a17e252a4c15ef3a6ccf052483fdf2e539415e1d9940",
+      "sha256": "422c5211357cf41f0d6775302049ac861eeff31ebfbe5d06a6821041a33c7e8a",
+      "sourceSha256": "f6b7799fd19175c0495b180a98f4b947ff4c3e1065b838947ddfceab0aa15cb2",
       "mimeType": "image/webp",
       "islandCoverage": 0.634682,
       "rebake": true
     },
     {
       "name": "HanYang173R_frontSight_Atlas7_BaseColor",
-      "sha256": "9f96d44f4478e966878f3fe010715ed00b69db964220dcfd6483f64cc9e7b080",
-      "sourceSha256": "2e8fe1afc88a1018b54ecd046bff68c9080574efa75ddbf242b0b36532d6ea41",
+      "sha256": "bc07fc7e94ffbad8d455fb32d4f5efa5e81187dde534212ac597c1c770c991a8",
+      "sourceSha256": "e2c04f67863ec9deef09f1ba63001ff2e8dd868c87d47c1149f38e1b00bf4ece",
       "mimeType": "image/webp",
       "islandCoverage": 0.422207,
       "rebake": true
     },
     {
       "name": "HanYang173R_frontSight_Atlas7_ORM",
-      "sha256": "41777fd52d74bd9426d8b637c38072bb956fa0eb50c189ca1ef489a81b00d7ed",
-      "sourceSha256": "845dd10979d821687f70cd070b8298e5c117cfa0f0f7a696e7f77abe8cf39bc6",
+      "sha256": "be701185bede9b87c1bbb26ad936947a7b8805ad0420bd54f764bb03ea12a99a",
+      "sourceSha256": "b8dfee1d873b5d29c088dbcb78e89f526075221b367e99c86b0c24aebc3f9322",
       "mimeType": "image/webp",
       "islandCoverage": 0.422207,
       "rebake": true
     },
     {
       "name": "HanYang173R_frontSight_Atlas7_Normal",
-      "sha256": "871b4e7e6cb06b7abd7c626f0d2c7324c1499c08f601422cb4f20022f22df655",
-      "sourceSha256": "afe01cfe9a72334fea9aa602614c2bb09158b7a1334bce3562bea32f55c2dc4e",
+      "sha256": "69d6067754fcda895d2677bdae388fee567bf1700d8393dffc46e8e784296e6c",
+      "sourceSha256": "eda22f9660b5562fa25695fdbc6bf818f2383665c6872fc30be592971d3103f2",
       "mimeType": "image/webp",
       "islandCoverage": 0.422207,
       "rebake": true
     },
     {
       "name": "HanYang173R_cockingPiece_Atlas8_BaseColor",
-      "sha256": "c9fdc0cc68208e1e76e3198951bce02e763170680c9df37639891be987eed7cc",
-      "sourceSha256": "96b4feb9eeb336e83acc0e33498030042b76a0676b4793c2c073f7cf7cb02076",
+      "sha256": "dcaa10d0d21fb7a483a1fd8f2442fdf6485fad8e2de7b408c7106886b8d29105",
+      "sourceSha256": "d2b421e7eb8db3c64adba56acd5edcbab2bd3aa15ac7a878788e7bf46bac53d4",
       "mimeType": "image/webp",
       "islandCoverage": 0.540672,
       "rebake": true
     },
     {
       "name": "HanYang173R_cockingPiece_Atlas8_ORM",
-      "sha256": "7f36313f5f00e9119a45055e84a65cc8408a4edae6f29fdb9c01efc6c206a238",
-      "sourceSha256": "b97e02eeb82b40b921b8979c8afca5f11d4da8a35bcaf08804bd04ef542efe27",
+      "sha256": "df0ef483841af5cd424c49ccd0888270687acbc711ef86aecb2c1e641a10ad25",
+      "sourceSha256": "5f11072d11a6e9033bea1b36651665eba8a938aa5849c7c80c93fe9b6e4b4607",
       "mimeType": "image/webp",
       "islandCoverage": 0.540672,
       "rebake": true
     },
     {
       "name": "HanYang173R_cockingPiece_Atlas8_Normal",
-      "sha256": "1dc4e71a6c4b5e43eb92a18922006aa75a1c13d573812bac2c27115caec888cc",
-      "sourceSha256": "fd0aeb00965da723ae9825c0fd8e7e85a4766814a0ba2e9c641b3e4a32c83044",
+      "sha256": "148f37df2369c5591b563d192210f7c16172c56c07942c86e3dd831ed12e0326",
+      "sourceSha256": "1a0dc25ab59fe92a7c5749fd3495ab244525d85acc78d0ad538231c7adeff073",
       "mimeType": "image/webp",
       "islandCoverage": 0.540672,
       "rebake": true
     },
     {
       "name": "HanYang173R_rearSight_Atlas9_BaseColor",
-      "sha256": "7266f9a980d4346035c8b8d4fc31fad292f414a18c34d034a799b5b21621e78c",
-      "sourceSha256": "ffbb2d3807054441ed024621f3f287d5770a9ce7f60ef8fa988c47007576138c",
+      "sha256": "d103336e84b7752569a83a1918703eb426f2665e10bf541544d139ab190e3f30",
+      "sourceSha256": "15d9ed338ed265a9a9553d6adfcd8ccc849756e1dcf6e61de111fefd121bdced",
       "mimeType": "image/webp",
       "islandCoverage": 0.404926,
       "rebake": true
     },
     {
       "name": "HanYang173R_rearSight_Atlas9_ORM",
-      "sha256": "23fd5216da0f38e8b54f0db817f24031e9aad87040d6cd5ec4ce55385cf56f16",
-      "sourceSha256": "258f74a93c7024a9790bb78bfb4d9bcf1788a64950d7072bf66defacdc666420",
+      "sha256": "51b4ae1127e99bcfffaa63d9e55490335f1b1b329a75bf803382476fb6e64da5",
+      "sourceSha256": "d9a226e39aca87fdaafd76a44a70343b54df6ccdb1d996de70d2043e67c0f3f8",
       "mimeType": "image/webp",
       "islandCoverage": 0.404926,
       "rebake": true
     },
     {
       "name": "HanYang173R_rearSight_Atlas9_Normal",
-      "sha256": "9c7159d89ac1b08351f8d3a9e7dcd138174bf3b2dcb9dd12b7636e4d1df4962d",
-      "sourceSha256": "8b425b96317011e50ac356248eeeaed85732221f46af615a5aa22b9d0e653d11",
+      "sha256": "8120dd7b9db8f9aa74919a34da0b3e9a7fc77cd06b02687ea47f8dae6185e6ef",
+      "sourceSha256": "f227d955840f4fd87302971e393b04c250cf8961605795998da4df212549375f",
       "mimeType": "image/webp",
       "islandCoverage": 0.404926,
       "rebake": true
@@ -885,64 +885,64 @@
     {
       "name": "FrontWood_ContinuousOval_BaseColor",
       "mimeType": "image/webp",
-      "sha256": "16b13572a8c38dd7e67e52f7868d3cda0a987722063f920c07c8a3d375a842df",
-      "sourceSha256": "604817bff049dbadc1c2e6dd5d57d00b54ef35ec47bc79f32b6b279e1e16a2bb",
+      "sha256": "d6358f50c26ed98cee2e21fb6d2ce6303a7fb2311377c61a279523b029e4e03f",
+      "sourceSha256": "f3dd93bcfbf7fc29025e00b25a370d768b5567990aecd3616602108307ddb5ce",
       "islandCoverage": 0.261859,
       "rebake": true
     },
     {
       "name": "FrontWood_ContinuousOval_ORM",
       "mimeType": "image/webp",
-      "sha256": "8d73ec233a96a3fe2f1a7680608caade97b878a8fa1bb54590e0caabfb1f0efe",
-      "sourceSha256": "c86fa0de65cb9954a92afb4ed3548df311265cddccbeadb7bee9439dabcb6ec9",
+      "sha256": "4f72d53f4271b7d7733466fd93b69396f93116fb0e2991f702b49292fa334059",
+      "sourceSha256": "120f33edcfbcb9f3d056f187998a44535820abd4057b43bc6a0a8171564ddb7f",
       "islandCoverage": 0.261859,
       "rebake": true
     },
     {
       "name": "FrontWood_ContinuousOval_Normal",
       "mimeType": "image/webp",
-      "sha256": "157bf98322c065981262ada37dbb92c4ee760cb85c5efca40d8eaf143b9da278",
-      "sourceSha256": "a2e6acc424902311581f34811994d4cfc76bd83e24942ab999352f56c8be5e93",
+      "sha256": "f109ac7c8ecb789cf2a1b862325825bd448a3ede3167b6c64d1a7aac5c3f7499",
+      "sourceSha256": "e4ef58730adbda38766356613f43dabac1b87bd6adea0200a0d83086219612dc",
       "islandCoverage": 0.261859,
       "rebake": true
     },
     {
       "name": "FrontWood_ContinuousOval_OilFilm",
       "mimeType": "image/webp",
-      "sha256": "97e99ffa472e4131e590ec2172489f25c8771a451af6ba7cb9da8f6bf64c4e58",
-      "sourceSha256": "06552bcc596093efc560b7c14852791d7041fa1e0b63dc0a627c590d31c6d13f",
+      "sha256": "ed0af2334487aaaa34fdd51a4a13fb6d490903bd81ec5a5c685754fd8480eec1",
+      "sourceSha256": "eb78f4a3ab9ff5766c20c9f05244fe72da72b6ff6ca3ad4a645db0dc96485067",
       "islandCoverage": 0.261859,
       "rebake": true
     },
     {
       "name": "MainWood_ContinuousLowerShoulder_BaseColor",
       "mimeType": "image/webp",
-      "sha256": "f1dda1fdcfcc6ff31bbdf12a65adb5f3c23a00d5e4aef34b60f1f1e9140341cc",
-      "sourceSha256": "d96ebff62ac595a0645329d0cdbe676233960b9bf2198c0289d9abc64b3c597f",
+      "sha256": "da83f6f99a5a467e2763510ea73a4b817130594aa4c068a6d4100f4d91eca988",
+      "sourceSha256": "abbf5766e755aec5528d8c17df6f8a6f3bf81e8f1c0b650bef84bb1498c995e9",
       "islandCoverage": 0.175897,
       "rebake": true
     },
     {
       "name": "MainWood_ContinuousLowerShoulder_ORM",
       "mimeType": "image/webp",
-      "sha256": "1a64b70f60ba00e7c05e8cf4062f115860c624b93024e1ce0ce6cdf46631ba63",
-      "sourceSha256": "84d165d4ec6885a12b61f0582c6af875a0a8b588b536539492d49423b97ca9f4",
+      "sha256": "69f890d78c45f5a346bd214944859afd59061235890f7d4594e1e9378a4049b2",
+      "sourceSha256": "57e6d0c57b74d5182d3af5347e6acba000cb80e872f3c7c9924acd724ce2e4a5",
       "islandCoverage": 0.175897,
       "rebake": true
     },
     {
       "name": "MainWood_ContinuousLowerShoulder_Normal",
       "mimeType": "image/webp",
-      "sha256": "fb893ea33c99bad1c93f9bf9d1b5347f9d4a5f606d7acaa3c5eef2f76d4f3d9f",
-      "sourceSha256": "7056009c62b69df71d4cef34ac5c58254d73571eb9ede47be30f90ec53f76ac2",
+      "sha256": "2bd5286fbd6e72b320d8167791984d0bbb67c3fc0c1e617a6117ab89cf18e563",
+      "sourceSha256": "e99b79a6e0222002d44aef035443feaa6298d3140b6723d04edd06de3ecfdeb9",
       "islandCoverage": 0.175897,
       "rebake": true
     },
     {
       "name": "MainWood_ContinuousLowerShoulder_OilFilm",
       "mimeType": "image/webp",
-      "sha256": "06ba55287139a6264d4c004249b26758391cb310bd6324634999de97c19fefd0",
-      "sourceSha256": "e1f0135caa33b2980ab0c9d6e6e7c55fa6b7110d2bcebd1d368be48f924371f6",
+      "sha256": "2335624245710823ff4270af4be11ae3c4139aab1514dc318831344ff7f3824f",
+      "sourceSha256": "babe2b1046ed1b52446b52105ae2306429fb4d2547df7a82a2190b8dc5dc8e0e",
       "islandCoverage": 0.175897,
       "rebake": true
     },
@@ -973,30 +973,30 @@
     {
       "name": "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront_BaseColor",
       "mimeType": "image/webp",
-      "sha256": "df93f5a9f7d11581b67420e3c9686bf25d814c4a8f503b7528489d0a811491dc",
-      "sourceSha256": "88a9ab21780cb3d0c9790c9ce2c6ba3589316837b0c4468ddb4e366f069ab160",
+      "sha256": "a368a3a57cf32af5b82a4eb08d7d8225983ab8fd73739f0a648c4ffc57f088c6",
+      "sourceSha256": "eb34049c8b7c722186ab9d59669b62041b738f40276c3c4fa6f6095dc64a4afa",
       "islandCoverage": 0.32717,
       "rebake": true
     },
     {
       "name": "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront_ORM",
       "mimeType": "image/webp",
-      "sha256": "e32dd5ea823c8d0ce64fa913fb5103a34536dab940642eb76ad0690b89118458",
-      "sourceSha256": "71f142b32ce3c773bcff72b20a29b96652bc1e6c359f3e87a26c7e5f0d0be1d4",
+      "sha256": "bbf6a2fcc232a0bebe129096c507e17b749d9a10a241e867a41ffe27cc994cb1",
+      "sourceSha256": "5281fc365b1dcd463c63beff498b6da66f5b5d20189b4399b3adfdb613186623",
       "islandCoverage": 0.32717,
       "rebake": true
     },
     {
       "name": "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront_Normal",
       "mimeType": "image/webp",
-      "sha256": "6c9c57839f813408ebcdd2562680062e21c0b2aad928c4bc3c00d0cfbcdbd17a",
-      "sourceSha256": "d0bda19a62d00879d2e02569b4531f909b50049b394a766dbab5a899277d8b9a",
+      "sha256": "f709570f9336d0f1f863b9266cc6e1442a613f0ab550afccc7fd0f0bbd2d5d84",
+      "sourceSha256": "f8b8803bb53451a60ea84809cb5d00c2ec3d45b05695bcd636b60b696097b783",
       "islandCoverage": 0.32717,
       "rebake": true
     }
   ],
   "textureFill": "Closest occupied atlas texel, independently per part, using the rasterized UV mask; lossless WebP. sourceSha256 hashes the final decoded RGB.",
-  "rebake": "R40: hand-placed wood abrasion, torn fibres and handling polish baked into the three wood finishes.",
+  "rebake": "R43: broken oil and pale fibres, rubbed sight rails and localized fore-end wear.",
   "surfaceRepair": {
     "band": {
       "maximumDisplacementMm": 8.83437220917257,
@@ -1264,7 +1264,7 @@
     ]
   },
   "materialMatch": {
-    "version": "173R-20261128R40",
+    "version": "173R-20261128R43",
     "woodParts": [
       "FrontWood_ContinuousOval",
       "MainWood_ContinuousLowerShoulder",
@@ -1471,7 +1471,7 @@
   },
   "runtimeLosslessPacking": "Per-image WebP lossless; round-trip RGB equality checked.",
   "exteriorFinish": {
-    "version": "173R-20261128R40",
+    "version": "173R-20261128R43",
     "baseline": "6f302b5dd315a7cec8b5bcebfcf0421302740de45609b2768afcdde4133c068d",
     "newCharts": [
       "ButtCap_LimitedProfileBlend",
@@ -2319,6 +2319,540 @@
         "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront_ORM"
       ],
       "placement": "Surface-projected strokes and rub masks shared by colour, roughness, relief, material AO and oil film."
+    },
+    "referenceFinish": {
+      "previousSha256": "2b1b0dd0947a9c1abade821b4347253995e33558c58d0cdb76d1dbe2b089d919",
+      "photographs": [
+        {
+          "image": "https://armsofchina.com/wp-content/uploads/2026/04/143.jpg",
+          "sha256": "5bb12f00746515586e068ff410a147e8d843467294a2676405c11076bb8c5fe7",
+          "size": [
+            4032,
+            1728
+          ]
+        },
+        {
+          "image": "https://armsofchina.com/wp-content/uploads/2026/04/142.jpg",
+          "sha256": "ad9958a560375668aa0d36db761ebffa953d628e84e9aed3a576744863334e53",
+          "size": [
+            4032,
+            3024
+          ]
+        },
+        {
+          "image": "https://armsofchina.com/wp-content/uploads/2026/04/145.jpg",
+          "sha256": "bf972fd30df0f8245d291e356f1d14553fa6f4b20d2367890ad573c65a575d4b",
+          "size": [
+            4006,
+            1947
+          ]
+        }
+      ],
+      "picturedProfile": "bottom standard rifle",
+      "upperRolls": {
+        "Sight_LowContinuousLeaf_NoUnknownNumbers": {
+          "vertices": 209,
+          "priorRadiusM": 0.00033,
+          "newRadiusM": 0.0005200000000000001,
+          "lowerContactExact": false,
+          "tipTaper": true
+        },
+        "Sight_ShallowRoundSeat": {
+          "vertices": 208,
+          "priorRadiusM": 0.00035,
+          "newRadiusM": 0.00055,
+          "lowerContactExact": true,
+          "tipTaper": false
+        }
+      },
+      "finishAtlases": {
+        "HanYang173R_body_Atlas1": {
+          "parts": [
+            "ButtCap_LimitedProfileBlend",
+            "LongOuterSteel_TrueRound"
+          ],
+          "fieldMeans": [
+            0.02382,
+            0.53325,
+            0.2459,
+            0.02017
+          ]
+        },
+        "HanYang173R_body_Atlas3": {
+          "parts": [
+            "FrontBand_ContinuousEnvelopeContact",
+            "RearBand_ControlledCrown"
+          ],
+          "fieldMeans": [
+            0.06023,
+            0.57438,
+            0.29286,
+            0.0
+          ]
+        },
+        "HanYang173R_body_Atlas5": {
+          "parts": [
+            "FrontBandSideStrip",
+            "FrontSideBoss_LowRoundedExterior",
+            "HY150_VisualFrontSleeve",
+            "HY153_VisualMouthLipAndShallowRecess",
+            "RearBand_ExternalAttachmentBridge",
+            "RearStock_ExternalAttachmentBridge",
+            "RearStock_ExternalAttachmentLoop"
+          ],
+          "fieldMeans": [
+            0.19355,
+            0.46326,
+            0.17422,
+            0.00183
+          ]
+        },
+        "Hanyang173R_PBR_FrontWood_ContinuousOval": {
+          "parts": [
+            "FrontWood_ContinuousOval"
+          ],
+          "fieldMeans": [
+            0.07774,
+            0.02625,
+            0.01311,
+            0.47699
+          ]
+        },
+        "HanYang173R_boltBody_Atlas6": {
+          "parts": [
+            "HandledCylinder",
+            "HandleNeck",
+            "HandleRoot",
+            "HandleSphere"
+          ],
+          "fieldMeans": [
+            0.02529,
+            0.4076,
+            0.09989,
+            0.0
+          ]
+        },
+        "HanYang173R_frontSight_Atlas7": {
+          "parts": [
+            "HY150_ExteriorSideRelief_Neg",
+            "HY150_ExteriorSideRelief_Pos",
+            "HY150_RoundedUpperExterior",
+            "HY151_LowRearShoulder"
+          ],
+          "fieldMeans": [
+            0.13524,
+            0.41252,
+            0.19804,
+            0.0
+          ]
+        },
+        "HanYang173R_body_Atlas4": {
+          "parts": [
+            "HY155_ContinuousInnerEdgeTrim_Neg",
+            "HY155_ContinuousInnerEdgeTrim_Pos",
+            "MiddleSideDisk",
+            "PlateExterior_ShallowSurfaceMark_1",
+            "PlateExterior_ShallowSurfaceMark_2",
+            "PlateExterior_ShallowSurfaceMark_3",
+            "RearBand_ExternalAttachmentLoop",
+            "RearOuterCover_RoundedSideReturn",
+            "SideWoodButton"
+          ],
+          "fieldMeans": [
+            0.13534,
+            0.49093,
+            0.14695,
+            0.04227
+          ]
+        },
+        "HanYang173R_body_Atlas2": {
+          "parts": [
+            "LowerPlateGuard_FlatSideNarrowReturn",
+            "ReceiverOuterCollar"
+          ],
+          "fieldMeans": [
+            0.07252,
+            0.55849,
+            0.16742,
+            0.0927
+          ]
+        },
+        "Hanyang173R_PBR_MainWood_ContinuousLowerShoulder": {
+          "parts": [
+            "MainWood_ContinuousLowerShoulder"
+          ],
+          "fieldMeans": [
+            0.02751,
+            0.00392,
+            0.01291,
+            0.46727
+          ]
+        },
+        "HanYang173R_cockingPiece_Atlas8": {
+          "parts": [
+            "RearCockingExterior",
+            "RearSmallCover",
+            "RearSmallPin",
+            "RearTab",
+            "RearTopExternalLever"
+          ],
+          "fieldMeans": [
+            0.10771,
+            0.44254,
+            0.19911,
+            0.0
+          ]
+        },
+        "HanYang173R_rearSight_Atlas9": {
+          "parts": [
+            "Sight_LowContinuousLeaf_NoUnknownNumbers",
+            "Sight_LowCrossPiece",
+            "Sight_ShallowRoundSeat",
+            "Sight_SideRoundHead_1",
+            "Sight_SideRoundHead_-1"
+          ],
+          "fieldMeans": [
+            0.23593,
+            0.81893,
+            0.08814,
+            0.05527
+          ]
+        },
+        "Hanyang173R_PBR_UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront": {
+          "parts": [
+            "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront"
+          ],
+          "fieldMeans": [
+            0.05819,
+            0.04284,
+            0.04179,
+            0.51897
+          ]
+        }
+      },
+      "woodFilms": {
+        "stockClearcoatFactor": 0.55,
+        "stockFilmRoughness": 0.145,
+        "handguardSpecularFactor": 0.29,
+        "forewoodClearcoatFactor": 0.62,
+        "forewoodFilmRoughness": 0.216
+      },
+      "sightRelief": "Visible outer witness rails and the dark circular witness use the normal, finish and local cavity maps.",
+      "changedMaps": [
+        "FrontWood_ContinuousOval_BaseColor",
+        "FrontWood_ContinuousOval_Normal",
+        "FrontWood_ContinuousOval_ORM",
+        "FrontWood_ContinuousOval_OilFilm",
+        "HanYang173R_body_Atlas1_BaseColor",
+        "HanYang173R_body_Atlas1_Normal",
+        "HanYang173R_body_Atlas1_ORM",
+        "HanYang173R_body_Atlas2_BaseColor",
+        "HanYang173R_body_Atlas2_Normal",
+        "HanYang173R_body_Atlas2_ORM",
+        "HanYang173R_body_Atlas3_BaseColor",
+        "HanYang173R_body_Atlas3_Normal",
+        "HanYang173R_body_Atlas3_ORM",
+        "HanYang173R_body_Atlas4_BaseColor",
+        "HanYang173R_body_Atlas4_Normal",
+        "HanYang173R_body_Atlas4_ORM",
+        "HanYang173R_body_Atlas5_BaseColor",
+        "HanYang173R_body_Atlas5_Normal",
+        "HanYang173R_body_Atlas5_ORM",
+        "HanYang173R_boltBody_Atlas6_BaseColor",
+        "HanYang173R_boltBody_Atlas6_Normal",
+        "HanYang173R_boltBody_Atlas6_ORM",
+        "HanYang173R_cockingPiece_Atlas8_BaseColor",
+        "HanYang173R_cockingPiece_Atlas8_Normal",
+        "HanYang173R_cockingPiece_Atlas8_ORM",
+        "HanYang173R_frontSight_Atlas7_BaseColor",
+        "HanYang173R_frontSight_Atlas7_Normal",
+        "HanYang173R_frontSight_Atlas7_ORM",
+        "HanYang173R_rearSight_Atlas9_BaseColor",
+        "HanYang173R_rearSight_Atlas9_Normal",
+        "HanYang173R_rearSight_Atlas9_ORM",
+        "MainWood_ContinuousLowerShoulder_BaseColor",
+        "MainWood_ContinuousLowerShoulder_Normal",
+        "MainWood_ContinuousLowerShoulder_ORM",
+        "MainWood_ContinuousLowerShoulder_OilFilm",
+        "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront_BaseColor",
+        "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront_Normal",
+        "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront_ORM"
+      ]
+    },
+    "photographDetails": {
+      "previousSha256": "2dd1a9795de79c80b6f1a421e07a37b2093f198651bebb3cf49fd6424f73c2fd",
+      "geometry": {
+        "Sight_LowCrossPiece": {
+          "seatVertices": 88,
+          "centreVertices": 56,
+          "upperWidthGain": 0.24
+        },
+        "Sight_SideRoundHead_1": {
+          "upperWidthGain": 0.24
+        },
+        "Sight_SideRoundHead_-1": {
+          "upperWidthGain": 0.24
+        }
+      },
+      "parts": {
+        "FrontBand_ContinuousEnvelopeContact": {
+          "atlasBounds": [
+            0,
+            0,
+            1656,
+            2016
+          ],
+          "aoTexelsUpdated": 0,
+          "weights": [
+            0.92655,
+            0.12013,
+            0.4935,
+            0.0
+          ]
+        },
+        "RearBand_ControlledCrown": {
+          "atlasBounds": [
+            1656,
+            0,
+            2016,
+            1944
+          ],
+          "aoTexelsUpdated": 0,
+          "weights": [
+            0.91225,
+            0.1637,
+            0.4271,
+            0.0
+          ]
+        },
+        "LongOuterSteel_TrueRound": {
+          "atlasBounds": [
+            1916,
+            0,
+            2072,
+            2088
+          ],
+          "aoTexelsUpdated": 0,
+          "weights": [
+            0.9317,
+            0.01567,
+            0.3861,
+            0.0
+          ]
+        },
+        "MainWood_ContinuousLowerShoulder": {
+          "atlasBounds": [
+            0,
+            0,
+            4096,
+            4096
+          ],
+          "aoTexelsUpdated": 0,
+          "weights": [
+            0.03889,
+            0.02466,
+            0.47507,
+            0.00407
+          ]
+        },
+        "Sight_LowContinuousLeaf_NoUnknownNumbers": {
+          "atlasBounds": [
+            0,
+            0,
+            1076,
+            1080
+          ],
+          "aoTexelsUpdated": 0,
+          "weights": [
+            0.64396,
+            0.20402,
+            0.28839,
+            0.0
+          ]
+        },
+        "Sight_LowCrossPiece": {
+          "atlasBounds": [
+            1076,
+            0,
+            1060,
+            1076
+          ],
+          "aoTexelsUpdated": 122890,
+          "weights": [
+            0.61463,
+            0.068,
+            0.66477,
+            0.07674
+          ]
+        }
+      },
+      "changedMaps": [
+        "HanYang173R_body_Atlas1_BaseColor",
+        "HanYang173R_body_Atlas1_Normal",
+        "HanYang173R_body_Atlas1_ORM",
+        "HanYang173R_body_Atlas3_BaseColor",
+        "HanYang173R_body_Atlas3_Normal",
+        "HanYang173R_body_Atlas3_ORM",
+        "HanYang173R_rearSight_Atlas9_BaseColor",
+        "HanYang173R_rearSight_Atlas9_Normal",
+        "HanYang173R_rearSight_Atlas9_ORM",
+        "MainWood_ContinuousLowerShoulder_BaseColor",
+        "MainWood_ContinuousLowerShoulder_ORM",
+        "MainWood_ContinuousLowerShoulder_OilFilm"
+      ],
+      "stockGlaze": {
+        "darkening": 0.32,
+        "weight": 0.49,
+        "roughness": 0.222
+      }
+    },
+    "photographSurfaceFinish": {
+      "previousSha256": "c49ae73ab93f0d342d63e4af995d350948aa3d250a06cbda6614e85c0cf1f0d1",
+      "parts": {
+        "FrontBand_ContinuousEnvelopeContact": {
+          "tile": [
+            0,
+            0,
+            1656,
+            2016
+          ],
+          "coverageMeans": [
+            0.74777,
+            0.1392,
+            0.47916,
+            0.49748
+          ]
+        },
+        "RearBand_ControlledCrown": {
+          "tile": [
+            1656,
+            0,
+            2016,
+            1944
+          ],
+          "coverageMeans": [
+            0.68304,
+            0.18501,
+            0.51762,
+            0.49798
+          ]
+        },
+        "FrontWood_ContinuousOval": {
+          "tile": [
+            0,
+            0,
+            2048,
+            2048
+          ],
+          "coverageMeans": [
+            0.28638,
+            0.14552,
+            0.50195,
+            0.06538
+          ]
+        },
+        "LongOuterSteel_TrueRound": {
+          "tile": [
+            1916,
+            0,
+            2072,
+            2088
+          ],
+          "coverageMeans": [
+            0.23165,
+            0.01084,
+            0.50071,
+            0.50135
+          ]
+        },
+        "MainWood_ContinuousLowerShoulder": {
+          "tile": [
+            0,
+            0,
+            4096,
+            4096
+          ],
+          "coverageMeans": [
+            0.03488,
+            0.01617,
+            0.01566,
+            0.00024
+          ]
+        },
+        "Sight_LowContinuousLeaf_NoUnknownNumbers": {
+          "tile": [
+            0,
+            0,
+            1076,
+            1080
+          ],
+          "coverageMeans": [
+            0.44412,
+            0.07558,
+            0.35179,
+            0.50302
+          ]
+        },
+        "Sight_LowCrossPiece": {
+          "tile": [
+            1076,
+            0,
+            1060,
+            1076
+          ],
+          "coverageMeans": [
+            0.3616,
+            0.11144,
+            0.57511,
+            0.51758
+          ]
+        },
+        "Sight_ShallowRoundSeat": {
+          "tile": [
+            2136,
+            0,
+            572,
+            576
+          ],
+          "coverageMeans": [
+            0.24207,
+            0.21642,
+            0.37154,
+            0.49665
+          ]
+        }
+      },
+      "films": {
+        "FrontWood_ContinuousOval": {
+          "weight": 0.62,
+          "roughness": 0.216,
+          "map": "FrontWood_ContinuousOval_OilFilm"
+        },
+        "MainWood_ContinuousLowerShoulder": {
+          "weight": 0.55,
+          "roughness": 0.145,
+          "map": "MainWood_ContinuousLowerShoulder_OilFilm"
+        }
+      },
+      "changedMaps": [
+        "FrontWood_ContinuousOval_BaseColor",
+        "FrontWood_ContinuousOval_Normal",
+        "FrontWood_ContinuousOval_ORM",
+        "FrontWood_ContinuousOval_OilFilm",
+        "HanYang173R_body_Atlas1_BaseColor",
+        "HanYang173R_body_Atlas1_Normal",
+        "HanYang173R_body_Atlas1_ORM",
+        "HanYang173R_body_Atlas3_BaseColor",
+        "HanYang173R_body_Atlas3_Normal",
+        "HanYang173R_body_Atlas3_ORM",
+        "HanYang173R_rearSight_Atlas9_BaseColor",
+        "HanYang173R_rearSight_Atlas9_Normal",
+        "HanYang173R_rearSight_Atlas9_ORM",
+        "MainWood_ContinuousLowerShoulder_BaseColor",
+        "MainWood_ContinuousLowerShoulder_Normal",
+        "MainWood_ContinuousLowerShoulder_ORM",
+        "MainWood_ContinuousLowerShoulder_OilFilm"
+      ]
     }
   },
   "batching": {

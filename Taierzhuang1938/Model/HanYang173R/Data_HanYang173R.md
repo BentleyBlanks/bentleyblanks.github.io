@@ -264,6 +264,26 @@ The wrist, receiver shoulder, stock flank and both pieces of forewood have local
 
 Run `python Taierzhuang1938/_import/Script_HanYangStockWear.py <R39-directory> <staged-output>` to rebuild the three wood finishes. The projected brush profiles drive Base Color, Roughness, tangent-space Normal and local AO. The two existing oil-film maps follow the rubbed and exposed patches. The red ORM channel carries the original contact AO multiplied by the new cavity mask. The bake verifies the exact mesh streams and the bytes of every atlas outside the wood materials.
 
+### R41 standard rifle reference pass
+
+The bottom rifle in each Steven Lu photograph guides the stock, upper cover and side finish. The top returns of the sight seat and leaf carry wider circular profiles. The leaf narrows at the terminal end. Dark satin steel sits between the polished rails. Their relief and the circular impression at the seat tip share the existing texture atlas. [Upper surfaces](https://armsofchina.com/wp-content/uploads/2026/04/142.jpg) · [Full profile](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg)
+
+The crown has a darker walnut stain and a more defined reflection from its worn oil film. The upper cover shows directional lighter fibres around its rounded shoulders. The forewood carries the interrupted wide reflection visible in the side photograph. The game adds the same specular lift to each wood material and retains the authored differences. The new pigments and roughness layer over the R40 abrasion and the fitted contact shadows. [Rear stock](https://armsofchina.com/wp-content/uploads/2026/04/145.jpg)
+
+Run `python Taierzhuang1938/_import/Script_HanYangReferenceFinish.py <R40-directory> <exterior-source-directory> <staged-output>` with the checked photograph manifest and existing bevel data. It exports the original UVs and indices, with updated upper sight profiles, a localized cavity map for the circular impression and a surface bake across the three timber finishes and nine steel atlases. The packed Blender review adds matching profile, stock and sight cameras.
+
+### R42 local reference details
+
+The top sight crosspiece receives rounder exposed shoulders and a raised central face. Its shoulders and round heads follow a shared widening profile. Its lower seating profile and atlas coordinates carry through the fit. The sight leaf and crosspiece receive darker steel between their polished edges. The buttstock combines a darker stain, worn interruptions and a stronger crown reflection. The long exterior steel and bands have localized wear over darker blueing.
+
+Run `python Taierzhuang1938/_import/Script_HanYangPhotographDetails.py <R41-directory> <staged-output>` to apply the pass. The script records the touched tiles and the final R42 film settings in the geometry report. Review the stock crown, upper assembly and fore-end under the reference softboxes.
+
+### R43 photographed surface wear
+
+The stock crown uses a sharper oil reflection with fine interruptions near the heel. Local intact areas of the forewood carry a cool, narrow sheen over rubbed grey-brown fibres. The sight leaf has two raised-looking rails in its tangent normal map. Exposed steel follows the rails in intermittent patches, and the central face has darker, rougher oxidation. Small directional glints and bluing variations follow the bands and exterior steel. The Te Papa band close-up and the Collectors Weekly stock images show wear at the wood and steel interfaces. [Te Papa band photograph](https://media.tepapa.govt.nz/collection/131438/preview) · [Collectors Weekly photographs](https://www.collectorsweekly.com/stories/117164-chinese-hanyang-88-rifle)
+
+Run `python Taierzhuang1938/_import/Script_HanYangPhotographFinish.py <R42-directory> <staged-output>`. The pass records the atlas tiles and finish factors against the source model hash. Compare the crown and fore-end under their reference softboxes and inspect the rails in the top and oblique views.
+
 ### Rebuild and inspect
 
 The archived R40 review opens on `Review_StockFlank` with the packed materials, studio world and scene lights enabled. Use `Review_Band` to inspect the front band. Use `Review_Receiver` for the wood-to-steel junction, `Review_ForeWood` and `Review_UnderWood` for the feedback regions, or `Review_Side` for the full silhouette. `gameAssetSha256` identifies the inspected GLB. The band relief and broken finish are an interpretation of visible wear, not a recovered serial number. The Te Papa close-up is the material reference; the [National Museum of China catalogue photograph](https://www.chnmuseum.cn/zp/zpml/gmww/202104/t20210402_249522.shtml) is an additional specimen, not a colour standard or a template for its wear marks.
