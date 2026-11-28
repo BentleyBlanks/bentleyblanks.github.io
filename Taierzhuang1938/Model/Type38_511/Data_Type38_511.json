@@ -1,9 +1,9 @@
 {
   "schema": "Type38_511RuntimeSource",
-  "version": 55,
+  "version": 57,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "1639da25aa98a9fd875351d89b07005c48261beb1b004578607e3fb3dee7836e",
+  "runtimeSha256": "84d62e3bb7a0df14d603b9029895e93de4b7ef74b5cf1282c79b939584584bed",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
   "triangles": 79894,
@@ -100,14 +100,14 @@
     {
       "index": 11,
       "name": "Texture_Type38Sample04Base",
-      "bytes": 333945,
-      "sha256": "dbaed6cee8d1b6493bb33cc0d399a98f0ed51105e2c19220a03ad647098ed10e"
+      "bytes": 301310,
+      "sha256": "bbc4a4096bb7c71480742417837566d19dc07c0efd2d1d4237135debcdfdf9ea"
     },
     {
       "index": 12,
       "name": "Texture_Type38Sample04Orm",
-      "bytes": 350498,
-      "sha256": "9310ae6ef4867f88efc192527306e217ffe1f7bb44f253023102317283e64de3"
+      "bytes": 350640,
+      "sha256": "9d08efc23c050dbf5df47a6165c2d0796183b28452997a844c00e0c1a08ec03d"
     },
     {
       "index": 13,
@@ -334,20 +334,20 @@
     {
       "index": 50,
       "name": "Texture_Type38Sample37Normal",
-      "bytes": 261724,
-      "sha256": "6460c7304eb9e6da83a505f13ab6c64f3ef4b84571f1c0f2b468eee659908cc8"
+      "bytes": 245362,
+      "sha256": "5f978e29ccd744385e2388216343d990747ece388730fb14a365104851d77e56"
     },
     {
       "index": 51,
       "name": "Texture_Type38Sample37Base",
-      "bytes": 172753,
-      "sha256": "b2b37aac933f9351275aaca645e0453ca22cf1691234d4c7e4e49d7a0b6abbc2"
+      "bytes": 176397,
+      "sha256": "2192d953e61f7c1f7d8c97aee24e5a9d9b8983a9505d1fdd26bdb98270e094e9"
     },
     {
       "index": 52,
       "name": "Texture_Type38Sample37Orm",
-      "bytes": 225121,
-      "sha256": "4dbfff4527e9c02d9e23a5980042f2b149ea2ff4fea722355a55baeca0b2752d"
+      "bytes": 243933,
+      "sha256": "e1e3e51cd80335b1f448b2183555ee3764a0a60b66ffc605c93484eb511300b5"
     },
     {
       "index": 53,
@@ -1315,6 +1315,20 @@
       53,
       56,
       57
+    ]
+  },
+  "rearSurface": {
+    "handleVertices": 494,
+    "centerRedMedian": [
+      68.0,
+      128.0
+    ],
+    "images": [
+      11,
+      12,
+      50,
+      51,
+      52
     ]
   }
 }

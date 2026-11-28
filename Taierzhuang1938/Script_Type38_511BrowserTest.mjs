@@ -261,13 +261,17 @@ try{
     if(value<221)beadAo.cavity++;
     if(value>243)beadAo.open++;
    }
-   return {collarRough,cupColor,dotColor,cupRough:Patch(.408,.48,1),dotRough:Patch(.387,.28,1),beadAo};
+   return {collarRough,cupColor,dotColor,cupRough:Patch(.408,.48,1),rimRough:Patch(.4573,.48,1),
+    dotRough:Patch(.387,.28,1),cupMetal:Patch(.408,.48,2),dotMetal:Patch(.387,.28,2),beadAo};
   });
-  const {collarRough,cupColor,dotColor,cupRough,dotRough,beadAo}=evidence.rearSteel;
+  const {collarRough,cupColor,dotColor,cupRough,rimRough,dotRough,cupMetal,dotMetal,beadAo}=evidence.rearSteel;
   assert(collarRough.count>100&&collarRough.median>120&&collarRough.median<165,
    'the collar needs a broad satin highlight');
-  assert(dotColor-cupColor>55&&cupRough-dotRough>35,
-   'the recessed center and worn dot surface need distinct reflectance');
+  assert(cupColor>=112&&cupColor<=148&&dotColor-cupColor>6&&dotColor-cupColor<33,
+   'the shaded center must read as steel beside the brighter radial facets');
+  assert(cupRough>=124&&cupRough<=157&&cupRough-rimRough>16&&dotRough<143&&
+    cupMetal>=180&&cupMetal<=210&&dotMetal-cupMetal>20,
+   'the recessed face needs a satin center and a narrower polished ring');
   assert(beadAo.count>1000&&beadAo.cavity>beadAo.count*.12&&beadAo.open>beadAo.count*.30,
    'the rear disk needs visible occlusion between its raised dots');
   evidence.foreFinish=await page.evaluate(()=>{
