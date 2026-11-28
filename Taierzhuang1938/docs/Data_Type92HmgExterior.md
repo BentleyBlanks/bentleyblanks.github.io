@@ -55,9 +55,11 @@
 
 收整后支管在后脚掌铸件内部的末端截面。检查台近景所对应的铸件侧面取样窗内，管端穿出的采样点由 614 个降为零。后支管与铸件的接触和原有轴线通过复查。含接合处的后脚掌取样区域在固定机位由 89.81% 变为 89.76%，备用投影由 83.25% 变为 83.14%。本轮脚掌修整合计使整架主机位叠合达到 93.10%。
 
+按配套脚架照片复校上叉肩下方的斜开口，调整两侧叉片内缘、斜撑末端和下承台边缘。固定机位下斜开口亮底被挡住的取样像素由 57 减至 7，上方透光孔的取样像素保持无遮挡。叉肩取样区域叠合由 88.34% 升至 89.08%，整架由 93.10% 升至 93.25%。原机位下整架由 87.54% 升至 87.68%，上方透光窗由 28 个遮挡像素增加到 29。叉片、斜撑、下承台和枪身底部的接合均已复核。
+
 ## 本机重建
 
-可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/HeelJoin/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
+可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/ForkOpening/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
 
 ```powershell
 node scripts/Script_BlenderMcp.mjs start --task Type92HmgExterior

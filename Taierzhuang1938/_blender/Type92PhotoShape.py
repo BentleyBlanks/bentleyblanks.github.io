@@ -15,14 +15,18 @@ def Up(pixel):
     return .035 + (70 - pixel) * (1.099 / 570)
 
 
-def AddBox(exterior, name, surface, width, top, bottom, fore, aft, edge, x=0):
+def AddBox(exterior, name, surface, width, top, bottom, fore, aft, edge, x=0, *, refine=None):
     depth = abs(aft - fore)
     height = top - bottom
     rounding = min(edge, min(width, height, depth) * .24)
     part = Box(width, height, depth, bevel=rounding, segments=3 if rounding > .0033 else 2)
     Transform(part, x=x, y=(top + bottom) * .5, z=(aft + fore) * .5)
     part.verts.index_update()
-    result = exterior.Mesh(name, "body", surface, [v.co.copy() for v in part.verts],
+    points = [v.co.copy() for v in part.verts]
+    if refine is not None:
+        for point in points:
+            refine(point)
+    result = exterior.Mesh(name, "body", surface, points,
                            [tuple(v.index for v in face.verts) for face in part.faces])
     part.free()
     return result
@@ -99,9 +103,17 @@ def AlongAxis(exterior, name, surface, start, end, profile, *, sides=22, flatten
     return AddRings(exterior, name, surface, rings)
 
 
-def Shaft(exterior, name, surface, start, end, radius, sides=24):
-    return AlongAxis(exterior, name, surface, start, end,
-                     ((0, radius * .80), (.10, radius), (.90, radius), (1, radius * .80)), sides=sides)
+def Shaft(exterior, name, surface, start, end, radius, sides=24, *, tipAdjustment=None):
+    profile = ((0, radius * .80), (.10, radius), (.90, radius), (1, radius * .80))
+    adjustment = None
+    if tipAdjustment is not None:
+        offsetY, offsetZ, taper = tipAdjustment
+        adjustment = []
+        for fraction, _ in profile:
+            weight = fraction ** 1.5
+            scale = 1 + taper * weight
+            adjustment.append((0, offsetY * weight, offsetZ * weight, scale, scale))
+    return AlongAxis(exterior, name, surface, start, end, profile, sides=sides, sectionAdjustments=adjustment)
 
 
 def CircularPhoto(exterior, name, surface, stations, *, center=70, sides=28):
@@ -650,13 +662,13 @@ def RebuildTripod(exterior):
         ThinSidePlate(exterior,label+"TripodHeelBridge","TripodSteel",bridge,x*.71,.022)
         webBase = (0.02750, -0.18285, -0.15170) if side > 0 else (x,-.207,-.146)
         webTop = (0.02750, -0.10268, -0.20056) if side > 0 else (x,-.107,-.198)
-        Shaft(exterior,label+"TripodWebEdge","ContactSteel",webBase,webTop,
-              0.00224 if side > 0 else .0062,20)
+        Shaft(exterior, label + "TripodWebEdge", "ContactSteel", webBase, webTop,
+              0.00224 if side > 0 else .0062, 20, tipAdjustment=(-0.000004, 0.000857, -0.391029) if side > 0 else None)
         if side > 0:
             leaf = (
-                (-0.125000, -0.222000), (-0.102764, -0.202569), (-0.056347, -0.193434),
-                (-0.042548, -0.202548), (-0.038851, -0.219028), (-0.056370, -0.221249),
-                (-0.093822, -0.224498), (-0.113810, -0.231400),
+                (-0.124980, -0.223806), (-0.102709, -0.208507), (-0.056861, -0.193813),
+                (-0.042792, -0.202249), (-0.038856, -0.219031), (-0.056377, -0.221301),
+                (-0.093817, -0.225113), (-0.113806, -0.231734),
             )
             earX, earY, earZ = (0.028915, -0.043476, -0.207888)
             earOpeningOffset = (-0.000092, -0.000282)
@@ -664,9 +676,9 @@ def RebuildTripod(exterior):
             earOutline = (-0.000180, -0.001168, 0.923336, 0.926683)
         else:
             leaf = (
-                (-0.125000, -0.222000), (-0.104657, -0.200727), (-0.070685, -0.190426),
-                (-0.060012, -0.198366), (-0.055016, -0.212742), (-0.068287, -0.216116),
-                (-0.097163, -0.222530), (-0.113930, -0.230640),
+                (-0.125185, -0.222083), (-0.106717, -0.201651), (-0.077429, -0.193447),
+                (-0.066446, -0.201240), (-0.056200, -0.213271), (-0.069295, -0.216568),
+                (-0.097577, -0.222716), (-0.113996, -0.230670),
             )
             earX, earY, earZ = (-0.029000, -0.044035, -0.205357)
             earOpeningOffset = (-0.000656, 0.001036)
@@ -675,7 +687,8 @@ def RebuildTripod(exterior):
         ThinSidePlate(exterior, label + "TripodForkLeaf", "TripodSteel", leaf, x, .016)
         ForkEar(exterior, label + "UpperSaddleEar", earX, earY, earZ, earScale,
                 openingOffset=earOpeningOffset, outline=earOutline)
-        Shaft(exterior,label+"TripodDiagonalStay","ContactSteel",(x,-.099,-.246),(x,-.061,-.191),.0055,18)
+        Shaft(exterior, label + "TripodDiagonalStay", "ContactSteel", (x,-.099,-.246), (x,-.061,-.191), .0055, 18,
+              tipAdjustment=(0.000640, -0.008136, -0.222427) if side < 0 else None)
     # The separate small cast eye is visible above the rear shoulder.
     ForkEar(exterior,"TripodCastEye",.03379,-.17804,-.13321,.5463,halfThickness=.004,steps=16)
     # The curved crown follows the photographed light gap and meets the underside of the body.
@@ -690,8 +703,13 @@ def RebuildTripod(exterior):
         (-0.034179, -0.192190),
     )
     ThinSidePlate(exterior, "TripodSaddleCrown", "TripodSteel", crown, 0.02833, 0.00547)
+    def OpenSaddleShoulder(point):
+        weight = min(1, max(0, (point.z + .223) / .02675))
+        point.y += 0.000472 * weight
+        point.z += -0.004056 * weight
+
     AddBox(exterior, "TripodSaddleLower", "TripodSteel", 0.058675, -0.04938,
-           -0.08138, -0.25340, -0.19625, .009)
+           -0.08138, -0.25340, -0.19625, .009, refine=OpenSaddleShoulder)
     crossCastingSections = (
         (0.000527, -0.004310, 0.008100, 1.258744, 1.005005), (0.000527, -0.004310, 0.008100, 1.258744, 1.005005),
         (-0.000087, -0.000021, 0.000272, 0.996423, 1.000915), (-0.000087, -0.000021, 0.000272, 0.996423, 1.000915),
