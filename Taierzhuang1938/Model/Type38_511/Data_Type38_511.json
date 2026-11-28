@@ -1,9 +1,9 @@
 {
   "schema": "Type38_511RuntimeSource",
-  "version": 71,
+  "version": 73,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "31cd1719144da02edcee8bbf2ba2e876da9953cc5989647f3d1120f44123e080",
+  "runtimeSha256": "6e76041ce9b9a485fc560243cbd74991235fccf2501e8b501a0b3a910a51c872",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
   "triangles": 79894,
@@ -412,8 +412,8 @@
     {
       "index": 63,
       "name": "Texture_Type38_RearSightBatch22_normalTexture",
-      "bytes": 132191,
-      "sha256": "af39eb57de8e247d75393f890ff5f56330a2246adecb2716add569490d880ed8"
+      "bytes": 138568,
+      "sha256": "a59ad6a0c5c21219bae389d3a6bd48efa103a1e8061342fde573293a7d92ba7a"
     },
     {
       "index": 64,
@@ -424,8 +424,8 @@
     {
       "index": 65,
       "name": "Texture_Type38_RearSightBatch22_metallicRoughnessTexture",
-      "bytes": 250376,
-      "sha256": "d852a50e2e3816ac229c270ba4576f5c9fcd3cbf51f721fcfb0ae0ab1e35eefc"
+      "bytes": 246622,
+      "sha256": "9c991e4eeaf47fbc1745c31838bf1c826625df9d85ecc2aee675b1d1fc94a2de"
     },
     {
       "index": 66,
@@ -1417,6 +1417,12 @@
       8,
       9,
       64,
+      65
+    ]
+  },
+  "plateGlint": {
+    "images": [
+      63,
       65
     ]
   }
