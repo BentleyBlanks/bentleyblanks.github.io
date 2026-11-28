@@ -14,7 +14,7 @@ if str(HERE) not in sys.path:
 
 from Type92HmgExterior import (ASSET_ID, ATLAS_UV, BASE_REV, GAME_TO_BLEND, REST_POSE, Exterior,
                                ReadBaseline, SourcePath)
-from Type92PhotoShape import BuildPhotoExterior, WoodHandleEndpoints
+from Type92PhotoShape import Along, BuildPhotoExterior, WoodHandleEndpoints
 
 WOOD_FINISH = ((.056, .051, .041), (.130, .119, .100), None, .57, .00, .00015)
 
@@ -23,6 +23,7 @@ SURFACES = {
     "ReceiverSteel": ((.165, .177, .169), (.261, .278, .260), (.342, .353, .332), .43, .70, .000025),
     "RailSteel": ((.173, .185, .176), (.243, .259, .250), (.344, .360, .344), .382, .84, .000020),
     "CollarSteel": ((.120, .131, .125), (.225, .239, .227), (.324, .339, .318), .367, .83, .000023),
+    "ShoulderSteel": ((.128, .134, .125), (.245, .253, .231), (.358, .364, .341), .348, .84, .000022),
     "RecessSteel": ((.022, .025, .024), (.056, .061, .058), (.091, .100, .094), .59, .70, .000013),
     "FinSteel": ((.114, .129, .132), (.197, .217, .212), (.289, .307, .297), .416, .79, .000023),
     "ContactSteel": ((.140, .154, .148), (.224, .243, .228), (.317, .335, .316), .385, .83, .000020),
@@ -182,6 +183,21 @@ def Surface(name):
         metallic = Math("ADD", metalness, Math("MULTIPLY", wear, .98 - metalness))
         height = machining
         bump.inputs["Strength"].default_value = .18 if not tripod else .24
+        if name == "ShoulderSteel":
+            # The side photograph has a dark circumferential boundary between
+            # the narrower polished rim and the long satin face.
+            axis = nodes.new("ShaderNodeSeparateXYZ")
+            links.new(position.outputs["Position"], axis.inputs[0])
+            distance = Math("ABSOLUTE", Math("ADD", axis.outputs["Y"], Along(420.4)))
+            seam = Range(distance, .0006, .0029, 1, 0)
+            tint = nodes.new("ShaderNodeMixRGB")
+            links.new(Math("MULTIPLY", seam, .58), tint.inputs[0])
+            links.new(color, tint.inputs[1])
+            tint.inputs[2].default_value = (.054, .055, .050, 1)
+            color = tint.outputs[0]
+            rim = Range(axis.outputs["Y"], -Along(415), -Along(420.4), 1, 0)
+            rough = Math("ADD", Math("SUBTRACT", rough, Math("MULTIPLY", rim, .044)),
+                         Math("MULTIPLY", seam, .074))
         if name == "NearCuffSteel":
             # The narrow dark band belongs to the visible finish on the photographed cuff face.
             relative = nodes.new("ShaderNodeVectorMath")

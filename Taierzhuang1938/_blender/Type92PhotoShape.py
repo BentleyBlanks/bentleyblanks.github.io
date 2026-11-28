@@ -260,10 +260,13 @@ def RebuildBody(exterior):
 
 
 def RebuildFront(exterior):
-    core = ((226,10),(234,15),(246,18),(278,17.5),(300,18.4),(353,19.2),
-            (401,19.2),(409,18.3),(415,15.7),(445,14.2),(451,10))
-    CircularPhoto(exterior, "CoolingSleeveCore", "FinSteel",
-                  [(pixel, radius * 1.0437) for pixel, radius in core], center=77.418, sides=28)
+    # The lower outline rises where the wide sleeve meets the fine cooling ribs.
+    PhotoEnvelope(exterior, "CoolingSleeveCore", "FinSteel", (
+        (226, 66.98, 87.86), (234, 61.76, 93.07), (246, 58.63, 96.20),
+        (278, 59.15, 95.68), (300, 58.21, 96.62), (353, 57.38, 97.46),
+        (401, 57.38, 97.46), (409, 58.32, 96.52), (415, 61.03, 93.80),
+        (445, 62.58, 92.21), (451, 61.99, 79.12),
+    ), sides=20, verticalBias=0)
     Housing(exterior, "LowerFrontCasting", "ReceiverSteel", (
         (224, 62, 99, .036, .006), (233, 61, 99, .042, .005),
         (268, 64, 99, .041, .005), (294, 70, 96, .036, .006),
@@ -284,11 +287,15 @@ def RebuildFront(exterior):
                    (pixel+.565,outer),(pixel+1.214,outer-2),(pixel+1.662,17.5))
         CircularPhoto(exterior, f"MainCoolingLip{index:02d}", "FinSteel", outline,
                       center=(top + bottom) * .5 + .435, sides=28)
-    shoulder = ((409,16),(413,17),(435,17),(443,16),(448,14),(451,10),(455,6.6))
-    CircularPhoto(exterior, "SmoothForwardShoulder", "CollarSteel",
-                  [(pixel + .712, radius * .9291) for pixel, radius in shoulder], center=72.852, sides=36)
+    PhotoEnvelope(exterior, "SmoothForwardShoulder", "ShoulderSteel", (
+        (409.71, 57.99, 87.72), (413.71, 58.90, 87.65),
+        (419.50, 58.90, 87.65), (422.50, 57.06, 88.65), (435.71, 57.06, 88.65),
+        (443.71, 57.99, 87.61), (448.71, 59.84, 85.80), (451.71, 63.56, 79.31),
+        (455.71, 66.72, 78.97),
+    ), sides=36, verticalBias=0)
     Housing(exterior, "LowerShoulderBead", "ContactSteel", (
-        (410.5,86.04,96.99,.020,.003),(437.5,86.04,97.97,.021,.003),
+        (410.5,86.04,96.90,.020,.003),(437.5,86.04,97.93,.021,.003),
+        (447.1,86.48,97.69,.018,.003),
         (450.5,88.20,95.80,.017,.003),(452.9,89.29,92.55,.013,.003),
     ))
     sightZ = Along(412.84)
@@ -309,8 +316,8 @@ def RebuildFront(exterior):
                       center=70.922, sides=18)
     PhotoEnvelope(exterior,"FrontRing","ContactSteel",(
         (544,64,77),(547,62,78),(549,62,79),(553,62,79),(557,63,78),
-        (561,64,77),(563.8,66,75),(565,67,74),
-    ),sides=28)
+        (561,63.5,77.2),(563,64,76.4),(564.2,65.4,75),(565,67,74),
+    ),sides=20)
     PhotoEnvelope(exterior,"CappedFrontSilhouette","CollarSteel",(
         (562.5,65.5,76),(565,67,74),(570,67,74),(575,66,75),(580,65,75),
         (585,65,76),(590,64,77),(595,64,77),(600,63,78),(605,62,79),
@@ -318,11 +325,11 @@ def RebuildFront(exterior):
     ),sides=32)
 
 
-def PhotoEnvelope(exterior, name, surface, stations, *, sides):
+def PhotoEnvelope(exterior, name, surface, stations, *, sides, verticalBias=.58):
     rings=[]
     for pixel, top, bottom in reversed(stations):
         radius = (bottom - top) * (1.099 / 570) * .5
-        center = Up((top + bottom) * .5 + .58)
+        center = Up((top + bottom) * .5 + verticalBias)
         rings.append([Vector((radius*math.cos(math.tau*i/sides),
                               center+radius*math.sin(math.tau*i/sides),Along(pixel))) for i in range(sides)])
     return AddRings(exterior,name,surface,rings)
