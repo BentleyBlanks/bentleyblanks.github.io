@@ -45,9 +45,11 @@
 
 按配套脚架照片调整后脚掌的外缘和上部斜顶，修整上叉肩两侧耳缘及透光开口。固定机位下，后脚掌区域叠合由 86.8% 升至 89.1%，整架由 91.4% 升至 91.6%。在上叉肩取样窗内，网格遮住的照片亮底由 13 个像素降至 0。原机位复测整架叠合由 86.7% 升至 86.9%。三只脚掌底面仍共面，支腿端点和挂点沿用原游戏坐标。
 
+用同一脚架照片校正两侧斜支腿的收分和脚套过渡，保留两端截面。固定机位下，近侧取样区域叠合由 91.3% 升至 95.6%，远侧由 85.8% 升至 93.9%，整架由 91.6% 升至 92.2%。原机位复测整架从 86.9% 升至 87.2%。两侧支腿仍与各自的上套和脚掌颈相接。
+
 ## 本机重建
 
-可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/StandContact/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
+可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/StandMembers/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
 
 ```powershell
 node scripts/Script_BlenderMcp.mjs start --task Type92HmgExterior
