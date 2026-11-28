@@ -51,9 +51,11 @@
 
 按配套三脚架照片复校横向中枢铸件的外缘、叉片及上叉肩耳缘。固定机位下中枢取样区域叠合由 95.1% 升至 96.1%，上叉肩局部由 84.2% 升至 85.2%，整架由 92.8% 升至 93.1%。原机位下整架由 87.1% 升至 87.4%，上叉肩局部由 73.1% 降至 72.9%。主机位的叉肩透光取样窗内，网格对照片亮底的遮挡保持为零。叉肩与枪身底部保持接触。
 
+按配套三脚架照片校正后脚掌斜顶、远侧脚掌外缘和脚套的过渡。固定机位下后脚掌取样区域叠合由 88.90% 升至 89.20%，远侧脚掌由 91.92% 升至 91.95%，整架由 93.07% 升至 93.11%。同一亮度口径下网格多出的背景像素由 614 减至 602，未覆盖的明确暗部为 921 个像素。原机位下整架由 87.40% 升至 87.55%，后脚掌和远侧脚掌的取样区域均有改善。后脚掌铸件的圆形暗痕按可见色差烘入材质，深度待查。三只脚掌的落地平面与后缘坐标通过复核。
+
 ## 本机重建
 
-可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/SaddleOutline/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
+可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/FootProfiles/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
 
 ```powershell
 node scripts/Script_BlenderMcp.mjs start --task Type92HmgExterior

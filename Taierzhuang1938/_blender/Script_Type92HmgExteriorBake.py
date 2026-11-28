@@ -34,6 +34,7 @@ SURFACES = {
     "FarHandleWood": WOOD_FINISH,
 }
 SURFACES["NearCuffSteel"] = SURFACES["TripodSteel"]
+SURFACES["RearShoeSteel"] = SURFACES["TripodSteel"]
 
 
 def AssignAtlasUvs(objects):
@@ -165,7 +166,7 @@ def Surface(name):
         # Lengthwise machining and smooth oxidation drive colour and reflection at
         # different scales. Keep relief in the fine striations instead of it
         # following the much larger tonal changes across each flat steel face.
-        tripod = name in ("TripodSteel", "NearCuffSteel")
+        tripod = name in ("TripodSteel", "NearCuffSteel", "RearShoeSteel")
         oxidation = Noise(42 if tripod else 24, 2, (1.32, .62 if tripod else .30, 1.18))
         machining = Noise(460, 1, (1.22, .083 if not tripod else .24, 1.54))
         finish = Math("ADD", Math("MULTIPLY", oxidation, .83), Math("MULTIPLY", machining, .17))
@@ -223,6 +224,22 @@ def Surface(name):
             color = finish.outputs[0]
             rough = Math("ADD", rough, Math("MULTIPLY", stain, .13))
             metallic = Math("SUBTRACT", metallic, Math("MULTIPLY", stain, .08))
+        if name == "RearShoeSteel":
+            # The photograph shows a dark round marking on the exposed casting face.
+            axes = nodes.new("ShaderNodeSeparateXYZ")
+            facing = nodes.new("ShaderNodeSeparateXYZ")
+            links.new(position.outputs["Position"], axes.inputs[0])
+            links.new(position.outputs["Normal"], facing.inputs[0])
+            horizontal = Math("MULTIPLY", Math("ADD", axes.outputs["Y"], .216), 1 / .0046)
+            vertical = Math("MULTIPLY", Math("ADD", axes.outputs["Z"], .4098), 1 / .0037)
+            radius = Math("ADD", Math("MULTIPLY", horizontal, horizontal), Math("MULTIPLY", vertical, vertical))
+            mark = Math("MULTIPLY", Range(radius, .50, 1.20, 1, 0), Range(facing.outputs["X"], .25, .62))
+            stain = nodes.new("ShaderNodeMixRGB")
+            links.new(Math("MULTIPLY", mark, .88), stain.inputs[0])
+            links.new(color, stain.inputs[1])
+            stain.inputs[2].default_value = (.028, .027, .022, 1)
+            color = stain.outputs[0]
+            rough = Math("ADD", rough, Math("MULTIPLY", mark, .12))
 
     links.new(height, bump.inputs["Height"])
     links.new(color, shader.inputs["Base Color"])

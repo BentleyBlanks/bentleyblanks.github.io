@@ -374,6 +374,11 @@ STAND_FOOT_PROFILES = {
             (0.000000, 0.013000), (0.140000, 0.026303), (0.410000, 0.023881),
             (0.710000, 0.019649), (1.000000, 0.012000),
         ),
+        "sleeveSections": (
+            (0.000000, -0.000000, -0.000000, 1.000000, 1.000000), (0.000018, -0.000016, -0.000073, 1.000609, 1.000609),
+            (0.000125, -0.000112, -0.000513, 1.004244, 1.004244), (0.000048, -0.000043, -0.000198, 1.001640, 1.001640),
+            (0.000012, -0.000010, -0.000047, 1.000386, 1.000386), (0.000000, -0.000000, -0.000000, 1.000000, 1.000000),
+        ),
         "neckSections": (
             (0.000000, 0.000000, 0.000000, 1.000000, 1.000000), (0.000000, -0.000279, 0.000173, 1.000000, 1.000000),
             (0.000000, -0.000294, -0.000371, 1.000000, 1.000000), (0.000000, 0.000498, -0.002332, 1.000000, 1.000000),
@@ -403,7 +408,7 @@ def StandCuff(exterior, name, foot, contact):
     ends = (middle - extent * adjustment["ends"][0], middle + extent * adjustment["ends"][1])
     finish = "NearCuffSteel" if name == "Near" else "TripodSteel"
     AlongAxis(exterior, name + "FootCuff", finish, *ends, adjustment["sleeve"],
-              sides=22, flatten=.91, roll=math.radians(roll))
+              sides=22, flatten=.91, roll=math.radians(roll), sectionAdjustments=adjustment.get("sleeveSections"))
     neckStart = foot + Vector((0,.001,0) if name == "Near" else (-.00232,.001,.00136))
     AlongAxis(exterior, name + "FootNeck", "TripodSteel", neckStart, contact, adjustment["neck"],
               sides=22, flatten=.87, sectionAdjustments=adjustment["neckSections"])
@@ -453,7 +458,28 @@ def RefineFootRim(rings, x, z, radiusX, ground, adjustment):
              for width, y, depth in ring] for ring in refined]
 
 
-def FootPad(exterior, name, x, z, rx, rz, outline, profile, adjustment=None, rearPerimeter=None):
+def TuneFarFootOutline(rings, x, z, radiusX, ground, profile):
+    radial = profile[:8]
+    upperFlare, sideFlare = profile[8:]
+    for ring in rings:
+        for point in ring:
+            width, depth = point.x - x, point.z - z
+            angle = math.atan2(depth / .038, width / .032) % math.tau
+            sample = angle * len(radial) / math.tau
+            index, blend = int(sample) % len(radial), sample % 1
+            height = min(1, max(0, (point.y - ground) / .0145))
+            taper = 1 + (1 - blend) * radial[index] + blend * radial[(index + 1) % len(radial)]
+            taper += height * (upperFlare + sideFlare * math.cos(angle))
+            point.x, point.z = x + width * taper, z + depth * taper
+
+    extent = radiusX / max(point.x - x for ring in rings for point in ring)
+    for ring in rings:
+        for point in ring:
+            point.x = x + (point.x - x) * extent
+
+
+def FootPad(exterior, name, x, z, rx, rz, outline, profile, adjustment=None, rearPerimeter=None,
+            outlineRefit=None):
     # The photograph shows three different presented soles. Fit each outline
     # around its contact point and retain the planted height and outer span.
     yaw, toe, heel, taper = profile
@@ -499,6 +525,8 @@ def FootPad(exterior, name, x, z, rx, rz, outline, profile, adjustment=None, rea
             for point in ring:
                 if point.z > z:
                     point.z = z + (point.z - z) * extent
+    if outlineRefit is not None:
+        TuneFarFootOutline(worldRings, x, z, rx, layers[0][0], outlineRefit)
     AddRings(exterior, name, "TripodSteel", worldRings)
 
 
@@ -521,7 +549,14 @@ def RearFootHousing(exterior):
             point.x += influence * (.000959 - .064458 * (point.x + .01306))
             point.y += influence * .000085
             point.z += influence * (-.003805 + .179790 * (point.z - .20552))
-    AddRings(exterior, "RearFootUpperShoe", "TripodSteel", rings)
+            height = min(1, max(0, (point.y + .425) / .0485))
+            waist = 4 * height * (1 - height)
+            crown = height ** 1.6
+            pitch = min(1, max(-1, (point.z - .202) / .024))
+            point.x += -0.001659 * crown + 0.000714 * waist
+            point.y += -0.001222 * crown + 0.005295 * waist + 0.003700 * crown * pitch
+            point.z += 0.001295 * crown + 0.000060 * waist
+    AddRings(exterior, "RearFootUpperShoe", "RearShoeSteel", rings)
 
 
 def ForkEar(exterior, name, x, centerY, centerZ, radiusScale=1, *, halfThickness=.010, steps=20,
@@ -705,8 +740,13 @@ def RebuildTripod(exterior):
                   0.783137, 1.059383, 0.995465, 0.826925)
         nearRim = (17.166858, 0.990796, 1.166032, 1.030508, 0.047625, 0.960086,
                    1.049961, 1.157192, 1.041326, 1.012891)
+        farOutline = (
+            -0.145124, -0.024351, -0.089549, -0.017719, -0.054615,
+            -0.030804, -0.040062, -0.035062, 0.079456, 0.046175,
+        )
         FootPad(exterior, label + "FlatFoot", foot[0], foot[2], .028, .034, footprint, padProfile,
-                adjustment=farRim if side > 0 else nearRim)
+                adjustment=farRim if side > 0 else nearRim,
+                outlineRefit=farOutline if side > 0 else None)
         StandCuff(exterior,label,foot,contact)
         Shaft(exterior,label+"FootFastener","ContactSteel",(foot[0],-.420,foot[2]),(foot[0],-.410,foot[2]),.008,18)
     foot=(-.00229,-.41245,.22495)
