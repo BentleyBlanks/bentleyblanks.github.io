@@ -77,6 +77,8 @@ assert(photo.images.length>=19&&photo.images.every(index=>doc.images[index]));
 assert(Object.values(photo.rounded).length===7&&Object.values(photo.rounded).every(count=>count>5));
 const detail=contract.specimenDetails;
 assert(detail.images.length>=26&&detail.images.every(index=>doc.images[index]));
+const contrast=contract.specimenContrast;
+assert(contrast.images.length>=10&&contrast.images.every(index=>doc.images[index]));
 assert(detail.diskClearanceSamples>80_000);
 for(const part of ['Exterior_Guard02','T38_460G_WoodGroove_VisualCandidate','T38_433E_VisibleSideBlockRimInset']){
  assert(detail.contours[part]>100,`visible contour needs photo refinement: ${part}`);

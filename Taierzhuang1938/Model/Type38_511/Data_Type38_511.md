@@ -1,8 +1,8 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v35
+## 当前交付版 v36
 
-游戏使用 `511-specimen-details-35`。近景 79,894 三角，普通 NPC 75,286 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-specimen-contrast-36`。近景 79,894 三角，普通 NPC 75,286 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
@@ -10,7 +10,13 @@
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
 
-## 木漆、钢面与局部轮廓 · 2026-11-29
+## 红棕木色与暗钢大面 · 2026-11-29
+
+对应实物照第 6、8、18、20 张，在高光以外的木面取中段色比，分别校准前托、木槽、握颈和托尾的底色。前托样区的 G/R 由 0.581 调至 0.446，参考照同区域约为 0.434。光泽单独由原有清漆和粗糙度图表现。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0)
+
+第 18、19 张用于核对暗钢大面和较窄的磨光。压低侧板与护圈大面的底色和微法线幅度，保留滚边的光泽及前肩的细槽纹。可从 v35 资产目录使用 `Script_Type38SpecimenDetails.py --input <v35 资产目录> --output <输出目录>` 重建。 [侧板](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?p=17&n=1) · [护圈](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?p=18&n=1)
+
+## 木漆、钢面与局部轮廓 · v35
 
 相册第 6、8、20、50 张用于核对前托、木槽、托尾及木钢接缝。木漆沿握持和擦拭的方向形成较连贯的暖琥珀色漆光。木槽底部较暗，槽外漆光在两端渐收，拼缝和孔蚀处带有较粗糙的底色与微法线。 [前托](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?p=5&n=1) · [木槽](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?p=7&n=1) · [托尾](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?p=19&n=1)
 

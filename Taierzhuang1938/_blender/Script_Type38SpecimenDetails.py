@@ -294,6 +294,88 @@ def FinishSpecimenDetails(doc, views):
     return result
 
 
+def TemperSteel(doc, views, part):
+    primitive, material, indices = Surface(doc, part)
+    colorIndex, color = Texture(doc, views, material['pbrMetallicRoughness']['baseColorTexture'])
+    ormIndex, orm = Texture(doc, views, material['occlusionTexture'])
+    field, coverage = Raster(doc, views, primitive, color.shape[:2][::-1], indices)
+    side, up, length, ns, nu, _, bend = np.moveaxis(field, -1, 0)
+    flat = 1 - Ramp(.065, .30, bend)
+    if part == SIDE_BLOCK:
+        panel = flat * Ramp(.57, .92, -ns)
+        target, floor, textureAmount = [58, 57, 54], 85, .84
+    elif part == GUARD:
+        panel = flat * Ramp(.67, .94, np.abs(ns))
+        points = Track(doc, views, GUARD)[1][0]
+        span = np.ptp(points[:, 2])
+        fastener = np.hypot((length - points[:, 2].min()) / span - .112,
+                            (up - points[:, 1].max() + .166 * np.ptp(points[:, 1])) / span)
+        panel *= Ramp(.034, .066, fastener)
+        target, floor, textureAmount = [56, 56, 53], 105, .79
+    else:
+        panel = flat * Ramp(.27, .83, np.abs(ns) + .34 * np.abs(nu))
+        panel *= .53 * (1 - Ramp(-.083, -.071, length))
+        target, floor, textureAmount = [79, 77, 73], 108, .68
+
+    steel = Ramp(157, 225, orm[:, :, 2].astype('f')) * (orm[:, :, 1] > 0)
+    clear = Ramp(135, 241, orm[:, :, 0].astype('f'))
+    strength = Resize(panel * coverage, orm) * steel * (.36 + .64 * clear)
+    tone = np.asarray(target, dtype='f')
+    oxide = GrainNoise(length * 57 + 3, (up + .23 * side) * 260, 457)
+    shape = Resize(strength, color)
+    luma = Resize((oxide - .5) * 8, color)
+    rgb = color[:, :, :3].astype('f')
+    revised = color.copy()
+    revised[:, :, :3] = np.rint(np.clip(rgb + .80 * shape[..., None] * (tone + luma[..., None] - rgb), 0, 255))
+    finish = orm.copy()
+    roughness = orm[:, :, 1].astype('f')
+    finish[:, :, 1] = np.rint(roughness + strength * (floor - roughness) * .71)
+    images = BlendImage(doc, views, colorIndex, color, revised)
+    images += BlendImage(doc, views, ormIndex, orm, finish)
+    images += RefineMicroNormal(doc, views, material, strength, textureAmount)
+    return images
+
+
+def CalibrateWoodTone(doc, views, part):
+    primitive, material, indices = Surface(doc, part)
+    colorIndex, color = Texture(doc, views, material['pbrMetallicRoughness']['baseColorTexture'])
+    _, orm = Texture(doc, views, material['occlusionTexture'])
+    field, coverage = Raster(doc, views, primitive, color.shape[:2][::-1], indices)
+    _, up, length, ns, _, _, _ = np.moveaxis(field, -1, 0)
+    facing = coverage * (.50 + .50 * Ramp(.23, .79, np.abs(ns)))
+    if part == STOCK:
+        fore = Ramp(-.908, -.857, length) * (1 - Ramp(-.655, -.594, length))
+        groove = Ramp(-.463, -.430, length) * (1 - Ramp(-.265, -.225, length))
+        wrist = Ramp(-.208, -.147, length) * (1 - Ramp(.035, .074, length))
+        cheek = Ramp(.083, .128, length) * (1 - Ramp(.234, .255, length))
+        recess = groove * (1 - Ramp(.52, 1.08, GrooveProfile(up, length))) * Ramp(.28, .85, -ns)
+        # Balance the open wood to the red-brown midtones between flash
+        # highlights in the fore, recess, grip and butt photographs.
+        falloff = np.stack((
+            .164 * fore + .070 * groove + .079 * wrist + .105 * cheek + .036 * recess,
+            .053 + .306 * fore + .186 * groove + .246 * wrist + .220 * cheek,
+            .091 + .420 * fore + .280 * groove + .340 * wrist + .333 * cheek,
+        ), axis=-1)
+    else:
+        ends = np.maximum(1 - Ramp(-.618, -.599, length), Ramp(-.387, -.365, length))
+        falloff = np.stack((.025 + .020 * ends, .147 + .010 * ends, .371 + .035 * ends), axis=-1)
+    wood = 1 - Ramp(28, 95, orm[:, :, 2].astype('f'))
+    grade = Resize(falloff * facing[..., None], color) * Resize(wood, color)[..., None]
+    tinted = color.copy()
+    tinted[:, :, :3] = np.rint(color[:, :, :3] * (1 - grade))
+    return BlendImage(doc, views, colorIndex, color, tinted)
+
+
+def FinishSpecimenContrast(doc, views):
+    images = CalibrateWoodTone(doc, views, STOCK) + CalibrateWoodTone(doc, views, CROWN)
+    for part in (*COVER, SIDE_BLOCK, GUARD):
+        images += TemperSteel(doc, views, part)
+    doc['asset']['extras']['version'] = 'Type38_SpecimenContrast36'
+    result = {'images': sorted(set(images))}
+    print('Specimen contrast', result, flush=True)
+    return result
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--input', required=True, type=Path)
@@ -303,6 +385,10 @@ if __name__ == '__main__':
     manifest = json.loads((args.input / 'Data_Type38_511.json').read_text(encoding='utf8'))
     lod = json.loads((args.input / 'Data_Type38NpcLod.json').read_text(encoding='utf8'))
     assert digest == manifest['runtimeSha256'] == lod['sourceSha256']
-    assert doc['asset']['extras']['version'] == 'Type38_PhotoFinish34'
-    manifest['specimenDetails'] = FinishSpecimenDetails(doc, views)
+    base = doc['asset']['extras']['version']
+    if base == 'Type38_PhotoFinish34':
+        manifest['specimenDetails'] = FinishSpecimenDetails(doc, views)
+    else:
+        assert base == 'Type38_SpecimenDetails35'
+        manifest['specimenContrast'] = FinishSpecimenContrast(doc, views)
     SaveType38Assets(args.output, doc, views, manifest, lod, author=manifest['renderMeshes'] == manifest['parts'])
