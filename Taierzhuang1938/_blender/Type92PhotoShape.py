@@ -64,7 +64,7 @@ def Housing(exterior, name, surface, stations):
     return AddRings(exterior, name, surface, rings)
 
 
-def AlongAxis(exterior, name, surface, start, end, profile, *, sides=22, flatten=1):
+def AlongAxis(exterior, name, surface, start, end, profile, *, sides=22, flatten=1, roll=0):
     start, end = Vector(start), Vector(end)
     axis = (end - start).normalized()
     wide = axis.cross(Vector((0, 1, 0)))
@@ -72,6 +72,9 @@ def AlongAxis(exterior, name, surface, start, end, profile, *, sides=22, flatten
         wide = axis.cross(Vector((1, 0, 0)))
     wide.normalize()
     tall = axis.cross(wide)
+    if roll:
+        cosine, sine = math.cos(roll), math.sin(roll)
+        wide, tall = cosine * wide + sine * tall, cosine * tall - sine * wide
     rings = []
     for fraction, radius in profile:
         center = start.lerp(end, fraction)
@@ -229,14 +232,16 @@ def StandCuff(exterior, name, foot, contact):
     foot, contact = Vector(foot), Vector(contact)
     # The far sleeve projects narrower and steeper than the near sleeve
     # in the detached stand photograph. Keep the modeled leg contacts fixed.
-    axis, halfWidth, radiusScale = (((-.495, -.139, .858), .054, 1)
-                                    if name == "Near" else ((-.0179, -.4431, .8963), .0361, .852))
+    axis, halfWidth, radiusScale, roll = (
+        ((-.495844, .009789, .868356), .055317, 1.20678, 7.9289) if name == "Near"
+        else ((-.011285, -.374851, .927016), .036323, .66122, 1.1833)
+    )
     extent = Vector(axis).normalized() * halfWidth
     ends = (contact - extent, contact + extent)
     profile = ((0,.0159),(.06,.0189),(.56,.0194),(.83,.0191),(.96,.0189),(1,.0162))
     AlongAxis(exterior, name + "FootCuff", "TripodSteel", *ends,
               tuple((station, radius * radiusScale) for station, radius in profile),
-              sides=22, flatten=.91)
+              sides=22, flatten=.91, roll=math.radians(roll))
     AlongAxis(exterior, name + "FootNeck", "TripodSteel", foot + Vector((0,.001,0)), contact,
               ((0,.013),(.14,.020),(.41,.0184),(.71,.015),(1,.012)), sides=22, flatten=.87)
 
@@ -251,31 +256,51 @@ REAR_FOOT_OUTLINE = (
 )
 
 
-def FootPad(exterior, name, x, z, rx, rz, outline):
-    # Outline is read in the sole's own view. The bottom is shared by all
-    # three fixed supports so it stays level with the game ground.
+def FootPad(exterior, name, x, z, rx, rz, outline, profile):
+    # The photograph shows three different presented soles. Fit each outline
+    # around its contact point and retain the planted height and outer span.
+    yaw, toe, heel, taper = profile
+    cosine, sine = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    layers = ((-.43235, .81, 0), (-.429, 1, 0), (-.4228, 1, .001), (-.418, .76, .004))
     rings = []
-    for y, scale, offset in ((-.43235,.81,0),(-.429,1,0),(-.4228,1,.001),(-.418,.76,.004)):
-        rings.append([Vector((x + scale * rx * px, y, z + scale * rz * pz + offset))
-                      for px,pz in reversed(outline)])
-    AddRings(exterior,name,"TripodSteel",rings)
+    for y, scale, offset in layers:
+        ring = []
+        for px, pz in reversed(outline):
+            depth = scale * rz * pz * (toe if pz < 0 else heel)
+            width = scale * rx * px * (1 + taper * max(-1, min(1, depth / .044)))
+            ring.append((cosine * width - sine * depth, sine * width + cosine * depth))
+        rings.append(ring)
+    if x:
+        outward = math.copysign(1, x)
+        widthScale = rx / max(outward * width for ring in rings for width, _ in ring)
+        depthScale = 1
+    else:
+        widthScale = 1
+        depthScale = min((.255 - z - offset) / depth for ring, (_, _, offset) in zip(rings, layers)
+                         for _, depth in ring if depth > 0)
+    worldRings = [
+        [Vector((x + widthScale * width, y, z + offset + (depthScale * depth if depth > 0 else depth)))
+         for width, depth in ring]
+        for ring, (y, _, offset) in zip(rings, layers)
+    ]
+    AddRings(exterior, name, "TripodSteel", worldRings)
 
 
-def ForkEar(exterior, name, x):
+def ForkEar(exterior, name, x, centerY, centerZ, radiusScale=1, *, halfThickness=.010, steps=20):
     # The exposed head has a rounded crown and a visible light gap in the
     # side photograph. Thin rolled edges carry this shape in grazing light.
-    centerY, centerZ = -.045, -.181
-    steps = 20
     points = []
-    for offset, inner in ((-.010,False),(-.010,True),(.010,True),(.010,False)):
+    for offset, inner in ((-halfThickness,False),(-halfThickness,True),
+                          (halfThickness,True),(halfThickness,False)):
         for i in range(steps):
             angle=math.tau*i/steps
             dy,dz=math.cos(angle),math.sin(angle)
             if inner:
-                points.append(Vector((x+offset, centerY+.0072*dy, centerZ+.006*dz)))
+                points.append(Vector((x+offset, centerY+radiusScale*.0072*dy, centerZ+radiusScale*.006*dz)))
             else:
                 reach=.018 if dy>=0 else .023
-                points.append(Vector((x+offset, centerY+reach*dy, centerZ+.0145*dz+.005*min(0,dy))))
+                points.append(Vector((x+offset, centerY+radiusScale*reach*dy,
+                                      centerZ+radiusScale*(.0145*dz+.005*min(0,dy)))))
     faces = []
     for ring in range(4):
         follow=(ring+1)%4
@@ -318,20 +343,42 @@ def RebuildTripod(exterior):
             (-.122,-.179),(-.103,-.197),(-.087,-.205),(-.092,-.213),(-.122,-.222),
             (-.150,-.210),(-.174,-.195),(-.197,-.177),(-.216,-.156),(-.225,-.139),
         )
-        ThinSidePlate(exterior,label+"RisingTripodCheek","TripodSteel",silhouette,x,.019)
+        if side > 0:
+            # The far cheek stops below the diagonal stay in the detached view.
+            silhouette = (
+                (-.2190,-.1340),(-.2053,-.1310),(-.1918,-.1320),(-.1828,-.1391),
+                (-.1706,-.1571),(-.1546,-.1791),(-.1424,-.1972),(-.1321,-.2052),
+                (-.1353,-.2132),(-.1546,-.2221),(-.1725,-.2101),(-.1880,-.1951),
+                (-.2027,-.1770),(-.2171,-.1560),(-.2250,-.1390),
+            )
+        ThinSidePlate(exterior,label+"RisingTripodCheek","TripodSteel",silhouette,x,.01803 if side > 0 else .019)
         bridge=((-0.270,-.155),(-.266,-.133),(-.219,-.133),(-.207,-.166),
                 (-.201,-.215),(-.231,-.240),(-.243,-.219),(-.254,-.170))
+        if side > 0:
+            bridge = ((-.2700,-.1550),(-.2660,-.1330),(-.2192,-.1413),(-.2072,-.1783),
+                      (-.2013,-.2280),(-.2311,-.2443),(-.2430,-.2193),(-.2540,-.1700))
         ThinSidePlate(exterior,label+"TripodHeelBridge","TripodSteel",bridge,x*.71,.022)
-        Shaft(exterior,label+"TripodWebEdge","ContactSteel",(x,-.207,-.146),(x,-.107,-.198),.0062,20)
+        webX = x - .0015 if side > 0 else x
+        webTop = (webX,-.1172,-.2154) if side > 0 else (webX,-.107,-.198)
+        Shaft(exterior,label+"TripodWebEdge","ContactSteel",(webX,-.207,-.146),webTop,.0062,20)
         leaf=((-0.125,-.222),(-0.104,-.199),(-0.065,-.169),(-0.053,-.171),
               (-0.049,-.185),(-0.064,-.196),(-0.096,-.218),(-0.114,-.230))
+        if side > 0:
+            leaf = ((-.1250,-.2220),(-.1040,-.1990),(-.0634,-.1810),(-.0509,-.1873),
+                    (-.0467,-.2027),(-.0624,-.2084),(-.0959,-.2191),(-.1140,-.2300))
+        else:
+            leaf = ((-.1250,-.2220),(-.1040,-.1990),(-.0645,-.1836),(-.0524,-.1903),
+                    (-.0483,-.2059),(-.0635,-.2110),(-.0959,-.2204),(-.1140,-.2300))
         ThinSidePlate(exterior,label+"TripodForkLeaf","TripodSteel",leaf,x,.016)
-        ForkEar(exterior,label+"UpperSaddleEar",x)
+        earY, earZ, earScale = (-.04268, -.19867, .9911) if side > 0 else (-.04432, -.20189, 1.0027)
+        ForkEar(exterior,label+"UpperSaddleEar",x,earY,earZ,earScale)
         Shaft(exterior,label+"TripodDiagonalStay","ContactSteel",(x,-.099,-.246),(x,-.061,-.191),.0055,18)
+    # The separate small cast eye is visible above the rear shoulder.
+    ForkEar(exterior,"TripodCastEye",.03379,-.17804,-.13321,.5463,halfThickness=.004,steps=16)
     # Follow the exposed curved crown. Its return leaves the light gap
     # visible beside the upper ear in the detached tripod photograph.
     crown = (
-        (-.0281,-.1917),(-.0213,-.1932),(-.0233,-.2098),(-.0244,-.2292),
+        (-.0281,-.1917),(-.0186,-.1932),(-.0192,-.2098),(-.0244,-.2292),
         (-.0295,-.2416),(-.0415,-.2507),(-.0565,-.2558),(-.0833,-.2606),
         (-.1078,-.2634),(-.1323,-.2649),(-.1510,-.2649),(-.1533,-.2565),
         (-.1419,-.2508),(-.1140,-.2483),(-.0876,-.2449),(-.0643,-.2422),
@@ -339,7 +386,7 @@ def RebuildTripod(exterior):
         (-.0448,-.2154),(-.0352,-.1969),
     )
     ThinSidePlate(exterior,"TripodSaddleCrown","TripodSteel",crown,.031,.009)
-    AddBox(exterior,"TripodSaddleLower","TripodSteel",.061,-.031,-.063,-.249,-.187,.009)
+    AddBox(exterior,"TripodSaddleLower","TripodSteel",.0607,-.04795,-.07995,-.249,-.187,.009)
     Shaft(exterior,"TripodCrossHub","TripodSteel",(-.070,hub[1],hub[2]),(.070,hub[1],hub[2]),.037,34)
     for side,label in ((-1,"Near"),(1,"Far")):
         foot=(side*.25339,-.422,-.403 if side<0 else -.383)
@@ -356,7 +403,8 @@ def RebuildTripod(exterior):
         sleeveEnd = Vector(legTop).lerp(Vector(legBottom),.15)
         Shaft(exterior,label+"UpperLegSleeve","TripodSteel",legTop,sleeveEnd,.024 * radiusScale,26)
         footprint = FORE_FOOT_OUTLINE if side > 0 else tuple(((-px),pz) for px,pz in reversed(FORE_FOOT_OUTLINE))
-        FootPad(exterior,label+"FlatFoot",foot[0],foot[2],.028,.034,footprint)
+        padProfile = (15.901, 1.3648, 1.3467, -.1523) if side < 0 else (31.146, .7205, 1.3601, .1661)
+        FootPad(exterior,label+"FlatFoot",foot[0],foot[2],.028,.034,footprint,padProfile)
         StandCuff(exterior,label,foot,contact)
         Shaft(exterior,label+"FootFastener","ContactSteel",(foot[0],-.420,foot[2]),(foot[0],-.410,foot[2]),.008,18)
     foot=(0,-.411,.224)
@@ -365,8 +413,8 @@ def RebuildTripod(exterior):
     AlongAxis(exterior,"LongRearSupport","TripodSteel",(-.0102,-.2386,-.2125),foot,
               ((0,.024),(.08,.0202),(.15,.0174),(.72,.0126),(.87,.016),(.94,.022),(1,.022)),
               sides=30)
-    FootPad(exterior,"RearFootPlate",0,.218,.035,.036,REAR_FOOT_OUTLINE)
-    AddBox(exterior,"RearFootUpperShoe","TripodSteel",.054,-.390,-.425,.193,.241,.009)
+    FootPad(exterior,"RearFootPlate",0,.218,.035,.036,REAR_FOOT_OUTLINE,(27.806, .8417, .7503, .0242))
+    AddBox(exterior,"RearFootUpperShoe","TripodSteel",.0474,-.3903,-.425,.1948,.2428,.009)
     wheel = Vector((-.0047,-.181,-.3232))
     wheelSide = Vector((-.9976,0,.0698)).normalized()
     Shaft(exterior,"TripodWheelBoss","ContactSteel",(0,-.198,-.268),wheel,.010,22)
@@ -377,7 +425,7 @@ def RebuildTripod(exterior):
         Shaft(exterior,f"WheelSpoke{i}","TripodSteel",wheel-.001*spoke,wheel+.0393*spoke,.0038,12)
     Shaft(exterior,"TripodOuterHandle","ContactSteel",(.0047,-.166,-.3127),(.0142,-.161,-.349),.0052,20)
     Shaft(exterior,"TripodHandleRoot","TripodSteel",(0,-.183,-.281),(.0047,-.166,-.3127),.0068,18)
-    Shaft(exterior,"TripodRearHandle","TripodSteel",(-.023,-.249,-.116),(-.0368,-.1706,-.0868),.0062,22)
+    Shaft(exterior,"TripodRearHandle","TripodSteel",(-.023,-.249,-.116),(-.0368,-.17036,-.09409),.0062,22)
     Shaft(exterior,"TripodRearHandleShoe","ContactSteel",(-.009,-.273,-.114),(-.023,-.249,-.116),.011,20)
 
 

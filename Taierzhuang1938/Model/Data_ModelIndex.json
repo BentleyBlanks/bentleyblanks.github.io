@@ -807,11 +807,11 @@
    "name": "Type92Hmg",
    "category": "weapon",
    "file": "Model_Type92Hmg.tzm.json",
-   "triangles": 29438,
+   "triangles": 29566,
    "meshBlocks": 1,
    "nodes": 7,
    "joints": 0,
-   "bytes": 680594,
+   "bytes": 685502,
    "materials": [
     "type92Exterior"
    ],
@@ -835,8 +835,8 @@
      0.255
     ]
    },
-   "sourceTriangles": 29438,
-   "targetTriangles": 29438,
+   "sourceTriangles": 29566,
+   "targetTriangles": 29566,
    "triangleLimit": 30000
   }
  ]
