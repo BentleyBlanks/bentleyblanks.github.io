@@ -52,22 +52,29 @@ def FineScanBand(sample, along, gain):
     return np.uint8(np.clip(128+(texture-carrier)*gain,0,255))
 
 
-def ReadSamples(cache):
+def ReadSample(cache, key):
     cache.mkdir(exist_ok=True, parents=True)
-    layers = {}
-    for key, (asset, channel, resolution, digest) in SAMPLES.items():
-        leaf = f'{asset}_{channel}_{resolution}.jpg'
-        path = cache / leaf
-        if not path.is_file():
-            url = f'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/{resolution}/{asset}/{leaf}'
-            raw = urllib.request.urlopen(url, timeout=120).read()
-            if hashlib.sha256(raw).hexdigest() != digest:
-                raise ValueError(f'Unexpected source at {url}')
-            path.write_bytes(raw)
-        if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
-            raise ValueError(f'Invalid source: {path}')
-        bitmap = np.array(Image.open(path).convert('L'))
-        layers[key] = bitmap[155:775, 190:690] if key == 'steel' else bitmap
+    asset, channel, resolution, digest = SAMPLES[key]
+    leaf = f'{asset}_{channel}_{resolution}.jpg'
+    path = cache / leaf
+    if not path.is_file():
+        url = f'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/{resolution}/{asset}/{leaf}'
+        with urllib.request.urlopen(url, timeout=120) as response:
+            raw = response.read()
+        if hashlib.sha256(raw).hexdigest() != digest:
+            raise ValueError(f'Unexpected source at {url}')
+        with tempfile.NamedTemporaryFile(dir=cache,delete=False) as staging:
+            staging.write(raw)
+        Path(staging.name).replace(path)
+    if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+        raise ValueError(f'Invalid source: {path}')
+    with Image.open(path) as source:
+        bitmap = np.array(source.convert('L'))
+    return bitmap[155:775, 190:690] if key == 'steel' else bitmap
+
+
+def ReadSamples(cache):
+    layers = {key: ReadSample(cache, key) for key in SAMPLES}
     layers['woodGrowth'] = cv2.GaussianBlur(layers['grain'], (0,0), sigmaX=15, sigmaY=51)
     layers['woodMicro'] = FineScanBand(layers['pores'],5.1,7.0)
     for asset, channels in METAL_SOURCES.items():
@@ -949,7 +956,7 @@ def FinishSteelAtlas(doc, views, source, load, store):
 def SaveType38Assets(folder, doc, views, manifest, lod, author=False):
     folder.mkdir(exist_ok=True,parents=True)
     digest = WriteGlb(folder/'Model_Type38_511.glb',doc,views)
-    versions = ('edgeHighlights','rearContact','stockSeat','serviceWear','compactTail','albumExterior','photoFinish','specimenDetails','specimenContrast','referenceFit','heelAppearance','heelTransition','rearSurface','materialMatch','foreExterior','middleBandFinish')
+    versions = ('edgeHighlights','rearContact','stockSeat','serviceWear','compactTail','albumExterior','photoFinish','specimenDetails','specimenContrast','referenceFit','heelAppearance','heelTransition','rearSurface','materialMatch','foreExterior','middleBandFinish','woodFigure')
     version = 30 + 2 * sum(key in manifest for key in versions) + int(not author)
     manifest.update(version=version,runtimeSha256=digest,renderMeshes=len(doc['meshes']),
                     images=len(doc['images']))
@@ -963,7 +970,7 @@ def SaveType38Assets(folder, doc, views, manifest, lod, author=False):
     print('Finished:',digest,flush=True)
 
 
-def WriteType38Assets(repo, folder, doc, views, manifest, lod, author=False):
+def WriteType38Assets(repo, folder, doc, views, manifest, lod, cache, author=False):
     from Script_Type38AmbientOcclusion import BakeContactOcclusion
     from Script_Type38EdgeHighlights import BakeEdgeHighlights
     from Script_Type38RearFinish import BakeRearFinish
@@ -979,6 +986,7 @@ def WriteType38Assets(repo, folder, doc, views, manifest, lod, author=False):
     from Script_Type38MaterialMatch import FinishMaterialMatch
     from Script_Type38ForeFinish import FinishForeExterior
     from Script_Type38MiddleBandFinish import FinishMiddleBand
+    from Script_Type38WoodFigure import FinishWoodFigure
 
     manifest['authorImages'] = len(doc['images'])
     if not author:
@@ -1000,6 +1008,7 @@ def WriteType38Assets(repo, folder, doc, views, manifest, lod, author=False):
     manifest['materialMatch'] = FinishMaterialMatch(doc, views)
     manifest['foreExterior'] = FinishForeExterior(doc, views)
     manifest['middleBandFinish'] = FinishMiddleBand(doc, views)
+    manifest['woodFigure'] = FinishWoodFigure(doc, views, cache)
     SaveType38Assets(folder, doc, views, manifest, lod, author)
 
 
@@ -1609,7 +1618,7 @@ def Build(cache, output=None, author=False):
                     markings=['scale graduations and numerals only'])
     lod = json.loads(Original('Data_Type38NpcLod.json'))
     lod.update(fpsTriangles=triangles,npcTriangles=triangles-4608)
-    WriteType38Assets(repo,folder,doc,views,manifest,lod,author)
+    WriteType38Assets(repo,folder,doc,views,manifest,lod,cache,author)
     if output is None and not author:
         UpdateType38PublishRules(repo,manifest['publishImageRules'])
 
