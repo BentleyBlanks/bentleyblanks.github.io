@@ -242,8 +242,11 @@ def StandCuff(exterior, name, foot, contact):
     AlongAxis(exterior, name + "FootCuff", "TripodSteel", *ends,
               tuple((station, radius * radiusScale) for station, radius in profile),
               sides=22, flatten=.91, roll=math.radians(roll))
-    AlongAxis(exterior, name + "FootNeck", "TripodSteel", foot + Vector((0,.001,0)), contact,
-              ((0,.013),(.14,.020),(.41,.0184),(.71,.015),(1,.012)), sides=22, flatten=.87)
+    neckStart = foot + Vector((0,.001,0) if name == "Near" else (-.00232,.001,.00136))
+    neckScale = 1 if name == "Near" else 1.33417
+    AlongAxis(exterior, name + "FootNeck", "TripodSteel", neckStart, contact,
+              ((0,.013),(.14,.020 * neckScale),(.41,.0184 * neckScale),(.71,.015 * neckScale),(1,.012)),
+              sides=22, flatten=.87)
 
 
 FORE_FOOT_OUTLINE = (
@@ -286,6 +289,20 @@ def FootPad(exterior, name, x, z, rx, rz, outline, profile):
     AddRings(exterior, name, "TripodSteel", worldRings)
 
 
+def RearFootHousing(exterior):
+    # The heel casting has bevels around a raised, offset roof.
+    outline = ((-.70,-1),(.70,-1),(1,-.70),(1,.70),(.70,1),(-.70,1),(-1,.70),(-1,-.70))
+    profile = ((0,.81),(.14,1),(.62,1),(.88,1.04035),(1,.83228))
+    rings = [
+        [Vector((-.01306 * height + .02334 * width * x,
+                 -.425 + height * (.04653 + .00190 * z),
+                 .218 - .01248 * height + .02990 * width * z))
+         for x, z in reversed(outline)]
+        for height, width in profile
+    ]
+    AddRings(exterior, "RearFootUpperShoe", "TripodSteel", rings)
+
+
 def ForkEar(exterior, name, x, centerY, centerZ, radiusScale=1, *, halfThickness=.010, steps=20):
     # The exposed head has a rounded crown and a visible light gap in the
     # side photograph. Thin rolled edges carry this shape in grazing light.
@@ -310,7 +327,7 @@ def ForkEar(exterior, name, x, centerY, centerZ, radiusScale=1, *, halfThickness
     return exterior.Mesh(name,"body","ContactSteel",points,faces)
 
 
-def WheelRim(exterior, center, horizontal):
+def WheelRim(exterior, center, horizontal, scale):
     center = Vector(center)
     up = Vector((0,1,0))
     axis = up.cross(horizontal).normalized()
@@ -319,8 +336,8 @@ def WheelRim(exterior, center, horizontal):
     for i in range(majors):
         phase = math.tau * i / majors
         radial = math.cos(phase)*up + math.sin(phase)*horizontal
-        ringCenter = center + .040 * radial
-        rings.append([ringCenter + .0038 * (math.cos(math.tau*j/minors)*radial
+        ringCenter = center + .040 * scale * radial
+        rings.append([ringCenter + .0038 * scale * (math.cos(math.tau*j/minors)*radial
                       - math.sin(math.tau*j/minors)*axis) for j in range(minors)])
     AddRings(exterior,"TripodContinuousWheel","TripodSteel",rings + rings[:1],caps=False)
 
@@ -390,13 +407,12 @@ def RebuildTripod(exterior):
     Shaft(exterior,"TripodCrossHub","TripodSteel",(-.070,hub[1],hub[2]),(.070,hub[1],hub[2]),.037,34)
     for side,label in ((-1,"Near"),(1,"Far")):
         foot=(side*.25339,-.422,-.403 if side<0 else -.383)
-        upper=(side*.045,-.230,-.268)
         contact=(-.23650,-.37223,-.40076) if side<0 else (.24139,-.381,-.375)
-        # On the near side the tube meets the cuff off its midpoint.
-        # Preserve the shoe and neck while aligning the visible tube.
-        legTop = (-.04408,-.230,-.27201) if side < 0 else upper
-        legBottom = (-.24366,-.37223,-.38464) if side < 0 else contact
-        radiusScale = 1.178 if side < 0 else 1
+        # The far tube ends lower at the neck in the detached-stand view.
+        # Both heel plates keep their contact points.
+        legTop = (-.04408,-.230,-.27201) if side < 0 else (.045,-.24109,-.27206)
+        legBottom = (-.24366,-.37223,-.38464) if side < 0 else (.24139,-.40278,-.37535)
+        radiusScale = 1.178 if side < 0 else 1.19561
         profile = ((0,.021),(.09,.022),(.17,.017),(.66,.013),(.92,.013),(1,.011))
         AlongAxis(exterior,label+"TaperedStandLeg","TripodSteel",legTop,legBottom,
                   tuple((station, radius * radiusScale) for station, radius in profile),sides=28)
@@ -407,23 +423,25 @@ def RebuildTripod(exterior):
         FootPad(exterior,label+"FlatFoot",foot[0],foot[2],.028,.034,footprint,padProfile)
         StandCuff(exterior,label,foot,contact)
         Shaft(exterior,label+"FootFastener","ContactSteel",(foot[0],-.420,foot[2]),(foot[0],-.410,foot[2]),.008,18)
-    foot=(0,-.411,.224)
-    # Retain the shoe position and narrow the exposed tube between its two
-    # cast ends to the profile seen in the isolated stand photograph.
+    foot=(-.00229,-.41245,.22495)
+    # The collar broadens as the rear tube enters the heel casting.
     AlongAxis(exterior,"LongRearSupport","TripodSteel",(-.0102,-.2386,-.2125),foot,
-              ((0,.024),(.08,.0202),(.15,.0174),(.72,.0126),(.87,.016),(.94,.022),(1,.022)),
+              ((0,.024),(.08,.0202),(.15,.0174),(.72,.0126),(.87,.01571),(.94,.02141),(1,.02125)),
               sides=30)
     FootPad(exterior,"RearFootPlate",0,.218,.035,.036,REAR_FOOT_OUTLINE,(27.806, .8417, .7503, .0242))
-    AddBox(exterior,"RearFootUpperShoe","TripodSteel",.0474,-.3903,-.425,.1948,.2428,.009)
-    wheel = Vector((-.0047,-.181,-.3232))
-    wheelSide = Vector((-.9976,0,.0698)).normalized()
+    RearFootHousing(exterior)
+    # The wheel sits below the short exposed handle in the detached view.
+    wheel = Vector((-.01349,-.19098,-.32875))
+    wheelSide = Vector((-.99916,0,-.04092)).normalized()
+    wheelScale = 1.02519
     Shaft(exterior,"TripodWheelBoss","ContactSteel",(0,-.198,-.268),wheel,.010,22)
-    WheelRim(exterior,wheel,wheelSide)
+    WheelRim(exterior,wheel,wheelSide,wheelScale)
     for i in range(4):
         phase=math.tau*i/4
         spoke=math.cos(phase)*Vector((0,1,0))+math.sin(phase)*wheelSide
-        Shaft(exterior,f"WheelSpoke{i}","TripodSteel",wheel-.001*spoke,wheel+.0393*spoke,.0038,12)
-    Shaft(exterior,"TripodOuterHandle","ContactSteel",(.0047,-.166,-.3127),(.0142,-.161,-.349),.0052,20)
+        Shaft(exterior,f"WheelSpoke{i}","TripodSteel",wheel-.001*wheelScale*spoke,
+              wheel+.0393*wheelScale*spoke,.0038*wheelScale,12)
+    Shaft(exterior,"TripodOuterHandle","ContactSteel",(.0047,-.166,-.3127),(.0142,-.16851,-.33517),.00494,20)
     Shaft(exterior,"TripodHandleRoot","TripodSteel",(0,-.183,-.281),(.0047,-.166,-.3127),.0068,18)
     Shaft(exterior,"TripodRearHandle","TripodSteel",(-.023,-.249,-.116),(-.0368,-.17036,-.09409),.0062,22)
     Shaft(exterior,"TripodRearHandleShoe","ContactSteel",(-.009,-.273,-.114),(-.023,-.249,-.116),.011,20)
