@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v45
+## 当前交付版 v46
 
-游戏使用 `511-wood-figure-45`。近景 79,894 三角，普通 NPC 75,286 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-side-finish-46`。近景 79,894 三角，普通 NPC 75,286 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 覆壳侧缘与右侧旧漆 · v46
+
+对照第 18、72 张照片和侧掠光，沿 193 处模型截面收顺覆壳下侧的可见过渡。取样台阶幅度约为 v45 的 29%，侧缘保留窄的缎光线。第 66 张照片中箍两侧木面取样的深浅比约 0.60，同机位模型取样从 0.71 调到 0.59。可用 `Script_Type38SideFinish.py --input <v45 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [侧面外观重建](../../_blender/Script_Type38SideFinish.py)
 
 ## 顺纹旧木与清漆 · v45
 

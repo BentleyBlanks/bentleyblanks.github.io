@@ -1,9 +1,9 @@
 {
   "schema": "Type38_511RuntimeSource",
-  "version": 65,
+  "version": 67,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "85350b46c243f0cc984a36ebb60c01ba6e9828e47eaacbaf7ec3e529a7e01715",
+  "runtimeSha256": "310a51954a1656e50e1711bd892593214601b659eda121c12279dcc845d2667b",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
   "triangles": 79894,
@@ -112,8 +112,8 @@
     {
       "index": 13,
       "name": "Texture_Type38Sample28Orm",
-      "bytes": 564755,
-      "sha256": "51692f3cc5a04d48384cd34d6d98767b064073b463b0f16797cc49697b42e465"
+      "bytes": 562392,
+      "sha256": "00edc01b435a07103a84b4e581a882c7916f626ba1ed193f65dec99cb3b26a8a"
     },
     {
       "index": 14,
@@ -226,14 +226,14 @@
     {
       "index": 32,
       "name": "Texture_Type38Sample28Base",
-      "bytes": 542132,
-      "sha256": "5128909abda04c0a1d401c9f3bedc7f0360b77d3c11daaac2de89a82e8deed02"
+      "bytes": 538532,
+      "sha256": "b5e139618370e6e489769814445e03733929a56232e79314ffe9e329ca9dfe57"
     },
     {
       "index": 33,
       "name": "Texture_Type38Sample28Normal",
-      "bytes": 387357,
-      "sha256": "f568f0a9458ef705420432a992ac2222473ba38c38fd3c915ac2c893f36c3166"
+      "bytes": 378706,
+      "sha256": "e0ab8bf007a6d4f4fab4b33d0483280fa3e6e1af2a6345d9600294e797ed62a8"
     },
     {
       "index": 34,
@@ -352,8 +352,8 @@
     {
       "index": 53,
       "name": "Texture_Type38Sample38Surface",
-      "bytes": 2290338,
-      "sha256": "77274b2243d21feea0396942406794a1d69789a631694d6d21bc53f66beea03f"
+      "bytes": 2291412,
+      "sha256": "e8ed1e460877c24d6eb120dec20c6239bb9a7688791b7d9bd889abeef976432f"
     },
     {
       "index": 54,
@@ -370,8 +370,8 @@
     {
       "index": 56,
       "name": "Texture_Type38Sample38Base",
-      "bytes": 2407246,
-      "sha256": "d97ce9463eed86060ae7b2d434dcb91ccff93489e64c54f99b79377c9d306524"
+      "bytes": 2408769,
+      "sha256": "5641943b57d3f595e789731e06717f664817a92af05db8c472381f8927e28530"
     },
     {
       "index": 57,
@@ -1385,6 +1385,20 @@
       55,
       56,
       57
+    ]
+  },
+  "sideFinish": {
+    "shoulder": {
+      "vertices": 550,
+      "samples": 193,
+      "remainingShoulderStep": 0.28582
+    },
+    "images": [
+      13,
+      32,
+      33,
+      53,
+      56
     ]
   }
 }
