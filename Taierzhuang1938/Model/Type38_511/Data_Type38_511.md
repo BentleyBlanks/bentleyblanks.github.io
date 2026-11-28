@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v39
+## 当前交付版 v40
 
-游戏使用 `511-photo-exterior-39`。近景 79,894 三角，普通 NPC 75,286 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-heel-transition-40`。近景 79,894 三角，普通 NPC 75,286 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 托尾钢面过渡与木色 · v40
+
+对照第 50 张照片和材质通道，沿模型的木面截面顺平托底板上沿。跨两块表面重新拟合法线，在两块钢面交界校正 AO、粗糙度与底色。50,950 个顶面投影采样保持连续覆盖，交界段平均凸起比 v39 降低约 75%。托尾木面按第 20、49、50 张照片分区调色，中段偏琥珀棕，贴钢片处偏深红棕。可用 `Script_Type38HeelTransition.py --input <v39 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [托尾过渡重建](../../_blender/Script_Type38HeelTransition.py)
 
 ## 托尾钢片比例、前后箍和木面接缝 · v39
 

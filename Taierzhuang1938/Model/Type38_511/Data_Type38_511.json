@@ -1,9 +1,9 @@
 {
   "schema": "Type38_511RuntimeSource",
-  "version": 53,
+  "version": 55,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "5e14f0d09a471b988a0e13f1a44e831f4a25b53c480463dee71eb204aaca0a9c",
+  "runtimeSha256": "1639da25aa98a9fd875351d89b07005c48261beb1b004578607e3fb3dee7836e",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
   "triangles": 79894,
@@ -52,14 +52,14 @@
     {
       "index": 3,
       "name": "Texture_Type38_BodyBatch02_baseColorTexture",
-      "bytes": 2711679,
-      "sha256": "8b9e788a3a6dafe7eda34c0e9e38bd409aa1b6bdb640ef442318120212a5c2cd"
+      "bytes": 2710235,
+      "sha256": "697d1836ccdff134b5a101d25b90e1671670d82315ba9a056d497fb75406f1f1"
     },
     {
       "index": 4,
       "name": "Texture_Type38_BodyBatch02_metallicRoughnessTexture",
-      "bytes": 2375803,
-      "sha256": "1220562c97d32e4103ed5cb92e3a4f530d7af80ee65e5799e3b9af77cfe435fa"
+      "bytes": 2374224,
+      "sha256": "d567c56a0c7be62fdd86dcf70012cfb1d7477717d01b2419a268d49c68a654d0"
     },
     {
       "index": 5,
@@ -352,8 +352,8 @@
     {
       "index": 53,
       "name": "Texture_Type38Sample38Surface",
-      "bytes": 2318386,
-      "sha256": "cda72477e4e85060bf622ece4ae9b0e4981aded9323118d17b150d64878f25ee"
+      "bytes": 2314963,
+      "sha256": "b010b2c5331fe708fd460dccf79b201cfcd9d213e159227f5244aca559ed1b41"
     },
     {
       "index": 54,
@@ -370,14 +370,14 @@
     {
       "index": 56,
       "name": "Texture_Type38Sample38Base",
-      "bytes": 2449925,
-      "sha256": "70f8aa8d68b6762c0f6b249984c00226769d52f7f79feeed17f63594808f57d9"
+      "bytes": 2450826,
+      "sha256": "09c62e37870489ca7e25dfba2ee789f768322c240aadc2b069feb3b1493bae1a"
     },
     {
       "index": 57,
       "name": "Texture_Type38Sample38Orm",
-      "bytes": 2475592,
-      "sha256": "f81222749e37c6fcbeaf8deb204f95a07973a57832c0936912b5350e1f1c5c0c"
+      "bytes": 2475523,
+      "sha256": "f16213143cd9b24b3682e33f6d3fff8d427cd184a655d0de19185503cd2b9ed3"
     },
     {
       "index": 58,
@@ -1295,6 +1295,24 @@
       4,
       53,
       55,
+      56,
+      57
+    ]
+  },
+  "heelTransition": {
+    "fit": {
+      "movedCapVertices": 127,
+      "shadedVertices": {
+        "T38_460G_WoodGroove_VisualCandidate": 49,
+        "Exterior_ButtCap04": 141
+      },
+      "relativeCrownRise": 0.25477,
+      "surfaceSamples": 50950
+    },
+    "images": [
+      3,
+      4,
+      53,
       56,
       57
     ]
