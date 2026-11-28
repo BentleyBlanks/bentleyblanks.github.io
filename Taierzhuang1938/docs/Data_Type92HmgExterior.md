@@ -49,9 +49,11 @@
 
 后支管按同一脚架照片补一组中间截面，复校下缘与铸壳过渡，两端截面保持原位。固定机位下后支管取样区域叠合由 92.2% 升至 95.6%，整架由 92.2% 升至 92.8%。在原机位，后支管取样区域由 91.9% 升至 92.3%，整架由 87.2% 降至 87.1%。游戏中的脚掌底面和后支管的接合点通过复查。
 
+按配套三脚架照片复校横向中枢铸件的外缘、叉片及上叉肩耳缘。固定机位下中枢取样区域叠合由 95.1% 升至 96.1%，上叉肩局部由 84.2% 升至 85.2%，整架由 92.8% 升至 93.1%。原机位下整架由 87.1% 升至 87.4%，上叉肩局部由 73.1% 降至 72.9%。主机位的叉肩透光取样窗内，网格对照片亮底的遮挡保持为零。叉肩与枪身底部保持接触。
+
 ## 本机重建
 
-可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/RearBrace/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
+可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/SaddleOutline/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
 
 ```powershell
 node scripts/Script_BlenderMcp.mjs start --task Type92HmgExterior

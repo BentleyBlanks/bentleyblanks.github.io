@@ -525,9 +525,10 @@ def RearFootHousing(exterior):
 
 
 def ForkEar(exterior, name, x, centerY, centerZ, radiusScale=1, *, halfThickness=.010, steps=20,
-            openingOffset=(0, 0)):
+            openingOffset=(0, 0), outline=(0, 0, 1, 1)):
     # The exposed head has a rounded crown and a visible light gap in the
     # side photograph. Thin rolled edges carry this shape in grazing light.
+    offsetY, offsetZ, stretchY, stretchZ = outline
     points = []
     for offset, inner in ((-halfThickness,False),(-halfThickness,True),
                           (halfThickness,True),(halfThickness,False)):
@@ -539,8 +540,8 @@ def ForkEar(exterior, name, x, centerY, centerZ, radiusScale=1, *, halfThickness
                                       centerZ + openingOffset[1] + radiusScale*.006*dz)))
             else:
                 reach=.018 if dy>=0 else .023
-                points.append(Vector((x+offset, centerY+radiusScale*reach*dy,
-                                      centerZ+radiusScale*(.0145*dz+.005*min(0,dy)))))
+                points.append(Vector((x + offset, centerY + offsetY + stretchY * radiusScale * reach * dy,
+                                      centerZ + offsetZ + stretchZ * radiusScale * (.0145 * dz + .005 * min(0, dy)))))
     faces = []
     for ring in range(4):
         follow=(ring+1)%4
@@ -569,10 +570,10 @@ def RebuildTripod(exterior):
     # The detached stand shows a long, offset lower casting with a rounded
     # end below the collar. Keep the upper seat and game datum fixed.
     castSections = (
-        (-0.000776, -0.001012, 0.002988, 0.981894, 1.022764), (-0.000689, -0.000899, 0.002653, 0.983923, 1.020212),
-        (-0.000267, -0.000349, 0.001030, 0.993757, 1.007849), (-0.000067, -0.000087, 0.000258, 0.998439, 1.001962),
-        (-0.000000, -0.000000, 0.000000, 1.000000, 1.000000), (-0.000000, -0.000000, 0.000000, 1.000000, 1.000000),
-        (-0.000000, -0.000000, 0.000000, 1.000000, 1.000000),
+        (-0.000776, -0.001012, 0.002988, 0.981894, 1.022764), (-0.001369, -0.000899, 0.002888, 0.980810, 0.982743),
+        (-0.001429, -0.000349, 0.006385, 0.975017, 0.943756), (-0.000510, -0.000087, 0.005987, 0.983037, 0.976519),
+        (-0.000275, -0.000000, -0.000091, 1.005835, 0.983274), (-0.000074, -0.000000, -0.000024, 1.001571, 0.995497),
+        (0.000000, -0.000000, 0.000000, 1.000000, 1.000000),
     )
     AlongAxis(exterior, "TripodCentralBody", "TripodSteel", (0,-.3521,-.2858), (0,-.121,-.247),
               ((0,.015),(.065,.024),(.38,.028),(.53,.040),(.74,.040),(.93,.030),(1,.023)),
@@ -600,11 +601,17 @@ def RebuildTripod(exterior):
                 (-0.20270, -0.17700), (-0.21710, -0.15600), (-0.22500, -0.13900),
             )
         ThinSidePlate(exterior,label+"RisingTripodCheek","TripodSteel",silhouette,x,0.01875 if side > 0 else .019)
-        bridge=((-0.270,-.155),(-.266,-.133),(-.219,-.133),(-.207,-.166),
-                (-.201,-.215),(-.231,-.240),(-.243,-.219),(-.254,-.170))
+        bridge = (
+            (-0.268877, -0.153161), (-0.264877, -0.131161), (-0.218738, -0.132571),
+            (-0.206968, -0.165948), (-0.201000, -0.215000), (-0.231000, -0.240000),
+            (-0.242958, -0.218930), (-0.253274, -0.168812),
+        )
         if side > 0:
-            bridge = ((-.2700,-.1550),(-.2660,-.1330),(-.2192,-.1413),(-.2072,-.1783),
-                      (-.2013,-.2280),(-.2311,-.2443),(-.2430,-.2193),(-.2540,-.1700))
+            bridge = (
+                (-0.269983, -0.155377), (-0.265983, -0.133377), (-0.219196, -0.141389),
+                (-0.207200, -0.178309), (-0.201300, -0.228000), (-0.231100, -0.244300),
+                (-0.242999, -0.219313), (-0.253989, -0.170244),
+            )
         ThinSidePlate(exterior,label+"TripodHeelBridge","TripodSteel",bridge,x*.71,.022)
         webBase = (0.02750, -0.18285, -0.15170) if side > 0 else (x,-.207,-.146)
         webTop = (0.02750, -0.10268, -0.20056) if side > 0 else (x,-.107,-.198)
@@ -612,43 +619,50 @@ def RebuildTripod(exterior):
               0.00224 if side > 0 else .0062,20)
         if side > 0:
             leaf = (
-                (-0.125000, -0.222000), (-0.102916, -0.202619), (-0.057824, -0.193863),
-                (-0.043946, -0.203010), (-0.039424, -0.219363), (-0.056716, -0.221488),
-                (-0.093920, -0.224569), (-0.113810, -0.231400),
+                (-0.125000, -0.222000), (-0.102764, -0.202569), (-0.056347, -0.193434),
+                (-0.042548, -0.202548), (-0.038851, -0.219028), (-0.056370, -0.221249),
+                (-0.093822, -0.224498), (-0.113810, -0.231400),
             )
             earX, earY, earZ = (0.028915, -0.043476, -0.207888)
             earOpeningOffset = (-0.000092, -0.000282)
             earScale = 0.972600
+            earOutline = (-0.000180, -0.001168, 0.923336, 0.926683)
         else:
             leaf = (
-                (-0.125000, -0.222000), (-0.104000, -0.200619), (-0.065354, -0.189096),
-                (-0.053519, -0.196984), (-0.049506, -0.212989), (-0.064377, -0.216596),
-                (-0.096082, -0.222811), (-0.113930, -0.230640),
+                (-0.125000, -0.222000), (-0.104657, -0.200727), (-0.070685, -0.190426),
+                (-0.060012, -0.198366), (-0.055016, -0.212742), (-0.068287, -0.216116),
+                (-0.097163, -0.222530), (-0.113930, -0.230640),
             )
             earX, earY, earZ = (-0.029000, -0.044035, -0.205357)
             earOpeningOffset = (-0.000656, 0.001036)
             earScale = 0.993891
+            earOutline = (-0.001049, -0.000908, 0.998801, 0.969120)
         ThinSidePlate(exterior, label + "TripodForkLeaf", "TripodSteel", leaf, x, .016)
-        ForkEar(exterior, label + "UpperSaddleEar", earX, earY, earZ, earScale, openingOffset=earOpeningOffset)
+        ForkEar(exterior, label + "UpperSaddleEar", earX, earY, earZ, earScale,
+                openingOffset=earOpeningOffset, outline=earOutline)
         Shaft(exterior,label+"TripodDiagonalStay","ContactSteel",(x,-.099,-.246),(x,-.061,-.191),.0055,18)
     # The separate small cast eye is visible above the rear shoulder.
     ForkEar(exterior,"TripodCastEye",.03379,-.17804,-.13321,.5463,halfThickness=.004,steps=16)
-    # Follow the exposed curved crown. Its return leaves the light gap
-    # visible beside the upper ear in the detached tripod photograph.
+    # The curved crown follows the photographed light gap and meets the underside of the body.
     crown = (
-        (-0.026156, -0.193438), (-0.019549, -0.196469), (-0.021190, -0.212813),
-        (-0.025407, -0.231478), (-0.030494, -0.242928), (-0.042517, -0.251410),
-        (-0.056323, -0.255502), (-0.081759, -0.260200), (-0.105810, -0.262980),
+        (-0.029443, -0.188312), (-0.020500, -0.191343), (-0.022945, -0.209763),
+        (-0.025108, -0.231213), (-0.030212, -0.242678), (-0.042295, -0.251213),
+        (-0.056170, -0.255366), (-0.081733, -0.260177), (-0.105810, -0.262980),
         (-0.130370, -0.264490), (-0.149120, -0.264500), (-0.151420, -0.256090),
-        (-0.139980, -0.250410), (-0.112000, -0.247930), (-0.085291, -0.245219),
-        (-0.060365, -0.243365), (-0.044859, -0.241143), (-0.032942, -0.236516),
-        (-0.027679, -0.229549), (-0.029691, -0.221979), (-0.033820, -0.217185),
-        (-0.031118, -0.196964),
+        (-0.139980, -0.250410), (-0.112000, -0.247930), (-0.085282, -0.245211),
+        (-0.060232, -0.243247), (-0.044649, -0.240957), (-0.032672, -0.236277),
+        (-0.027436, -0.229214), (-0.030321, -0.220484), (-0.034912, -0.215109),
+        (-0.034179, -0.192190),
     )
     ThinSidePlate(exterior, "TripodSaddleCrown", "TripodSteel", crown, 0.02833, 0.00547)
     AddBox(exterior, "TripodSaddleLower", "TripodSteel", 0.058675, -0.04938,
            -0.08138, -0.25340, -0.19625, .009)
-    Shaft(exterior,"TripodCrossHub","TripodSteel",(-.070,hub[1],hub[2]),(.070,hub[1],hub[2]),.037,34)
+    crossCastingSections = (
+        (0.000527, -0.004310, 0.008100, 1.258744, 1.005005), (0.000527, -0.004310, 0.008100, 1.258744, 1.005005),
+        (-0.000087, -0.000021, 0.000272, 0.996423, 1.000915), (-0.000087, -0.000021, 0.000272, 0.996423, 1.000915),
+    )
+    AlongAxis(exterior, "TripodCrossHub", "TripodSteel", (-.070,hub[1],hub[2]), (.070,hub[1],hub[2]),
+              ((0,.0296),(.10,.037),(.90,.037),(1,.0296)), sides=34, sectionAdjustments=crossCastingSections)
     for side,label in ((-1,"Near"),(1,"Far")):
         foot=(side*.25339,-.422,-.403 if side<0 else -.383)
         contact=(-.23650,-.37223,-.40076) if side<0 else (.24139,-.381,-.375)
