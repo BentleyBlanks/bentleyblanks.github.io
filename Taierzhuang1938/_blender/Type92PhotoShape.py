@@ -227,11 +227,15 @@ def PhotoEnvelope(exterior, name, surface, stations, *, sides):
 
 def StandCuff(exterior, name, foot, contact):
     foot, contact = Vector(foot), Vector(contact)
-    axis, halfWidth = ((-.495, -.139, .858), .043) if name == "Near" else ((-.276, 0, .961), .034)
+    # The far sleeve projects narrower and steeper than the near sleeve
+    # in the detached stand photograph. Keep the modeled leg contacts fixed.
+    axis, halfWidth, radiusScale = (((-.495, -.139, .858), .054, 1)
+                                    if name == "Near" else ((-.0179, -.4431, .8963), .0361, .852))
     extent = Vector(axis).normalized() * halfWidth
     ends = (contact - extent, contact + extent)
+    profile = ((0,.0159),(.06,.0189),(.56,.0194),(.83,.0191),(.96,.0189),(1,.0162))
     AlongAxis(exterior, name + "FootCuff", "TripodSteel", *ends,
-              ((0,.0159),(.06,.0189),(.56,.0194),(.83,.0191),(.96,.0189),(1,.0162)),
+              tuple((station, radius * radiusScale) for station, radius in profile),
               sides=22, flatten=.91)
     AlongAxis(exterior, name + "FootNeck", "TripodSteel", foot + Vector((0,.001,0)), contact,
               ((0,.013),(.14,.020),(.41,.0184),(.71,.015),(1,.012)), sides=22, flatten=.87)
@@ -298,8 +302,10 @@ def WheelRim(exterior, center, horizontal):
 
 def RebuildTripod(exterior):
     hub=(0,-.216,-.246)
-    AlongAxis(exterior,"TripodCentralBody","TripodSteel",(0,-.328,-.261),(0,-.121,-.247),
-              ((0,.018),(.06,.026),(.38,.029),(.52,.040),(.74,.040),(.93,.030),(1,.023)),
+    # The detached stand shows a long, offset lower casting with a rounded
+    # end below the collar. Keep the upper seat and game datum fixed.
+    AlongAxis(exterior,"TripodCentralBody","TripodSteel",(0,-.3521,-.2858),(0,-.121,-.247),
+              ((0,.015),(.065,.024),(.38,.028),(.53,.040),(.74,.040),(.93,.030),(1,.023)),
               sides=25)
     Shaft(exterior,"TripodCenterCollar","ContactSteel",(0,-.210,-.247),(0,-.177,-.247),.043,32)
     Shaft(exterior,"TripodUpperStem","TripodSteel",(0,-.166,-.247),(0,-.053,-.228),.023,30)
@@ -322,24 +328,43 @@ def RebuildTripod(exterior):
         ThinSidePlate(exterior,label+"TripodForkLeaf","TripodSteel",leaf,x,.016)
         ForkEar(exterior,label+"UpperSaddleEar",x)
         Shaft(exterior,label+"TripodDiagonalStay","ContactSteel",(x,-.099,-.246),(x,-.061,-.191),.0055,18)
-    AddBox(exterior,"TripodSaddleTop","TripodSteel",.045,-.014,-.041,-.238,-.171,.007)
+    # Follow the exposed curved crown. Its return leaves the light gap
+    # visible beside the upper ear in the detached tripod photograph.
+    crown = (
+        (-.0281,-.1917),(-.0213,-.1932),(-.0233,-.2098),(-.0244,-.2292),
+        (-.0295,-.2416),(-.0415,-.2507),(-.0565,-.2558),(-.0833,-.2606),
+        (-.1078,-.2634),(-.1323,-.2649),(-.1510,-.2649),(-.1533,-.2565),
+        (-.1419,-.2508),(-.1140,-.2483),(-.0876,-.2449),(-.0643,-.2422),
+        (-.0529,-.2394),(-.0439,-.2341),(-.0397,-.2268),(-.0417,-.2193),
+        (-.0448,-.2154),(-.0352,-.1969),
+    )
+    ThinSidePlate(exterior,"TripodSaddleCrown","TripodSteel",crown,.031,.009)
     AddBox(exterior,"TripodSaddleLower","TripodSteel",.061,-.031,-.063,-.249,-.187,.009)
     Shaft(exterior,"TripodCrossHub","TripodSteel",(-.070,hub[1],hub[2]),(.070,hub[1],hub[2]),.037,34)
     for side,label in ((-1,"Near"),(1,"Far")):
         foot=(side*.25339,-.422,-.403 if side<0 else -.383)
         upper=(side*.045,-.230,-.268)
-        contact=(-.23948,-.37223,-.40076) if side<0 else (.24139,-.381,-.375)
-        axis=Vector(upper)-Vector(contact)
-        AlongAxis(exterior,label+"TaperedStandLeg","TripodSteel",upper,contact,
-                  ((0,.021),(.09,.022),(.17,.017),(.66,.013),(.92,.013),(1,.011)),sides=28)
-        Shaft(exterior,label+"UpperLegSleeve","TripodSteel",upper,Vector(upper)-axis*.15,.024,26)
+        contact=(-.23650,-.37223,-.40076) if side<0 else (.24139,-.381,-.375)
+        # On the near side the tube meets the cuff off its midpoint.
+        # Preserve the shoe and neck while aligning the visible tube.
+        legTop = (-.04408,-.230,-.27201) if side < 0 else upper
+        legBottom = (-.24366,-.37223,-.38464) if side < 0 else contact
+        radiusScale = 1.178 if side < 0 else 1
+        profile = ((0,.021),(.09,.022),(.17,.017),(.66,.013),(.92,.013),(1,.011))
+        AlongAxis(exterior,label+"TaperedStandLeg","TripodSteel",legTop,legBottom,
+                  tuple((station, radius * radiusScale) for station, radius in profile),sides=28)
+        sleeveEnd = Vector(legTop).lerp(Vector(legBottom),.15)
+        Shaft(exterior,label+"UpperLegSleeve","TripodSteel",legTop,sleeveEnd,.024 * radiusScale,26)
         footprint = FORE_FOOT_OUTLINE if side > 0 else tuple(((-px),pz) for px,pz in reversed(FORE_FOOT_OUTLINE))
         FootPad(exterior,label+"FlatFoot",foot[0],foot[2],.028,.034,footprint)
         StandCuff(exterior,label,foot,contact)
         Shaft(exterior,label+"FootFastener","ContactSteel",(foot[0],-.420,foot[2]),(foot[0],-.410,foot[2]),.008,18)
     foot=(0,-.411,.224)
-    AlongAxis(exterior,"LongRearSupport","TripodSteel",(0,-.237,-.212),foot,
-              ((0,.024),(.08,.024),(.15,.019),(.72,.016),(.87,.018),(.94,.022),(1,.022)),sides=30)
+    # Retain the shoe position and narrow the exposed tube between its two
+    # cast ends to the profile seen in the isolated stand photograph.
+    AlongAxis(exterior,"LongRearSupport","TripodSteel",(-.0102,-.2386,-.2125),foot,
+              ((0,.024),(.08,.0202),(.15,.0174),(.72,.0126),(.87,.016),(.94,.022),(1,.022)),
+              sides=30)
     FootPad(exterior,"RearFootPlate",0,.218,.035,.036,REAR_FOOT_OUTLINE)
     AddBox(exterior,"RearFootUpperShoe","TripodSteel",.054,-.390,-.425,.193,.241,.009)
     wheel = Vector((-.0047,-.181,-.3232))
@@ -349,9 +374,9 @@ def RebuildTripod(exterior):
     for i in range(4):
         phase=math.tau*i/4
         spoke=math.cos(phase)*Vector((0,1,0))+math.sin(phase)*wheelSide
-        Shaft(exterior,f"WheelSpoke{i}","TripodSteel",wheel,wheel+.0393*spoke,.0038,12)
+        Shaft(exterior,f"WheelSpoke{i}","TripodSteel",wheel-.001*spoke,wheel+.0393*spoke,.0038,12)
     Shaft(exterior,"TripodOuterHandle","ContactSteel",(.0047,-.166,-.3127),(.0142,-.161,-.349),.0052,20)
-    Shaft(exterior,"TripodHandleRoot","TripodSteel",(0,-.171,-.285),(.0047,-.166,-.3127),.0068,18)
+    Shaft(exterior,"TripodHandleRoot","TripodSteel",(0,-.183,-.281),(.0047,-.166,-.3127),.0068,18)
     Shaft(exterior,"TripodRearHandle","TripodSteel",(-.023,-.249,-.116),(-.0368,-.1706,-.0868),.0062,22)
     Shaft(exterior,"TripodRearHandleShoe","ContactSteel",(-.009,-.273,-.114),(-.023,-.249,-.116),.011,20)
 

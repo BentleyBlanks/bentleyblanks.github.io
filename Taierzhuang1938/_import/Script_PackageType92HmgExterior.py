@@ -11,7 +11,7 @@ from Script_BakePbrTexture import Audit, ParseArgs
 
 PROJECT = Path(__file__).resolve().parents[1]
 DEFAULT_SOURCE = Path(os.environ.get("TZ1938_TYPE92_HMG_SOURCE") or
-                      Path.home() / "OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/StandStudy")
+                      Path.home() / "OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/StandStudy/Reprojection")
 
 
 def Sha(path):
@@ -40,10 +40,10 @@ def Package(source):
     recordPath = PROJECT / "_import/TextureBakes" / f"Texture_{setName}.json"
     record = json.loads(recordPath.read_text(encoding="utf-8"))
     record["generator"] = "Blender Cycles / Script_Type92HmgExteriorBake.py / Script_PackageType92HmgExterior.py"
-    record["date"] = "2026-11-28"
+    record["date"] = "2026-11-29"
     record["source"] = {
         "provider": "procedural",
-        "blenderFile": "Type92Hmg/PhotoShape_20261128/StandStudy/Model_Type92HmgExterior.blend",
+        "blenderFile": "Type92Hmg/PhotoShape_20261128/StandStudy/Reprojection/Model_Type92HmgExterior.blend",
         "rawPngSha256": outputs,
         "note": "Museum-guided blued steel, polished receiver shoulders and different tripod/wood surfaces. Source photographs are comparison evidence.",
     }
