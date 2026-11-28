@@ -1,0 +1,309 @@
+"""Photo-matched exterior artwork. Shapes are closed presentation meshes."""
+import math
+
+from mathutils import Vector
+
+from TzmCore import Box, Transform
+
+
+def Along(pixel):
+    # Match separation in the side photograph to the game envelope.
+    return .198 - (pixel - 50) * (1.099 / 570)
+
+
+def Up(pixel):
+    return .035 + (70 - pixel) * (1.099 / 570)
+
+
+def AddBox(exterior, name, surface, width, top, bottom, fore, aft, edge, x=0):
+    depth = abs(aft - fore)
+    height = top - bottom
+    rounding = min(edge, min(width, height, depth) * .24)
+    part = Box(width, height, depth, bevel=rounding, segments=3 if rounding > .0033 else 2)
+    Transform(part, x=x, y=(top + bottom) * .5, z=(aft + fore) * .5)
+    part.verts.index_update()
+    result = exterior.Mesh(name, "body", surface, [v.co.copy() for v in part.verts],
+                           [tuple(v.index for v in face.verts) for face in part.faces])
+    part.free()
+    return result
+
+
+def PhotoBox(exterior, name, surface, left, right, top, bottom, width, edge, x=0):
+    return AddBox(exterior, name, surface, width, Up(top), Up(bottom),
+                  Along(right), Along(left), edge, x)
+
+
+def AddRings(exterior, name, surface, rings, *, caps=True):
+    count = len(rings[0])
+    points = [vertex for ring in rings for vertex in ring]
+    faces = []
+    for n in range(len(rings) - 1):
+        for i in range(count):
+            j = (i + 1) % count
+            a, b = n * count, (n + 1) * count
+            faces.append((a + i, a + j, b + j, b + i))
+    if caps:
+        faces.append(tuple(range(count - 1, -1, -1)))
+        faces.append(tuple((len(rings) - 1) * count + i for i in range(count)))
+    return exterior.Mesh(name, "body", surface, points, faces)
+
+
+def RoundedRectangle(halfWidth, bottom, top, radius, z):
+    radius = min(radius, halfWidth, (top - bottom) * .5)
+    centers = ((halfWidth - radius, top - radius), (-halfWidth + radius, top - radius),
+               (-halfWidth + radius, bottom + radius), (halfWidth - radius, bottom + radius))
+    return [Vector((x + radius * math.cos((corner + i / 5) * math.pi / 2),
+                    y + radius * math.sin((corner + i / 5) * math.pi / 2), z))
+            for corner, (x, y) in enumerate(centers) for i in range(6)]
+
+
+def Housing(exterior, name, surface, stations):
+    """A visible, capped casting with continuous corner reflections."""
+    rings = [RoundedRectangle(width, Up(bottom), Up(top), rounding, Along(pixel))
+             for pixel, top, bottom, width, rounding in reversed(stations)]
+    return AddRings(exterior, name, surface, rings)
+
+
+def AlongAxis(exterior, name, surface, start, end, profile, *, sides=22, flatten=1):
+    start, end = Vector(start), Vector(end)
+    axis = (end - start).normalized()
+    wide = axis.cross(Vector((0, 1, 0)))
+    if wide.length_squared < .001:
+        wide = axis.cross(Vector((1, 0, 0)))
+    wide.normalize()
+    tall = axis.cross(wide)
+    rings = []
+    for fraction, radius in profile:
+        center = start.lerp(end, fraction)
+        rings.append([center + radius * (math.cos(math.tau * i / sides) * wide
+                      + math.sin(math.tau * i / sides) * tall * flatten) for i in range(sides)])
+    return AddRings(exterior, name, surface, rings)
+
+
+def Shaft(exterior, name, surface, start, end, radius, sides=24):
+    return AlongAxis(exterior, name, surface, start, end,
+                     ((0, radius * .80), (.10, radius), (.90, radius), (1, radius * .80)), sides=sides)
+
+
+def CircularPhoto(exterior, name, surface, stations, *, center=70, sides=28):
+    return exterior.Profile(name, "body", surface,
+                            [(Along(pixel), height * (1.099 / 570)) for pixel, height in reversed(stations)],
+                            sides=sides, y=Up(center))
+
+
+def ThinSidePlate(exterior, name, surface, outline, x, thickness):
+    # Keep the ornament solid behind its perimeter.
+    winding = sum(y * nextZ - z * nextY for (y,z), (nextY,nextZ)
+                  in zip(outline, outline[1:] + outline[:1]))
+    if winding < 0:
+        outline = tuple(reversed(outline))
+    points = [Vector((side, y, z)) for side in (x - thickness * .5, x + thickness * .5)
+              for y, z in outline]
+    count = len(outline)
+    faces = [tuple(range(count - 1, -1, -1)), tuple(i + count for i in range(count))]
+    for i in range(count):
+        j = (i + 1) % count
+        faces.append((i, j, j + count, i + count))
+    obj = exterior.Mesh(name, "body", surface, points, faces)
+    return obj
+
+
+def RebuildBody(exterior):
+    Housing(exterior, "LongReceiverCasting", "ReceiverSteel", (
+        (54, 54, 103, .030, .006), (58, 51, 104, .042, .006),
+        (79, 51, 104, .042, .006), (86, 51, 101, .038, .006),
+        (146, 51, 101, .038, .006), (154, 53, 100, .040, .006),
+        (184, 51, 102, .043, .007), (221, 53, 101, .040, .007),
+        (236, 58, 99, .035, .008), (245, 62, 96, .031, .009),
+    ))
+    Housing(exterior, "RoundedUpperCover", "CollarSteel", (
+        (155, 54, 76, .038, .006), (162, 48, 82, .046, .012),
+        (171, 47, 84, .049, .016), (218, 48, 84, .049, .017),
+        (226, 50, 82, .047, .015), (235, 56, 77, .038, .011),
+    ))
+    Housing(exterior, "RoundedRearPlate", "ContactSteel", (
+        (49, 53, 110, .026, .010), (51, 48, 116, .031, .012),
+        (58, 47, 117, .036, .011), (66, 50, 115, .036, .011),
+        (73, 53, 105, .029, .007),
+    ))
+    PhotoBox(exterior, "BottomContinuousRail", "RailSteel", 76, 231, 96, 103, .080, .004)
+    PhotoBox(exterior, "DarkTopInset", "RecessSteel", 67, 156, 50.8, 55.0, .048, .002)
+    PhotoBox(exterior, "TopInsetShoulder", "ContactSteel", 142, 156, 49.9, 54.9, .057, .002)
+    for side in (-1, 1):
+        label = "Near" if side < 0 else "Far"
+        PhotoBox(exterior,label+"RaisedTopRail","RailSteel",66,149,48.9,55.0,.015,.0025,side*.027)
+        PhotoBox(exterior,label+"RoundedTopRailEnd","PolishedSteel",64,72,49.3,54.6,.017,.002,side*.027)
+    PhotoBox(exterior, "LowerRearLug", "ContactSteel", 85, 97, 100, 118, .033, .004)
+    PhotoBox(exterior, "LowerShoulderLug", "ContactSteel", 190, 202, 98, 115, .038, .005)
+    Shaft(exterior,"RoundedTopCoverMark","ContactSteel",(-.010,Up(49.8),Along(201)),
+          (-.010,Up(44.3),Along(201)),.012,28)
+    PhotoBox(exterior, "RearSilhouetteCrest", "ContactSteel", 54, 65, 43.5, 52, .025, .0036, -.012)
+    for side in (-1, 1):
+        sideName = "Near" if side < 0 else "Far"
+        for n, (top, bottom) in enumerate(((55, 60), (66, 69), (78, 81), (91, 95))):
+            PhotoBox(exterior, f"{sideName}LongExteriorBead{n}", "RailSteel", 69, 156,
+                     top, bottom, .0068, .0019, side * .0401)
+        PhotoBox(exterior, sideName+"VerticalBridge", "ContactSteel", 150, 160, 53, 101, .010, .0022, side * .041)
+        x = side * (.049 if side < 0 else .046)
+        PhotoBox(exterior,sideName+"DarkExteriorInset","RecessSteel",167,225,61,88,.0075,.003,x)
+        PhotoBox(exterior,sideName+"InsetUpperLip","RailSteel",166,226,57,63,.009,.0027,x)
+        PhotoBox(exterior,sideName+"InsetLowerLip","RailSteel",168,225,83.2,90,.010,.0023,x)
+        PhotoBox(exterior,sideName+"InsetSquare","ContactSteel",188,211,66,78,.010,.0023,x+side*.004)
+        for n, (pixel, vertical) in enumerate(((75, 66), (75, 92), (155, 88), (195, 58), (222, 86))):
+            outer = side * (.044 if pixel < 160 else .053)
+            Shaft(exterior,f"{sideName}SurfaceStud{n}","PolishedSteel",
+                  (side*.031, Up(vertical), Along(pixel)),(outer, Up(vertical), Along(pixel)),.0048,18)
+        heel = (side * .050, Up(104), Along(57))
+        handle = (side * .107, -.110, .228)
+        Shaft(exterior,sideName+"HandleJoint","ContactSteel",(side*.023,Up(105),Along(57)),heel,.014,26)
+        AlongAxis(exterior, sideName+"WoodHandle", "HandleWood", heel, handle,
+                  ((0,.010),(.07,.014),(.21,.015),(.60,.0155),(.79,.016),(.92,.015),(.99,.011),(1,.005)),
+                  sides=30,flatten=.88)
+
+
+def RebuildFront(exterior):
+    CircularPhoto(exterior, "CoolingSleeveCore", "FinSteel",
+                  ((226,10),(234,15),(246,18),(278,17.5),(300,18.4),(353,19.2),
+                   (401,19.2),(409,18.3),(415,15.7),(445,14.2),(451,10)),
+                  center=76.5, sides=28)
+    Housing(exterior, "LowerFrontCasting", "ReceiverSteel", (
+        (224, 62, 99, .036, .006), (233, 61, 99, .042, .005),
+        (268, 64, 99, .041, .005), (294, 70, 96, .036, .006),
+    ))
+    # Tooth cadence traced from the silhouette. The repeated lip geometry is visible in game.
+    ridgePeaks = (
+        (248,48,98),(254.5,49,98),(261.5,50,97),(267.5,50,98),(274,50,98),
+        (280.5,50,98),(286.5,51,98),(294,50,98),(300.5,51,97),(307.5,51,97),
+        (314,51,97),(321,51,99),(327,51,99),(334,51,99),(340.5,51,99),
+        (347.5,52,99),(353.5,51,99),(360,51,99),(367,51,99),(373,51,100),
+        (380,51,99),(386.5,51,100),(392.5,51,100),(399.5,51,99),(405.8,51,99),
+    )
+    for index,(pixel,top,bottom) in enumerate(ridgePeaks):
+        outer=(bottom-top)*.5
+        outline=((pixel-1.62,17.5),(pixel-1.28,outer-2.0),(pixel-.77,outer),
+                 (pixel+.53,outer),(pixel+1.14,outer-2.0),(pixel+1.56,17.5))
+        CircularPhoto(exterior,f"MainCoolingLip{index:02d}","FinSteel",outline,
+                      center=(top+bottom)*.5+.45,sides=28)
+    shoulder = ((409,16),(413,17),(435,17),(443,16),(448,14),(451,10),(455,6.6))
+    CircularPhoto(exterior,"SmoothForwardShoulder","CollarSteel",
+                  [(pixel-.55,radius*.97) for pixel,radius in shoulder],center=74.25,sides=36)
+    Housing(exterior,"LowerShoulderBead","ContactSteel",(
+        (410.5,86.5,96.6,.020,.003),(437.5,86.5,97.5,.021,.003),
+        (450.5,88.5,95.5,.017,.003),(452.9,89.5,92.5,.013,.003),
+    ))
+    PhotoBox(exterior,"ForwardSightFoot","ContactSteel",407,418,47,64,.029,.003)
+    Shaft(exterior,"RoundedForwardSightOutline","ContactSteel",(-.010,Up(46),Along(414)),
+          (.010,Up(46),Along(414)),.0115,28)
+    for side in (-1,1):
+        label="Near" if side<0 else "Far"
+        Shaft(exterior,label+"ShadedSightMark","RecessSteel",(side*.0096,Up(46),Along(414)),
+              (side*.0107,Up(46),Along(414)),.0055,20)
+    CircularPhoto(exterior,"ForwardSmoothCore","FinSteel",
+                  ((448.5,4.7),(452.5,5.6),(546.5,5.6),(552.5,6.5)),center=70.96,sides=24)
+    for index in range(36):
+        u = 454.55 + 2.56 * index
+        CircularPhoto(exterior,f"SmallCoolingLip{index:02d}","FinSteel",
+                      ((u-.83,5.03),(u-.40,6.51),(u+.28,6.51),(u+.76,5.03)),center=70.96,sides=18)
+    PhotoEnvelope(exterior,"FrontRing","ContactSteel",(
+        (544,64,77),(547,62,78),(549,62,79),(553,62,79),(557,63,78),
+        (561,64,77),(563.8,66,75),(565,67,74),
+    ),sides=28)
+    PhotoEnvelope(exterior,"CappedFrontSilhouette","CollarSteel",(
+        (562.5,65.5,76),(565,67,74),(570,67,74),(575,66,75),(580,65,75),
+        (585,65,76),(590,64,77),(595,64,77),(600,63,78),(605,62,79),
+        (610,61,79),(615,61,79),(617,63,78),(618.6,65,76),(620,72.5,73.5),
+    ),sides=32)
+
+
+def PhotoEnvelope(exterior, name, surface, stations, *, sides):
+    rings=[]
+    for pixel, top, bottom in reversed(stations):
+        radius = (bottom - top) * (1.099 / 570) * .5
+        center = Up((top + bottom) * .5 + .58)
+        rings.append([Vector((radius*math.cos(math.tau*i/sides),
+                              center+radius*math.sin(math.tau*i/sides),Along(pixel))) for i in range(sides)])
+    return AddRings(exterior,name,surface,rings)
+
+
+def StandCuff(exterior, name, foot, contact):
+    # Both shoes have the same broad transverse casting. Their display angles
+    # follow the two legs, so neither sleeve is foreshortened into a stub.
+    foot, contact = Vector(foot), Vector(contact)
+    across = Vector((-.707,0,.707) if name == "Near" else (-.276,0,.961)).normalized()
+    Shaft(exterior,name+"FootCuff","TripodSteel",contact-across*.034,contact+across*.034,.019,28)
+    Shaft(exterior,name+"FootNeck","TripodSteel",foot+Vector((0,.003,0)),contact,.014,24)
+
+
+def FootPad(exterior, name, x, z, rx, rz):
+    rings=[]
+    for y,width in ((-.43235,.77),(-.431,1),(-.425,1),(-.421,.86)):
+        rings.append([Vector((x+width*rx*math.cos(math.tau*i/32),y,
+                              z-width*rz*math.sin(math.tau*i/32))) for i in range(32)])
+    AddRings(exterior,name,"TripodSteel",rings)
+
+
+def WheelRim(exterior, center):
+    center = Vector(center)
+    rings = []
+    majors, minors = 56, 8
+    for i in range(majors):
+        phase = math.tau * i / majors
+        radial = Vector((0, math.cos(phase), math.sin(phase)))
+        ringCenter = center + .040 * radial
+        rings.append([ringCenter + .0038 * (math.cos(math.tau*j/minors)*radial
+                      - Vector((math.sin(math.tau*j/minors),0,0))) for j in range(minors)])
+    AddRings(exterior,"TripodContinuousWheel","TripodSteel",rings + rings[:1],caps=False)
+
+
+def RebuildTripod(exterior):
+    hub=(0,-.216,-.246)
+    AlongAxis(exterior,"TripodCentralBody","TripodSteel",(0,-.328,-.261),(0,-.121,-.247),
+              ((0,.018),(.06,.026),(.38,.029),(.52,.040),(.74,.040),(.93,.030),(1,.023)),
+              sides=25)
+    Shaft(exterior,"TripodCenterCollar","ContactSteel",(0,-.210,-.247),(0,-.177,-.247),.043,32)
+    Shaft(exterior,"TripodUpperStem","TripodSteel",(0,-.166,-.247),(0,-.053,-.228),.023,30)
+    for side,label in ((-1,"Near"),(1,"Far")):
+        x=side*.029
+        silhouette=((-0.142,-.301),(-.152,-.251),(-.119,-.211),(-.089,-.192),
+                    (-.081,-.200),(-.093,-.229),(-.112,-.281))
+        ThinSidePlate(exterior,label+"RisingTripodCheek","TripodSteel",silhouette,x,.019)
+        Shaft(exterior,label+"TripodWebEdge","TripodSteel",(x,-.140,-.293),(x,-.080,-.218),.009,20)
+        Shaft(exterior,label+"TripodForkSide","TripodSteel",(x,-.112,-.214),(x,-.038,-.187),.010,24)
+        Shaft(exterior,label+"TripodDiagonalStay","ContactSteel",(x,-.099,-.246),(x,-.047,-.191),.0055,18)
+        Shaft(exterior,label+"UpperSaddlePin","ContactSteel",(x-side*.004,-.046,-.194),
+              (x+side*.012,-.046,-.194),.012,23)
+    AddBox(exterior,"TripodSaddleTop","TripodSteel",.070,-.014,-.038,-.268,-.171,.006)
+    AddBox(exterior,"TripodSaddleLower","TripodSteel",.061,-.031,-.063,-.249,-.187,.009)
+    Shaft(exterior,"TripodCrossHub","TripodSteel",(-.070,hub[1],hub[2]),(.070,hub[1],hub[2]),.037,34)
+    for side,label in ((-1,"Near"),(1,"Far")):
+        foot=(side*.25339,-.422,-.403 if side<0 else -.383)
+        upper=(side*.045,-.230,-.268)
+        contact=(side*.24139,-.381,foot[2]+.008)
+        axis=Vector(upper)-Vector(contact)
+        AlongAxis(exterior,label+"TaperedStandLeg","TripodSteel",upper,contact,
+                  ((0,.021),(.09,.022),(.17,.017),(.66,.013),(.92,.013),(1,.011)),sides=28)
+        Shaft(exterior,label+"UpperLegSleeve","TripodSteel",upper,Vector(upper)-axis*.15,.024,26)
+        FootPad(exterior,label+"FlatFoot",foot[0],foot[2],.028,.034)
+        StandCuff(exterior,label,foot,contact)
+        Shaft(exterior,label+"FootFastener","ContactSteel",(foot[0],-.420,foot[2]),(foot[0],-.410,foot[2]),.008,18)
+    foot=(0,-.411,.224)
+    AlongAxis(exterior,"LongRearSupport","TripodSteel",(0,-.237,-.212),foot,
+              ((0,.024),(.08,.024),(.15,.019),(.72,.016),(.87,.018),(.94,.022),(1,.022)),sides=30)
+    FootPad(exterior,"RearFootPlate",0,.218,.035,.037)
+    AddBox(exterior,"RearFootUpperShoe","TripodSteel",.054,-.390,-.425,.193,.241,.009)
+    axle=(.072,-.207,-.239)
+    wheel=(.097,-.207,-.239)
+    Shaft(exterior,"TripodWheelBoss","ContactSteel",axle,wheel,.012,22)
+    WheelRim(exterior, wheel)
+    for i in range(4):
+        phase=math.tau*i/4
+        Shaft(exterior,f"WheelSpoke{i}","TripodSteel",wheel,
+              (wheel[0],wheel[1]+.0393*math.cos(phase),wheel[2]+.0393*math.sin(phase)),.0038,12)
+    Shaft(exterior,"TripodOuterHandle","ContactSteel",(.054,-.186,-.204),(.115,-.188,-.178),.006,20)
+    Shaft(exterior,"TripodLowerHandle","TripodSteel",(-.030,-.215,-.195),(-.025,-.127,-.161),.007,20)
+
+
+def BuildPhotoExterior(exterior):
+    RebuildBody(exterior)
+    RebuildFront(exterior)
+    RebuildTripod(exterior)

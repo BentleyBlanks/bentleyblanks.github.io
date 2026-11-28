@@ -13,7 +13,8 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 from Type92HmgExterior import (ASSET_ID, ATLAS_UV, BASE_REV, REST_POSE, Exterior,
-                               PrepareExterior, ReadBaseline, SourcePath)
+                               ReadBaseline, SourcePath)
+from Type92PhotoShape import BuildPhotoExterior
 
 SURFACES = {
     # Linear reflectance of coating and exposed steel, roughness, metalness, micro-relief in metres.
@@ -273,17 +274,11 @@ def Bake(*, size=1024):
     schema = [{key: value for key, value in node.items() if key != "meshes"} for node in baseline["nodes"]]
     model["TzmNodes"] = json.dumps(schema)
     exterior = Exterior(model, schema)
-    PrepareExterior(exterior, baseline)
+    BuildPhotoExterior(exterior)
     sources = [Surface(key) for key in SURFACES]
     objects = sorted(model.objects, key=lambda obj: obj.name)
     for item in objects:
         item.data.materials.append(bpy.data.materials[item["FinishSurface"]])
-        finish = item.data.attributes.get("receiver_finish")
-        if finish:
-            item.data.materials.append(bpy.data.materials["RailSteel"])
-            item.data.materials.append(bpy.data.materials["PolishedSteel"])
-            for polygon, finishClass in zip(item.data.polygons, finish.data, strict=True):
-                polygon.material_index = finishClass.value
     bpy.context.view_layer.update()
     atlas = AssignAtlasUvs(objects)
     # The atlas proxy provides both shading and occlusion during baking.

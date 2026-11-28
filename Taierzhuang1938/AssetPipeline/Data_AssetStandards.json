@@ -108,11 +108,10 @@
     "Type92Hmg": {
       "name": "九二式重机枪",
       "group": "firearm",
-      "sourceTriangles": 13230,
-      "repair": true,
-      "sourceTexture": "无，专用材质由 Blender 烘焙",
+      "sourceTriangles": 29806,
+      "sourceTexture": "馆藏照片用于外观对照，Blender 烘焙游戏材质",
       "runtimeTexture": "1K 基色及切线法线、512px ORM",
-      "note": "从 CadNav.com 已在游戏使用的 20,065 三角成品选留 13,230 三角，拆去布景与待重做的前端，补前段、另一前脚及遮光面，修正机匣朝向及长棱倒角，保留原包围盒和挂点。"
+      "note": "按馆藏侧面和后斜照重建机匣、两段散热片、握柄和三脚架，新工程的全部可见面直接导回。保留原游戏挂点。"
     },
     "Dadao": {
       "name": "川军大刀",

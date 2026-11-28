@@ -1190,6 +1190,10 @@ const TYPE11_EXTERIOR_IRON_SIGHTS = {
   x: 0.00145, y: 0.119, frontZ: -0.7426, frontBase: 0.056, rearZ: -0.2022, rearBase: 0.077,
 };
 
+const TYPE92_EXTERIOR_IRON_SIGHTS = {
+  ...IRON_SIGHT_REPAIRS.Type92Hmg, frontZ: -.5038, frontBase: .086, rearZ: .186, rearBase: .074,
+};
+
 function RepairIronSights(group, materials, key, sight, spec = IRON_SIGHT_REPAIRS[key]) {
   if (!spec || !sight) return null;
   const width = key === "Type11" ? 0.004 : 0.003;
@@ -1352,7 +1356,8 @@ function BuildFromModel(materials, weapon, key, doc, authoredAsset=null) {
       mesh.geometry.translate(-0.06315, -0.146, 0);
     });
   }
-  if (key === "Type92Hmg" && !doc.meshes.some((mesh) => mesh.material === "type92Exterior")) {
+  const type92Exterior = key === "Type92Hmg" && doc.meshes.some((mesh) => mesh.material === "type92Exterior");
+  if (key === "Type92Hmg" && !type92Exterior) {
     // Lower the upright range ladder to its folded battle-sight position.
     built.root.traverse((mesh) => {
       if (!mesh.isMesh || !mesh.geometry?.attributes.position) return;
@@ -1379,7 +1384,7 @@ function BuildFromModel(materials, weapon, key, doc, authoredAsset=null) {
     ironSights = { front: CollectMeshes(authoredFront), rear: CollectMeshes(authoredRear),
       frontRegion: key==='Type38' ? TYPE38_511.frontSightRegion : authoredAsset ? {x:0,z:-0.965,base:0.0458} : { x: sight.x, z: -0.836, base: 0.060 } };
   } else ironSights = RepairIronSights(group, materials, key, sight,
-    type11Exterior ? TYPE11_EXTERIOR_IRON_SIGHTS : undefined);
+    type11Exterior ? TYPE11_EXTERIOR_IRON_SIGHTS : type92Exterior ? TYPE92_EXTERIOR_IRON_SIGHTS : undefined);
   const magazine = Mount("magazine", new THREE.Vector3(0, 0, -0.08));
   // ADS eye relief keeps the complete stock in front of the camera. Hiding the
   // rear submesh exposes its uncapped inner faces and makes the rifle look cut.
