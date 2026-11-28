@@ -64,7 +64,7 @@ def Housing(exterior, name, surface, stations):
     return AddRings(exterior, name, surface, rings)
 
 
-def AlongAxis(exterior, name, surface, start, end, profile, *, sides=22, flatten=1, roll=0):
+def AlongAxis(exterior, name, surface, start, end, profile, *, sides=22, flatten=1, roll=0, upperSweep=None):
     start, end = Vector(start), Vector(end)
     axis = (end - start).normalized()
     wide = axis.cross(Vector((0, 1, 0)))
@@ -78,6 +78,11 @@ def AlongAxis(exterior, name, surface, start, end, profile, *, sides=22, flatten
     rings = []
     for fraction, radius in profile:
         center = start.lerp(end, fraction)
+        if upperSweep is not None:
+            sweepStart, shift, scale = upperSweep
+            weight = max(0, (fraction - sweepStart) / (1 - sweepStart))
+            center += weight * Vector(shift)
+            radius *= 1 + weight * (scale - 1)
         rings.append([center + radius * (math.cos(math.tau * i / sides) * wide
                       + math.sin(math.tau * i / sides) * tall * flatten) for i in range(sides)])
     return AddRings(exterior, name, surface, rings)
@@ -94,14 +99,14 @@ def CircularPhoto(exterior, name, surface, stations, *, center=70, sides=28):
                             sides=sides, y=Up(center))
 
 
-def ThinSidePlate(exterior, name, surface, outline, x, thickness):
+def ThinSidePlate(exterior, name, surface, outline, x, thickness, *, xSlope=0, anchorY=0):
     # Keep the ornament solid behind its perimeter.
     winding = sum(y * nextZ - z * nextY for (y,z), (nextY,nextZ)
                   in zip(outline, outline[1:] + outline[:1]))
     if winding < 0:
         outline = tuple(reversed(outline))
-    points = [Vector((side, y, z)) for side in (x - thickness * .5, x + thickness * .5)
-              for y, z in outline]
+    points = [Vector((side + xSlope * (y - anchorY), y, z))
+              for side in (x - thickness * .5, x + thickness * .5) for y, z in outline]
     count = len(outline)
     faces = [tuple(range(count - 1, -1, -1)), tuple(i + count for i in range(count))]
     for i in range(count):
@@ -428,9 +433,11 @@ def RebuildTripod(exterior):
     # end below the collar. Keep the upper seat and game datum fixed.
     AlongAxis(exterior,"TripodCentralBody","TripodSteel",(0,-.3521,-.2858),(0,-.121,-.247),
               ((0,.015),(.065,.024),(.38,.028),(.53,.040),(.74,.040),(.93,.030),(1,.023)),
-              sides=25)
+              sides=25, upperSweep=(.43, (0, -0.00970, 0.00711), 1.00277))
     Shaft(exterior,"TripodCenterCollar","ContactSteel",(0,-.210,-.247),(0,-.177,-.247),.043,32)
-    Shaft(exterior,"TripodUpperStem","TripodSteel",(0,-.166,-.247),(0,-.053,-.228),.023,30)
+    AlongAxis(exterior, "TripodUpperStem", "TripodSteel", (0,-.166,-.247), (0,-.053,-.228),
+              ((0,.0184),(.10,.023),(.90,.023),(1,.0184)), sides=30,
+              upperSweep=(.12, (0, 0.00313, -0.00290), 1))
     for side,label in ((-1,"Near"),(1,"Far")):
         x=side*.029
         # The cast flank rises from the exposed rear collar to the top
@@ -443,29 +450,37 @@ def RebuildTripod(exterior):
         if side > 0:
             # The far cheek stops below the diagonal stay in the detached view.
             silhouette = (
-                (-.2190,-.1340),(-.2053,-.1310),(-.1918,-.1320),(-.1828,-.1391),
-                (-.1706,-.1571),(-.1546,-.1791),(-.1424,-.1972),(-.1321,-.2052),
-                (-.1353,-.2132),(-.1546,-.2221),(-.1725,-.2101),(-.1880,-.1951),
-                (-.2027,-.1770),(-.2171,-.1560),(-.2250,-.1390),
+                (-0.22116, -0.14019), (-0.20874, -0.13703), (-0.19503, -0.13778),
+                (-0.18534, -0.14056), (-0.17363, -0.15848), (-0.16110, -0.18119),
+                (-0.14578, -0.19834), (-0.13210, -0.20520), (-0.13530, -0.21320),
+                (-0.15460, -0.22210), (-0.17250, -0.21010), (-0.18800, -0.19510),
+                (-0.20270, -0.17700), (-0.21710, -0.15600), (-0.22500, -0.13900),
             )
-        ThinSidePlate(exterior,label+"RisingTripodCheek","TripodSteel",silhouette,x,.01803 if side > 0 else .019)
+        ThinSidePlate(exterior,label+"RisingTripodCheek","TripodSteel",silhouette,x,0.01875 if side > 0 else .019)
         bridge=((-0.270,-.155),(-.266,-.133),(-.219,-.133),(-.207,-.166),
                 (-.201,-.215),(-.231,-.240),(-.243,-.219),(-.254,-.170))
         if side > 0:
             bridge = ((-.2700,-.1550),(-.2660,-.1330),(-.2192,-.1413),(-.2072,-.1783),
                       (-.2013,-.2280),(-.2311,-.2443),(-.2430,-.2193),(-.2540,-.1700))
         ThinSidePlate(exterior,label+"TripodHeelBridge","TripodSteel",bridge,x*.71,.022)
-        webX = x - .0015 if side > 0 else x
-        webTop = (webX,-.1172,-.2154) if side > 0 else (webX,-.107,-.198)
-        Shaft(exterior,label+"TripodWebEdge","ContactSteel",(webX,-.207,-.146),webTop,.0062,20)
+        webBase = (0.02750, -0.18285, -0.15170) if side > 0 else (x,-.207,-.146)
+        webTop = (0.02750, -0.10268, -0.20056) if side > 0 else (x,-.107,-.198)
+        Shaft(exterior,label+"TripodWebEdge","ContactSteel",webBase,webTop,
+              0.00224 if side > 0 else .0062,20)
         leaf=((-0.125,-.222),(-0.104,-.199),(-0.065,-.169),(-0.053,-.171),
               (-0.049,-.185),(-0.064,-.196),(-0.096,-.218),(-0.114,-.230))
         if side > 0:
-            leaf = ((-.1250,-.2220),(-.1040,-.1990),(-.0634,-.1810),(-.0509,-.1873),
-                    (-.0467,-.2027),(-.0624,-.2084),(-.0959,-.2191),(-.1140,-.2300))
+            leaf = (
+                (-0.12500, -0.22200), (-0.10349, -0.20272), (-0.06158, -0.19417),
+                (-0.04868, -0.20338), (-0.04435, -0.21969), (-0.06055, -0.22180),
+                (-0.09513, -0.22471), (-0.11381, -0.23140),
+            )
         else:
-            leaf = ((-.1250,-.2220),(-.1040,-.1990),(-.0645,-.1836),(-.0524,-.1903),
-                    (-.0483,-.2059),(-.0635,-.2110),(-.0959,-.2204),(-.1140,-.2300))
+            leaf = (
+                (-0.12500, -0.22200), (-0.10381, -0.20071), (-0.06384, -0.18952),
+                (-0.05160, -0.19751), (-0.04745, -0.21355), (-0.06283, -0.21703),
+                (-0.09562, -0.22297), (-0.11393, -0.23064),
+            )
         ThinSidePlate(exterior,label+"TripodForkLeaf","TripodSteel",leaf,x,.016)
         earY, earZ, earScale = (-.04268, -.19867, .9911) if side > 0 else (-.04432, -.20189, 1.0027)
         ForkEar(exterior,label+"UpperSaddleEar",x,earY,earZ,earScale)
@@ -475,15 +490,18 @@ def RebuildTripod(exterior):
     # Follow the exposed curved crown. Its return leaves the light gap
     # visible beside the upper ear in the detached tripod photograph.
     crown = (
-        (-.0281,-.1917),(-.0186,-.1932),(-.0192,-.2098),(-.0244,-.2292),
-        (-.0295,-.2416),(-.0415,-.2507),(-.0565,-.2558),(-.0833,-.2606),
-        (-.1078,-.2634),(-.1323,-.2649),(-.1510,-.2649),(-.1533,-.2565),
-        (-.1419,-.2508),(-.1140,-.2483),(-.0876,-.2449),(-.0643,-.2422),
-        (-.0529,-.2394),(-.0439,-.2341),(-.0397,-.2268),(-.0417,-.2193),
-        (-.0448,-.2154),(-.0352,-.1969),
+        (-0.02629, -0.19117), (-0.01860, -0.19272), (-0.01920, -0.20935),
+        (-0.02287, -0.22878), (-0.02763, -0.24116), (-0.03944, -0.25025),
+        (-0.05439, -0.25535), (-0.08125, -0.26016), (-0.10581, -0.26298),
+        (-0.13037, -0.26449), (-0.14912, -0.26450), (-0.15142, -0.25609),
+        (-0.13998, -0.25041), (-0.11200, -0.24793), (-0.08553, -0.24454),
+        (-0.06217, -0.24184), (-0.05075, -0.23902), (-0.04174, -0.23369),
+        (-0.03753, -0.22636), (-0.03954, -0.21882), (-0.04265, -0.21490),
+        (-0.03310, -0.19635),
     )
-    ThinSidePlate(exterior,"TripodSaddleCrown","TripodSteel",crown,.031,.009)
-    AddBox(exterior,"TripodSaddleLower","TripodSteel",.0607,-.04795,-.07995,-.249,-.187,.009)
+    ThinSidePlate(exterior, "TripodSaddleCrown", "TripodSteel", crown, 0.02833, 0.00547)
+    AddBox(exterior, "TripodSaddleLower", "TripodSteel", 0.06064, -0.04938,
+           -0.08138, -0.25340, -0.19625, .009)
     Shaft(exterior,"TripodCrossHub","TripodSteel",(-.070,hub[1],hub[2]),(.070,hub[1],hub[2]),.037,34)
     for side,label in ((-1,"Near"),(1,"Far")):
         foot=(side*.25339,-.422,-.403 if side<0 else -.383)
@@ -523,7 +541,17 @@ def RebuildTripod(exterior):
               wheel+.0393*wheelScale*spoke,.0038*wheelScale,12)
     Shaft(exterior,"TripodOuterHandle","ContactSteel",(.0047,-.166,-.3127),(.0142,-.16851,-.33517),.00494,20)
     Shaft(exterior,"TripodHandleRoot","TripodSteel",(0,-.183,-.281),(.0047,-.166,-.3127),.0068,18)
-    Shaft(exterior,"TripodRearHandle","TripodSteel",(-.023,-.249,-.116),(-.0368,-.17036,-.09409),.0062,22)
+    # The rear grip reads as a flat, tapered casting in the detached photograph.
+    grip = (
+        (-0.17727, -0.08043), (-0.17173, -0.07957), (-0.16939, -0.08240),
+        (-0.17024, -0.08799), (-0.17305, -0.09106), (-0.17481, -0.09646),
+        (-0.17774, -0.10251), (-0.18322, -0.10654), (-0.19554, -0.11158),
+        (-0.20518, -0.11599), (-0.21175, -0.11696), (-0.21834, -0.12142),
+        (-0.22720, -0.11946), (-0.25021, -0.12306), (-0.25452, -0.11525),
+        (-0.22349, -0.10271), (-0.20639, -0.09432), (-0.19292, -0.08749),
+    )
+    ThinSidePlate(exterior, "TripodRearHandle", "TripodSteel", grip, -.023, 0.00946,
+                  xSlope=-0.09794, anchorY=-.249)
     Shaft(exterior,"TripodRearHandleShoe","ContactSteel",(-.009,-.273,-.114),(-.023,-.249,-.116),.011,20)
 
 
