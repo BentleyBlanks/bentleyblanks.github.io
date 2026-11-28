@@ -42,9 +42,11 @@
 
 按同一张侧照修整前肩下缘、下凸条和前端接圈。前肩窄环补出内收和环形接缝，接缝的暗色与窄环的粗糙度变化烘入贴图。三档亮度阈值下，前肩区域轮廓叠合由 93.7%–94.9% 升至 94.8%–96.1%，前端区域由 93.4%–95.5% 升至 93.6%–95.8%。同一套测量下，枪体侧面叠合为 95.1%–95.6%。同件三脚架在照片中的姿态与游戏展开姿态有别，展开角度和被遮挡面缺少同件照片可核。
 
+按配套脚架照片调整后脚掌的外缘和上部斜顶，修整上叉肩两侧耳缘及透光开口。固定机位下，后脚掌区域叠合由 86.8% 升至 89.1%，整架由 91.4% 升至 91.6%。在上叉肩取样窗内，网格遮住的照片亮底由 13 个像素降至 0。原机位复测整架叠合由 86.7% 升至 86.9%。三只脚掌底面仍共面，支腿端点和挂点沿用原游戏坐标。
+
 ## 本机重建
 
-可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/FrontFinish/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
+可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/StandContact/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
 
 ```powershell
 node scripts/Script_BlenderMcp.mjs start --task Type92HmgExterior
