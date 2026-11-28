@@ -124,18 +124,24 @@ def RebuildBody(exterior):
         (171, 47, 84, .049, .016), (218, 48, 84, .049, .017),
         (226, 50, 82, .047, .015), (235, 56, 77, .038, .011),
     ))
+    # The heel of the cover rounds into a shallow skirt along the receiver.
     Housing(exterior, "RoundedRearPlate", "ContactSteel", (
         (49, 53, 110, .026, .010), (51, 48, 116, .031, .012),
-        (58, 47, 117, .036, .011), (66, 50, 115, .036, .011),
-        (73, 53, 105, .029, .007),
+        (58, 47, 116.8, .036, .011), (66, 48.7, 115.8, .036, .011),
+        (70, 50.8, 114.8, .034, .010), (75, 50.5, 110.6, .030, .008),
+        (77.5, 51.1, 107, .027, .007), (84, 51.4, 106.7, .025, .006),
+        (87, 54, 103.2, .021, .0045),
     ))
-    PhotoBox(exterior, "BottomContinuousRail", "RailSteel", 76, 231, 96, 103, .080, .004)
-    PhotoBox(exterior, "DarkTopInset", "RecessSteel", 67, 156, 50.8, 55.0, .048, .002)
-    PhotoBox(exterior, "TopInsetShoulder", "ContactSteel", 142, 156, 49.9, 54.9, .057, .002)
+    PhotoBox(exterior, "BottomContinuousRail", "RailSteel", 76, 231, 94.55, 102, .080, .004)
+    railDrop = 1.12
+    PhotoBox(exterior, "DarkTopInset", "RecessSteel", 67, 156, 50.8 + railDrop, 55.0 + railDrop, .048, .002)
+    PhotoBox(exterior, "TopInsetShoulder", "ContactSteel", 142, 156, 49.9 + railDrop, 54.9 + railDrop, .057, .002)
     for side in (-1, 1):
         label = "Near" if side < 0 else "Far"
-        PhotoBox(exterior,label+"RaisedTopRail","RailSteel",66,149,48.9,55.0,.015,.0025,side*.027)
-        PhotoBox(exterior,label+"RoundedTopRailEnd","PolishedSteel",64,72,49.3,54.6,.017,.002,side*.027)
+        PhotoBox(exterior, label + "RaisedTopRail", "RailSteel", 66, 149, 48.9 + railDrop, 55.0 + railDrop,
+                 .015, .0025, side * .027)
+        PhotoBox(exterior, label + "RoundedTopRailEnd", "PolishedSteel", 64, 72, 49.3 + railDrop, 54.6 + railDrop,
+                 .017, .002, side * .027)
     PhotoBox(exterior, "LowerRearLug", "ContactSteel", 85, 97, 100, 118, .033, .004)
     PhotoBox(exterior, "LowerShoulderLug", "ContactSteel", 190, 202, 98, 115, .038, .005)
     Shaft(exterior,"RoundedTopCoverMark","ContactSteel",(-.010,Up(49.8),Along(201)),
@@ -165,10 +171,10 @@ def RebuildBody(exterior):
 
 
 def RebuildFront(exterior):
+    core = ((226,10),(234,15),(246,18),(278,17.5),(300,18.4),(353,19.2),
+            (401,19.2),(409,18.3),(415,15.7),(445,14.2),(451,10))
     CircularPhoto(exterior, "CoolingSleeveCore", "FinSteel",
-                  ((226,10),(234,15),(246,18),(278,17.5),(300,18.4),(353,19.2),
-                   (401,19.2),(409,18.3),(415,15.7),(445,14.2),(451,10)),
-                  center=76.5, sides=28)
+                  [(pixel, radius * 1.0437) for pixel, radius in core], center=77.418, sides=28)
     Housing(exterior, "LowerFrontCasting", "ReceiverSteel", (
         (224, 62, 99, .036, .006), (233, 61, 99, .042, .005),
         (268, 64, 99, .041, .005), (294, 70, 96, .036, .006),
@@ -181,32 +187,37 @@ def RebuildFront(exterior):
         (347.5,52,99),(353.5,51,99),(360,51,99),(367,51,99),(373,51,100),
         (380,51,99),(386.5,51,100),(392.5,51,100),(399.5,51,99),(405.8,51,99),
     )
-    for index,(pixel,top,bottom) in enumerate(ridgePeaks):
-        outer=(bottom-top)*.5
-        outline=((pixel-1.62,17.5),(pixel-1.28,outer-2.0),(pixel-.77,outer),
-                 (pixel+.53,outer),(pixel+1.14,outer-2.0),(pixel+1.56,17.5))
-        CircularPhoto(exterior,f"MainCoolingLip{index:02d}","FinSteel",outline,
-                      center=(top+bottom)*.5+.45,sides=28)
+    for index, (pixel, top, bottom) in enumerate(ridgePeaks):
+        # Preserve the individual tooth heights while aligning the row's outer bevels.
+        pixel += .584 + .086 * (index - 12) / 12
+        outer = (bottom - top) * .5 * 1.011
+        outline = ((pixel-1.726,17.5),(pixel-1.363,outer-2),(pixel-.820,outer),
+                   (pixel+.565,outer),(pixel+1.214,outer-2),(pixel+1.662,17.5))
+        CircularPhoto(exterior, f"MainCoolingLip{index:02d}", "FinSteel", outline,
+                      center=(top + bottom) * .5 + .435, sides=28)
     shoulder = ((409,16),(413,17),(435,17),(443,16),(448,14),(451,10),(455,6.6))
-    CircularPhoto(exterior,"SmoothForwardShoulder","CollarSteel",
-                  [(pixel-.55,radius*.97) for pixel,radius in shoulder],center=74.25,sides=36)
-    Housing(exterior,"LowerShoulderBead","ContactSteel",(
-        (410.5,86.5,96.6,.020,.003),(437.5,86.5,97.5,.021,.003),
-        (450.5,88.5,95.5,.017,.003),(452.9,89.5,92.5,.013,.003),
+    CircularPhoto(exterior, "SmoothForwardShoulder", "CollarSteel",
+                  [(pixel + .712, radius * .9291) for pixel, radius in shoulder], center=72.852, sides=36)
+    Housing(exterior, "LowerShoulderBead", "ContactSteel", (
+        (410.5,86.04,96.99,.020,.003),(437.5,86.04,97.97,.021,.003),
+        (450.5,88.20,95.80,.017,.003),(452.9,89.29,92.55,.013,.003),
     ))
-    PhotoBox(exterior,"ForwardSightFoot","ContactSteel",407,418,47,64,.029,.003)
-    Shaft(exterior,"RoundedForwardSightOutline","ContactSteel",(-.010,Up(46),Along(414)),
-          (.010,Up(46),Along(414)),.0115,28)
-    for side in (-1,1):
-        label="Near" if side<0 else "Far"
-        Shaft(exterior,label+"ShadedSightMark","RecessSteel",(side*.0096,Up(46),Along(414)),
-              (side*.0107,Up(46),Along(414)),.0055,20)
+    sightZ = Along(412.84)
+    sightY = Up(45.99)
+    PhotoBox(exterior, "ForwardSightFoot", "ContactSteel", 405.84, 416.84, 46.90, 64, .029, .003)
+    Shaft(exterior, "RoundedForwardSightOutline", "ContactSteel",
+          (-.010,sightY,sightZ), (.010,sightY,sightZ), .01130, 28)
+    for side in (-1, 1):
+        label = "Near" if side < 0 else "Far"
+        Shaft(exterior, label + "ShadedSightMark", "RecessSteel",
+              (side*.0096,sightY,sightZ), (side*.0107,sightY,sightZ), .00540, 20)
     CircularPhoto(exterior,"ForwardSmoothCore","FinSteel",
                   ((448.5,4.7),(452.5,5.6),(546.5,5.6),(552.5,6.5)),center=70.96,sides=24)
     for index in range(36):
-        u = 454.55 + 2.56 * index
-        CircularPhoto(exterior,f"SmallCoolingLip{index:02d}","FinSteel",
-                      ((u-.83,5.03),(u-.40,6.51),(u+.28,6.51),(u+.76,5.03)),center=70.96,sides=18)
+        u = 454.781 + 2.55536 * index
+        CircularPhoto(exterior, f"SmallCoolingLip{index:02d}", "FinSteel",
+                      ((u-1.006,5.03),(u-.485,6.858),(u+.339,6.858),(u+.921,5.03)),
+                      center=70.922, sides=18)
     PhotoEnvelope(exterior,"FrontRing","ContactSteel",(
         (544,64,77),(547,62,78),(549,62,79),(553,62,79),(557,63,78),
         (561,64,77),(563.8,66,75),(565,67,74),
