@@ -24,9 +24,15 @@ DEPTH = np.array([.31, .40, .48, .56, .64, .70, .77, .83, .88])
 PHOTO_SPAN = np.array([1, .981, .961, .937, .8915, .8425, .7685, .6915, .6075])
 
 
-def HeelTongue(side, length):
-    front = np.maximum(0, .2257 - length)
-    return np.hypot((side+.00038) / .0092, front / .0117)
+def HeelTongue(side, length, photoHeel=False):
+    shoulder, width, lead = (.22425, .01018, .01245) if photoHeel else (.2257, .0092, .0117)
+    front = np.maximum(0, shoulder - length)
+    return np.hypot((side+.00038) / width, front / lead)
+
+
+def HeelInset(side, length, photoHeel):
+    center, scale = (.22645, 1.60) if photoHeel else (.2314, 1.)
+    return (side+.00038) / scale, (length-center) / scale
 
 
 def BowSpan(points, faces):
@@ -79,7 +85,7 @@ def EaseInnerBow(doc, views):
     return ApplyContour(doc, views, GUARD, Ease)
 
 
-def FitProfiles(doc, views):
+def FitProfiles(doc, views, photoHeel=False):
     entry, (bow, _, _) = Track(doc, views, GUARD)
     before = BowSpan(bow, entry[3])
     high, span = bow[:, 1].max(), np.ptp(bow[:, 1])
@@ -114,7 +120,7 @@ def FitProfiles(doc, views):
         fore = Ramp(-.881, -.827, length) * (1 - Ramp(-.669, -.632, length))
         shoulder = Ramp(.025, .032, up) * (1 - Ramp(.036, .040, up))
         result[:, 0] *= 1 - .034 * exposed * np.maximum(cheek * top, .84 * fore * shoulder)
-        tongue = (1 - Ramp(.79, 1.09, HeelTongue(side, length)))
+        tongue = (1 - Ramp(.79, 1.09, HeelTongue(side, length, photoHeel)))
         tongue *= Ramp(-.010, -.001, up) * (1 - Ramp(.242, .249, length))
         result[:, 1] += .00037 * tongue
         return result
@@ -208,12 +214,12 @@ def GuardFaceField(doc, views, field):
     return cv2.remap(distance, x, y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
 
 
-def SteelShoulder(doc, views, part):
+def SteelShoulder(doc, views, part, photoFinish=False):
     primitive, material, indices = Surface(doc, part)
     colorIndex, color = Texture(doc, views, material['pbrMetallicRoughness']['baseColorTexture'])
     ormIndex, orm = Texture(doc, views, material['occlusionTexture'])
     field, coverage = Raster(doc, views, primitive, orm.shape[:2][::-1], indices)
-    _, up, length, ns, nu, nz, bend = np.moveaxis(field, -1, 0)
+    side, up, length, ns, nu, nz, bend = np.moveaxis(field, -1, 0)
     turn = BevelMask(field, coverage > .9, False, False)
     if part == HEEL:
         roll = Ramp(.15, .78, np.abs(ns)) * Ramp(.12, .79, np.abs(nz))
@@ -230,6 +236,17 @@ def SteelShoulder(doc, views, part):
     rgb = color[:, :, :3].astype('f')
     rgb += Resize(polish, color)[..., None] * [11, 10, 8]
     smooth = polish * .31
+    if photoFinish and part in (FRONT_BAND, MIDDLE_BAND):
+        across = up + .28 * side
+        grain = GrainNoise(length * 177 + 2.8, across * 153, 2379)
+        scuffs = GrainNoise(length * 595, across * 731, 2545)
+        body = coverage * (1 - Ramp(.18, .70, np.abs(nz)))
+        body *= .65 + .35 * Ramp(.38, .91, np.abs(ns))
+        face = Resize(body, orm) * Ramp(131, 232, ao) * Ramp(127, 212, alloy)
+        target = np.array([61, 65, 64], dtype='f') + Resize(17 * (grain-.5) + 13 * (scuffs-.5), color)[..., None]
+        rgb += .61 * Resize(face, color)[..., None] * (target - rgb)
+        forward += .66 * face * (128 + 21 * Resize(grain-.5, orm) - forward)
+        smooth = np.maximum(smooth, .36 * face)
     if part == SIDE_BLOCK:
         along = (length + .13225) / .0611
         y = (up - .03251) / .01605
@@ -267,7 +284,40 @@ def SteelShoulder(doc, views, part):
     return images
 
 
-def HeelTongueFinish(doc, views):
+def ShadeBandSeats(doc, views, part):
+    primitive, material, indices = Surface(doc, part)
+    colorIndex, color = Texture(doc, views, material['pbrMetallicRoughness']['baseColorTexture'])
+    ormIndex, orm = Texture(doc, views, material['occlusionTexture'])
+    coat = material['extensions']['KHR_materials_clearcoat']['clearcoatRoughnessTexture']
+    filmIndex, film = Texture(doc, views, coat)
+    field, covered = Raster(doc, views, primitive, orm.shape[:2][::-1], indices)
+    side, up, length, ns, _, _, _ = np.moveaxis(field, -1, 0)
+    flank = Ramp(.26, .82, np.abs(ns)) * covered
+    wood = 1 - Ramp(28, 95, orm[:, :, 2].astype('f'))
+    sector = GrainNoise(length * 47, (up + .15 * side) * 340, 1583)
+    proximity = np.zeros_like(length)
+    crease = np.zeros_like(length)
+    for band in (FRONT_BAND, MIDDLE_BAND):
+        points = Track(doc, views, band)[1][0]
+        left, right = points[:, 2].min(), points[:, 2].max()
+        edge = np.minimum(abs(length-left), abs(length-right))
+        proximity = np.maximum(proximity, 1 - Ramp(.003, .032, edge))
+        crease = np.maximum(crease, 1 - Ramp(.0008, .0059, edge))
+    worn = Resize(flank * proximity * (.60 + .40 * sector), orm) * wood
+    contact = Resize(flank * crease * (.70 + .30 * sector), orm) * wood
+    stained = color.copy()
+    stained[:, :, :3] = np.rint(color[:, :, :3] * (1 - Resize(.15*worn + .045*contact, color)[..., None]))
+    pbr = orm.copy()
+    pbr[:, :, 0] = np.rint(orm[:, :, 0] * (1 - .16 * contact))
+    coatRoughness = film[:, :, 1].astype('f')
+    satin = film.copy()
+    satin[:, :, 1] = np.rint(np.clip(coatRoughness + Resize(15*worn + 9*contact, film), 0, 255))
+    return (BlendImage(doc, views, colorIndex, color, stained)
+            + BlendImage(doc, views, ormIndex, orm, pbr)
+            + BlendImage(doc, views, filmIndex, film, satin))
+
+
+def HeelTongueFinish(doc, views, photoHeel=False):
     primitive, material, indices = Surface(doc, STOCK)
     colorIndex, color = Texture(doc, views, material['pbrMetallicRoughness']['baseColorTexture'])
     ormIndex, orm = Texture(doc, views, material['occlusionTexture'])
@@ -275,20 +325,32 @@ def HeelTongueFinish(doc, views):
     normalIndex, normal = Texture(doc, views, material['normalTexture'])
     field, coverage = Raster(doc, views, primitive, color.shape[:2][::-1], indices)
     side, up, length, _, nu, _, _ = np.moveaxis(field, -1, 0)
-    outline = HeelTongue(side, length)
+    outline = HeelTongue(side, length, photoHeel)
     visible = Ramp(.24, .68, nu) * Ramp(-.016, -.004, up) * coverage
     metal = (1 - Ramp(.927, 1.024, outline)) * visible
     edge = Ramp(.69, .948, outline) * metal
     joint = np.exp(-((outline - .993) / .060)**2) * visible
-    along = length - .2314
-    across = side + .00038
+    across, along = HeelInset(side, length, photoHeel)
     radius = np.hypot(across, along)
     head = (1 - Ramp(.00302, .00360, radius)) * metal
     ring = np.exp(-((radius - .00355) / .00033)**2) * metal
-    slot = head * (1 - Ramp(.00032, .00069, np.abs(.76*across - .65*along)))
-    slot *= 1 - Ramp(.00236, .00329, np.abs(.65*across + .76*along))
     brushed = 2.5 * np.sin(5204 * across + .5 * np.cos(319 * length))
-    finish = Resize(brushed + 18 * edge + 33 * head - 52 * slot - 14 * ring, color)
+    if photoHeel:
+        # Derived from the relative shapes in photo 50. The disk, slot and
+        # contact ring are painted relief on the prop's exterior chart.
+        slot = head * (1 - Ramp(.00021, .00057, np.abs(.87*across + .50*along)))
+        slot *= 1 - Ramp(.00241, .00330, np.abs(.50*across - .87*along))
+        crown = head * (1 - np.minimum(1, (radius / .0036)**2))
+        marked = 8 * head - 15 * crown - 37 * slot - 19 * ring
+        headRoughness = 12 * head - 44 * crown + 34 * slot
+        detail = 2.74 * crown + .11 * head - .72 * slot
+    else:
+        slot = head * (1 - Ramp(.00032, .00069, np.abs(.76*across - .65*along)))
+        slot *= 1 - Ramp(.00236, .00329, np.abs(.65*across + .76*along))
+        marked = 33 * head - 52 * slot - 14 * ring
+        headRoughness = -38 * head + 32 * slot
+        detail = .18 * head - .42 * slot
+    finish = Resize(brushed + 18 * edge + marked, color)
     mask = Resize(metal, color)[..., None]
     tone = np.array([85, 84, 81], dtype='f') + finish[..., None]
     tinted = color.copy()
@@ -297,11 +359,11 @@ def HeelTongueFinish(doc, views):
     pbr = orm.copy()
     coverageOrm = Resize(metal, orm)
     pbr[:, :, 0] = np.rint(orm[:, :, 0] * (1 - Resize(.20*joint + .18*ring + .39*slot, orm)))
-    pbr[:, :, 1] = np.rint(orm[:, :, 1] * (1 - coverageOrm) + Resize(136 - 41*edge - 38*head + 32*slot, orm)*coverageOrm)
+    pbr[:, :, 1] = np.rint(orm[:, :, 1] * (1 - coverageOrm) + Resize(136 - 41*edge + headRoughness, orm)*coverageOrm)
     pbr[:, :, 2] = np.rint(orm[:, :, 2] * (1 - coverageOrm) + 239 * coverageOrm)
     varnish = film.copy()
     varnish[:, :, 0] = np.rint(film[:, :, 0] * (1 - Resize(metal, film)))
-    relief = Resize(.16*metal - .145*edge + .18*head - .42*slot, normal)
+    relief = Resize(.16*metal - .145*edge + detail, normal)
     dv, du = np.gradient(cv2.GaussianBlur(relief, (0, 0), .55))
     metalNormal = Resize(metal, normal)
     affected = (metalNormal > .01) | (np.abs(du) + np.abs(dv) > .001)
@@ -318,12 +380,15 @@ def HeelTongueFinish(doc, views):
     return images
 
 
-def FinishReferenceFit(doc, views):
-    profile, bow = FitProfiles(doc, views)
+def FinishReferenceFit(doc, views, photoFinish=False):
+    profile, bow = FitProfiles(doc, views, photoFinish)
     images = CalibrateWood(doc, views, STOCK) + CalibrateWood(doc, views, CROWN)
-    images += HeelTongueFinish(doc, views)
+    images += HeelTongueFinish(doc, views, photoFinish)
     for part in (SIDE_BLOCK, GUARD, FRONT_BAND, MIDDLE_BAND, HEEL):
-        images += SteelShoulder(doc, views, part)
+        images += SteelShoulder(doc, views, part, photoFinish)
+    if photoFinish:
+        for part in (STOCK, CROWN):
+            images += ShadeBandSeats(doc, views, part)
     entry, (disk, _, _) = Track(doc, views, DISK)
     clearance = CheckDiskClearance(doc, views, disk, entry[3])
     doc['asset']['extras']['version'] = 'Type38_ReferenceFit37'

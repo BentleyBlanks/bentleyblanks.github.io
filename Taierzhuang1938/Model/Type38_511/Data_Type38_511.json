@@ -3,7 +3,7 @@
   "version": 53,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "dcd7b24e8416361142ce7e78cb5967c63f25a2dc3329ed1fc94cf68584cde190",
+  "runtimeSha256": "5e14f0d09a471b988a0e13f1a44e831f4a25b53c480463dee71eb204aaca0a9c",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
   "triangles": 79894,
@@ -52,26 +52,26 @@
     {
       "index": 3,
       "name": "Texture_Type38_BodyBatch02_baseColorTexture",
-      "bytes": 2725465,
-      "sha256": "8f633bd8841052eabf54e1daba6fd2685e21e21a4989005529d43362d548eecb"
+      "bytes": 2711679,
+      "sha256": "8b9e788a3a6dafe7eda34c0e9e38bd409aa1b6bdb640ef442318120212a5c2cd"
     },
     {
       "index": 4,
       "name": "Texture_Type38_BodyBatch02_metallicRoughnessTexture",
-      "bytes": 2378502,
-      "sha256": "cb9475041beac5706352cc20e45688fc3876c65a2c5e7e1f974dac0b9507023b"
+      "bytes": 2375803,
+      "sha256": "1220562c97d32e4103ed5cb92e3a4f530d7af80ee65e5799e3b9af77cfe435fa"
     },
     {
       "index": 5,
       "name": "Texture_Type38_BodyBatch03_baseColorTexture",
-      "bytes": 1483527,
-      "sha256": "ade5b7938370edc72ec5f574d133f173775f8a2e72862222f4cdee9237d9fc86"
+      "bytes": 1469684,
+      "sha256": "05f57c3620ee2430fe87496a1f2e96ac018eda126c774c4c910c15aabc67d249"
     },
     {
       "index": 6,
       "name": "Texture_Type38_BodyBatch03_metallicRoughnessTexture",
-      "bytes": 1529648,
-      "sha256": "68a0d12acbbded1a144665b2342095a67313fdc6dfd9ac49ba5ef6b1eaa763c5"
+      "bytes": 1526584,
+      "sha256": "b4180a00f7e04ee308e7f69adce1de7526b1792d2e32cac98fdc0bdaee199576"
     },
     {
       "index": 7,
@@ -118,8 +118,8 @@
     {
       "index": 14,
       "name": "Texture_Type38Sample05Surface",
-      "bytes": 585760,
-      "sha256": "38862e037ebc1f9f3440228735998a1f8ec597b0fd1c7ab3a7d249d374ba88c4"
+      "bytes": 593257,
+      "sha256": "8d38116a3452360230097017a9a50c6f797a024701ed3ab97c8b920d31f975d6"
     },
     {
       "index": 15,
@@ -136,14 +136,14 @@
     {
       "index": 17,
       "name": "Texture_Type38Sample05Base",
-      "bytes": 638921,
-      "sha256": "a29e4f17bce2e41f8746e14fc922efac47163037fb6e8381ed9d191395d64c02"
+      "bytes": 638940,
+      "sha256": "48bace46a5548eabd9258be846eba058562d9737e22de297b278e63c51335a46"
     },
     {
       "index": 18,
       "name": "Texture_Type38Sample05Orm",
-      "bytes": 702505,
-      "sha256": "c18e5038aad2c6e13b066c91efdfc7102f3203d824d472d54598378f7a87b26f"
+      "bytes": 703979,
+      "sha256": "3762d1ce91ea72a6739bd888d841a0e33dada683764f8359d52b9bf0aca78ea7"
     },
     {
       "index": 19,
@@ -352,8 +352,8 @@
     {
       "index": 53,
       "name": "Texture_Type38Sample38Surface",
-      "bytes": 2315384,
-      "sha256": "11006e0d6065262feeb57216e6cb94c4d6a75c230889c62159b9ce94ba4aee7b"
+      "bytes": 2318386,
+      "sha256": "cda72477e4e85060bf622ece4ae9b0e4981aded9323118d17b150d64878f25ee"
     },
     {
       "index": 54,
@@ -364,20 +364,20 @@
     {
       "index": 55,
       "name": "Texture_Type38Sample38Normal",
-      "bytes": 2310629,
-      "sha256": "5bf413f832ae963c36b8bc98f90d3a8eb4908e5306fc3e5a4ea6afa07d61f7a0"
+      "bytes": 2310946,
+      "sha256": "328f9ec3b9f030fc32c49b6b28a1b5cee9a655761ed820e2ad974396c930b7bf"
     },
     {
       "index": 56,
       "name": "Texture_Type38Sample38Base",
-      "bytes": 2449871,
-      "sha256": "d38b8f315b3e8eb22425b7152f6fc11432274ab1a0665b592ee83aa62f977b82"
+      "bytes": 2449925,
+      "sha256": "70f8aa8d68b6762c0f6b249984c00226769d52f7f79feeed17f63594808f57d9"
     },
     {
       "index": 57,
       "name": "Texture_Type38Sample38Orm",
-      "bytes": 2474534,
-      "sha256": "01ff9ac712677a5edf26093927c0d21b6969eef783092fc6b944e98d262786c8"
+      "bytes": 2475592,
+      "sha256": "f81222749e37c6fcbeaf8deb204f95a07973a57832c0936912b5350e1f1c5c0c"
     },
     {
       "index": 58,
@@ -1226,7 +1226,7 @@
     "profiles": {
       "Exterior_Guard02": 790,
       "T38_433E_VisibleSideBlockRimInset": 597,
-      "T38_460G_WoodGroove_VisualCandidate": 277
+      "T38_460G_WoodGroove_VisualCandidate": 292
     },
     "bow": {
       "before": [
@@ -1274,6 +1274,7 @@
       6,
       14,
       17,
+      18,
       19,
       20,
       21,

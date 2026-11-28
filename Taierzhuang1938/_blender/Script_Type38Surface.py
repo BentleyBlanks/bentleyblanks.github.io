@@ -988,8 +988,8 @@ def WriteType38Assets(repo, folder, doc, views, manifest, lod, author=False):
     manifest['albumExterior'], manifest['photoFinish'] = FinishPhotoAppearance(repo, doc, views)
     manifest['specimenDetails'] = FinishSpecimenDetails(doc, views)
     manifest['specimenContrast'] = FinishSpecimenContrast(doc, views)
-    manifest['referenceFit'] = FinishReferenceFit(doc, views)
-    manifest['heelAppearance'] = FinishHeelAppearance(doc, views)
+    manifest['referenceFit'] = FinishReferenceFit(doc, views, photoFinish=True)
+    manifest['heelAppearance'] = FinishHeelAppearance(doc, views, photoHeel=True)
     SaveType38Assets(folder, doc, views, manifest, lod, author)
 
 

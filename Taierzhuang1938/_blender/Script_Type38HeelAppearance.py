@@ -8,7 +8,7 @@ import numpy as np
 
 from Script_Type38AlbumFinish import Surface, Texture
 from Script_Type38ExteriorFinish import ReadGlb
-from Script_Type38ReferenceFit import HEEL, STOCK, HeelTongue
+from Script_Type38ReferenceFit import HEEL, STOCK, FinishReferenceFit, HeelInset, HeelTongue
 from Script_Type38SeatFit import Unit
 from Script_Type38ServiceWear import GrainNoise
 from Script_Type38SpecimenDetails import ApplyContour, BlendImage, Raster, Resize
@@ -39,7 +39,7 @@ def RollHeel(doc, views):
             for part, profile in ((STOCK, Wood), (HEEL, Crown))}
 
 
-def DressHeelWood(doc, views):
+def DressHeelWood(doc, views, photoHeel):
     primitive, material, indices = Surface(doc, STOCK)
     colorIndex, color = Texture(doc, views, material['pbrMetallicRoughness']['baseColorTexture'])
     ormIndex, orm = Texture(doc, views, material['occlusionTexture'])
@@ -73,12 +73,13 @@ def DressHeelWood(doc, views):
 
     # Compare the exposed steel and the wood independently in the two top photos.
     # Keep the steel edge and the existing inset in the authored UV chart.
-    alloy = (1 - Ramp(.88, 1.01, HeelTongue(side, length))) * covered * Ramp(.25, .68, ny)
+    alloy = (1 - Ramp(.88, 1.01, HeelTongue(side, length, photoHeel))) * covered * Ramp(.25, .68, ny)
     metal = Ramp(140, 224, orm[:, :, 2].astype('f'))
     mottle = (figure - .5) * 13 + (fleck - .5) * 32
     alloyMask = Resize(alloy, color) * Resize(metal, color)
     fieldTone = np.array([96, 98, 93], dtype='f') + Resize(mottle, color)[..., None]
-    inset = np.exp(-((side + .00038)**2 + (length - .2314)**2) / .0039**2)
+    across, along = HeelInset(side, length, photoHeel)
+    inset = np.exp(-(across**2 + along**2) / .0039**2)
     exposedPlate = alloy * (1 - .82 * inset)
     steelFilm = Resize(exposedPlate, color) * Resize(metal, color)
     tinted += .32 * steelFilm[..., None] * (fieldTone - tinted)
@@ -112,7 +113,7 @@ def DressHeelWood(doc, views):
             + BlendImage(doc, views, normalIndex, normal, relief))
 
 
-def DressHeelCap(doc, views):
+def DressHeelCap(doc, views, photoHeel):
     primitive, material, indices = Surface(doc, HEEL)
     colorIndex, color = Texture(doc, views, material['pbrMetallicRoughness']['baseColorTexture'])
     ormIndex, orm = Texture(doc, views, material['occlusionTexture'])
@@ -134,23 +135,31 @@ def DressHeelCap(doc, views):
     steel = np.array([106, 108, 103], dtype='f') + texture[..., None]
     revised = old + .63 * facing[..., None] * (steel - old)
     revised += highlights[..., None] * [13, 14, 15]
-    painted = color.copy()
-    painted[:, :, :3] = np.rint(np.clip(revised, 0, 255))
     pbr = orm.copy()
     oldRoughness = orm[:, :, 1].astype('f')
     roughness = oldRoughness + .61 * air * face * (120 + 27 * (patina - .5) - oldRoughness)
     roughness -= 14 * air * curved * fragment
-    pbr[:, :, 1] = np.rint(np.clip(roughness, 52, 255) * covered + oldRoughness * (1 - covered))
     alloy = orm[:, :, 2].astype('f')
     oxide = face * air * (.56 + .44 * Ramp(.27, .75, patina)) * (1 - .74 * curved)
-    pbr[:, :, 2] = np.rint(alloy + .68 * oxide * (180 - alloy))
+    metalness = alloy + .68 * oxide * (180 - alloy)
+    if photoHeel:
+        top = covered * Ramp(.29, .81, ny) * (1 - Ramp(.0074, .0106, np.abs(side)))
+        top *= Ramp(-.016, -.004, up) * air
+        transition = Resize(top, color)[..., None]
+        revised += .50 * transition * (steel - revised)
+        roughness += .53 * top * (116 + 22 * (fine - .5) - roughness)
+        metalness += .56 * top * (208 - metalness)
+    painted = color.copy()
+    painted[:, :, :3] = np.rint(np.clip(revised, 0, 255))
+    pbr[:, :, 1] = np.rint(np.clip(roughness, 52, 255) * covered + oldRoughness * (1 - covered))
+    pbr[:, :, 2] = np.rint(metalness)
     return BlendImage(doc, views, colorIndex, color, painted) + BlendImage(doc, views, ormIndex, orm, pbr)
 
 
-def FinishHeelAppearance(doc, views):
+def FinishHeelAppearance(doc, views, photoHeel=False):
     contours = RollHeel(doc, views)
-    images = DressHeelWood(doc, views) + DressHeelCap(doc, views)
-    doc['asset']['extras']['version'] = 'Type38_HeelAppearance38'
+    images = DressHeelWood(doc, views, photoHeel) + DressHeelCap(doc, views, photoHeel)
+    doc['asset']['extras']['version'] = 'Type38_PhotoExterior39' if photoHeel else 'Type38_HeelAppearance38'
     result = {'contours': contours, 'images': sorted(set(images))}
     print('Heel appearance', result, flush=True)
     return result
@@ -167,6 +176,10 @@ if __name__ == '__main__':
     manifest = json.loads((args.input / 'Data_Type38_511.json').read_text(encoding='utf8'))
     lod = json.loads((args.input / 'Data_Type38NpcLod.json').read_text(encoding='utf8'))
     assert digest == manifest['runtimeSha256'] == lod['sourceSha256']
-    assert doc['asset']['extras']['version'] == 'Type38_ReferenceFit37'
-    manifest['heelAppearance'] = FinishHeelAppearance(doc, views)
+    version = doc['asset']['extras']['version']
+    assert version in ('Type38_SpecimenContrast36', 'Type38_ReferenceFit37')
+    photoHeel = version == 'Type38_SpecimenContrast36'
+    if photoHeel:
+        manifest['referenceFit'] = FinishReferenceFit(doc, views, photoFinish=True)
+    manifest['heelAppearance'] = FinishHeelAppearance(doc, views, photoHeel)
     SaveType38Assets(args.output, doc, views, manifest, lod, author=manifest['renderMeshes'] == manifest['parts'])
