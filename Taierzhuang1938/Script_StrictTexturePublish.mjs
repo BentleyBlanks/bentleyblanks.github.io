@@ -2,6 +2,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
+import {randomUUID} from 'node:crypto';
 import sharp from 'sharp';
 import {EncodeTexture,BasisEncoderInfo} from './Script_TextureImportBuild.mjs';
 import {TextureCatalog,NormalizeImportSettings} from './Script_TextureImportRules.mjs';
@@ -32,7 +33,7 @@ export async function ModelBuffers(root,file,model){
   for(const [index,buffer]of(model.doc.buffers||[]).entries()){
     if(!buffer.uri){if(index!==0||model.bin===null)throw Error('Missing model buffer: '+file);result.push(model.bin);}
     else if(buffer.uri.startsWith('data:'))result.push(Buffer.from(buffer.uri.split(',')[1],'base64'));
-    else {const relative=LocalModelImage(file,buffer.uri);if(!relative)throw Error('Remote geometry is not a publication input: '+file);result.push(await fs.readFile(Within(root,relative)));}
+    else {if(!root)throw Error('External geometry buffer requires source root: '+file);const relative=LocalModelImage(file,buffer.uri);if(!relative)throw Error('Remote geometry is not a publication input: '+file);result.push(await fs.readFile(Within(root,relative)));}
   }
   return result;
 }
@@ -73,6 +74,103 @@ export async function RewritePublicationReferences(root,replacements){
     if(next!==text)await fs.writeFile(target,next);
   }
 }
+export async function StrictTextureToolchain(){
+  const encoder=await BasisEncoderInfo();
+  const scripts=await Promise.all([
+    'Script_TextureImportBuild.mjs',
+    'Script_TextureImportPixels.mjs',
+    'Script_TextureImportRules.mjs',
+    'Script_StrictTexturePublish.mjs',
+  ].map(async file=>Hash(await fs.readFile(new URL(file,import.meta.url)))));
+  return {sharp:sharp.versions,encoder:encoder.sha256,pipeline:4,scripts};
+}
+export function CreateStrictImageEncoder({rules,cacheDir=null,workDir=null,toolchain,externalUses=null,onCache=null}){
+  const inflight=new Map();
+  return async function Encode(bytes,file,colorSpace,normal,orientations,mipmaps=true,rule=StrictRule(rules,file)){
+    const format=rule.format;
+    if(format==='hdr'){
+      const dimensions=HdrDimensions(bytes);if(Math.max(dimensions.width,dimensions.height)>rule.maxSize)throw Error('HDR exceeds explicit maximum: '+file);
+      return {bytes,format,...dimensions,mipLevels:1};
+    }
+    if(externalUses?.get(file)?.size>1)throw Error('Image used with conflicting color spaces: '+file);
+    const gpu=format.startsWith('ktx2'),meta=await sharp(bytes,{animated:true}).metadata();
+    const item={file:'Texture_Input'+(format==='jpeg'?'.jpg':'.png'),colorSpace,gpu:true,sampler:true};
+    const input={format,maxSize:rule.maxSize,quality:rule.quality??40,colorSpace,textureType:normal?'normal':'inherit',mipmaps:gpu?mipmaps:false};
+    const normalized=NormalizeImportSettings(input,item);
+    const key=Hash(Buffer.concat([bytes,Buffer.from(JSON.stringify({normalized,orientations,toolchain,pages:meta.pages||1}))]));
+    const run=async()=>{
+      const jobWork=workDir?path.join(workDir,randomUUID()):await fs.mkdtemp(path.join(os.tmpdir(),'StrictTextureEncode-'));
+      try{
+        await fs.mkdir(path.join(jobWork,'Texture'),{recursive:true});
+        const target=path.join(jobWork,'Encoded');
+        const cached=await CachedFiles(cacheDir,key,target,async()=>{
+          await fs.writeFile(path.join(jobWork,'Texture',item.file),bytes);
+          if((meta.pages||1)>1){
+            if(!['webp','webp-lossless'].includes(format))throw Error('Animated image requires a WebP path rule: '+file);
+            const ratio=Math.min(1,rule.maxSize/Math.max(meta.width,meta.pageHeight));const width=Math.max(1,Math.round(meta.width*ratio)),height=Math.max(1,Math.round(meta.pageHeight*ratio));
+            const filename='Texture_Animated_'+key.slice(0,24)+'.webp';await fs.mkdir(target,{recursive:true});await sharp(bytes,{animated:true}).resize(width,height).webp({lossless:format==='webp-lossless',quality:rule.quality??90,effort:4}).toFile(path.join(target,filename));
+            return {value:{filename,width,height,pages:meta.pages,format,colorSpace},names:[filename]};
+          }
+          const value=await EncodeTexture(jobWork,item,input,target,{uastcRdo:.5,orientations});
+          return {value,names:[...new Set([value.filename,value.unflipped].filter(Boolean))]};
+        });
+        const result=cached.value,encoded=await fs.readFile(Within(target,result.filename)),noFlip=result.unflipped?await fs.readFile(Within(target,result.unflipped)):null;
+        const inspected=await InspectImage(encoded,format);if(inspected.format!==format||Math.max(inspected.width,inspected.height)>rule.maxSize)throw Error('Texture output violates path rule: '+file);
+        return {hit:cached.hit,output:{...result,...inspected,bytes:encoded,noFlip,format}};
+      }finally{await fs.rm(jobWork,{recursive:true,force:true});}
+    };
+    const existing=inflight.get(key);
+    if(existing){const shared=await existing;onCache?.(true);return shared.output;}
+    const promise=run();inflight.set(key,promise);
+    try{const done=await promise;onCache?.(done.hit);return done.output;}finally{inflight.delete(key);}
+  };
+}
+export async function CompileStrictEmbeddedModel({sourceBytes,file,rules,encodeImage,sourceRoot=null,imageResults=null}){
+  const model=ReadPublishModel(sourceBytes,file);
+  if(!model.doc.images?.length)return {encoded:sourceBytes,images:[],noImages:true};
+  const buffers=await ModelBuffers(sourceRoot,file,model),doc=structuredClone(model.doc),uses=ImageUses(doc),normals=NormalIndices(doc);
+  if((doc.bufferViews||[]).some(v=>v.extensions?.EXT_meshopt_compression))throw Error('Cannot repack meshopt image buffers without a safe adapter: '+file);
+  const chunks=(doc.bufferViews||[]).map((_,i)=>ModelView(doc,buffers,i)),imageViews=new Set(),images=[];
+  const protectedViews=new Set((doc.accessors||[]).flatMap(a=>[a.bufferView,a.sparse?.indices?.bufferView,a.sparse?.values?.bufferView]).filter(Number.isInteger));
+  for(const [index,image]of doc.images.entries()){
+    const external=LocalModelImage(file,image.uri);let record,encoded;
+    if(external){
+      if(!imageResults)throw Error('Expected embedded model image: '+file+'#'+index);
+      const result=imageResults.get(external);if(!result)throw Error('Missing processed external image: '+external);
+      record={...result.record,index,file:external,externalOutput:result.output,sha256:Hash(result.bytes),bytes:result.bytes.length};
+      encoded=result.bytes;image.uri=path.posix.relative(path.posix.dirname(file),result.output);delete image.bufferView;
+    }else{
+      let pixels;
+      if(image.uri?.startsWith('data:'))pixels=Buffer.from(image.uri.split(',')[1],'base64');
+      else if(Number.isInteger(image.bufferView)){
+        if(protectedViews.has(image.bufferView))throw Error('Image shares geometry bytes: '+file);
+        pixels=ModelView(model.doc,buffers,image.bufferView);imageViews.add(image.bufferView);
+      }else throw Error('Unsupported embedded image: '+file+'#'+index);
+      const roles=uses.get(index);if(roles?.size>1)throw Error('Conflicting embedded image color spaces: '+file+'#'+index);
+      const rule=StrictRule(rules,file,index),colorSpace=rule.colorSpace||(roles?.size?[...roles][0]:'linear');
+      const mipmaps=(doc.textures||[]).some(t=>ImageIndex(t)===index&&![9728,9729].includes(doc.samplers?.[t.sampler]?.minFilter));
+      const result=await encodeImage(pixels,file,colorSpace,normals.has(index),[false],mipmaps,rule);encoded=result.bytes;
+      record={index,file,sourceBytes:pixels.length,sourceSha256:Hash(pixels),format:result.format,width:result.width,height:result.height,mipLevels:result.mipLevels||1,colorSpace,bytes:encoded.length,sha256:Hash(encoded)};
+    }
+    if(!external){const viewIndex=doc.bufferViews?.length||0;doc.bufferViews??=[];doc.bufferViews.push({buffer:0,byteLength:encoded.length});chunks.push(encoded);image.bufferView=viewIndex;delete image.uri;}
+    image.mimeType=record.format.startsWith('ktx2')?'image/ktx2':record.format.startsWith('webp')?'image/webp':record.format==='jpeg'?'image/jpeg':'image/png';
+    image.extras={...image.extras,publicationFormat:record.format};images.push(record);
+  }
+  // Remove obsolete embedded raster payloads, without touching geometry views.
+  for(const index of imageViews)chunks[index]=Buffer.alloc(4);
+  for(const texture of doc.textures||[]){const index=ImageIndex(texture);if(index===undefined)continue;const format=images[index].format;texture.extensions={...texture.extensions};delete texture.extensions.KHR_texture_basisu;delete texture.extensions.EXT_texture_webp;delete texture.source;
+    if(format.startsWith('ktx2'))texture.extensions.KHR_texture_basisu={source:index};else if(format.startsWith('webp'))texture.extensions.EXT_texture_webp={source:index};else texture.source=index;
+  }
+  for(const key of ['extensionsUsed','extensionsRequired']){
+    doc[key]=(doc[key]||[]).filter(x=>!['KHR_texture_basisu','EXT_texture_webp'].includes(x));
+    for(const [test,extension]of [[x=>x.format.startsWith('ktx2'),'KHR_texture_basisu'],[x=>x.format.startsWith('webp'),'EXT_texture_webp']])if(images.some(test))doc[key].push(extension);
+  }
+  const encoded=Pack(doc,chunks);
+  const checked=ReadPublishModel(encoded,file.replace(/\.(glb|gltf)$/i,'.glb')),checkedBuffers=[checked.bin];
+  for(let i=0;i<(model.doc.bufferViews?.length||0);i++)if(!imageViews.has(i)&&!ModelView(model.doc,buffers,i).equals(ModelView(checked.doc,checkedBuffers,i)))throw Error('Geometry/animation bytes changed: '+file);
+  for(const key of ['nodes','meshes','skins','animations','accessors','materials','scenes','cameras'])if(JSON.stringify(model.doc[key])!==JSON.stringify(checked.doc[key]))throw Error('Model structure changed: '+file);
+  return {encoded,images,noImages:false};
+}
 export async function BuildStrictTextures(projectDir,outputDir,{cacheDir=null,log=console.log}={}){
   projectDir=path.resolve(projectDir);outputDir=path.resolve(outputDir);
   if(path.basename(projectDir)!=='Taierzhuang1938'||path.basename(outputDir)!=='Taierzhuang1938')throw Error('Strict publication requires a site/Taierzhuang1938 project directory');
@@ -93,38 +191,8 @@ export async function BuildStrictTextures(projectDir,outputDir,{cacheDir=null,lo
   }
   const work=await fs.mkdtemp(path.join(os.tmpdir(),'StrictTexturePublish-'));
   try{
-    await fs.mkdir(path.join(work,'Texture'));
-    const encoder=await BasisEncoderInfo();
-    const toolchain={sharp:sharp.versions,encoder:encoder.sha256,pipeline:4,scripts:await Promise.all(['Script_TextureImportBuild.mjs','Script_TextureImportPixels.mjs','Script_TextureImportRules.mjs'].map(async file=>Hash(await fs.readFile(new URL(file,import.meta.url)))))};
-    const Encode=async(bytes,file,colorSpace,normal,orientations,mipmaps=true,rule=StrictRule(rules,file))=>{
-      const format=rule.format;
-      if(format==='hdr'){
-        const dimensions=HdrDimensions(bytes);if(Math.max(dimensions.width,dimensions.height)>rule.maxSize)throw Error('HDR exceeds explicit maximum: '+file);
-        return {bytes,format,...dimensions,mipLevels:1};
-      }
-      if(externalUses.get(file)?.size>1)throw Error('Image used with conflicting color spaces: '+file);
-      const gpu=format.startsWith('ktx2'),meta=await sharp(bytes,{animated:true}).metadata();
-      const item={file:'Texture_Input'+(format==='jpeg'?'.jpg':'.png'),colorSpace,gpu:true,sampler:true};
-      const input={format,maxSize:rule.maxSize,quality:rule.quality??40,colorSpace,textureType:normal?'normal':'inherit',mipmaps:gpu?mipmaps:false};
-      const normalized=NormalizeImportSettings(input,item);
-      const key=Hash(Buffer.concat([bytes,Buffer.from(JSON.stringify({normalized,orientations,toolchain,pages:meta.pages||1}))]));
-      const target=path.join(work,'Encoded');
-      const cached=await CachedFiles(cacheDir,key,target,async()=>{
-        await fs.writeFile(path.join(work,'Texture',item.file),bytes);
-        if((meta.pages||1)>1){
-          if(!['webp','webp-lossless'].includes(format))throw Error('Animated image requires a WebP path rule: '+file);
-          const ratio=Math.min(1,rule.maxSize/Math.max(meta.width,meta.pageHeight));const width=Math.max(1,Math.round(meta.width*ratio)),height=Math.max(1,Math.round(meta.pageHeight*ratio));
-          const filename='Texture_Animated_'+key.slice(0,24)+'.webp';await fs.mkdir(target,{recursive:true});await sharp(bytes,{animated:true}).resize(width,height).webp({lossless:format==='webp-lossless',quality:rule.quality??90,effort:4}).toFile(path.join(target,filename));
-          return {value:{filename,width,height,pages:meta.pages,format,colorSpace},names:[filename]};
-        }
-        const value=await EncodeTexture(work,item,input,target,{uastcRdo:.5,orientations});
-        return {value,names:[...new Set([value.filename,value.unflipped].filter(Boolean))]};
-      });
-      report.cache[cached.hit?'hits':'misses']++;
-      const result=cached.value,encoded=await fs.readFile(Within(target,result.filename)),noFlip=result.unflipped?await fs.readFile(Within(target,result.unflipped)):null;
-      const inspected=await InspectImage(encoded,format);if(inspected.format!==format||Math.max(inspected.width,inspected.height)>rule.maxSize)throw Error('Texture output violates path rule: '+file);
-      return {...result,...inspected,bytes:encoded,noFlip,format};
-    };
+    const toolchain=await StrictTextureToolchain();
+    const Encode=CreateStrictImageEncoder({rules,cacheDir,workDir:work,toolchain,externalUses,onCache:hit=>{report.cache[hit?'hits':'misses']++;}});
     const imageResults=new Map();
     for(const file of inputs.filter(IsImage)){
       const row=sourceRows.get(file),bytes=await fs.readFile(Within(sourceRoot,file)),rule=StrictRule(rules,file),known=catalog.get(file),uses=externalUses.get(file);
@@ -145,45 +213,10 @@ export async function BuildStrictTextures(projectDir,outputDir,{cacheDir=null,lo
       log(`TEXTURE ${file} -> ${result.format} ${result.width}x${result.height}`);
     }
     for(const file of inputs.filter(IsPublishModel)){
-      const source=await fs.readFile(Within(sourceRoot,file)),model=ReadPublishModel(source,file),row=sourceRows.get(file);
-      if(!model.doc.images?.length){report.coverage.push({...row,kind:'model',status:'no-images',outputs:[file]});continue;}
-      const buffers=await ModelBuffers(sourceRoot,file,model),doc=structuredClone(model.doc),uses=ImageUses(doc),normals=NormalIndices(doc);
-      if((doc.bufferViews||[]).some(v=>v.extensions?.EXT_meshopt_compression))throw Error('Cannot repack meshopt image buffers without a safe adapter: '+file);
-      const chunks=(doc.bufferViews||[]).map((_,i)=>ModelView(doc,buffers,i)),imageViews=new Set(),images=[];
-      const protectedViews=new Set((doc.accessors||[]).flatMap(a=>[a.bufferView,a.sparse?.indices?.bufferView,a.sparse?.values?.bufferView]).filter(Number.isInteger));
-      for(const [index,image]of doc.images.entries()){
-        const external=LocalModelImage(file,image.uri);let record,encoded;
-        if(external){const result=imageResults.get(external);if(!result)throw Error('Missing processed external image: '+external);record={...result.record,index,file:external,externalOutput:result.output,sha256:Hash(result.bytes),bytes:result.bytes.length};encoded=result.bytes;image.uri=path.posix.relative(path.posix.dirname(file),result.output);delete image.bufferView;}
-        else {
-          let pixels;
-          if(image.uri?.startsWith('data:'))pixels=Buffer.from(image.uri.split(',')[1],'base64');
-          else if(Number.isInteger(image.bufferView)){
-            if(protectedViews.has(image.bufferView))throw Error('Image shares geometry bytes: '+file);
-            pixels=ModelView(model.doc,buffers,image.bufferView);imageViews.add(image.bufferView);
-          }else throw Error('Unsupported embedded image: '+file+'#'+index);
-          const roles=uses.get(index);if(roles?.size>1)throw Error('Conflicting embedded image color spaces: '+file+'#'+index);
-          const rule=StrictRule(rules,file,index),colorSpace=rule.colorSpace||(roles?.size?[...roles][0]:'linear');
-          const mipmaps=(doc.textures||[]).some(t=>ImageIndex(t)===index&&![9728,9729].includes(doc.samplers?.[t.sampler]?.minFilter));
-          const result=await Encode(pixels,file,colorSpace,normals.has(index),[false],mipmaps,rule);encoded=result.bytes;
-          record={index,file,sourceBytes:pixels.length,sourceSha256:Hash(pixels),format:result.format,width:result.width,height:result.height,mipLevels:result.mipLevels||1,colorSpace,bytes:encoded.length,sha256:Hash(encoded)};
-        }
-        if(!external){const viewIndex=doc.bufferViews?.length||0;doc.bufferViews??=[];doc.bufferViews.push({buffer:0,byteLength:encoded.length});chunks.push(encoded);image.bufferView=viewIndex;delete image.uri;}
-        image.mimeType=record.format.startsWith('ktx2')?'image/ktx2':record.format.startsWith('webp')?'image/webp':record.format==='jpeg'?'image/jpeg':'image/png';
-        image.extras={...image.extras,publicationFormat:record.format};images.push(record);
-      }
-      // Remove obsolete embedded raster payloads, without touching geometry views.
-      for(const index of imageViews)chunks[index]=Buffer.alloc(4);
-      for(const texture of doc.textures||[]){const index=ImageIndex(texture);if(index===undefined)continue;const format=images[index].format;texture.extensions={...texture.extensions};delete texture.extensions.KHR_texture_basisu;delete texture.extensions.EXT_texture_webp;delete texture.source;
-        if(format.startsWith('ktx2'))texture.extensions.KHR_texture_basisu={source:index};else if(format.startsWith('webp'))texture.extensions.EXT_texture_webp={source:index};else texture.source=index;
-      }
-      for(const key of ['extensionsUsed','extensionsRequired']){
-        doc[key]=(doc[key]||[]).filter(x=>!['KHR_texture_basisu','EXT_texture_webp'].includes(x));
-        for(const [test,extension]of [[x=>x.format.startsWith('ktx2'),'KHR_texture_basisu'],[x=>x.format.startsWith('webp'),'EXT_texture_webp']])if(images.some(test))doc[key].push(extension);
-      }
-      const encoded=Pack(doc,chunks),output=file.replace(/\.(glb|gltf)$/i,`_Publish${Hash(encoded).slice(0,24)}.glb`);
-      const checked=ReadPublishModel(encoded,output),checkedBuffers=[checked.bin];
-      for(let i=0;i<(model.doc.bufferViews?.length||0);i++)if(!imageViews.has(i)&&!ModelView(model.doc,buffers,i).equals(ModelView(checked.doc,checkedBuffers,i)))throw Error('Geometry/animation bytes changed: '+file);
-      for(const key of ['nodes','meshes','skins','animations','accessors','materials','scenes','cameras'])if(JSON.stringify(model.doc[key])!==JSON.stringify(checked.doc[key]))throw Error('Model structure changed: '+file);
+      const source=await fs.readFile(Within(sourceRoot,file)),row=sourceRows.get(file);
+      const compiled=await CompileStrictEmbeddedModel({sourceBytes:source,file,rules,encodeImage:Encode,sourceRoot,imageResults});
+      if(compiled.noImages){report.coverage.push({...row,kind:'model',status:'no-images',outputs:[file]});continue;}
+      const {encoded,images}=compiled,output=file.replace(/\.(glb|gltf)$/i,`_Publish${Hash(encoded).slice(0,24)}.glb`);
       await fs.writeFile(Within(siteRoot,output),encoded);generated.add(output);modelRuntime[file]=output;replacements.set(file,output);
       report.models.push({...row,output,bytes:encoded.length,sha256:Hash(encoded),images});report.coverage.push({...row,kind:'model',status:'processed',outputs:[output]});log(`MODEL ${file}: ${images.length} images processed`);
     }

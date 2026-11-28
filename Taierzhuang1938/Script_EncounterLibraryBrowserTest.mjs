@@ -38,17 +38,27 @@ try {
     },null,{timeout:180000});
     const diagnostics=await page.evaluate(()=>{
       const game=document.querySelector(".lfPlayHost iframe").contentWindow.Tengxian;
-      return {id:game.Debug.EncounterPlay.State().hostId,warm:game.state.actorShaderWarm};
+      const play=game.Debug.EncounterPlay;
+      const state=play.State();
+      return {id:state.hostId,missingCharacters:state.missingCharacters,warm:game.state.actorShaderWarm,castTextures:play.CastTextures()};
     });
     return {...diagnostics,ms:performance.now()-at};
   }
   const cold=await Play();
   assert.ok(cold.warm.passProgramsSubmitted>0);
   assert.ok(cold.warm.firstBatch.programs<16,"First draw should reuse post, depth and instanced attachment programs");
+  assert.deepEqual(cold.missingCharacters,[],"All formal cast models should load without fallback");
+  assert.ok(cold.castTextures.length>0&&cold.castTextures.every(t=>t.compressed&&Math.max(t.width,t.height)<=2048),
+    "Imported cast models must upload as GPU-compressed KTX2 textures matching Data_PublishPathRules");
   assert.ok(urls.some(url=>/\/Library\/Cast\/[a-f0-9]{64}\.glb$/.test(url)));
-  const manifest=await page.evaluate(async()=> (await (await fetch("./Library/Data_Cast.json")).json()).models);
+  const castDoc=await page.evaluate(async()=>await (await fetch("./Library/Data_Cast.json")).json());
+  assert.equal(castDoc.version,2);
+  assert.equal(castDoc.importer,"strict-publish-rules");
+  assert.match(castDoc.rulesSha256,/^[a-f0-9]{64}$/);
+  const manifest=castDoc.models;
   const sources=Object.keys(manifest).map(file=>"/Taierzhuang1938/"+file.slice(2));
-  assert.ok(!urls.some(url=>sources.some(source=>url.endsWith(source))),"Playing an imported character must not download its authoring GLB");
+  const downloadedSources=urls.filter(url=>sources.some(source=>url.endsWith(source)));
+  assert.deepEqual(downloadedSources,[],"Playing an imported character must not download its authoring GLB");
   await page.clock.install();
   await page.evaluate(()=>LevelFlow.Play.Stop());
   await page.clock.fastForward(121000);

@@ -5,14 +5,15 @@ import {createWriteStream,createReadStream} from "node:fs";
 import {fork} from "node:child_process";
 import {WatchEncounterImports} from "../../scripts/Script_EncounterImportWatch.mjs";
 import path from "node:path";
+import os from "node:os";
 import {fileURLToPath,pathToFileURL} from "node:url";
 import {createHash,randomUUID} from "node:crypto";
 import {createGzip} from "node:zlib";
 import {pipeline} from "node:stream/promises";
 import {Readable} from "node:stream";
 import {XBOT_CHARACTERS} from "../Data_XBotCharacters.mjs";
-import {ENCOUNTER_PLAY_STARTUP} from "../Data_Tuning_EncounterPlayStartup.mjs";
 import {ReadPublishModel} from "../Script_PublishAssetPaths.mjs";
+import {ReadStrictRules,StrictRule} from "../Script_StrictTextureRules.mjs";
 import {TerrainLibraryKey} from "./Script_LevelFlowTerrainKey.mjs";
 import {PackTerrainSnapshot} from "./Script_TerrainSnapshot.mjs";
 import {BuildEncounterMap} from "./Script_LevelFlowMap.mjs";
@@ -42,54 +43,89 @@ async function Atomic(file,write) {
 }
 const WriteRecord=(file,record)=>Atomic(file,tmp=>fs.writeFile(tmp,JSON.stringify(record)));
 
-export async function ImportCastModel(sourcePath,dir,maxSize) {
-  const {default:sharp}=await import("sharp");
-  const {Pack,ModelView,ImageUses}=await import("../Script_StrictTexturePublish.mjs");
-  const recipe=Hash(JSON.stringify([maxSize,sharp.versions,ImportCastModel.toString(),Pack.toString(),ModelView.toString(),ImageUses.toString()]));
+const CAST_IMPORTER_ID="strict-publish-rules";
+const CAST_MANIFEST_VERSION=2;
+
+function ResolveLogicalModelFile(sourcePath,projectDir) {
+  const siteRoot=path.dirname(path.resolve(projectDir));
+  const rel=path.relative(siteRoot,path.resolve(sourcePath)).replace(/\\/g,"/");
+  if(rel&&!rel.startsWith("../")&&!path.isAbsolute(rel))return rel;
+  return `${path.basename(path.resolve(projectDir))}/${path.basename(sourcePath)}`;
+}
+
+export async function ImportCastModel(sourcePath,dir,options={}) {
+  const opts=typeof options==="number"
+    ?{rules:{version:2,rules:[{path:"**",format:"ktx2-bc7",maxSize:options,quality:40}]}}
+    :(options||{});
+  const projectDir=path.resolve(opts.projectDir||project);
+  const {StrictTextureToolchain,CreateStrictImageEncoder,CompileStrictEmbeddedModel}=await import("../Script_StrictTexturePublish.mjs");
+  const rules=opts.rules||await ReadStrictRules(projectDir);
+  const toolchain=opts.toolchain||await StrictTextureToolchain();
+  const logicalFile=opts.logicalFile||ResolveLogicalModelFile(sourcePath,projectDir);
   await fs.mkdir(dir,{recursive:true});
   const source=await fs.readFile(sourcePath),sourceHash=Hash(source);
+  const {doc}=ReadPublishModel(source,sourcePath);
+  if(doc.buffers?.length!==1||doc.buffers[0].uri)throw Error("Expected embedded character model: "+sourcePath);
+  const resolvedRules=(doc.images||[]).map((_,index)=>StrictRule(rules,logicalFile,index));
+  const recipe=Hash(JSON.stringify({importer:CAST_IMPORTER_ID,version:CAST_MANIFEST_VERSION,resolvedRules,toolchain}));
   const key=Hash(recipe+sourceHash),name=key+".glb",target=path.join(dir,name),recordFile=target+".json";
   let record=await ReadRecord(recordFile);
-  const hit=await Valid(target,record);
+  const hit=record?.importer===CAST_IMPORTER_ID&&await Valid(target,record);
   if(!hit) {
-    const {doc,bin}=ReadPublishModel(source,sourcePath);
-    if(doc.buffers.length!==1||doc.buffers[0].uri)throw Error("Expected embedded character model: "+sourcePath);
-    const chunks=doc.bufferViews.map((_,index)=>ModelView(doc,[bin],index));
-    const uses=ImageUses(doc);
-    for(const [index,image] of (doc.images||[]).entries()) {
-      if(!Number.isInteger(image.bufferView))throw Error("Expected embedded character image: "+sourcePath);
-      const input=sharp(chunks[image.bufferView],{ignoreIcc:true}),meta=await input.metadata();
-      if(Math.max(meta.width,meta.height)<=maxSize)continue;
-      const resized=input.resize({width:maxSize,height:maxSize,fit:"inside",withoutEnlargement:true});
-      // Current cast files use EXT_texture_webp. Preserve alpha, and use the
-      // near-lossless RGB encoder for packed channels and tangent normals.
-      const color=uses.get(index)?.has("srgb")&&!uses.get(index).has("linear");
-      if(meta.format==="webp")resized.webp({quality:color?90:85,nearLossless:!color,alphaQuality:100,effort:3});
-      else if(meta.format==="png")resized.png();
-      else if(meta.format==="jpeg")resized.jpeg({quality:95,chromaSubsampling:"4:4:4"});
-      else throw Error("Unsupported embedded character texture: "+meta.format);
-      chunks[image.bufferView]=await resized.toBuffer();
-    }
-    const output=Pack(doc,chunks);
-    await Atomic(target,tmp=>fs.writeFile(tmp,output));
-    record={bytes:output.length,sha256:Hash(output)};
+    const encodeImage=opts.encodeImage||CreateStrictImageEncoder({rules,cacheDir:opts.cacheDir??null,toolchain});
+    const {encoded,images}=await CompileStrictEmbeddedModel({sourceBytes:source,file:logicalFile,rules,encodeImage});
+    await Atomic(target,tmp=>fs.writeFile(tmp,encoded));
+    record={
+      importer:CAST_IMPORTER_ID,
+      file:logicalFile,
+      bytes:encoded.length,
+      sha256:Hash(encoded),
+      images:images.map(({index,format,width,height,mipLevels,colorSpace,bytes,sha256})=>({index,format,width,height,mipLevels,colorSpace,bytes,sha256})),
+    };
     await WriteRecord(recordFile,record);
   }
-  return {hit,entry:{sourceHash,file:name,bytes:record.bytes,sha256:record.sha256}};
+  return {hit,entry:{sourceHash,file:name,bytes:record.bytes,sha256:record.sha256,images:record.images||[]}};
 }
 
 async function BuildCast() {
-  const dir=path.join(library,"Cast"),maxSize=ENCOUNTER_PLAY_STARTUP.castTextureMaxSize,models={};
-  let built=0;
+  const dir=path.join(library,"Cast"),imageCacheDir=path.join(library,"ImageCache");
+  const rules=await ReadStrictRules(project);
+  const rulesSha256=Hash(await fs.readFile(path.join(project,"Data_PublishPathRules.json")));
+  const {StrictTextureToolchain,CreateStrictImageEncoder}=await import("../Script_StrictTexturePublish.mjs");
+  const toolchain=await StrictTextureToolchain();
+  const encodeImage=CreateStrictImageEncoder({rules,cacheDir:imageCacheDir,toolchain});
+  const files=[];
   for(const {file,ownMaterial} of Object.values(XBOT_CHARACTERS)) {
-    if(!ownMaterial||models[file])continue;
-    const {hit,entry}=await ImportCastModel(path.join(project,file),dir,maxSize);
-    models[file]=entry;
-    if(!hit)built++;
+    if(!ownMaterial||files.includes(file))continue;
+    files.push(file);
   }
-  const manifest=path.join(library,"Data_Cast.json"),next={version:1,maxSize,models};
+  const results=new Array(files.length);
+  const concurrency=Math.min(8,Math.max(2,Math.floor(os.cpus().length/2)),Math.max(1,files.length));
+  let cursor=0;
+  await Promise.all(Array.from({length:concurrency},async()=>{
+    while(cursor<files.length) {
+      const idx=cursor++;
+      const file=files[idx];
+      results[idx]=await ImportCastModel(path.join(project,file),dir,{
+        projectDir:project,
+        logicalFile:`Taierzhuang1938/${file.replace(/^\.\//,"")}`,
+        rules,
+        toolchain,
+        cacheDir:imageCacheDir,
+        encodeImage,
+      });
+    }
+  }));
+  const models={};
+  let built=0;
+  for(let i=0;i<files.length;i++) {
+    models[files[i]]=results[i].entry;
+    if(!results[i].hit)built++;
+  }
+  const manifest=path.join(library,"Data_Cast.json");
+  const next={version:CAST_MANIFEST_VERSION,importer:CAST_IMPORTER_ID,rulesSha256,models};
   if(JSON.stringify(await ReadRecord(manifest))!==JSON.stringify(next))await WriteRecord(manifest,next);
-  console.log("Cast:",built,"imported,",Object.keys(models).length-built,"cached");
+  console.log("Cast:",built,"imported,",files.length-built,"cached (strict publish rules)");
 }
 
 async function ReadSingleSceneNode(sceneId) {

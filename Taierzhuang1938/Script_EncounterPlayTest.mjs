@@ -404,6 +404,13 @@ assert.equal(surface(0,0),0);assert.equal(surface(0,5),1);assert.equal(surface(0
   assert.match(playRuntimeSrc,/hud\.ClearStaging\?\.\(\)/,"Encounter Play must clear hidden brief/title staging timers so ammo and reload prompts are not suppressed");
   assert.match(playRuntimeSrc,/UpdateMissionArea\(frame,dt\)/,"Encounter Play must update soft mission-area boundary each frame");
   assert.match(playRuntimeSrc,/hud\.SetMissionArea\?\.\(/,"Encounter Play must drive the HUD mission-area countdown");
+  assert.match(playRuntimeSrc,/this\.strictAssets=/,"Encounter Play must control strict asset failure via explicit strictAssets flag rather than mode branching");
+  assert.match(playRuntimeSrc,/if\(this\.strictAssets\)throw new Error\("正式人物模型加载失败："\+missingKeys\[0\]\);/,"Missing character models must share unified retry/fallback behavior between editor Play and formal campaign");
+  assert.match(playRuntimeSrc,/missingCharacters:\[\.\.\.\(this\.missingCharacters\|\|\[\]\)\]/,"Encounter Play must expose missingCharacters in runtime state");
+  assert.match(playHostSrc,/encounter-play-warning/,"LevelFlowPlay must surface non-blocking character fallback warnings via toast");
+  const xbotRetrySrc=fs.readFileSync(new URL("./Script_EditorBlockoutXBot.mjs",import.meta.url),"utf8");
+  assert.match(xbotRetrySrc,/this\.failedKits = new Map\(\)/,"XBotSkins must track failed character kits");
+  assert.match(xbotRetrySrc,/load failed after retry, using X Bot/,"XBotSkins must perform a transient retry before falling back to X Bot");
  }
 
  // Soft mission-area boundary (Option A): covers every playable beat route and 08c northern active combat (including eastern MergedRifles),

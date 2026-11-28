@@ -126,6 +126,8 @@ export class EncounterPlay {
       try {payload=JSON.parse(sessionStorage.getItem(PAYLOAD_KEY)||"null");}catch{}
     }
     const search=new URLSearchParams(globalThis.location?.search||"");
+    this.strictAssets=!!(options.strictAssets||search.get("strictAssets")==="1");
+    this.missingCharacters=[];
     const urlVariant=search.get("variant");
     const resolvedVariantId=this.isCampaign
       ?(options.variantId||urlVariant||FIRST_LEVEL_CAMPAIGN_VARIANT_ID)
@@ -212,7 +214,7 @@ export class EncounterPlay {
     this.BuildUi();
     this.api={State:()=>this.State(),MissionState:()=>this.MissionState(),Stages:()=>this.Stages(),
       SetLayout:n=>this.view.SetLayout(n),Interact:()=>this.Interact(),
-      Actors:()=>this.Actors(),Presentation:()=>this.Presentation(),Tanks:()=>this.tanks?.State()||[],Retry:opts=>this.Retry(opts),
+      Actors:()=>this.Actors(),Presentation:()=>this.Presentation(),CastTextures:()=>this.CastTextures(),Tanks:()=>this.tanks?.State()||[],Retry:opts=>this.Retry(opts),
       Begin:p=>this.Begin(p),JumpToStage:v=>this.JumpToStage(v),SkipOpening:()=>this.SkipOpening(),
       Timelines:()=>this.TimelineApi(),
       Pause:on=>this.Pause(on),Suspend:()=>this.Suspend(),Stop:()=>this.RequestStop(),Dispose:()=>this.Dispose(),Ready:()=>this.readyPromise};
@@ -388,9 +390,12 @@ export class EncounterPlay {
     }
     if(this.disposed||!this.active)return;
     const missingKeys=(this.puppets.xbot.characterKeys||[]).filter(key=>!this.puppets.xbot.kits.has(key));
+    this.missingCharacters=missingKeys;
     if(missingKeys.length){
-      if(this.isCampaign)console.warn("[EncounterPlay] Character model missing; retaining fallback rig:",missingKeys.join(", "));
-      else throw new Error("正式人物模型加载失败："+missingKeys[0]);
+      const message="正式人物模型加载失败（已回退备用骨架）："+missingKeys.join(", ");
+      if(this.strictAssets)throw new Error("正式人物模型加载失败："+missingKeys[0]);
+      console.warn("[EncounterPlay]",message);
+      this.Send("warning",{message,missingCharacters:missingKeys});
     }
     this.ReportStep(T("boot.step.encounterActors"),0.2);
     await PaintFrame();
@@ -1294,6 +1299,20 @@ export class EncounterPlay {
   Presentation(){return [...this.puppets.puppets.values()].map(p=>({id:p.id,kind:p.unit.kind,stance:p.stance,x:p.x,z:p.z,yawDeg:p.yawDeg,moving:!!p.moving,
     model:p.body?.userData.model?.kind||(p.body?.userData.model?.tank?"tank":p.body?.userData.model?.tankette?"type94Tankette":null),
     humans:p.humans.map(h=>h.skin?.kit?.key||h.actor.characterRig?.modelId||null)}));}
+  CastTextures(){
+    const rows=[];
+    for(const [key,kit] of this.puppets?.xbot?.kits||[]){
+      if(!kit?.def?.ownMaterial)continue;
+      kit.source.traverse(o=>{
+        if(!o.isMesh)return;
+        for(const mat of [o.material].flat())for(const slot of ["map","normalMap","roughnessMap"]){
+          const tex=mat?.[slot];
+          if(tex?.isTexture)rows.push({key,slot,compressed:!!tex.isCompressedTexture,width:tex.image?.width||0,height:tex.image?.height||0,format:tex.format});
+        }
+      });
+    }
+    return rows;
+  }
   Stages(){
     const currentStageId=this.openingActive||this.pendingOpening?this.variant.stages[0]?.id:this.plan.beat.stage;
     return this.variant.stages.map((stage,index)=>({
@@ -1317,9 +1336,10 @@ export class EncounterPlay {
       objective:this.ObjectiveText(),alive:this.AliveIds().size,actors:this.Actors(),tanks:this.tanks?.State()||[],artillery:this.artillery?.State()||[],
       dead:[...this.plan.dead],triggers:[...this.plan.triggers.keys()],signals:this.sceneSignals||[],
       missionArea:this.areaGuard?.State()??null,
+      missingCharacters:[...(this.missingCharacters||[])],
     };
   }
-  State(){return {...this.plan.State(),mode:this.mode,hostId:this.hostId,active:this.active,paused:this.paused,starting:this.starting,initialized:this.initialized,ready:this.ready&&!this.starting,opening:this.openingActive,pendingOpening:this.pendingOpening,openingState:this.opening?.State()||null,timelines:this.timelines?.State()||null,hints:this.hudInfo||{},dialogue:this.speech.State(),error:this.error||null,failed:this.failed,stealth:this.stealth?this.stealth.state:(this.plan.Frame().stealth||null),missionArea:this.areaGuard?.State()??null,layout:this.view.count,view:this.view.State(),music:this.music,alive:this.AliveIds().size,actors:this.Actors(),tanks:this.tanks?.State()||[],artillery:this.artillery?.State()||[],signals:this.sceneSignals||[]};}
+  State(){return {...this.plan.State(),mode:this.mode,hostId:this.hostId,active:this.active,paused:this.paused,starting:this.starting,initialized:this.initialized,ready:this.ready&&!this.starting,opening:this.openingActive,pendingOpening:this.pendingOpening,openingState:this.opening?.State()||null,timelines:this.timelines?.State()||null,hints:this.hudInfo||{},dialogue:this.speech.State(),error:this.error||null,missingCharacters:[...(this.missingCharacters||[])],failed:this.failed,stealth:this.stealth?this.stealth.state:(this.plan.Frame().stealth||null),missionArea:this.areaGuard?.State()??null,layout:this.view.count,view:this.view.State(),music:this.music,alive:this.AliveIds().size,actors:this.Actors(),tanks:this.tanks?.State()||[],artillery:this.artillery?.State()||[],signals:this.sceneSignals||[]};}
   CapturesInput() {
     return !this.active || this.paused || this.starting || !this.ready || this.openingActive || !this.combatStarted || this.failed || !!this.stealth?.CapturesInput()
       || (this.stealth?VillageStealthAt(this.plan.time,this.variant.timeline).locked:false)

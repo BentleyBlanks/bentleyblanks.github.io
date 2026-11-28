@@ -72,11 +72,11 @@ Play 默认单视口。双视口左侧操作顺子，右侧观察同一局游戏
 
 ### 本地导入缓存（Library）
 
-用仓库的 `node scripts/Script_LocalPreview.mjs --no-open` 启动预览。编辑器会在当前检出的 `Taierzhuang1938/AdvancedTools/Library/` 中生成两类派生文件。首次导入需要仓库的开发依赖（包括 sharp）；后续只重建输入或导入设置发生变化的产物。Library 已加入 Git 忽略范围，高分辨率 GLB、场景 JSON、高度图和壕沟数据仍在原位置。
+用仓库的 `node scripts/Script_LocalPreview.mjs --no-open` 启动预览。编辑器会在当前检出的 `Taierzhuang1938/AdvancedTools/Library/` 中生成两类派生文件。首次导入需要仓库的开发依赖（`sharp` 与 `@gpu-tex-enc/basis`）；后续只重建输入、规则或编译工具链发生变化的产物。Library 已加入 Git 忽略范围，高分辨率 GLB、场景 JSON、高度图和壕沟数据仍在原位置。
 
 | 内容 | 缓存和使用方式 |
 | --- | --- |
-| 遭遇人物 | `Cast/<内容键>.glb` 与 `Data_Cast.json`。仅在纹理超过 2048 时等比缩小，保留材质槽、骨架、几何、动画、透明通道。现有人物的颜色图使用 WebP，法线及打包数据图使用近无损 WebP。游戏通过清单加载副本；制作工具和第一人称枪、手照常读取自己的资产。 |
+| 遭遇人物 | `Cast/<内容键>.glb`、`ImageCache/` 与 `Data_Cast.json`（v2，`importer: "strict-publish-rules"`）。自 2026-11-29 起，本地 Importer 与 GitHub Pages 严格发布共用同一套编译器（`Script_StrictTexturePublish.mjs` 的 `CompileStrictEmbeddedModel` / `CreateStrictImageEncoder`）与同一份规则表 `Data_PublishPathRules.json`（默认编译为 `ktx2-bc7` ≤ 2048，并支持 `#image/N` 逐图覆盖），保留材质槽、骨架、几何、动画与逐字节结构校验，实现 Unity Importer 式的「本地试玩所见即线上发布所得」。按单模型实际命中的规则计算内容键，修改其他模型规则不使人物缓存失效。遭遇试玩与第一关正式战役同时通过 `ManagedGLTFLoader` 的 `SetLocalCastLoader` 让共享角色材质（`appearanceMaterial`，如第一人称手臂引用 `Model_HeYoutian.glb`）复用同一份已编译副本，避免重复下载高分辨率制作源文件；独立制作工具与第一人称枪械照常读取自己的资产。 |
 | 默认遭遇地形 | `Terrain/<内容键>.bin.gz`。把编辑器原有求解器的数值数组按原类型和精度保存，覆盖高度、地表、节点和预热网格。命中时直接解压使用。浏览器仍可读取已有 IndexedDB 缓存，缺少有效快照时可用 Worker 建场。 |
 
 在工作树根目录运行以下命令可提前导入，或者为普通静态服务器准备快照。可把 `all` 换成 `cast` 或 `terrain`。清空当前工作树的 Library 后，同一命令可完整重建。
@@ -85,11 +85,11 @@ Play 默认单视口。双视口左侧操作顺子，右侧观察同一局游戏
 node Taierzhuang1938/AdvancedTools/Script_EncounterLibrary.mjs all
 ```
 
-LocalPreview 打开遭遇编辑器时开始监听当前工作树的源文件，保存后自动重新导入，并在读取人物清单时复核。监听随预览服务关闭。地形键由场景、二进制数据、预热焦点和构建模块内容计算。每个产物先写入独立临时文件，再原子替换；旧内容键保留供已打开的页面使用。静态服务器和旧版预览服务使用上一次导入好的快照，可运行同一脚本的 `watch` 命令，在编辑期间自动跟踪源文件变化并重新导入，Ctrl+C 结束监听。压缩是磁盘和加载阶段的处理；显存开销还取决于解码后的尺寸和 GPU 格式。
+LocalPreview 打开遭遇编辑器时开始监听当前工作树的源文件与 `Data_PublishPathRules.json`，保存后自动重新导入，并在读取人物清单时复核（检测到旧版 v1 清单时自动升级到 v2）。监听随预览服务关闭。地形键由场景、二进制数据、预热焦点和构建模块内容计算。每个产物先写入独立临时文件，再原子替换；旧内容键保留供已打开的页面使用。静态服务器和旧版预览服务使用上一次导入好的快照，可运行同一脚本的 `watch` 命令，在编辑期间自动跟踪源文件与规则表变化并重新导入，Ctrl+C 结束监听。
 
 停止 Play 后，前台编辑器默认保留试玩实例 10 分钟；键盘、鼠标、滚轮和表单操作会延长保留时间。标签页转入后台后按 2 分钟回收，可直接点「释放试玩缓存」立即释放。关闭编辑器时也会释放实例，磁盘 Library 会保留。WebGL 程序依赖当前浏览器和显卡上下文；启动时按实际渲染目标提前提交后处理、深度和人物挂件实例程序，再用真实玩法帧完成预热。
 
-专项验收：`Script_EncounterLibraryTest.mjs` 检查源文件、内容键、损坏修复、缩放尺寸和地形精度；`Script_EncounterLibraryBrowserTest.mjs` 检查新浏览器的磁盘命中、按实际程序预热、编辑续期和主动释放。
+专项验收：`Script_EncounterLibraryTest.mjs` 检查源文件保护、统一严格规则编译（KTX2-BC7 与 `#image/N` 覆盖）、内容键与无关规则隔离、损坏修复、地形精度及 `Data_PublishPathRules.json` 监听；`Script_EncounterLibraryBrowserTest.mjs` 检查新浏览器的磁盘命中、实机 GPU KTX2 压缩贴图加载、按实际程序预热、编辑续期和主动释放。
 
 ## 关帝庙潜行
 
@@ -115,7 +115,7 @@ LocalPreview 打开遭遇编辑器时开始监听当前工作树的源文件，�
 
 - 主菜单「开始」/「第一关」与 `?whitebox=p012` 复用 `EncounterPlay`（默认变体 `L1_BeishaheMerged`，13 阶段，01–07 共享 `FirstLevelEncounter`、08–13 为合并北沙河单村与炸桥，支持 `?variant=L1_Original` 与 `?missionStage=<stage|beat>`、`?skipOpening=1`）。
 - 正式战役始终读取仓库提交的 `variant.defaultDocument`，不读取浏览器 `localStorage` / `sessionStorage` 中的编辑器草稿；编辑器试玩（`?encounterPlay=1`）仍读取 `sessionStorage` 草稿。
-- 正式战役保留单视口、正式 HUD（顶部目标/提示、准星、弹药、交互）、Esc 暂停菜单、阵亡/潜行失败菜单（支持 R 键与按钮从检查点重试）与通关进度写入（`Progress.MarkCleared`）；局部角色 GLB 下载失败时记录警告并退回备用骨架，避免线上弱网中断开机。
+- 正式战役保留单视口、正式 HUD（顶部目标/提示、准星、弹药、交互）、Esc 暂停菜单、阵亡/潜行失败菜单（支持 R 键与按钮从检查点重试）与通关进度写入（`Progress.MarkCleared`）；人物模型加载失败容错已于 2026-11-29 统一（编辑器 Play 与正式战役一致：单次瞬态重试后若仍缺失则记录警告、暴露 `missingCharacters` 并退回备用骨架，编辑器同步弹出非阻塞提示；如需强拦截可显式附加 `?strictAssets=1`）。
 
 ## 验收
 

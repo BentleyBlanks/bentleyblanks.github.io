@@ -1,5 +1,7 @@
 import { CreateGameGraphics } from "./Script_Tuning_GameGraphics.mjs";
 import { ManagedTextureLoader, SetTextureImportRenderer } from "./Script_TextureImports.mjs";
+import { SetLocalCastLoader } from "./Script_ModelImports.mjs";
+import { LoadEncounterCast } from "./Script_EncounterPlaySplit.mjs";
 import { SampleShotDisk, IsAutomaticGun } from "./Script_FirearmHandling.mjs";
 import { FirearmCadence, GunReadyFromCover } from "./Script_FirearmActions.mjs";
 import { FIRE_CONTROL } from "./Data_Tuning_FirearmActions.mjs";
@@ -459,6 +461,7 @@ bootPaper?.Show();
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
 SetTextureImportRenderer(renderer);
+if (SANDBOX_RANGE?.id === "encounterPlay" || FIRST_LEVEL_CAMPAIGN) SetLocalCastLoader(LoadEncounterCast);
 renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 // three 默认 checkShaderErrors = true：每个 program **第一次被用到**时同步去取

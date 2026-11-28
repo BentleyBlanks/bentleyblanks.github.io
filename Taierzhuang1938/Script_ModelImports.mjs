@@ -1,6 +1,9 @@
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {LoadKtxTexture, ResolvePublishedModelUrl} from './Script_TextureImports.mjs';
 
+let localCastLoader = null;
+export function SetLocalCastLoader(loaderFn) { localCastLoader = typeof loaderFn === 'function' ? loaderFn : null; }
+
 // Constructing a model loader never downloads a decoder. Source/developer GLBs
 // use ordinary PNG/WebP; only a published KHR_texture_basisu image asks for KTX2.
 export class ManagedGLTFLoader extends GLTFLoader {
@@ -17,7 +20,9 @@ export class ManagedGLTFLoader extends GLTFLoader {
         const url = parser.options.path + source.file;
         let promise = appearanceMaterials.get(url);
         if (!promise) {
-          promise = this.loadAsync(url).then(appearance => {
+          const castMatch = /(?:^|\/)(Model\/Character\/[^?#]+\.glb)$/.exec(url);
+          const load = localCastLoader && castMatch ? localCastLoader(this, './' + castMatch[1]) : this.loadAsync(url);
+          promise = load.then(appearance => {
             const materials = new Map();
             appearance.scene.traverse(node => {
               if (!node.isMesh) return;

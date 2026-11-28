@@ -35,6 +35,7 @@ export class LevelFlowPlay {
       if(!this.active||e.source!==this.frame?.contentWindow||e.origin!==location.origin||e.data?.token!==this.token)return;
       if(e.data.type==="encounter-play-ready")this.StartHost();
       if(e.data.type==="encounter-play-state"){this.state=e.data.state;this.paused=!!this.state.paused;this.onState?.(this.state);this.UpdateControls();}
+      if(e.data.type==="encounter-play-warning"&&e.data.message)this.toast(e.data.message,true);
       if(e.data.type==="encounter-play-error")this.LoadError(e.data.message);
       if(e.data.type==="encounter-play-stop")this.Stop();
     });

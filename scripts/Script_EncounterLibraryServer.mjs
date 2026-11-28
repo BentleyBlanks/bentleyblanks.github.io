@@ -26,9 +26,12 @@ export function PrepareEncounterLibraryRequest(root) {
     return jobs.get(jobKey);
   }
   async function CastInputStamp() {
-    const files=[script,path.join(project,"Data_Tuning_EncounterPlayStartup.mjs"),
+    const files=[script,path.join(project,"Data_PublishPathRules.json"),
       path.join(project,"Data_XBotCharacters.mjs"),path.join(project,"Script_StrictTexturePublish.mjs"),
-      path.join(project,"Script_PublishAssetPaths.mjs"),path.join(root,"package.json")];
+      path.join(project,"Script_StrictTextureRules.mjs"),path.join(project,"Script_TextureImportBuild.mjs"),
+      path.join(project,"Script_TextureImportRules.mjs"),path.join(project,"Script_TextureImportPixels.mjs"),
+      path.join(project,"Script_PublishAssetPaths.mjs"),path.join(project,"Script_PublishCache.mjs"),
+      path.join(root,"package.json")];
     const sourceDir=path.join(project,"Model/Character");
     for(const name of (await fs.readdir(sourceDir)).sort())if(name.endsWith(".glb"))files.push(path.join(sourceDir,name));
     return (await Promise.all(files.map(Stamp))).join("|");
@@ -36,6 +39,7 @@ export function PrepareEncounterLibraryRequest(root) {
   async function CastOutputStamp() {
     const files=[index];
     const manifest=JSON.parse(await fs.readFile(index,"utf8"));
+    if(manifest.version!==2||manifest.importer!=="strict-publish-rules"||!manifest.models)throw Error("Outdated character library manifest");
     for(const {file} of Object.values(manifest.models)) {
       if(!/^[a-f0-9]{64}\.glb$/.test(file))throw Error("Invalid character library filename");
       const product=path.join(tools,"Library/Cast",file);

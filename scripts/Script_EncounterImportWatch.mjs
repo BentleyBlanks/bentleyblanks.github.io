@@ -13,9 +13,11 @@ const TERRAIN_MODULES = new Set([
 ]);
 
 const CAST_MODULES = new Set([
-  "Script_EncounterLibrary.mjs", "Script_StrictTexturePublish.mjs", "Script_PublishAssetPaths.mjs",
-  "Data_XBotCharacters.mjs", "Data_Tuning_EncounterPlayStartup.mjs",
+  "Script_EncounterLibrary.mjs", "Script_StrictTexturePublish.mjs", "Script_StrictTextureRules.mjs",
+  "Script_TextureImportBuild.mjs", "Script_TextureImportRules.mjs", "Script_TextureImportPixels.mjs",
+  "Script_PublishAssetPaths.mjs", "Script_PublishCache.mjs", "Data_XBotCharacters.mjs",
 ]);
+const CAST_DATA_FILES = new Set(["Data_PublishPathRules.json"]);
 
 // One set of native file notifications per active preview. Debounce saves and
 // remember edits arriving while an importer is still running.
@@ -57,6 +59,7 @@ export function WatchEncounterImports(project,importData) {
           if(TERRAIN_MODULES.has(file))pending.add("terrain");
           if(CAST_MODULES.has(file))pending.add("cast");
         }
+        if(dir==="."&&CAST_DATA_FILES.has(file))pending.add("cast");
         if(pending.size){clearTimeout(timer);timer=setTimeout(Drain,350);}
       });
       watcher.on("error",error=>console.warn("[Encounter Library]",error.message));

@@ -378,6 +378,7 @@ export class XBotSkins {
     this.loader = new GLTFLoader();
     this.ready = false;
     this.failed = null;
+    this.failedKits = new Map();  // key → error message（单次重试后仍失败的角色模型）
     this.clips = new Map();       // file → Promise<AnimationClip>（已按播放方式处理过根位移）
     this.loaded = new Map();      // file → AnimationClip（读完的）
     this.sourceRests = new Map(); // 原身体模型号 → { rest, retarget, headY }
@@ -431,8 +432,14 @@ export class XBotSkins {
   async _LoadKit(key) {
     const def = this.customCharacters?.[key] || XBOT_CHARACTERS[key];
     if (!def) return;
+    const loadModel = () => (this.loadCast && def.ownMaterial ? this.loadCast(this.loader, def.file) : this.loader.loadAsync(def.file));
     try {
-      const gltf = await (this.loadCast && def.ownMaterial ? this.loadCast(this.loader,def.file) : this.loader.loadAsync(def.file));
+      let gltf;
+      try { gltf = await loadModel(); }
+      catch {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        gltf = await loadModel();
+      }
       const source = gltf.scene, mesh = FirstSkinnedMesh(source);
       const goreMeta = gltf.asset?.extras?.tengxianGore || gltf.parser?.json?.asset?.extras?.tengxianGore || null;
       const { rest } = SkinRest(source, mesh);
@@ -461,8 +468,12 @@ export class XBotSkins {
           }
         } catch (error) { console.warn(`[XBot] ${def.name} hair load failed`, error); }
       }
+      this.failedKits.delete(key);
       this.kits.set(key, { key, def, source, clips, headY: rest.worldP[rest.Find("Head")].y, bodyVolumes, restBones, slingFit: this._SlingFit(TorsoSection(source)), groom, goreMeta });
-    } catch (error) { console.warn(`[XBot] ${def.name} load failed, using X Bot`, error); }
+    } catch (error) {
+      this.failedKits.set(key, String(error?.message || error));
+      console.warn(`[XBot] ${def.name} load failed after retry, using X Bot`, error);
+    }
   }
 
   /** Instances are removed by BlockoutPuppets first; shared hair belongs to this cache. */
