@@ -11,7 +11,7 @@ from Script_BakePbrTexture import Audit, ParseArgs
 
 PROJECT = Path(__file__).resolve().parents[1]
 DEFAULT_SOURCE = Path(os.environ.get("TZ1938_TYPE92_HMG_SOURCE") or
-                      Path.home() / "OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/FootProfiles")
+                      Path.home() / "OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/HeelJoin")
 
 
 def Sha(path):
@@ -20,6 +20,8 @@ def Sha(path):
 
 def Package(source):
     setName = "Type92HmgExterior"
+    # Use the full lossless search for the normal map and keep both data maps lossless.
+    encodeQuality = {"Base": 86, "Normal": 100, "Orm": 87}
     outputs = {}
     for channel in ("Base", "Normal", "Orm"):
         stem = f"Texture_{setName}{channel}"
@@ -34,7 +36,7 @@ def Package(source):
                 occlusion, roughness, metalness = rgb.split()
                 levels = [min(255, 4 * round(value / 4)) for value in range(256)]
                 rgb = Image.merge("RGB", (occlusion.point(levels), roughness.point(levels), metalness))
-            rgb.save(target, format="WEBP", quality=87, method=6, lossless=channel != "Base")
+            rgb.save(target, format="WEBP", quality=encodeQuality[channel], method=6, lossless=channel != "Base")
         outputs[channel] = Sha(baked)
     Audit(ParseArgs(["--audit", "--name", setName]))
     recordPath = PROJECT / "_import/TextureBakes" / f"Texture_{setName}.json"
@@ -43,7 +45,7 @@ def Package(source):
     record["date"] = "2026-11-29"
     record["source"] = {
         "provider": "procedural",
-        "blenderFile": "Type92Hmg/PhotoShape_20261128/FootProfiles/Model_Type92HmgExterior.blend",
+        "blenderFile": "Type92Hmg/PhotoShape_20261128/HeelJoin/Model_Type92HmgExterior.blend",
         "rawPngSha256": outputs,
         "note": "Museum-guided blued steel, polished receiver shoulders and different tripod/wood surfaces. Source photographs are comparison evidence.",
     }

@@ -53,9 +53,11 @@
 
 按配套三脚架照片校正后脚掌斜顶、远侧脚掌外缘和脚套的过渡。固定机位下后脚掌取样区域叠合由 88.90% 升至 89.20%，远侧脚掌由 91.92% 升至 91.95%，整架由 93.07% 升至 93.11%。同一亮度口径下网格多出的背景像素由 614 减至 602，未覆盖的明确暗部为 921 个像素。原机位下整架由 87.40% 升至 87.55%，后脚掌和远侧脚掌的取样区域均有改善。后脚掌铸件的圆形暗痕按可见色差烘入材质，深度待查。三只脚掌的落地平面与后缘坐标通过复核。
 
+收整后支管在后脚掌铸件内部的末端截面。检查台近景所对应的铸件侧面取样窗内，管端穿出的采样点由 614 个降为零。后支管与铸件的接触和原有轴线通过复查。含接合处的后脚掌取样区域在固定机位由 89.81% 变为 89.76%，备用投影由 83.25% 变为 83.14%。本轮脚掌修整合计使整架主机位叠合达到 93.10%。
+
 ## 本机重建
 
-可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/FootProfiles/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
+可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/HeelJoin/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
 
 ```powershell
 node scripts/Script_BlenderMcp.mjs start --task Type92HmgExterior
