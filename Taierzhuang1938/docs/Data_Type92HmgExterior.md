@@ -28,9 +28,11 @@
 
 继续固定上述两组机位，修正上叉肩中柱、斜撑及其下方的透光间隙，将左侧细柄按照片重做为扁形。上叉肩区域叠合由 82.7% 升至 88.3%，斜撑间隙区域由 78.1% 升至 81.4%，左侧扁柄区域由 61.9% 升至 85.5%。整架由 87.5% 升至 88.8%，原机位复测由 83.9% 升至 84.5%。
 
+按同一机位调整后脚掌和远侧脚掌的鞋底外缘。后脚掌区域叠合由 83.1% 升至 87.0%，远侧脚掌由 83.1% 升至 84.4%，整架由 88.8% 升至 89.5%。原机位复测由 84.5% 升至 84.8%。三只脚掌底面共面。
+
 ## 本机重建
 
-可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/ForkProfiles/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
+可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/FootProfiles/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
 
 ```powershell
 node scripts/Script_BlenderMcp.mjs start --task Type92HmgExterior

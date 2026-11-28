@@ -344,7 +344,41 @@ REAR_FOOT_OUTLINE = (
 )
 
 
-def FootPad(exterior, name, x, z, rx, rz, outline, profile):
+def RefineFootRim(rings, x, z, radiusX, ground, adjustment):
+    """Shape the visible sole perimeter about its fixed footprint."""
+    yaw, insideScale, outsideScale, toeScale, shear, height, *rimScales = adjustment
+    angle = math.radians(yaw)
+    cosine, sine = math.cos(angle), math.sin(angle)
+    refined = []
+    for ring in rings:
+        points = []
+        for point in ring:
+            width, depth = point.x - x, point.z - z
+            width = width * (insideScale if width < 0 else outsideScale) + shear * depth
+            if depth < 0:
+                depth *= toeScale
+            phase = math.atan2(depth / .038, width / .032) % math.tau * 4 / math.tau
+            sector = int(phase) % 4
+            blend = phase - int(phase)
+            rim = (1 - blend) * rimScales[sector] + blend * rimScales[(sector + 1) % 4]
+            points.append(((cosine * width - sine * depth) * rim,
+                           ground + (point.y - ground) * height,
+                           (sine * width + cosine * depth) * rim))
+        refined.append(points)
+
+    if x:
+        outward = math.copysign(1, x)
+        widthScale = radiusX / max(outward * width for ring in refined for width, _, _ in ring)
+        depthScale = 1
+    else:
+        widthScale = 1
+        depthScale = (.255 - z) / max(depth for ring in refined for _, _, depth in ring)
+
+    return [[Vector((x + width * widthScale, y, z + (depth * depthScale if depth > 0 else depth)))
+             for width, y, depth in ring] for ring in refined]
+
+
+def FootPad(exterior, name, x, z, rx, rz, outline, profile, adjustment=None):
     # The photograph shows three different presented soles. Fit each outline
     # around its contact point and retain the planted height and outer span.
     yaw, toe, heel, taper = profile
@@ -371,6 +405,8 @@ def FootPad(exterior, name, x, z, rx, rz, outline, profile):
          for width, depth in ring]
         for ring, (y, _, offset) in zip(rings, layers)
     ]
+    if adjustment is not None:
+        worldRings = RefineFootRim(worldRings, x, z, rx, layers[0][0], adjustment)
     AddRings(exterior, name, "TripodSteel", worldRings)
 
 
@@ -518,7 +554,10 @@ def RebuildTripod(exterior):
         Shaft(exterior,label+"UpperLegSleeve","TripodSteel",legTop,sleeveEnd,.024 * radiusScale,26)
         footprint = FORE_FOOT_OUTLINE if side > 0 else tuple(((-px),pz) for px,pz in reversed(FORE_FOOT_OUTLINE))
         padProfile = (15.901, 1.3648, 1.3467, -.1523) if side < 0 else (31.146, .7205, 1.3601, .1661)
-        FootPad(exterior,label+"FlatFoot",foot[0],foot[2],.028,.034,footprint,padProfile)
+        farRim = (-0.028938, 0.996580, 0.695600, 0.991655, 0.429616, 1.001630,
+                  0.783137, 1.059383, 0.995465, 0.826925)
+        FootPad(exterior, label + "FlatFoot", foot[0], foot[2], .028, .034, footprint, padProfile,
+                adjustment=farRim if side > 0 else None)
         StandCuff(exterior,label,foot,contact)
         Shaft(exterior,label+"FootFastener","ContactSteel",(foot[0],-.420,foot[2]),(foot[0],-.410,foot[2]),.008,18)
     foot=(-.00229,-.41245,.22495)
@@ -526,7 +565,9 @@ def RebuildTripod(exterior):
     AlongAxis(exterior,"LongRearSupport","TripodSteel",(-.0102,-.2386,-.2125),foot,
               ((0,.024),(.08,.0202),(.15,.0174),(.72,.0126),(.87,.01571),(.94,.02141),(1,.02125)),
               sides=30)
-    FootPad(exterior,"RearFootPlate",0,.218,.035,.036,REAR_FOOT_OUTLINE,(27.806, .8417, .7503, .0242))
+    rearRim = (-2.970314, 0.815887, 0.921466, 1.048324, -0.192168, 1.004469, 1, 1, 1, 1)
+    FootPad(exterior, "RearFootPlate", 0, .218, .035, .036, REAR_FOOT_OUTLINE, (27.806, .8417, .7503, .0242),
+            adjustment=rearRim)
     RearFootHousing(exterior)
     # The wheel sits below the short exposed handle in the detached view.
     wheel = Vector((-.01349,-.19098,-.32875))
