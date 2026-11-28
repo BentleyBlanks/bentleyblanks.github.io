@@ -29,6 +29,7 @@ SURFACES = {
     "TripodGripSteel": ((.155, .143, .113), (.245, .217, .167), (.335, .295, .233), .405, .80, .000020),
     "HandleWood": ((.072, .036, .018), (.159, .091, .045), None, .57, .00, .00015),
 }
+SURFACES["NearCuffSteel"] = SURFACES["TripodSteel"]
 
 
 def AssignAtlasUvs(objects):
@@ -147,7 +148,7 @@ def Surface(name):
         # Lengthwise machining and smooth oxidation drive colour and reflection at
         # different scales. Keep relief in the fine striations instead of it
         # following the much larger tonal changes across each flat steel face.
-        tripod = name == "TripodSteel"
+        tripod = name in ("TripodSteel", "NearCuffSteel")
         oxidation = Noise(42 if tripod else 24, 2, (1.32, .62 if tripod else .30, 1.18))
         machining = Noise(460, 1, (1.22, .083 if not tripod else .24, 1.54))
         finish = Math("ADD", Math("MULTIPLY", oxidation, .83), Math("MULTIPLY", machining, .17))
@@ -165,6 +166,31 @@ def Surface(name):
         metallic = Math("ADD", metalness, Math("MULTIPLY", wear, .98 - metalness))
         height = machining
         bump.inputs["Strength"].default_value = .18 if not tripod else .24
+        if name == "NearCuffSteel":
+            # The narrow dark band belongs to the visible finish on the photographed cuff face.
+            relative = nodes.new("ShaderNodeVectorMath")
+            relative.operation = "SUBTRACT"
+            relative.inputs[1].default_value = (-0.236500, 0.400089, -0.372274)
+            links.new(position.outputs["Position"], relative.inputs[0])
+
+            def CuffDot(direction):
+                dot = nodes.new("ShaderNodeVectorMath")
+                dot.operation = "DOT_PRODUCT"
+                dot.inputs[1].default_value = direction
+                links.new(relative.outputs["Vector"], dot.inputs[0])
+                return dot.outputs["Value"]
+
+            axial = CuffDot((-0.495844, -0.868356, 0.009789))
+            face = CuffDot((0.858273, -0.491741, -0.146829))
+            band = Range(Math("ABSOLUTE", Math("SUBTRACT", axial, -0.042659)), .0025, .0053, 1, 0)
+            stain = Math("MULTIPLY", band, Range(face, .0012, .009))
+            finish = nodes.new("ShaderNodeMixRGB")
+            links.new(Math("MULTIPLY", stain, .86), finish.inputs[0])
+            links.new(color, finish.inputs[1])
+            finish.inputs[2].default_value = (.047, .045, .034, 1)
+            color = finish.outputs[0]
+            rough = Math("ADD", rough, Math("MULTIPLY", stain, .13))
+            metallic = Math("SUBTRACT", metallic, Math("MULTIPLY", stain, .08))
 
     links.new(height, bump.inputs["Height"])
     links.new(color, shader.inputs["Base Color"])

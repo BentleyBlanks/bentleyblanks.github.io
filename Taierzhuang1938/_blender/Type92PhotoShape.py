@@ -320,25 +320,74 @@ def PhotoEnvelope(exterior, name, surface, stations, *, sides):
     return AddRings(exterior,name,surface,rings)
 
 
+STAND_FOOT_PROFILES = {
+    "Near": {
+        "ends": (1.030632, 0.955075),
+        "centerOffset": (0.000000, -0.000044, 0.000671),
+        "sleeve": (
+            (0.000000, 0.021198), (0.062283, 0.024911), (0.576742, 0.023562),
+            (0.836469, 0.023865), (0.961522, 0.023933), (1.000000, 0.020598),
+        ),
+        "neck": (
+            (0.000000, 0.013000), (0.140000, 0.020209), (0.410000, 0.019007),
+            (0.710000, 0.015927), (1.000000, 0.012000),
+        ),
+        "neckSections": (
+            (0.000000, 0.000000, 1.000000, 1.000000), (0.001419, -0.002965, 1.000000, 1.000000),
+            (0.002845, -0.005870, 1.000000, 1.000000), (0.002405, -0.004754, 1.000000, 1.000000),
+            (-0.000044, 0.000671, 1.000000, 1.000000),
+        ),
+        "legSections": (
+            (-0.000000, 0.000000, 1.000000, 1.000000), (-0.000000, 0.000000, 1.000000, 1.000000),
+            (-0.000000, 0.000000, 1.000000, 1.000000), (0.000000, 0.000000, 1.000000, 1.000000),
+            (-0.001634, 0.000953, 1.071092, 1.071092), (-0.000801, 0.000467, 1.084526, 1.084526),
+            (-0.000000, 0.000000, 1.029325, 1.029325),
+        ),
+    },
+    "Far": {
+        "ends": (0.836195, 0.733999),
+        "centerOffset": (0.000000, 0.002072, -0.005586),
+        "sleeve": (
+            (0.000000, 0.010737), (0.063905, 0.012731), (0.588637, 0.012846),
+            (0.841064, 0.012728), (0.962603, 0.012633), (1.000000, 0.010838),
+        ),
+        "neck": (
+            (0.000000, 0.013000), (0.140000, 0.026303), (0.410000, 0.023881),
+            (0.710000, 0.019649), (1.000000, 0.012000),
+        ),
+        "neckSections": (
+            (0.000000, 0.000000, 1.000000, 1.000000), (-0.000279, 0.000173, 1.000000, 1.000000),
+            (-0.000294, -0.000371, 1.000000, 1.000000), (0.000498, -0.002332, 1.000000, 1.000000),
+            (0.002072, -0.005586, 1.000000, 1.000000),
+        ),
+        "legSections": (
+            (-0.000000, 0.000000, 1.000000, 1.000000), (-0.000000, 0.000000, 1.000000, 1.000000),
+            (-0.000000, 0.000000, 1.000000, 1.000000), (0.000000, 0.000000, 1.000000, 1.000000),
+            (-0.003463, 0.000496, 0.888337, 0.888337), (-0.001697, 0.000243, 0.867236, 0.867236),
+            (-0.000000, 0.000000, 0.953939, 0.953939),
+        ),
+    },
+}
+
+
 def StandCuff(exterior, name, foot, contact):
     foot, contact = Vector(foot), Vector(contact)
     # The far sleeve projects narrower and steeper than the near sleeve
     # in the detached stand photograph. Keep the modeled leg contacts fixed.
-    axis, halfWidth, radiusScale, roll = (
-        ((-.495844, .009789, .868356), .055317, 1.20678, 7.9289) if name == "Near"
-        else ((-.011285, -.374851, .927016), .036323, .66122, 1.1833)
+    axis, halfWidth, roll = (
+        ((-.495844, .009789, .868356), .055317, 7.9289) if name == "Near"
+        else ((-.011285, -.374851, .927016), .036323, 1.1833)
     )
+    adjustment = STAND_FOOT_PROFILES[name]
     extent = Vector(axis).normalized() * halfWidth
-    ends = (contact - extent, contact + extent)
-    profile = ((0,.0159),(.06,.0189),(.56,.0194),(.83,.0191),(.96,.0189),(1,.0162))
-    AlongAxis(exterior, name + "FootCuff", "TripodSteel", *ends,
-              tuple((station, radius * radiusScale) for station, radius in profile),
+    middle = contact + Vector(adjustment["centerOffset"])
+    ends = (middle - extent * adjustment["ends"][0], middle + extent * adjustment["ends"][1])
+    finish = "NearCuffSteel" if name == "Near" else "TripodSteel"
+    AlongAxis(exterior, name + "FootCuff", finish, *ends, adjustment["sleeve"],
               sides=22, flatten=.91, roll=math.radians(roll))
     neckStart = foot + Vector((0,.001,0) if name == "Near" else (-.00232,.001,.00136))
-    neckScale = 1 if name == "Near" else 1.33417
-    AlongAxis(exterior, name + "FootNeck", "TripodSteel", neckStart, contact,
-              ((0,.013),(.14,.020 * neckScale),(.41,.0184 * neckScale),(.71,.015 * neckScale),(1,.012)),
-              sides=22, flatten=.87)
+    AlongAxis(exterior, name + "FootNeck", "TripodSteel", neckStart, contact, adjustment["neck"],
+              sides=22, flatten=.87, sectionAdjustments=adjustment["neckSections"])
 
 
 FORE_FOOT_OUTLINE = (
@@ -553,17 +602,21 @@ def RebuildTripod(exterior):
         legTop = (-.04408,-.230,-.27201) if side < 0 else (.045,-.24109,-.27206)
         legBottom = (-.24366,-.37223,-.38464) if side < 0 else (.24139,-.40278,-.37535)
         radiusScale = 1.178 if side < 0 else 1.19561
-        profile = ((0,.021),(.09,.022),(.17,.017),(.66,.013),(.92,.013),(1,.011))
-        AlongAxis(exterior,label+"TaperedStandLeg","TripodSteel",legTop,legBottom,
-                  tuple((station, radius * radiusScale) for station, radius in profile),sides=28)
+        # Keep the original tube above the start of the reshaped lower section.
+        profile = ((0,.021),(.09,.022),(.17,.017),(.42,.014959184),(.66,.013),(.92,.013),(1,.011))
+        AlongAxis(exterior, label + "TaperedStandLeg", "TripodSteel", legTop, legBottom,
+                  tuple((station, radius * radiusScale) for station, radius in profile), sides=28,
+                  sectionAdjustments=STAND_FOOT_PROFILES[label]["legSections"])
         sleeveEnd = Vector(legTop).lerp(Vector(legBottom),.15)
         Shaft(exterior,label+"UpperLegSleeve","TripodSteel",legTop,sleeveEnd,.024 * radiusScale,26)
         footprint = FORE_FOOT_OUTLINE if side > 0 else tuple(((-px),pz) for px,pz in reversed(FORE_FOOT_OUTLINE))
         padProfile = (15.901, 1.3648, 1.3467, -.1523) if side < 0 else (31.146, .7205, 1.3601, .1661)
         farRim = (-0.028938, 0.996580, 0.695600, 0.991655, 0.429616, 1.001630,
                   0.783137, 1.059383, 0.995465, 0.826925)
+        nearRim = (17.166858, 0.990796, 1.166032, 1.030508, 0.047625, 0.960086,
+                   1.049961, 1.157192, 1.041326, 1.012891)
         FootPad(exterior, label + "FlatFoot", foot[0], foot[2], .028, .034, footprint, padProfile,
-                adjustment=farRim if side > 0 else None)
+                adjustment=farRim if side > 0 else nearRim)
         StandCuff(exterior,label,foot,contact)
         Shaft(exterior,label+"FootFastener","ContactSteel",(foot[0],-.420,foot[2]),(foot[0],-.410,foot[2]),.008,18)
     foot=(-.00229,-.41245,.22495)
