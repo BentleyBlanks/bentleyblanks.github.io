@@ -165,7 +165,7 @@ for(const name of D.wood){
  assert.equal(part.rebake.textureSize,size);assert(part.rebake.uvCoverage>.15);
  const node=doc.nodes.find(node=>node.name===name),primitive=doc.meshes[node.mesh].primitives[0];
  const material=doc.materials[primitive.material];
- assert.equal(material.extensions?.KHR_materials_specular?.specularFactor,.17,'all three walnut parts share the authored dielectric response');
+ assert.equal(material.extensions?.KHR_materials_specular?.specularFactor,name.startsWith('UpperWood_')?.29:.17,'the polished handguard and the other walnut parts have their authored dielectric response');
  for(const slot of [material.pbrMetallicRoughness.baseColorTexture,material.pbrMetallicRoughness.metallicRoughnessTexture,material.normalTexture]){
   const sampler=doc.samplers[doc.textures[slot.index].sampler];
   assert.equal(sampler.wrapS,33071);assert.equal(sampler.wrapT,33071);
@@ -192,7 +192,7 @@ assert.equal(woodBases.size,3,'three unique timber base maps');
 const lacquered=doc.materials.filter(material=>material.extensions?.KHR_materials_clearcoat);
 assert.equal(lacquered.length,2);
 const oilFilm=lacquered.find(material=>material.name.includes('MainWood_')).extensions.KHR_materials_clearcoat;
-assert.equal(oilFilm.clearcoatFactor,.20);assert.equal(oilFilm.clearcoatRoughnessFactor,.33);
+assert.equal(oilFilm.clearcoatFactor,.55);assert.equal(oilFilm.clearcoatRoughnessFactor,.145);
 assert(!oilFilm.clearcoatNormalTexture&&!oilFilm.clearcoatRoughnessTexture,'only one additional sampler');
 const oilTexture=doc.textures[oilFilm.clearcoatTexture.index],oilImage=doc.images[oilTexture.extensions.EXT_texture_webp.source];
 const oilBufferView=doc.bufferViews[oilImage.bufferView],oilBytes=bin.subarray(oilBufferView.byteOffset,oilBufferView.byteOffset+oilBufferView.byteLength);
@@ -205,14 +205,14 @@ for(let index=0;index<stockPoints.length;index++){
  const point=stockPoints[index],normal=stockNormals[index],uv=stockUvs[index];
  if(point[2]<.075)continue;
  const col=Math.min(1023,Math.max(0,Math.floor(1024*uv[0]))),row=Math.min(1023,Math.max(0,Math.floor(1024*uv[1])));
- const value=oilMask[(row*1024+col)*oilInfo.channels];
+ const value=oilMask[(row*1024+col)*oilInfo.channels]*oilFilm.clearcoatFactor/.49;
  if(normal[1]>.85)topOil.push(value);
  if(Math.abs(normal[0])>.93&&Math.abs(normal[1])<.13)sideOil.push(value);
 }
 assert(topOil.length>40&&sideOil.length>40);
 assert(MedianOil(topOil)>115&&MedianOil(sideOil)<15,'oil film follows the actual crest, not the whole timber atlas');
 const foreFilm=lacquered.find(material=>material.name.includes('FrontWood_')).extensions.KHR_materials_clearcoat;
-assert.equal(foreFilm.clearcoatFactor,.20);assert.equal(foreFilm.clearcoatRoughnessFactor,.36);
+assert.equal(foreFilm.clearcoatFactor,.62);assert.equal(foreFilm.clearcoatRoughnessFactor,.216);
 assert(!foreFilm.clearcoatRoughnessTexture&&!foreFilm.clearcoatNormalTexture);
 const foreFilmImage=doc.textures[foreFilm.clearcoatTexture.index].extensions.EXT_texture_webp.source;
 assert.equal(doc.images[foreFilmImage].name,'FrontWood_ContinuousOval_OilFilm');
@@ -227,7 +227,7 @@ for(let index=0;index<forePos.length;index++){
  const height=(forePos[index][1]-foreBounds.min[1])/(foreBounds.max[1]-foreBounds.min[1]);
  const along=(foreBounds.max[2]-forePos[index][2])/(foreBounds.max[2]-foreBounds.min[2]);
  const [col,row]=foreUv[index].map(value=>Math.max(0,Math.min(1023,Math.floor(1024*value))));
- const weight=foreMask[(row*1024+col)*foreInfo.channels];
+ const weight=foreMask[(row*1024+col)*foreInfo.channels]*foreFilm.clearcoatFactor/.36;
  if(Math.abs(foreNorm[index][0])>.85&&height>.33&&height<.70&&along>.14&&along<.87)foreSamples.side.push(weight);
  if(along<.02||along>.98)foreSamples.ends.push(weight);
  if(height<.10)foreSamples.underside.push(weight);
@@ -250,7 +250,7 @@ function ForeFinishAt(section,height){
  const hit=new THREE.Raycaster(origin,new THREE.Vector3(-1,0,0)).intersectObject(foreMesh,false)[0];
  assert(hit&&hit.point.x>0,'marks fall on the visible timber flank');
  function Texel(info,channel){return (Math.floor(hit.uv.y*info.height)*info.width+Math.floor(hit.uv.x*info.width))*info.channels+channel;}
- return [foreMask[Texel(foreInfo,0)],foreOrm.data[Texel(foreOrm.info,1)],foreOrm.data[Texel(foreOrm.info,0)]];
+ return [foreMask[Texel(foreInfo,0)]*foreFilm.clearcoatFactor/.36,foreOrm.data[Texel(foreOrm.info,1)],foreOrm.data[Texel(foreOrm.info,0)]];
 }
 const wearLandmarks=[[.2812,.5033],[.3265,.4615],[.3689,.6864],[.3736,.5303],[.5314,.7145],[.5619,.7034],[.5235,.3122],[.5301,.3578],[.5723,.1989],[.1909,.4042]];
 const impressed=wearLandmarks.map(([section,height])=>ForeFinishAt(section,height));
@@ -261,6 +261,24 @@ assert(MedianOil(impressed.map(v=>v[2]))+24<MedianOil(surrounding.map(v=>v[2])),
  'timber micro-AO darkens the registered scratch beds on the same UVs as the normal and wear maps');
 function MedianOil(samples){return samples.sort((left,right)=>left-right)[Math.floor(samples.length/2)];}
 const baselineSurface=createHash('sha256');
+const referenceFinish=report.exteriorFinish.referenceFinish;
+const sightLeaf='Sight_LowContinuousLeaf_NoUnknownNumbers';
+const sightSeat='Sight_ShallowRoundSeat';
+const sightCross='Sight_LowCrossPiece';
+const photographDetails=report.exteriorFinish.photographDetails;
+const shoulderParts=new Set([sightCross,'Sight_SideRoundHead_1','Sight_SideRoundHead_-1']);
+assert.deepEqual(new Set(Object.keys(photographDetails.geometry)),shoulderParts);
+assert(Object.values(photographDetails.geometry).every(part=>part.upperWidthGain===.24));
+assert(photographDetails.geometry[sightCross].seatVertices>0&&photographDetails.geometry[sightCross].centreVertices>0);
+const roundedSightProfiles=new Set([sightLeaf,sightSeat]);
+assert.deepEqual(new Set(Object.keys(referenceFinish.upperRolls)),roundedSightProfiles);
+assert.equal(referenceFinish.photographs.length,3);
+assert.equal(referenceFinish.picturedProfile,'bottom standard rifle');
+for(const [part,roll] of Object.entries(referenceFinish.upperRolls)){
+ assert(roll.vertices>100&&roll.newRadiusM-roll.priorRadiusM>.00015,part+' has a wider circular top roll');
+ if(part===sightSeat)assert(roll.lowerContactExact,'the base preserves the seating face');
+ if(part===sightLeaf)assert(roll.tipTaper,'the visible tip has the photographed narrow return');
+}
 const closedFineReturns=new Set(['MiddleSideDisk','SideWoodButton','Sight_ShallowRoundSeat', 'Sight_LowContinuousLeaf_NoUnknownNumbers', 'RearTab', 'RearTopExternalLever', 'RearSmallCover', 'RearCockingExterior']);
 const rolledBands=new Set(['FrontBand_ContinuousEnvelopeContact','RearBand_ControlledCrown']);
 const changedMeshes=new Set([
@@ -309,6 +327,8 @@ for(const node of doc.nodes.filter(node=>node.mesh!==undefined)){
   baselineSurface.update(indexData);
   for(const semantic of ['POSITION','NORMAL','TEXCOORD_0','TANGENT']){
    if(semantic==='TEXCOORD_0'&&report.batching.tiles[node.name])continue;
+   if(node.name===sightSeat&&semantic==='POSITION')continue;
+   if((node.name===sightLeaf||shoulderParts.has(node.name))&&semantic!=='TEXCOORD_0')continue;
    baselineSurface.update(Payload(doc.accessors[attrs[semantic]].bufferView));
   }
  }
@@ -341,7 +361,7 @@ for(const node of doc.nodes.filter(node=>node.mesh!==undefined)){
  }
 
 }
-assert.equal(baselineSurface.digest('hex'),'8b9e0827709abc26e215569917c02fea3203dfc9c5b4be650b8367ce3902f29b','the baseline mesh streams outside the documented fit revisions remain exact');
+assert.equal(baselineSurface.digest('hex'),'721a36f876017248705b6401ff961bd8db1312dc347efe77d91ad872a6a5bcdd','the baseline mesh streams outside the documented fit revisions remain exact');
 assert.deepEqual(new Set(Object.keys(report.exteriorFinish.inspectionBevels)),bevelParts);
 for(const [name,{before,after,roundedFaces}] of Object.entries(report.exteriorFinish.inspectionBevels)){
  assert(after!==before&&report.parts.find(part=>part.part===name).gameTriangles===after,name+' exports the rounded edges');
