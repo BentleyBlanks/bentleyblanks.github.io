@@ -475,7 +475,7 @@ export class EncounterChat {
       "attachCodexUnits", "removeCodexUnits", "selectSingleUnit", "selectMultipleUnits"]) Element(id).disabled = this.sending || deleted || !!this.managing;
     Element("newCodexChat").disabled = this.sending || !!this.managing;
     const { choice, provider, model } = this.Choice();
-    const steerBlocked = running && choice.provider !== "codex";
+    const steerBlocked = running && !["codex", "antigravity"].includes(choice.provider);
     if (provider?.available === false || steerBlocked) Element("sendCodexChat").disabled = true;
     Element("sendCodexChat").title = steerBlocked ? `${provider?.label || choice.provider} 不支持执行中补充要求，请等待完成或先暂停` : "Ctrl + Enter";
     if (steerBlocked) Element("sendCodexChat").textContent = "执行中";
@@ -517,7 +517,7 @@ export class EncounterChat {
       activity.className = "lfChatSessionActivity";
       activity.textContent = detail;
       activity.hidden = !detail;
-      activity.title = session.progress?.text || detail;
+      activity.title = detail;
       button.append(status, title, activity);
       button.onclick = () => this.Select(session.id);
       const footer = document.createElement("div"); footer.className = "lfChatSessionFooter";
@@ -570,7 +570,6 @@ export class EncounterChat {
     const progress = this.current.progress;
     const seconds = Math.max(0, Math.floor((Date.now() - Date.parse(progress?.updatedAt || this.current.updatedAt)) / 1000));
     pending.querySelector("strong").textContent = progress?.activity || (this.current.model ? `正在连接本机 ${this.AgentLabel()}` : "旧版 CLI 正在执行");
-    pending.querySelector("p").textContent = progress?.text || "";
     pending.querySelector("small").textContent = Number.isFinite(seconds) ? `最后更新 ${seconds} 秒前` : "等待进度同步";
   }
 
@@ -622,7 +621,7 @@ export class EncounterChat {
         label.textContent = this.AgentLabel();
         pending.classList.add("lfChatBubble");
         pending.id = "codexProgress"; pending.setAttribute("role", "status");
-        pending.append(document.createElement("strong"), document.createElement("p"), document.createElement("small"));
+        pending.append(document.createElement("strong"), document.createElement("small"));
         row.append(label, pending); log.append(row); this.DrawProgress();
       } else {
         pending.textContent = this.current.status === "interrupting" ? "暂停中…" : "已暂停，发送需求可继续";

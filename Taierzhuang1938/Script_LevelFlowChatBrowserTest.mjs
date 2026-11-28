@@ -455,10 +455,11 @@ try {
   assert.ok(await page.locator("#sendCodexChat").isDisabled());
   assert.equal(await page.locator(".lfChatSessionStatus").innerText(), "准备中");
   calls[0].stdout.write(`${JSON.stringify({ type: "progress", activity: "正在验证路线", text: "已定位到生成区过近的问题，正在调整敌军推进路线。" })}\n`);
-  await page.waitForFunction(() => document.querySelector("#codexProgress p")?.textContent.includes("已定位到生成区"));
+  await page.waitForFunction(() => document.querySelector("#codexProgress strong")?.textContent === "正在验证路线");
   assert.equal(await page.locator(".lfChatSessionStatus").innerText(), "进行中");
   assert.equal(await page.locator(".lfChatSessionActivity").innerText(), "正在验证路线");
   assert.equal(await page.locator("#codexProgress strong").innerText(), "正在验证路线");
+  assert.equal(await page.locator("#codexProgress p").count(), 0, "intermediate thinking/progress text stays hidden in chat bubble");
   assert.match(await page.locator("#codexProgress small").innerText(), /最后更新/);
   const progressBubble = await page.locator("#codexProgress").evaluate(bubble => {
     const style = getComputedStyle(bubble);

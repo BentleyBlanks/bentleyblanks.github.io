@@ -14,6 +14,9 @@ const RunFile = promisify(execFile);
 const EFFORTS = ["low", "medium", "high", "xhigh", "max", "ultra"];
 const EFFORT_SUFFIX = /-(low|medium|high|xhigh|max)$/;
 const CATALOG_TTL = 10 * 60 * 1000;
+const ACP_IDLE_TIMEOUT = 5 * 60 * 1000;
+const ACP_REQUEST_TIMEOUT = 60 * 1000;
+const defaultAcpPool = new Map();
 
 export const PROVIDER_IDS = ["codex", "devin", "antigravity"];
 export const PROVIDER_LABELS = { codex: "Codex", devin: "Devin", antigravity: "Antigravity" };
@@ -239,11 +242,10 @@ export function CreateDevinChild(args, rootDir, { model, effort, command = Devin
     const server = Attach(child, spawnCli(command, cliArgs, rootDir));
     if (resumeId) child.Thread(resumeId);
     child.Progress({ phase: "running", activity: "正在处理需求", model, effort });
-    let text = "", lastProgress = 0;
+    let text = "";
     server.stdout.setEncoding("utf8");
     server.stdout.on("data", chunk => {
       text += chunk;
-      if (Date.now() - lastProgress > 500) { child.Progress({ text: text.slice(-4000) }); lastProgress = Date.now(); }
     });
     server.on("close", async code => {
       const exported = ReadExport(exportFile);
@@ -257,44 +259,257 @@ export function CreateDevinChild(args, rootDir, { model, effort, command = Devin
   return child;
 }
 
-const AGY_ACTIVITIES = { run_command: "正在执行本地命令", write_to_file: "正在修改文件", replace_file_content: "正在修改文件",
-  view_file: "正在读取文件", grep_search: "正在搜索代码", search_web: "正在查阅资料", read_url_content: "正在查阅资料", planner_response: "正在分析需求" };
+function AcpToolActivity(update) {
+  const kind = String(update?.kind || "").toLowerCase();
+  const title = String(update?.title || "").toLowerCase();
+  if (kind === "execute" || /command|shell|terminal|bash|powershell|run_command/.test(title)) return "正在执行本地命令";
+  if (kind === "edit" || /edit|write|replace|patch|create/.test(title)) return "正在修改文件";
+  if (kind === "read" || /read|view|open/.test(title)) return "正在读取文件";
+  if (kind === "search" || /search|grep|find|glob|list/.test(title)) return "正在搜索代码";
+  if (kind === "fetch" || /web|url|fetch|browser/.test(title)) return "正在查阅资料";
+  return "正在调用工具";
+}
 
-export function CreateAntigravityChild(args, rootDir, { model, effort, command = AntigravityCommand(), spawnCli = SpawnCli } = {}) {
+function AcpPromptBlocks(text, imagePaths = []) {
+  const missing = [];
+  const blocks = [{ type: "text", text }];
+  for (const file of imagePaths.filter(Boolean)) {
+    try {
+      const data = fs.readFileSync(file).toString("base64");
+      blocks.push({ type: "image", data, mimeType: "image/png" });
+    } catch { missing.push(file); }
+  }
+  if (missing.length) blocks[0].text += ImageNote(missing);
+  return blocks;
+}
+
+function AcquireAcpClient(command, rootDir, { spawnCli = SpawnCli, pool, idleTimeoutMs = ACP_IDLE_TIMEOUT } = {}) {
+  const store = pool || (spawnCli === SpawnCli ? defaultAcpPool : new Map());
+  const key = `${command}\0${path.resolve(rootDir)}`;
+  const existing = store.get(key);
+  if (existing && !existing.closed) {
+    existing.idleTimeoutMs = idleTimeoutMs;
+    existing.clearIdle();
+    return existing;
+  }
+  const server = spawnCli(command, ["acp", "--dangerously-skip-permissions"], rootDir);
+  const pending = new Map();
+  const listeners = new Map();
+  let sequence = 0, buffer = "", activeCount = 0, idleTimer = null;
+
+  const client = {
+    pid: server.pid,
+    closed: false,
+    idleTimeoutMs,
+    clearIdle() {
+      if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+    },
+    retain() {
+      this.clearIdle();
+      activeCount++;
+    },
+    release() {
+      activeCount = Math.max(0, activeCount - 1);
+      if (activeCount === 0 && !this.closed && this.idleTimeoutMs > 0) {
+        this.clearIdle();
+        idleTimer = setTimeout(() => this.close(), this.idleTimeoutMs);
+        idleTimer.unref?.();
+      }
+    },
+    send(payload) {
+      if (!this.closed) server.stdin.write(`${JSON.stringify(payload)}\n`);
+    },
+    notify(method, params) {
+      this.send({ jsonrpc: "2.0", method, params });
+    },
+    request(method, params, timeoutMs = ACP_REQUEST_TIMEOUT) {
+      if (this.closed) return Promise.reject(new Error("Antigravity ACP connection closed"));
+      const id = ++sequence;
+      return new Promise((resolve, reject) => {
+        const timer = timeoutMs > 0 ? setTimeout(() => {
+          pending.delete(id);
+          reject(new Error(`Antigravity ACP ${method} timed out`));
+        }, timeoutMs) : null;
+        timer?.unref?.();
+        pending.set(id, { resolve, reject, timer });
+        this.send({ jsonrpc: "2.0", id, method, params });
+      });
+    },
+    subscribe(sessionId, handler) {
+      listeners.set(sessionId, handler);
+      return () => { if (listeners.get(sessionId) === handler) listeners.delete(sessionId); };
+    },
+    close(error) {
+      if (this.closed) return;
+      this.closed = true;
+      this.clearIdle();
+      if (store.get(key) === this) store.delete(key);
+      const failure = error || new Error("Antigravity ACP connection closed");
+      for (const item of pending.values()) { if (item.timer) clearTimeout(item.timer); item.reject(failure); }
+      pending.clear();
+      for (const handler of [...listeners.values()]) handler({ type: "closed", error: failure });
+      listeners.clear();
+      try { server.stdin.end(); } catch {}
+      const shutdown = setTimeout(() => { try { server.kill(); } catch {} }, 3000);
+      shutdown.unref?.();
+      server.once("close", () => clearTimeout(shutdown));
+    },
+  };
+
+  server.stderr?.resume();
+  server.stdout.setEncoding("utf8");
+  server.stdout.on("data", chunk => {
+    buffer += chunk;
+    const lines = buffer.split("\n"); buffer = lines.pop();
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      let event; try { event = JSON.parse(line); } catch { continue; }
+      if (event.id != null && !event.method) {
+        const item = pending.get(event.id);
+        if (!item) continue;
+        if (item.timer) clearTimeout(item.timer);
+        pending.delete(event.id);
+        if (event.error) item.reject(new Error(event.error.message || "Antigravity ACP request failed"));
+        else item.resolve(event.result);
+        continue;
+      }
+      if (event.id != null && event.method) {
+        if (event.method === "session/request_permission") {
+          const options = event.params?.options || [];
+          const picked = options.find(opt => opt.kind === "allow_always") || options.find(opt => opt.kind === "allow_once") || options[0];
+          client.send({ jsonrpc: "2.0", id: event.id, result: { outcome: picked ? { outcome: "selected", optionId: picked.optionId } : { outcome: "cancelled" } } });
+        } else {
+          client.send({ jsonrpc: "2.0", id: event.id, error: { code: -32601, message: "Unsupported client method" } });
+        }
+        continue;
+      }
+      if (event.method === "session/update" && event.params?.sessionId) {
+        listeners.get(event.params.sessionId)?.({ type: "update", update: event.params.update });
+      }
+    }
+  });
+  server.stdin.on("error", error => client.close(error));
+  server.on("error", error => client.close(error));
+  server.on("close", () => client.close());
+
+  client.ready = client.request("initialize", {
+    protocolVersion: 1,
+    clientCapabilities: {},
+    clientInfo: { name: "encounter_designer", version: "1.0.0" },
+  });
+  client.ready.catch(() => {});
+  store.set(key, client);
+  return client;
+}
+
+export function CreateAntigravityChild(args, rootDir, { model, effort, command = AntigravityCommand(), spawnCli = SpawnCli, pool, idleTimeoutMs = ACP_IDLE_TIMEOUT } = {}) {
   if (!command) throw Object.assign(new Error("Antigravity CLI missing"), { code: "ENOENT" });
   const modelId = ProviderModelId("antigravity", model, effort);
-  return CreatePrintChild(args, ({ child, prompt, output, resumeId }) => {
-    const cliArgs = ["--input-format", "stream-json", "--output-format", "stream-json", "--dangerously-skip-permissions"];
-    if (modelId) cliArgs.push("--model", modelId);
-    if (resumeId) cliArgs.push("--conversation", resumeId);
-    const server = Attach(child, spawnCli(command, cliArgs, rootDir));
-    let buffer = "", text = "", result = null, lastProgress = 0;
-    server.stdout.setEncoding("utf8");
-    server.stdout.on("data", chunk => {
-      buffer += chunk;
-      const lines = buffer.split("\n"); buffer = lines.pop();
-      for (const line of lines) {
-        let event; try { event = JSON.parse(line); } catch { continue; }
-        if (event.event === "init") {
-          if (event.conversation_id) child.Thread(event.conversation_id);
-          child.Progress({ phase: "running", activity: "正在处理需求", model, effort });
-        }
-        const step = event.step_update;
-        if (step?.step_type === "agent_response" && typeof step.text_delta === "string") {
-          text += step.text_delta;
-          if (Date.now() - lastProgress > 500) { child.Progress({ text: text.slice(-4000) }); lastProgress = Date.now(); }
-        } else if (step?.state === "ACTIVE" && AGY_ACTIVITIES[step.step_type]) child.Progress({ activity: AGY_ACTIVITIES[step.step_type] });
-        if (event.event === "result") { result = event.result; server.stdin.end(); }
+  const child = new EventEmitter();
+  child.stdin = new PassThrough(); child.stdout = new PassThrough(); child.stderr = new PassThrough();
+  const output = args[args.indexOf("--output-last-message") + 1];
+  const resumeId = args[1] === "resume" ? args[2] : null;
+  const imageIndex = args.indexOf("--image");
+  const initialImages = imageIndex >= 0 ? [args[imageIndex + 1]] : [];
+  const client = AcquireAcpClient(command, rootDir, { spawnCli, pool, idleTimeoutMs });
+  client.retain();
+  child.pid = client.pid;
+
+  let prompt = "", closed = false, sessionId = null, unsubscribe = null;
+  let reply = "", interrupted = false, activePrompt = null, queuedSteer = null;
+  let resolveReady, rejectReady;
+  const ready = new Promise((resolve, reject) => { resolveReady = resolve; rejectReady = reject; });
+  ready.catch(() => {});
+
+  const Progress = value => child.stdout.write(`${JSON.stringify({ type: "progress", ...value })}\n`);
+  const Thread = id => child.stdout.write(`${JSON.stringify({ type: "thread.started", thread_id: id })}\n`);
+
+  function Close(code, error) {
+    if (closed) return;
+    closed = true;
+    rejectReady(error || new Error("Antigravity session closed"));
+    if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+    client.release();
+    if (error) child.emit("error", error);
+    child.emit("close", code);
+  }
+
+  async function RunPrompt(text, images) {
+    reply = "";
+    Progress({ phase: "running", activity: "正在处理需求", model, effort });
+    const req = client.request("session/prompt", { sessionId, prompt: AcpPromptBlocks(text, images) }, 0);
+    activePrompt = req;
+    let result;
+    try { result = await req; }
+    finally { if (activePrompt === req) activePrompt = null; }
+    if (closed) return;
+    if (queuedSteer && !interrupted) {
+      const next = queuedSteer;
+      queuedSteer = null;
+      return RunPrompt(next.text, next.images);
+    }
+    const finalReply = reply.trim();
+    if (finalReply) fs.writeFileSync(output, finalReply);
+    if (interrupted || result?.stopReason === "cancelled") { Close(0); return; }
+    Close(finalReply ? 0 : 1);
+  }
+
+  child.stdin.on("data", chunk => { prompt += chunk.toString(); });
+  child.stdin.on("finish", async () => {
+    try {
+      await client.ready;
+      if (closed) return;
+      let session;
+      if (resumeId) {
+        try { session = await client.request("session/resume", { sessionId: resumeId, cwd: rootDir, mcpServers: [] }); }
+        catch { session = await client.request("session/load", { sessionId: resumeId, cwd: rootDir, mcpServers: [] }); }
+        sessionId = session?.sessionId || resumeId;
+      } else {
+        session = await client.request("session/new", { cwd: rootDir, mcpServers: [] });
+        sessionId = session?.sessionId;
       }
-    });
-    server.stdin.on("error", () => {});
-    server.stdin.write(`${JSON.stringify({ event: "user", message: { content: prompt } })}\n`);
-    server.on("close", code => {
-      const reply = (result?.response || text).trim();
-      if (reply) fs.writeFileSync(output, reply);
-      child.Close(result?.status === "SUCCESS" && reply ? 0 : code || 1, result?.error ? new Error(result.error) : undefined);
-    });
+      if (!sessionId) throw new Error("Antigravity ACP missing sessionId");
+      unsubscribe = client.subscribe(sessionId, message => {
+        if (closed) return;
+        if (message.type === "closed") { Close(1, message.error); return; }
+        const update = message.update;
+        if (update?.sessionUpdate === "agent_message_chunk" && update.content?.type === "text" && typeof update.content.text === "string") {
+          reply += update.content.text;
+        } else if (update?.sessionUpdate === "tool_call" || update?.sessionUpdate === "tool_call_update") {
+          Progress({ activity: AcpToolActivity(update) });
+        }
+      });
+      Thread(sessionId);
+      Progress({ phase: "preparing", activity: "已连接，正在提交需求", model, effort });
+      if (modelId) {
+        try { await client.request("session/set_model", { sessionId, modelId }); } catch {}
+      }
+      resolveReady();
+      if (interrupted) { Close(0); return; }
+      await RunPrompt(prompt, initialImages);
+    } catch (error) {
+      if (interrupted) Close(0);
+      else Close(1, error);
+    }
   });
+
+  child.steer = async (text, imagePath) => {
+    await ready;
+    if (closed) throw new Error("Antigravity session closed");
+    const images = Array.isArray(imagePath) ? imagePath : imagePath ? [imagePath] : [];
+    queuedSteer = { text, images };
+    if (activePrompt && sessionId) client.notify("session/cancel", { sessionId });
+  };
+
+  child.interrupt = async () => {
+    if (closed) return;
+    interrupted = true;
+    queuedSteer = null;
+    try { await ready; } catch { Close(0); return; }
+    if (!closed && sessionId) client.notify("session/cancel", { sessionId });
+  };
+
+  return child;
 }
 
 export function SpawnAgent(args, rootDir, { provider = "codex", model = ENCOUNTER_CODEX_MODEL, effort = ENCOUNTER_CODEX_EFFORT } = {}) {

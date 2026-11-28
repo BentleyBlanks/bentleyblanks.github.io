@@ -540,29 +540,87 @@ async function TestAgentProviders(directory, server, base) {
   assert.match(fs.readFileSync(path.join(folder, "Prompt.txt"), "utf8"), /需求[\s\S]*Shot\.png/);
 
   const agyOutput = path.join(folder, "Agy.txt");
-  let agyArgs, agyInput = "";
-  const agy = CreateAntigravityChild(["exec", "--json", "--output-last-message", agyOutput, "-"], directory, {
-    model: "gemini-4-neon", effort: "xhigh", command: "agy.exe", spawnCli(command, args) {
-      agyArgs = args;
-      const proc = FakeProcess();
-      proc.stdin.on("data", chunk => { agyInput += chunk; });
-      proc.stdin.on("finish", () => proc.emit("close", 0));
-      setImmediate(() => {
-        for (const event of [{ event: "init", conversation_id: "conv-1" }, { event: "step_update", step_update: { step_type: "run_command", state: "ACTIVE" } },
-          { event: "step_update", step_update: { step_type: "agent_response", state: "DONE", text_delta: "部分" } },
-          { event: "result", result: { status: "SUCCESS", response: "Agy 结论" } }]) proc.stdout.write(`${JSON.stringify(event)}\n`);
-      });
-      return proc;
-    } });
+  const agyOutput2 = path.join(folder, "Agy2.txt");
+  const agyShot = path.join(folder, "AgyShot.png");
+  fs.writeFileSync(agyShot, Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  const agyPool = new Map();
+  let agySpawns = 0, agyArgs, agyRequests = [], agyClosedProc = false;
+  function FakeAcpSpawn(command, args) {
+    agySpawns++;
+    agyArgs = args;
+    const proc = FakeProcess();
+    proc.kill = () => { agyClosedProc = true; proc.emit("close", 0); };
+    let buf = "", promptCalls = 0, activePromptId = null;
+    proc.stdin.on("data", chunk => {
+      buf += chunk.toString();
+      const lines = buf.split("\n"); buf = lines.pop();
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        const msg = JSON.parse(line);
+        agyRequests.push(msg);
+        if (msg.method === "initialize") {
+          proc.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", id: msg.id, result: { protocolVersion: 1 } })}\n`);
+        } else if (msg.method === "session/new") {
+          proc.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", id: msg.id, result: { sessionId: "conv-1" } })}\n`);
+        } else if (msg.method === "session/resume") {
+          proc.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", id: msg.id, result: { sessionId: msg.params.sessionId } })}\n`);
+        } else if (msg.method === "session/set_model") {
+          proc.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", id: msg.id, result: {} })}\n`);
+        } else if (msg.method === "session/prompt") {
+          promptCalls++;
+          activePromptId = msg.id;
+          const sid = msg.params.sessionId;
+          if (promptCalls === 1) {
+            proc.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", method: "session/update", params: { sessionId: sid, update: { sessionUpdate: "agent_thought_chunk", content: { type: "text", text: "内部思考" } } } })}\n`);
+            proc.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", method: "session/update", params: { sessionId: sid, update: { sessionUpdate: "tool_call", kind: "execute", title: "run_command" } } })}\n`);
+            proc.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", method: "session/update", params: { sessionId: sid, update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Agy 结论" } } } })}\n`);
+            proc.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", id: msg.id, result: { stopReason: "end_turn" } })}\n`);
+          } else if (promptCalls === 2) {
+            proc.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", method: "session/update", params: { sessionId: sid, update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "旧半截" } } } })}\n`);
+          } else if (promptCalls === 3) {
+            proc.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", method: "session/update", params: { sessionId: sid, update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "补充后结论" } } } })}\n`);
+            proc.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", id: msg.id, result: { stopReason: "end_turn" } })}\n`);
+          }
+        } else if (msg.method === "session/cancel" && activePromptId != null) {
+          const cancelledId = activePromptId;
+          activePromptId = null;
+          proc.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", id: cancelledId, result: { stopReason: "cancelled" } })}\n`);
+        }
+      }
+    });
+    proc.stdin.on("finish", () => { agyClosedProc = true; proc.emit("close", 0); });
+    return proc;
+  }
+  const agy = CreateAntigravityChild(["exec", "--json", "--output-last-message", agyOutput, "--image", agyShot, "-"], directory, {
+    model: "gemini-4-neon", effort: "xhigh", command: "agy.exe", spawnCli: FakeAcpSpawn, pool: agyPool, idleTimeoutMs: 60 });
   let agyVisible = ""; agy.stdout.on("data", chunk => { agyVisible += chunk; });
   const agyClosed = once(agy, "close");
   agy.stdin.end("需求二");
   assert.deepEqual(await agyClosed, [0]);
   assert.equal(fs.readFileSync(agyOutput, "utf8"), "Agy 结论");
-  assert.equal(agyArgs[agyArgs.indexOf("--model") + 1], "gemini-4-neon-xhigh");
-  assert.ok(agyArgs.includes("--dangerously-skip-permissions"));
-  assert.equal(JSON.parse(agyInput.trim()).message.content, "需求二");
-  assert.match(agyVisible, /"thread_id":"conv-1"/); assert.match(agyVisible, /正在执行本地命令/);
+  assert.deepEqual(agyArgs, ["acp", "--dangerously-skip-permissions"]);
+  assert.equal(agySpawns, 1);
+  assert.ok(agyRequests.some(req => req.method === "session/set_model" && req.params.modelId === "gemini-4-neon-xhigh"));
+  const firstPromptReq = agyRequests.find(req => req.method === "session/prompt");
+  assert.equal(firstPromptReq.params.prompt[0].text, "需求二");
+  assert.equal(firstPromptReq.params.prompt[1].type, "image");
+  assert.match(agyVisible, /"thread_id":"conv-1"/);
+  assert.match(agyVisible, /正在执行本地命令/);
+  assert.ok(!agyVisible.includes("内部思考") && !agyVisible.includes("Agy 结论"), "intermediate text stays out of progress stream");
+
+  const agy2 = CreateAntigravityChild(["exec", "resume", "conv-1", "--json", "--output-last-message", agyOutput2, "-"], directory, {
+    model: "gemini-4-neon", effort: "high", command: "agy.exe", spawnCli: FakeAcpSpawn, pool: agyPool, idleTimeoutMs: 40 });
+  const agy2Closed = once(agy2, "close");
+  agy2.stdin.end("续聊需求");
+  await new Promise(resolve => setTimeout(resolve, 15));
+  await agy2.steer("执行中补充", null);
+  assert.deepEqual(await agy2Closed, [0]);
+  assert.equal(agySpawns, 1, "reuses warm ACP process across turns without cold restart");
+  assert.ok(agyRequests.some(req => req.method === "session/resume" && req.params.sessionId === "conv-1"));
+  assert.ok(agyRequests.some(req => req.method === "session/cancel" && req.params.sessionId === "conv-1"));
+  assert.equal(fs.readFileSync(agyOutput2, "utf8"), "补充后结论");
+  await new Promise(resolve => setTimeout(resolve, 90));
+  assert.equal(agyClosedProc, true, "idle ACP process closes automatically after timeout");
 
   const fakeLocalAppData = fs.mkdtempSync(path.join(directory, "LocalAppData-"));
   const fakeAgy = path.join(fakeLocalAppData, "agy", "bin", "agy.exe");

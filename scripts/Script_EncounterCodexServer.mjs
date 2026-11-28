@@ -183,8 +183,7 @@ export function CreateEncounterCodexHandler(rootDir, { spawnCodex = SpawnCodex, 
       turn.frame ? `定位附件保存在 ${path.join(folder, "Frame.json")} 和 ${path.join(folder, "Location.json")}，包含用户附加时的帧、时间、世界坐标、相机与选中对象。先读取附件。` : "",
       turn.units ? `单位附件保存在 ${path.join(folder, "Units.json")}，包含用户明确选中的 ${turn.units.units.length} 个单位及附加时的剧情时间、稳定编号、阵营、世界坐标、状态和生成组配置。先读取附件，按编号定位这些单位。` : "",
       turn.screenshot ? `标注截图附在本条消息中，截图当时的帧信息在 ${path.join(folder, "ScreenshotFrame.json")}。` : "",
-      "最终答复请用简洁中文给出处理结论、验证结果与尚未完成项。",
-      "执行过程中用简洁中文同步公开的进度说明，说明已发现的问题、正在进行的修改或验证。",
+      "最终答复请用简洁中文直接给出结论、处理结果、验证结果与尚未完成项，不要输出冗长的排查过程。",
       "用户需求", turn.prompt,
     ].filter(Boolean).join("\n\n");
   }
@@ -201,7 +200,7 @@ export function CreateEncounterCodexHandler(rootDir, { spawnCodex = SpawnCodex, 
     session.provider = provider;
     session.model = turn.model || (provider === "codex" ? ENCOUNTER_CODEX_MODEL : session.model || "");
     session.effort = turn.effort ?? (provider === "codex" ? ENCOUNTER_CODEX_EFFORT : session.effort || "");
-    session.progress = { phase: "preparing", activity: `正在启动本机 ${label}`, text: "", updatedAt: new Date().toISOString() };
+    session.progress = { phase: "preparing", activity: `正在连接本机 ${label}`, text: "", updatedAt: new Date().toISOString() };
     session.runnerPid = process.pid;
     session.error = "";
     Save(session);
@@ -352,7 +351,7 @@ export function CreateEncounterCodexHandler(rootDir, { spawnCodex = SpawnCodex, 
       if (session?.messages.some(message => message.requestId === turnId)) { Send(response, 202, session); return; }
       let next = session || { id: sessionId, title: turn.prompt.slice(0, 32), provider: turn.provider || "codex", messages: [], createdAt: now };
       if (turn.provider && turn.provider !== ProviderOf(next)) { Send(response, 400, { error: `会话已使用 ${PROVIDER_LABELS[ProviderOf(next)]}，切换客户端请新建会话` }); return; }
-      if (ProviderOf(next) !== "codex" && ["running", "interrupting"].includes(next.status)) {
+      if (!["codex", "antigravity"].includes(ProviderOf(next)) && ["running", "interrupting"].includes(next.status)) {
         Send(response, 409, { error: `${PROVIDER_LABELS[ProviderOf(next)]} 不支持执行中补充要求，请等待完成或先暂停后继续` }); return;
       }
       if (turn.steer === true && next.status === "running" && !running?.child.steer) {
