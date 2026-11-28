@@ -1,8 +1,8 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v34
+## 当前交付版 v35
 
-游戏使用 `511-photo-bevels-34`。近景 79,894 三角，普通 NPC 75,286 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-specimen-details-35`。近景 79,894 三角，普通 NPC 75,286 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
@@ -10,7 +10,15 @@
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
 
-## 尾部金属与木钢圆角 · 2026-11-28
+## 木漆、钢面与局部轮廓 · 2026-11-29
+
+相册第 6、8、20、50 张用于核对前托、木槽、托尾及木钢接缝。木漆沿握持和擦拭的方向形成较连贯的暖琥珀色漆光。木槽底部较暗，槽外漆光在两端渐收，拼缝和孔蚀处带有较粗糙的底色与微法线。 [前托](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?p=5&n=1) · [木槽](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?p=7&n=1) · [托尾](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?p=19&n=1)
+
+按第 9、18、19、21 张处理照门、覆壳、侧板、护圈与托底板的缎面、磨光和旧蚀。网格细修护圈前肩和下弧、侧板转肩、木槽两端与托尾肩线，并按照片补护圈前肩的圆头与槽纹。护圈下弧按侧照归一化取样，模型的相对跨度向照片读数靠近。以固定机位的掠射光和近轴点光核对反光形态。 [侧板](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?p=17&n=1) · [护圈](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?p=18&n=1) · [托底板](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?p=20&n=1)
+
+可从 v34 资产目录使用 `Script_Type38SpecimenDetails.py --input <v34 资产目录> --output <输出目录>` 重建。 [局部外观重建脚本](../../_blender/Script_Type38SpecimenDetails.py)
+
+## 尾部金属与木钢圆角 · v34
 
 尾部以 Ca.garcia.s 的实物后视照为准。尾盘左下做出带滚花的凸耳，盘面连续转到滚边。覆壳后唇用窄亮边，钢环用较宽的灰色缎面，柄颈用细长反光，柄头用圆面反光。显露的高光由底色、法线和粗糙度共同表现。 [维基后视照](https://commons.wikimedia.org/wiki/File:Arisaka_Type_38_rifle_%28rear_view%29.JPG)
 

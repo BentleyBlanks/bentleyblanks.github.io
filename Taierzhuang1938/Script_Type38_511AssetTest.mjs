@@ -75,6 +75,12 @@ assert(photo.lobeReach>1.16&&photo.lobeReach<1.25&&photo.diskClearanceSamples>80
 assert(photo.contactImages.length>=5&&photo.contactImages.every(index=>aoImages.has(index)));
 assert(photo.images.length>=19&&photo.images.every(index=>doc.images[index]));
 assert(Object.values(photo.rounded).length===7&&Object.values(photo.rounded).every(count=>count>5));
+const detail=contract.specimenDetails;
+assert(detail.images.length>=26&&detail.images.every(index=>doc.images[index]));
+assert(detail.diskClearanceSamples>80_000);
+for(const part of ['Exterior_Guard02','T38_460G_WoodGroove_VisualCandidate','T38_433E_VisibleSideBlockRimInset']){
+ assert(detail.contours[part]>100,`visible contour needs photo refinement: ${part}`);
+}
 const atlasParts=['T38_430B_ContinuousLowerFacing_VisualOnly','T38_340_VisibleStaticSkin_Nonfunctional','T38_349_OpaqueExteriorWeb_VisualOnly'];
 const insetPrimitives=atlasParts.map(part=>doc.meshes[doc.nodes.find(node=>node.extras?.SourceObject===part||
  node.extras?.SourceRanges?.some(section=>section.part===part)).mesh].primitives[0]);
@@ -242,6 +248,23 @@ for(let i=0;i<bandPosition.count;i++){
 }
 assert(upperSamples>8&&backedSamples>=.9*upperSamples,'the upper band lip should seat on the visible stock contours');
 const FindPart=name=>inspectionParts.find(mesh=>mesh.userData.type38Part===name);
+const guardProfile=FindPart('Exterior_Guard02').geometry;
+guardProfile.computeBoundingBox();
+const guardBounds=guardProfile.boundingBox;
+const arcHeight=guardBounds.max.y-.77*(guardBounds.max.y-guardBounds.min.y);
+const guardIndices=guardProfile.index, guardVertices=guardProfile.attributes.position;
+const section=[];
+for(let face=0;face<guardIndices.count;face+=3){
+ for(let side=0;side<3;side++){
+  const a=guardIndices.getX(face+side),b=guardIndices.getX(face+(side+1)%3);
+  const ay=guardVertices.getY(a),by=guardVertices.getY(b);
+  if((ay<=arcHeight)===(by<=arcHeight))continue;
+  const az=guardVertices.getZ(a),bz=guardVertices.getZ(b);
+  section.push(az+(bz-az)*(arcHeight-ay)/(by-ay));
+ }
+}
+const lowerArc=(Math.max(...section)-Math.min(...section))/(guardBounds.max.z-guardBounds.min.z);
+assert(lowerArc>.72&&lowerArc<.76,'the lower guard arc needs the rounded span seen in the side photograph');
 const rimRay=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(-1,0,0));
 rimRay.layers.enableAll();
 for(const band of [middleBand,FindPart('T38_407F_VisualSkin_Exterior_FrontBandBody78')]){
