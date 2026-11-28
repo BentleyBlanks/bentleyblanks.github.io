@@ -30,9 +30,11 @@
 
 按同一机位调整后脚掌和远侧脚掌的鞋底外缘。后脚掌区域叠合由 83.1% 升至 87.0%，远侧脚掌由 83.1% 升至 84.4%，整架由 88.8% 升至 89.5%。原机位复测由 84.5% 升至 84.8%。三只脚掌底面共面。
 
+依据馆藏照片中手轮旁的外露短柄，调低柄根并延长短柄，校正手轮轮缘和轮辐的倾角。手轮与短柄区域的轮廓叠合由 77.2% 升至 82.7%，整架由 89.5% 升至 90.0%，原机位复测由 84.8% 升至 85.3%。短柄局部暖色是按照片取样的美术估计。柄根移位在上叉肩取样窗右下缘露出了原先覆盖的 28 个照片前景像素，上叉肩区域叠合由 88.3% 降至 87.9%。
+
 ## 本机重建
 
-可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/FootProfiles/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
+可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/WheelHandle/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
 
 ```powershell
 node scripts/Script_BlenderMcp.mjs start --task Type92HmgExterior

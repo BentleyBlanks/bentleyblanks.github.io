@@ -448,9 +448,8 @@ def ForkEar(exterior, name, x, centerY, centerZ, radiusScale=1, *, halfThickness
     return exterior.Mesh(name,"body","ContactSteel",points,faces)
 
 
-def WheelRim(exterior, center, horizontal, scale):
+def WheelRim(exterior, center, horizontal, up, scale):
     center = Vector(center)
-    up = Vector((0,1,0))
     axis = up.cross(horizontal).normalized()
     rings = []
     majors, minors = 56, 8
@@ -569,19 +568,24 @@ def RebuildTripod(exterior):
     FootPad(exterior, "RearFootPlate", 0, .218, .035, .036, REAR_FOOT_OUTLINE, (27.806, .8417, .7503, .0242),
             adjustment=rearRim)
     RearFootHousing(exterior)
-    # The wheel sits below the short exposed handle in the detached view.
+    # Keep the hub fixed and follow the slight cant visible around the rim.
     wheel = Vector((-.01349,-.19098,-.32875))
-    wheelSide = Vector((-.99916,0,-.04092)).normalized()
-    wheelScale = 1.02519
+    wheelSide = Vector((-0.998915, -0.041909, -0.020289)).normalized()
+    wheelUp = Vector((-0.042599, 0.998483, 0.034875)).normalized()
+    wheelScale = 1.040892
     Shaft(exterior,"TripodWheelBoss","ContactSteel",(0,-.198,-.268),wheel,.010,22)
-    WheelRim(exterior,wheel,wheelSide,wheelScale)
+    WheelRim(exterior, wheel, wheelSide, wheelUp, wheelScale)
     for i in range(4):
         phase=math.tau*i/4
-        spoke=math.cos(phase)*Vector((0,1,0))+math.sin(phase)*wheelSide
+        spoke = math.cos(phase) * wheelUp + math.sin(phase) * wheelSide
         Shaft(exterior,f"WheelSpoke{i}","TripodSteel",wheel-.001*wheelScale*spoke,
               wheel+.0393*wheelScale*spoke,.0038*wheelScale,12)
-    Shaft(exterior,"TripodOuterHandle","ContactSteel",(.0047,-.166,-.3127),(.0142,-.16851,-.33517),.00494,20)
-    Shaft(exterior,"TripodHandleRoot","TripodSteel",(0,-.183,-.281),(.0047,-.166,-.3127),.0068,18)
+    # The short worn grip sits behind the rim at the level of its center in the photograph.
+    gripJoint = Vector((0.004687, -0.195127, -0.332938))
+    gripEnd = Vector((0.015297, -0.195063, -0.365842))
+    gripStart = gripJoint - .001 * (gripEnd - gripJoint).normalized()
+    Shaft(exterior, "TripodHandleRoot", "TripodSteel", (0,-.183,-.281), gripJoint, 0.003923, 18)
+    Shaft(exterior, "TripodOuterHandle", "TripodGripSteel", gripStart, gripEnd, 0.003252, 20)
     # The rear grip reads as a flat, tapered casting in the detached photograph.
     grip = (
         (-0.17727, -0.08043), (-0.17173, -0.07957), (-0.16939, -0.08240),
