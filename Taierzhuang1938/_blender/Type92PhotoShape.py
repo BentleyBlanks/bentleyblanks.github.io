@@ -64,7 +64,8 @@ def Housing(exterior, name, surface, stations):
     return AddRings(exterior, name, surface, rings)
 
 
-def AlongAxis(exterior, name, surface, start, end, profile, *, sides=22, flatten=1, roll=0, upperSweep=None):
+def AlongAxis(exterior, name, surface, start, end, profile, *, sides=22, flatten=1, roll=0,
+              upperSweep=None, sectionAdjustments=None):
     start, end = Vector(start), Vector(end)
     axis = (end - start).normalized()
     wide = axis.cross(Vector((0, 1, 0)))
@@ -76,15 +77,21 @@ def AlongAxis(exterior, name, surface, start, end, profile, *, sides=22, flatten
         cosine, sine = math.cos(roll), math.sin(roll)
         wide, tall = cosine * wide + sine * tall, cosine * tall - sine * wide
     rings = []
-    for fraction, radius in profile:
+    for index, (fraction, radius) in enumerate(profile):
         center = start.lerp(end, fraction)
         if upperSweep is not None:
             sweepStart, shift, scale = upperSweep
             weight = max(0, (fraction - sweepStart) / (1 - sweepStart))
             center += weight * Vector(shift)
             radius *= 1 + weight * (scale - 1)
-        rings.append([center + radius * (math.cos(math.tau * i / sides) * wide
-                      + math.sin(math.tau * i / sides) * tall * flatten) for i in range(sides)])
+        ringSide, ringUp = wide, tall
+        if sectionAdjustments is not None:
+            offsetY, offsetZ, width, height = sectionAdjustments[index]
+            center += Vector((0, offsetY, offsetZ))
+            ringSide = wide * width
+            ringUp = tall * height
+        rings.append([center + radius * (math.cos(math.tau * i / sides) * ringSide
+                      + math.sin(math.tau * i / sides) * ringUp * flatten) for i in range(sides)])
     return AddRings(exterior, name, surface, rings)
 
 
@@ -561,9 +568,19 @@ def RebuildTripod(exterior):
         Shaft(exterior,label+"FootFastener","ContactSteel",(foot[0],-.420,foot[2]),(foot[0],-.410,foot[2]),.008,18)
     foot=(-.00229,-.41245,.22495)
     # The collar broadens as the rear tube enters the heel casting.
-    AlongAxis(exterior,"LongRearSupport","TripodSteel",(-.0102,-.2386,-.2125),foot,
-              ((0,.024),(.08,.0202),(.15,.0174),(.72,.0126),(.87,.01571),(.94,.02141),(1,.02125)),
-              sides=30)
+    rearSupportProfile = (
+        (0.000000, 0.024000), (0.080000, 0.019746), (0.150000, 0.016667),
+        (0.720000, 0.011999), (0.870000, 0.014604), (0.940000, 0.020578),
+        (1.000000, 0.021250),
+    )
+    rearSupportSections = (
+        (0.000000, -0.000000, 1.000000, 1.000000), (0.000290, -0.000506, 1.003900, 1.007780),
+        (0.000502, -0.000876, 1.007312, 1.014587), (0.000794, -0.001386, 1.066234, 1.132126),
+        (-0.003577, -0.001304, 1.051468, 1.102671), (-0.002368, -0.000727, 1.031687, 1.063211),
+        (-0.000000, -0.000000, 1.000000, 1.000000),
+    )
+    AlongAxis(exterior, "LongRearSupport", "TripodSteel", (-.0102,-.2386,-.2125), foot,
+              rearSupportProfile, sides=30, sectionAdjustments=rearSupportSections)
     rearRim = (-2.970314, 0.815887, 0.921466, 1.048324, -0.192168, 1.004469, 1, 1, 1, 1)
     FootPad(exterior, "RearFootPlate", 0, .218, .035, .036, REAR_FOOT_OUTLINE, (27.806, .8417, .7503, .0242),
             adjustment=rearRim)
@@ -584,7 +601,20 @@ def RebuildTripod(exterior):
     gripJoint = Vector((0.004687, -0.195127, -0.332938))
     gripEnd = Vector((0.015297, -0.195063, -0.365842))
     gripStart = gripJoint - .001 * (gripEnd - gripJoint).normalized()
-    Shaft(exterior, "TripodHandleRoot", "TripodSteel", (0,-.183,-.281), gripJoint, 0.003923, 18)
+    # The exposed root flares into the center casting and narrows toward the grip.
+    gripRootProfile = (
+        (0.000000, 0.003398), (0.090000, 0.003952), (0.220000, 0.010640),
+        (0.410000, 0.003959), (0.620000, 0.004280), (0.900000, 0.003923),
+        (1.000000, 0.003138),
+    )
+    gripRootSections = (
+        (-0.000000, 0.000000, 1.000000, 1.000000), (-0.000279, 0.000107, 1.000000, 1.000000),
+        (-0.001560, 0.000596, 1.000000, 1.000000), (-0.004380, 0.001674, 1.000000, 1.000000),
+        (-0.004957, 0.001895, 1.000000, 1.000000), (-0.000685, 0.000262, 1.000000, 1.000000),
+        (-0.000000, 0.000000, 1.000000, 1.000000),
+    )
+    AlongAxis(exterior, "TripodHandleRoot", "TripodSteel", (0,-.183,-.281), gripJoint,
+              gripRootProfile, sides=18, sectionAdjustments=gripRootSections)
     Shaft(exterior, "TripodOuterHandle", "TripodGripSteel", gripStart, gripEnd, 0.003252, 20)
     # The rear grip reads as a flat, tapered casting in the detached photograph.
     grip = (
