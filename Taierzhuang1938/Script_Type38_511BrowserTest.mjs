@@ -309,13 +309,43 @@ try{
     const values=[];for(let offset=channel;offset<patch.length;offset+=4)values.push(patch[offset]);
     return values.sort((first,second)=>first-second)[24];
    };
-   return [[.6641,.0708],[.6338,.9453],[.7301,.3281]].map(([u,v])=>({
-    albedo:Sample(mat.map.image,u,v,0),roughness:Sample(mat.roughnessMap.image,u,v,1)
+   const samples = [[.6641,.0708],[.6338,.9453],[.7301,.3281]].map(([u,v])=>({
+    albedo:Sample(mat.map.image,u,v,0),roughness:Sample(mat.roughnessMap.image,u,v,1),
+    metalness:Sample(mat.roughnessMap.image,u,v,2)
    }));
+   const {width,height} = mat.map.image;
+   const canvas = document.createElement('canvas');
+   canvas.width=width;
+   canvas.height=height;
+   const context=canvas.getContext('2d',{willReadFrequently:true});
+   const pixels=image=>{
+    context.drawImage(image,0,0);
+    return context.getImageData(0,0,width,height).data;
+   };
+   const albedo=pixels(mat.map.image);
+   const relief=pixels(mat.normalMap.image);
+   const middle=values=>values.sort((a,b)=>a-b)[Math.floor(values.length/2)];
+   const markings=[[.422,.488],[.680,.746]].map(([left,right])=>{
+    const marks=[],field=[];
+    for(let y=Math.round(.20*height);y<.85*height;y+=2){
+     for(let x=Math.round(left*width);x<right*width;x+=2){
+      const offset=4*(y*width+x);
+      const slope=Math.max(Math.abs(relief[offset]-127.5),Math.abs(relief[offset+1]-127.5));
+      if(slope>8.5)marks.push(albedo[offset]);
+      if(slope<1.8)field.push(albedo[offset]);
+     }
+    }
+    return {marks:marks.length,field:field.length,contrast:middle(field)-middle(marks)};
+   });
+   return {samples,markings};
   });
-  const [rearCap,frontCap,scaleRail]=evidence.frameFinish;
-  assert([rearCap,frontCap].every(cap=>scaleRail.albedo-cap.albedo>40&&cap.roughness>scaleRail.roughness+5),
+  const [rearCap,frontCap,scaleRail]=evidence.frameFinish.samples;
+  assert(scaleRail.albedo>=107&&scaleRail.albedo<=138&&scaleRail.metalness>=222,
+   'the engraved field must read as worn steel');
+  assert([rearCap,frontCap].every(cap=>scaleRail.albedo-cap.albedo>18&&cap.roughness>scaleRail.roughness+5),
    'frame caps must retain darker, less polished steel than the engraved rail');
+  assert(evidence.frameFinish.markings.every(row=>row.marks>150&&row.field>500&&row.contrast>29),
+   'the existing engraved marks must remain distinct on both rails');
  }
  assert(evidence.identity.materials.filter(m=>m.base).every(m=>m.colour.every(c=>Math.abs(c-1)<1e-8)));
  assert.equal(evidence.identity.glError,0);
