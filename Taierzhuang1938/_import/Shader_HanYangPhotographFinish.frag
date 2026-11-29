@@ -430,6 +430,13 @@ void main() {
         float railFace=Band(1.-q.z,.091,.167,.805,.925)*smoothstep(.44,.88,n.y);
         woodTreatment.x=Band(q.x,.032,.069,.146,.193)*railFace;
         woodTreatment.y=Band(q.x,.793,.846,.937,.979)*railFace;
+        float outerTurns=max(Band(q.x,.046,.067,.116,.140),
+                             Band(q.x,.867,.894,.952,.979));
+        woodTreatment.z=outerTurns*Band(1.-q.z,.089,.162,.816,.943)
+                        *Band(n.y,.22,.48,.760,.964);
+        float rubbing=Noise(scuffed*vec2(731.,2491.)+19.7);
+        float chips=Noise(scuffed*vec2(1127.,1653.)-4.8);
+        woodTreatment.w=smoothstep(.16,.84,.49*rubbing+.29*chips+.22*oxidized);
     } else if(surface>=3 && surface<=5) {
         patina=OxideFlecks(vec2(point.z,point.x+.62*point.y));
         if(surface==3) {

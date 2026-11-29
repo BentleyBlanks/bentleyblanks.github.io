@@ -20,7 +20,7 @@ from Script_HanYangUsageWear import Byte, Linear, Srgb
 from Script_HanYangWearAndEdges import AtlasImage, Bake, ConvexTurns, MODEL, PartStreams, ReadAsset, REPORT, Smoothstep
 
 BASE = '173R-20261128R42'
-VERSION = '173R-20261129R71'
+VERSION = '173R-20261129R72'
 TARGETS = {STOCK:0, FOREWOOD:1, LEAF:2, SEAT:3, CROSS:4, TUBE:5, REAR_BAND:6, FORE_BAND:8, HANDGUARD:7, FRONT_RETURN:9}
 FILMS = {STOCK: (.99,.32), FOREWOOD: (.99,.29)}
 COAT_NORMAL_RELIEF = {STOCK: .36, FOREWOOD: .49}
@@ -425,6 +425,30 @@ def RefineSightRailGrain(base, orm, treatment):
     orm[:,:,1]=Byte(np.clip(roughness,.16,.85))
 
 
+def RefineSightEdgeFinish(base, orm, treatment):
+    """Break up the exposed steel and spread the reflection over the convex return."""
+    upper,lower,turn,grain=treatment.astype(np.float32).transpose(2,0,1)/255.
+    rail=Smoothstep(.10,.85,np.maximum(upper,lower))
+    exposed=Smoothstep(.31,.77,grain)
+    flat=1.-Smoothstep(.05,.65,turn)
+    flatLower=lower*flat
+    flatUpper=upper*flat
+    color=Linear(base)
+    exposedSteel=1.+.76*turn*(.76+.24*exposed)
+    oxide=1.-.58*flatLower-.168*flatUpper
+    abrasion=1.+1.13*rail*(grain-.5)
+    color*=(exposedSteel*oxide*abrasion)[:,:,None]
+    color*=1.+flatLower[:,:,None]*np.array([.058,-.011,-.061],np.float32)*(1.-.5*exposed[:,:,None])
+    base[:]=Byte(Srgb(color))
+
+    roughness=orm[:,:,1].astype(np.float32)/255.
+    residual=roughness-WeightedBlur(roughness,rail,1.45)
+    satin=.27+.176*(1.-exposed)
+    roughness+=(satin-roughness)*.69*rail+.81*rail*residual
+    roughness+=(np.maximum(.367,roughness)-roughness)*.74*turn
+    orm[:,:,1]=Byte(np.clip(roughness,.16,.85))
+
+
 def RefineSightSeatOcclusion(orm, treatment):
     """Restore the sampled ambient visibility along the exposed shoulders."""
     left,right=treatment[:,:,:2].astype(np.float32).transpose(2,0,1)/255.
@@ -514,6 +538,21 @@ def BalanceBandWear(base, orm, treatment):
     roughness=orm[:,:,1].astype(np.float32)/255.
     roughness+=np.maximum(.481-roughness,0.)*.32*oxidized
     orm[:,:,1]=Byte(roughness)
+
+
+def RefineBandRimFinish(base, orm, detail, treatment):
+    lower,upper,oxide=treatment[:,:,4:7].astype(np.float32).transpose(2,0,1)/255.
+    rim=np.maximum(lower,upper)
+    fine=detail[:,:,0].astype(np.float32)/255.
+    grain=fine-np.average(fine,weights=rim+1.e-6)
+    color=Linear(base)
+    color*=1.+upper[:,:,None]*np.array([.289,.234,.172],np.float32)
+    color*=1.+lower[:,:,None]*np.array([-.058,-.030,.052],np.float32)
+    color*=(1.+(.97*rim+.094*oxide)*grain)[:,:,None]
+    base[:]=Byte(Srgb(color))
+    roughness=orm[:,:,1].astype(np.float32)/255.
+    roughness-=.172*rim*grain
+    orm[:,:,1]=Byte(np.clip(roughness,.16,.85))
 
 
 def ReturnFinishStreams(streams):
@@ -621,6 +660,7 @@ def DressSteel(name, base, orm, normal, masks, slopes, detail, exposedEnd, treat
         RefineLeafPatina(base,orm,masks)
         RefineSightRailWear(base,orm,masks,detail,treatment)
         RefineSightRailGrain(base,orm,treatment)
+        RefineSightEdgeFinish(base,orm,treatment)
     elif name in (TUBE,FORE_BAND):
         RefineFrontSteel(name,base,orm,masks,detail,exposedEnd,treatment)
         RefineFrontPatina(name,base,orm,masks,detail,exposedEnd,treatment)
@@ -628,6 +668,7 @@ def DressSteel(name, base, orm, normal, masks, slopes, detail, exposedEnd, treat
             RefineBandPolish(base,orm,detail,treatment)
             RefineBandOxide(base,orm,detail,treatment)
             BalanceBandWear(base,orm,treatment)
+            RefineBandRimFinish(base,orm,detail,treatment)
 
 
 def FitHandguardCrown(streams):
@@ -915,7 +956,7 @@ def Main(source, output):
     changedViews={i for i,(a,b) in enumerate(zip(original,blocks)) if a!=b}
     assert changedViews-fittedViews=={i for i,name in imageViews.items() if name in changed}
     assert fittedViews<=changedViews
-    description='R71 wrist varnish and forewood fibre wear'
+    description='R72 rounded sight wear and front-band rim patina'
     exterior=report['exteriorFinish']
     exterior['deviationScope']+=' The surfaceComparisons entries document the exterior bake before the R45 crown and R52 forewood refinements.'
     exterior.update(version=VERSION, photographSurfaceFinish={
