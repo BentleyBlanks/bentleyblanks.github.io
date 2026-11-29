@@ -815,6 +815,21 @@ def RefineCentralTripodEnd(obj, sides):
     obj.data.update()
 
 
+def RefineFootNeckSections(obj, sides, sections):
+    # Shape the three exposed cross-sections between the seated end rings.
+    rings = [obj.data.vertices[i * sides:(i + 1) * sides] for i in range(5)]
+    centers = [sum((vertex.co for vertex in ring), Vector((0, 0, 0))) / sides for ring in rings]
+    axis = (centers[-1] - centers[0]).normalized()
+    across = axis.cross(Vector((0, 0, 1))).normalized()
+    upright = axis.cross(across)
+    for index, (acrossScale, upScale, acrossShift, upShift) in enumerate(sections, start=1):
+        for vertex in rings[index]:
+            radial = vertex.co - centers[index]
+            vertex.co += (acrossShift + acrossScale * radial.dot(across)) * across
+            vertex.co += (upShift + upScale * radial.dot(upright)) * upright
+    obj.data.update()
+
+
 def RefineFarFootNeck(obj, sides):
     # Fit the two exposed arcs in the detached tripod photograph.
     center = Vector((.25339, .391858, -.431420))
@@ -831,23 +846,12 @@ def RefineFarFootNeck(obj, sides):
             upper = math.exp(-.5 * (((11 * u - 9) / 9.5) ** 2 + (v + 2.8) ** 2))
             lower = math.exp(-.5 * (u ** 2 + v ** 2))
             vertex.co += blend * (upperOffset * upper + lowerOffset * lower)
-    # Shape the three exposed cross-sections between the seated end rings.
-    rings = [obj.data.vertices[i * sides:(i + 1) * sides] for i in range(5)]
-    centers = [sum((vertex.co for vertex in ring), Vector((0, 0, 0))) / sides for ring in rings]
-    axis = (centers[-1] - centers[0]).normalized()
-    across = axis.cross(Vector((0, 0, 1))).normalized()
-    upright = axis.cross(across)
     sections = (
         (0.09974104, -0.05939371, -0.00187954, 0.00089206),
         (0.02424547, -0.11123500, -0.00097944, 0.00308423),
         (-0.06370122, -0.12807466, 0.00030422, 0.00434783),
     )
-    for index, (acrossScale, upScale, acrossShift, upShift) in enumerate(sections, start=1):
-        for vertex in rings[index]:
-            radial = vertex.co - centers[index]
-            vertex.co += (acrossShift + acrossScale * radial.dot(across)) * across
-            vertex.co += (upShift + upScale * radial.dot(upright)) * upright
-    obj.data.update()
+    RefineFootNeckSections(obj, sides, sections)
 
 
 def RefineNearFootCuff(obj, sides):
@@ -913,6 +917,13 @@ def StandCuff(exterior, name, foot, contact):
         OffsetExposedRingEdge(neck, neckSides, ((1, .77), (2, 1), (3, .61)),
                               (-.707729, .691336, -.145516), -.000434, 1.22)
         RefineFarFootNeck(neck, neckSides)
+    else:
+        # Shape the flare into the sole while retaining both existing joints.
+        RefineFootNeckSections(neck, neckSides, (
+            (-0.03469335, 0.24402251, 0.00159123, 0.00532987),
+            (0.04611366, 0.16912138, -0.00031382, 0.00400416),
+            (0.11570569, 0.03246385, -0.00221782, 0.00124116),
+        ))
 
 
 FORE_FOOT_OUTLINE = (
