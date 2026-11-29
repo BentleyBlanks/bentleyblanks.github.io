@@ -91,9 +91,9 @@
       "fallbackPrefab": "Cast/comrade",
       "onMissing": "spawnFallback",
       "init": {
-        "x": 67.1,
-        "z": 65.2,
-        "yawDeg": 31,
+        "x": 66.65,
+        "z": 65.15,
+        "yawDeg": 38,
         "side": "nra",
         "kind": "soldier",
         "stance": "crouch",
@@ -112,9 +112,9 @@
       "fallbackPrefab": "Cast/luo",
       "onMissing": "spawnFallback",
       "init": {
-        "x": 63.5,
+        "x": 63.95,
         "z": 64.5,
-        "yawDeg": 90,
+        "yawDeg": -85,
         "side": "nra",
         "kind": "soldier",
         "stance": "stand",
@@ -133,9 +133,9 @@
       "fallbackPrefab": "Cast/yaowa",
       "onMissing": "spawnFallback",
       "init": {
-        "x": 64.9,
-        "z": 63.1,
-        "yawDeg": 115,
+        "x": 64.95,
+        "z": 63.95,
+        "yawDeg": 140,
         "side": "nra",
         "kind": "soldier",
         "stance": "crouch",
@@ -154,9 +154,9 @@
       "fallbackPrefab": "Cast/liuwencai",
       "onMissing": "spawnFallback",
       "init": {
-        "x": 68.5,
-        "z": 63.2,
-        "yawDeg": 120,
+        "x": 66.5,
+        "z": 63.95,
+        "yawDeg": 165,
         "side": "nra",
         "kind": "soldier",
         "stance": "crouch",
@@ -175,9 +175,9 @@
       "fallbackPrefab": "Cast/heyoutian",
       "onMissing": "spawnFallback",
       "init": {
-        "x": 69.1,
-        "z": 65.7,
-        "yawDeg": 85,
+        "x": 67.25,
+        "z": 64.85,
+        "yawDeg": 95,
         "side": "nra",
         "kind": "soldier",
         "stance": "crouch",
@@ -469,11 +469,11 @@
           "keepMove": true,
           "id": "01-1_black",
           "eye": {
-            "x": 66.5,
-            "z": 64.2,
+            "x": 66.15,
+            "z": 64.75,
             "stance": "crouch",
-            "yawDeg": -149,
-            "pitchDeg": -10,
+            "yawDeg": 45,
+            "pitchDeg": -8,
             "free": true,
             "yawLimitDeg": 75
           }
@@ -484,15 +484,21 @@
           "keepMove": true,
           "id": "01-1_wake",
           "eye": {
-            "x": 66.5,
-            "z": 64.2,
+            "x": 66.15,
+            "z": 64.75,
             "stance": "crouch",
-            "yawDeg": -149,
-            "pitchDeg": -14,
-            "toYawDeg": -145,
-            "toPitchDeg": -12,
+            "yawDeg": 45,
+            "pitchDeg": -8,
             "free": true,
-            "yawLimitDeg": 75
+            "yawLimitDeg": 75,
+            "toLook": {
+              "actor": "Donggua",
+              "offset": [
+                0,
+                0.95,
+                0
+              ]
+            }
           }
         },
         {
@@ -501,15 +507,27 @@
           "keepMove": true,
           "id": "01-1_liu",
           "eye": {
-            "x": 66.5,
-            "z": 64.2,
+            "x": 66.15,
+            "z": 64.75,
             "stance": "crouch",
-            "yawDeg": -145,
-            "pitchDeg": -12,
-            "toYawDeg": -65,
-            "toPitchDeg": -8,
             "free": true,
-            "yawLimitDeg": 75
+            "yawLimitDeg": 75,
+            "look": {
+              "actor": "Donggua",
+              "offset": [
+                0,
+                0.95,
+                0
+              ]
+            },
+            "toLook": {
+              "actor": "LiuWencai",
+              "offset": [
+                0,
+                0.95,
+                0
+              ]
+            }
           }
         },
         {
@@ -518,15 +536,21 @@
           "keepMove": true,
           "id": "01-2_door",
           "eye": {
-            "x": 66.5,
-            "z": 64.2,
+            "x": 66.15,
+            "z": 64.75,
             "stance": "crouch",
-            "yawDeg": -65,
-            "pitchDeg": -8,
             "toYawDeg": 88,
             "toPitchDeg": -2,
             "free": true,
-            "yawLimitDeg": 75
+            "yawLimitDeg": 75,
+            "look": {
+              "actor": "LiuWencai",
+              "offset": [
+                0,
+                0.95,
+                0
+              ]
+            }
           }
         },
         {
@@ -535,8 +559,8 @@
           "keepMove": true,
           "id": "01-3_whisper",
           "eye": {
-            "x": 66.5,
-            "z": 64.2,
+            "x": 66.15,
+            "z": 64.75,
             "stance": "crouch",
             "yawDeg": 88,
             "pitchDeg": -2,
@@ -544,7 +568,7 @@
               "actor": "Donggua",
               "offset": [
                 0,
-                1.05,
+                0.95,
                 0
               ]
             },
@@ -558,26 +582,26 @@
           "keepMove": true,
           "id": "01-3_rush",
           "from": {
-            "x": 66.5,
-            "z": 64.2,
-            "h": 1.15
+            "x": 66.15,
+            "z": 64.75,
+            "h": 1.05
           },
           "to": {
-            "x": 63.3,
-            "z": 63.8,
+            "x": 63.55,
+            "z": 64.5,
             "h": 0.95
           },
           "look": {
             "actor": "Donggua",
             "offset": [
               0,
-              1.1,
+              1.05,
               0
             ]
           },
           "lookTo": {
             "x": 60.5,
-            "z": 64.4,
+            "z": 64.5,
             "h": 0.9
           },
           "shake": 0.25
@@ -588,13 +612,13 @@
           "keepMove": true,
           "id": "01-3_blast",
           "from": {
-            "x": 63.3,
-            "z": 63.8,
+            "x": 63.55,
+            "z": 64.5,
             "h": 0.95
           },
           "to": {
             "x": 62.6,
-            "z": 64.4,
+            "z": 64.5,
             "h": 0.42
           },
           "look": {
@@ -910,9 +934,9 @@
       "keys": [
         {
           "t": 0,
-          "x": 67.1,
-          "z": 65.2,
-          "yawDeg": 31,
+          "x": 66.65,
+          "z": 65.15,
+          "yawDeg": 38,
           "stance": "crouch",
           "state": "alive",
           "weapon": null,
@@ -920,9 +944,9 @@
         },
         {
           "t": 14.8,
-          "x": 67.1,
-          "z": 65.2,
-          "yawDeg": 31,
+          "x": 66.65,
+          "z": 65.15,
+          "yawDeg": 38,
           "stance": "crouch",
           "state": "alive",
           "weapon": null,
@@ -930,9 +954,9 @@
         },
         {
           "t": 20.8,
-          "x": 67.1,
-          "z": 65.2,
-          "yawDeg": 31,
+          "x": 66.65,
+          "z": 65.15,
+          "yawDeg": 38,
           "stance": "crouch",
           "state": "alive",
           "weapon": null,
@@ -940,16 +964,16 @@
         },
         {
           "t": 43.5,
-          "x": 66.8,
-          "z": 64.9,
-          "yawDeg": 28,
+          "x": 66.5,
+          "z": 65,
+          "yawDeg": 42,
           "stance": "crouch",
           "state": "alive",
           "weapon": null,
           "clip": "OpeningDongguaWhisper"
         },
         {
-          "t": 62.69,
+          "t": 62.5,
           "x": 65.2,
           "z": 64.5,
           "yawDeg": 90,
@@ -959,9 +983,19 @@
           "clip": null
         },
         {
+          "t": 64.2,
+          "x": 63.25,
+          "z": 64.5,
+          "yawDeg": 90,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "HanYang",
+          "clip": null
+        },
+        {
           "t": 65.45,
-          "x": 62.4,
-          "z": 64.3,
+          "x": 62.1,
+          "z": 64.5,
           "yawDeg": -85,
           "stance": "stand",
           "state": "alive",
@@ -1037,9 +1071,9 @@
       "keys": [
         {
           "t": 0,
-          "x": 63.5,
+          "x": 63.95,
           "z": 64.5,
-          "yawDeg": 90,
+          "yawDeg": -85,
           "stance": "stand",
           "state": "alive",
           "weapon": "HanYang",
@@ -1047,9 +1081,9 @@
         },
         {
           "t": 34,
-          "x": 63.4,
+          "x": 63.95,
           "z": 64.5,
-          "yawDeg": 86,
+          "yawDeg": -85,
           "stance": "stand",
           "state": "alive",
           "weapon": "HanYang",
@@ -1057,8 +1091,8 @@
         },
         {
           "t": 39.69,
-          "x": 62.5,
-          "z": 64.7,
+          "x": 62.4,
+          "z": 64.5,
           "yawDeg": 90,
           "stance": "stand",
           "state": "alive",
@@ -1082,7 +1116,6 @@
           "yawDeg": 90,
           "stance": "stand",
           "state": "alive",
-          "visible": false,
           "clip": null
         },
         {
@@ -1151,9 +1184,9 @@
       "keys": [
         {
           "t": 0,
-          "x": 64.9,
-          "z": 63.1,
-          "yawDeg": 115,
+          "x": 64.95,
+          "z": 63.95,
+          "yawDeg": 140,
           "stance": "crouch",
           "state": "alive",
           "weapon": "HanYang",
@@ -1161,9 +1194,9 @@
         },
         {
           "t": 37.8,
-          "x": 64.6,
-          "z": 63.4,
-          "yawDeg": 95,
+          "x": 64.75,
+          "z": 64.15,
+          "yawDeg": 100,
           "stance": "stand",
           "state": "alive",
           "weapon": "HanYang",
@@ -1171,7 +1204,7 @@
         },
         {
           "t": 39.53,
-          "x": 62.6,
+          "x": 62.5,
           "z": 64.5,
           "yawDeg": 90,
           "stance": "stand",
@@ -1196,7 +1229,6 @@
           "yawDeg": 90,
           "stance": "stand",
           "state": "alive",
-          "visible": false,
           "clip": null
         }
       ]
@@ -1208,9 +1240,9 @@
       "keys": [
         {
           "t": 0,
-          "x": 68.5,
-          "z": 63.2,
-          "yawDeg": 120,
+          "x": 66.5,
+          "z": 63.95,
+          "yawDeg": 165,
           "stance": "crouch",
           "state": "alive",
           "weapon": "HanYang",
@@ -1218,9 +1250,9 @@
         },
         {
           "t": 20.8,
-          "x": 68.5,
-          "z": 63.2,
-          "yawDeg": 120,
+          "x": 66.5,
+          "z": 63.95,
+          "yawDeg": 165,
           "stance": "crouch",
           "state": "alive",
           "weapon": null,
@@ -1228,9 +1260,9 @@
         },
         {
           "t": 25.14,
-          "x": 68.5,
-          "z": 63.2,
-          "yawDeg": 120,
+          "x": 66.5,
+          "z": 63.95,
+          "yawDeg": 165,
           "stance": "crouch",
           "state": "alive",
           "weapon": "HanYang",
@@ -1238,16 +1270,26 @@
         },
         {
           "t": 40,
-          "x": 66,
-          "z": 64,
-          "yawDeg": 95,
+          "x": 65.1,
+          "z": 64.5,
+          "yawDeg": 90,
           "stance": "stand",
           "state": "alive",
           "weapon": "HanYang",
           "clip": null
         },
         {
-          "t": 43.81,
+          "t": 41.8,
+          "x": 62.5,
+          "z": 64.5,
+          "yawDeg": 90,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "HanYang",
+          "clip": null
+        },
+        {
+          "t": 44.5,
           "x": 54,
           "z": 65.2,
           "yawDeg": 90,
@@ -1263,7 +1305,6 @@
           "yawDeg": 90,
           "stance": "stand",
           "state": "alive",
-          "visible": false,
           "clip": null
         },
         {
@@ -1298,9 +1339,9 @@
       "keys": [
         {
           "t": 0,
-          "x": 69.1,
-          "z": 65.7,
-          "yawDeg": 75,
+          "x": 67.25,
+          "z": 64.85,
+          "yawDeg": 95,
           "stance": "crouch",
           "state": "alive",
           "weapon": null,
@@ -1308,26 +1349,36 @@
         },
         {
           "t": 13.67,
-          "x": 69.1,
-          "z": 65.7,
-          "yawDeg": 75,
+          "x": 67.25,
+          "z": 64.85,
+          "yawDeg": 95,
           "stance": "crouch",
           "state": "alive",
           "weapon": "HanYang",
           "clip": "PvCrouchRestRifle"
         },
         {
-          "t": 40.32,
-          "x": 65.8,
-          "z": 64.8,
-          "yawDeg": 92,
+          "t": 40.5,
+          "x": 65.5,
+          "z": 64.5,
+          "yawDeg": 90,
           "stance": "stand",
           "state": "alive",
           "weapon": "HanYang",
           "clip": null
         },
         {
-          "t": 44.29,
+          "t": 42.3,
+          "x": 62.5,
+          "z": 64.5,
+          "yawDeg": 90,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "HanYang",
+          "clip": null
+        },
+        {
+          "t": 45,
           "x": 55,
           "z": 65.3,
           "yawDeg": 90,
@@ -1343,7 +1394,6 @@
           "yawDeg": 90,
           "stance": "stand",
           "state": "alive",
-          "visible": false,
           "clip": null
         },
         {
@@ -1405,9 +1455,9 @@
         },
         {
           "t": 29.76,
-          "x": 61.4,
-          "z": 64.8,
-          "yawDeg": -85,
+          "x": 62.35,
+          "z": 64.5,
+          "yawDeg": -90,
           "stance": "stand",
           "state": "alive",
           "clip": "OpeningRunnerBreachReport"
