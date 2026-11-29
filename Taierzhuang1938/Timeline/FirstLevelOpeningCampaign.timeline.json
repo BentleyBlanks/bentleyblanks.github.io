@@ -2770,24 +2770,20 @@
           "dur": 10.1,
           "fade": 0.85,
           "kind": "credits",
-          "layout": "briefing",
-          "id": "OpeningBriefingCard",
+          "layout": "filmCrawl",
+          "id": "OpeningBriefingCrawl",
           "items": [
             {
-              "role": "时间",
-              "name": "1938 年 3 月"
+              "text": "1938 年 3 月"
             },
             {
-              "role": "地点",
-              "name": "山东滕县 · 北沙河前沿阵地"
+              "text": "山东滕县 · 北沙河前沿阵地"
             },
             {
-              "role": "部队",
-              "name": "川军第 41 军 122 师前沿某班"
+              "text": "川军第 41 军 122 师前沿某班"
             },
             {
-              "role": "态势",
-              "name": "日军正持续炮击前沿，全班暂避防炮洞内，准备随时接敌或撤守"
+              "text": "日军正持续炮击前沿，全班暂避防炮洞内，准备随时接敌或撤守"
             }
           ]
         },

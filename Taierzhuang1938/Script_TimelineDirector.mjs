@@ -1345,15 +1345,20 @@ export class TimelineDirector {
         this.elCredits.hidden = true;
       } else {
         const isBriefing = cr.layout === "briefing";
+        const isFilmCrawl = cr.layout === "filmCrawl";
         this.elCredits.hidden = false;
         this.elCredits.classList.toggle("briefing", isBriefing);
+        this.elCredits.classList.toggle("filmCrawl", isFilmCrawl);
         this.elCredits.style.opacity = cr.alpha.toFixed(3);
         const renderKey = `${cr.id}:${cr.layout || "crawl"}`;
         if (this.creditsId !== renderKey) {
           this.creditsId = renderKey;
           this.elCreditsTrack.replaceChildren(...cr.items.map((item) => {
             const block = document.createElement("div");
-            if (isBriefing) {
+            if (isFilmCrawl) {
+              block.className = "boPrevizCrawlLine";
+              block.textContent = item.text || item.name || "";
+            } else if (isBriefing) {
               block.className = "boPrevizBriefRow";
               const key = document.createElement("span");
               key.className = "boPrevizBriefKey";
@@ -1388,8 +1393,15 @@ export class TimelineDirector {
           }));
         }
         // Deterministic scroll purely as a function of cr.progress (Seek-safe!)
-        const shiftPct = isBriefing ? (6 - cr.progress * 12) : (28 - cr.progress * 74);
-        this.elCreditsTrack.style.transform = `translate3d(-50%, ${shiftPct.toFixed(2)}%, 0)`;
+        if (isFilmCrawl) {
+          const boxH = this.elCredits.clientHeight || 460;
+          const trackH = this.elCreditsTrack.offsetHeight || 180;
+          const yPx = -20 - cr.progress * (boxH + trackH - 40);
+          this.elCreditsTrack.style.transform = `translate3d(-50%, ${yPx.toFixed(1)}px, 0)`;
+        } else {
+          const shiftPct = isBriefing ? (6 - cr.progress * 12) : (28 - cr.progress * 74);
+          this.elCreditsTrack.style.transform = `translate3d(-50%, ${shiftPct.toFixed(2)}%, 0)`;
+        }
       }
     }
     const caption = (o.captions || []).join("　");
