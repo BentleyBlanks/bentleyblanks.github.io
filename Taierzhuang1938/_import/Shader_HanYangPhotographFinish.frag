@@ -61,10 +61,27 @@ float VarnishGrain(vec2 p) {
     return smoothstep(.19,.81,.53*fibres+.28*torn+.19*clusters);
 }
 
+#ifdef VARNISH_MICRODETAIL
+float VarnishMicroFibres(vec2 p) {
+    float bend=Noise(p*vec2(374.,510.)+9.6)-.5;
+    vec2 curved=p+vec2(.00018,.00032)*bend;
+    float thread=Noise(curved*vec2(622.,1626.)+23.);
+    float split=Noise(curved*vec2(1090.,2100.)-6.7);
+    return smoothstep(.14,.86,.62*thread+.38*split);
+}
+#endif
+
 float WristVarnish(float length, float across, float facing) {
     return Band(length,.653,.684,.779,.819)*Band(across,.344,.390,.576,.655)
            *smoothstep(.65,.91,facing);
 }
+
+#ifdef VARNISH_MICRODETAIL
+float WristPolishedCore(float length, float across, float facing) {
+    return Band(length,.701,.711,.731,.753)*Band(across,.416,.440,.479,.517)
+           *smoothstep(.76,.91,facing);
+}
+#endif
 
 float ForewoodFlank(vec3 q, vec3 n) {
     return smoothstep(.695,.882,q.x)*smoothstep(.42,.82,abs(n.x));
@@ -276,7 +293,15 @@ float Relief(vec3 p,vec3 n) {
         float fine=FibrePatina(grain)-.5;
         float micro=WristVarnish(grain.x,grain.y,n.y)
                    *(VarnishGrain(vec2(p.z,p.x))-.5);
+#ifdef VARNISH_MICRODETAIL
+        float polished=WristPolishedCore(grain.x,grain.y,n.y);
+        float fibresUnderFilm=WristVarnish(grain.x,grain.y,n.y)
+                              *(1.-.91*polished)*(VarnishMicroFibres(vec2(p.z,p.x))-.5);
+        return -.000169*wood.w+(.000048*fibres+.000032*fine)*wood.x
+               +.000032*micro+.000058*fibresUnderFilm;
+#else
         return -.000169*wood.w+(.000048*fibres+.000032*fine)*wood.x+.000032*micro;
+#endif
     }
     if(surface==1) {
         vec4 wood=Forewood(p,q,n);
@@ -285,8 +310,15 @@ float Relief(vec3 p,vec3 n) {
         float fine=FibrePatina(grain)-.5;
         float micro=ForewoodVarnish(1.-q.z,q.y,ForewoodFlank(q,n))
                    *(VarnishGrain(vec2(p.z,p.y+.31*p.x))-.5);
+#ifdef VARNISH_MICRODETAIL
+        float fibresUnderFilm=ForewoodVarnish(1.-q.z,q.y,ForewoodFlank(q,n))
+                              *(VarnishMicroFibres(vec2(p.z,p.y+.31*p.x))-.5);
+        return -.000101*wood.w*(.43+.57*wood.z)+(.000033*fibres+.000024*fine)*wood.x
+               +.000034*micro+.000032*fibresUnderFilm;
+#else
         return -.000101*wood.w*(.43+.57*wood.z)+(.000033*fibres+.000024*fine)*wood.x
                +.000034*micro;
+#endif
     }
     if(surface==2) {
         float rail=RailForm(q);
@@ -383,8 +415,12 @@ void main() {
         float wornToe=Band(length,.678,.692,.701,.712);
         varnishRegions.z=max(wornTail,.85*wornToe)*Band(q.x,.371,.421,.554,.615)
                         *smoothstep(.74,.897,n.y)*(.87+.13*patina);
+#ifdef VARNISH_MICRODETAIL
+        varnishRegions.w=WristPolishedCore(length,q.x,n.y);
+#else
         varnishRegions.w=Band(length,.701,.711,.731,.753)*Band(q.x,.416,.440,.479,.517)
                         *smoothstep(.76,.91,n.y);
+#endif
         float wornHalo=Band(length,.722,.734,.751,.763)*Band(q.x,.474,.496,.539,.571);
         float wornStart=Band(length,.687,.697,.706,.716)*Band(q.x,.411,.433,.484,.515);
         filmAbrasion=max(wornHalo,.60*wornStart)*smoothstep(.75,.91,n.y);

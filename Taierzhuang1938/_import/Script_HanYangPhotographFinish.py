@@ -9,7 +9,7 @@ import sys
 import moderngl
 import numpy as np
 from PIL import Image
-from scipy.ndimage import distance_transform_edt, gaussian_filter
+from scipy.ndimage import distance_transform_edt, find_objects, gaussian_filter, label
 
 from Script_HanYang173RDilateTextures import WriteGlb
 from Script_HanYangFitCleanup import ApplyFit
@@ -20,7 +20,7 @@ from Script_HanYangUsageWear import Byte, Linear, Srgb
 from Script_HanYangWearAndEdges import AtlasImage, Bake, ConvexTurns, MODEL, PartStreams, ReadAsset, REPORT, Smoothstep
 
 BASE = '173R-20261128R42'
-VERSION = '173R-20261129R73'
+VERSION = '173R-20261129R74'
 TARGETS = {STOCK:0, FOREWOOD:1, LEAF:2, SEAT:3, CROSS:4, TUBE:5, REAR_BAND:6, FORE_BAND:8, HANDGUARD:7, FRONT_RETURN:9}
 FILMS = {STOCK: (.99,.32), FOREWOOD: (.99,.29)}
 COAT_NORMAL_RELIEF = {STOCK: .36, FOREWOOD: .49}
@@ -259,7 +259,7 @@ def RefineVarnishGrain(name, oil, fields):
     oil[:,:,1]=Byte(roughness/roughnessFactor)
 
 
-def DressWood(name, orm, normal, oil, masks, slopes, detail, woodTreatment, beforeWeight):
+def DressWood(name, orm, normal, oil, masks, slopes, detail, woodTreatment, beforeWeight, covered):
     zone,polish,matte,scuff=(masks.astype(np.float32)/255.).transpose(2,0,1)
     active=zone>=1./255.
     marks,outside=scuff[active],zone[active]
@@ -288,7 +288,12 @@ def DressWood(name, orm, normal, oil, masks, slopes, detail, woodTreatment, befo
         normal[active]=ReduceNormal(normal[active],1.-.31*outside*depth,relief)
     filmArea,filmGrain=woodTreatment[active,12:14].astype(np.float32).T/255.
     porousWear=filmArea*(1.-Smoothstep(.23,.48,filmGrain))
-    orm[:,:,0][active]=Byte(ao*(1.-.032*porousWear))
+    surfaceWear=filmArea
+    if name==STOCK:
+        surfaceWear=surfaceWear*(1.-.89*woodTreatment[active,10].astype(np.float32)/255.)
+    rough+=.064*surfaceWear*(.5-filmGrain)
+    fineAo=.021*surfaceWear*(1.-Smoothstep(.23,.48,filmGrain))
+    orm[:,:,0][active]=Byte(ao*(1.-.032*porousWear-fineAo))
     orm[:,:,1][active]=Byte(np.clip(rough,.16,.86))
 
     shape=oil.shape[1::-1]
@@ -371,11 +376,66 @@ def DressWood(name, orm, normal, oil, masks, slopes, detail, woodTreatment, befo
         RefineForewoodShoulders(oil,woodTreatment)
         RefineForewoodVarnish(orm,oil,masks,woodTreatment)
     RefineVarnishGrain(name,oil,woodTreatment)
+    BalanceVarnishDetail(name,oil,masks,woodTreatment,covered)
 
 
 def WeightedBlur(values, coverage, sigma):
     weights=gaussian_filter(coverage,sigma)
     return gaussian_filter(values*coverage,sigma)/np.maximum(weights,1.e-6)
+
+
+def BalanceVarnishDetail(name, oil, masks, fields, covered):
+    """Reduce broad varnish bands and retain detail inside each UV island."""
+    shape=oil.shape[1::-1]
+    valid=ResizeMask(Byte(covered),shape)>.50
+    charts,count=label(valid)
+    region=Smoothstep(.04,.74,ResizeMask(fields[:,:,12],shape))
+    grain=ResizeMask(fields[:,:,13],shape)
+    marks=Smoothstep(.088,.54,ResizeMask(masks[:,:,3],shape))
+    weightFactor,roughnessFactor=FILMS[name]
+    scales=np.array([weightFactor,roughnessFactor],np.float32)/255.
+    original=oil[:,:,:2].astype(np.float32)*scales
+    delta=np.zeros_like(original)
+    if name==STOCK:
+        short,broad,strength,fine=1.13,6.1,(.82,.62),(.192,.223)
+        core=Smoothstep(.25,.80,ResizeMask(fields[:,:,10],shape))
+        intactPeak=Smoothstep(.48,.78,original[:,:,0])
+        region*=(1.-.71*core)*(1.-.86*intactPeak)
+    else:
+        short,broad,strength,fine=2.3,10.4,(.38,.31),(.11,.156)
+    region*=1.-.96*marks
+    for chart,bounds in enumerate(find_objects(charts,count),1):
+        weights=region[bounds]*(charts[bounds]==chart)
+        if float(weights.max())<.065:
+            continue
+        film=original[bounds]
+        signal=grain[bounds]-WeightedBlur(grain[bounds],weights,short)
+        signal*=Smoothstep(.08,.54,film[:,:,0])
+        secondaryFilm=Smoothstep(.096,.31,film[:,:,0])
+        for i in range(2):
+            values=film[:,:,i]
+            spread=WeightedBlur(values,weights,short)-WeightedBlur(values,weights,broad)
+            # Use the surviving film to bound changes that would add gloss.
+            accent=signal*fine[i]*(-1. if i==1 else 1.)
+            adjustment=accent-strength[i]*spread
+            if name==STOCK:
+                if i==0:
+                    adjustment-=.108*values
+                    adjustment=np.minimum(adjustment,0.)+secondaryFilm*np.maximum(adjustment,0.)
+                else:
+                    adjustment=np.maximum(adjustment,0.)+secondaryFilm*np.minimum(adjustment,0.)
+            else:
+                gloss=np.maximum(spread,0.) if i==0 else np.minimum(spread,0.)
+                adjustment=accent-strength[i]*gloss
+            delta[bounds][:,:,i]+=weights*adjustment
+    # Extend the varnish correction into the nearest UV padding for mip filtering.
+    nearest=distance_transform_edt(~valid,return_distances=False,return_indices=True)
+    delta[~valid]=delta[nearest[0][~valid],nearest[1][~valid]]
+    result=original+delta
+    if name==STOCK:
+        polished=Smoothstep(.64,.92,core)*Smoothstep(.58,.84,original[:,:,0])
+        result[:,:,0]+=.56*polished*np.maximum(weightFactor-result[:,:,0],0.)
+    oil[:,:,:2]=Byte(result/(scales*255.))
 
 
 def RefineLeafPatina(base, orm, masks):
@@ -927,8 +987,9 @@ def Main(source, output):
 
     statistics={}
     context=moderngl.create_standalone_context()
-    shader='#version 330\n'+Path(__file__).with_name('Shader_HanYangPhotographFinish.frag').read_text(encoding='utf-8-sig')
-    program=context.program(vertex_shader=VERTEX,fragment_shader=shader)
+    shader=Path(__file__).with_name('Shader_HanYangPhotographFinish.frag').read_text(encoding='utf-8-sig')
+    program=context.program(vertex_shader=VERTEX,fragment_shader='#version 330\n'+shader)
+    varnishProgram=context.program(vertex_shader=VERTEX,fragment_shader='#version 330\n#define VARNISH_MICRODETAIL\n'+shader)
     films={}
     try:
         for slot,parts in groups.items():
@@ -942,7 +1003,8 @@ def Main(source, output):
                 tile=Tile(report,name,base.shape)
                 x,y,w,h=tile
                 area=np.s_[y:y+h,x:x+w]
-                masks,slopes,covered,flank,detail,woodTreatment=Raster(context,program,name,streams,indices,tile,base.shape)
+                partProgram=varnishProgram if name in FILMS else program
+                masks,slopes,covered,flank,detail,woodTreatment=Raster(context,partProgram,name,streams,indices,tile,base.shape)
                 if name in TIMBER:
                     RefineTimberAlbedo(base[area],masks,detail)
                 if name in FILMS:
@@ -950,7 +1012,7 @@ def Main(source, output):
                     coat=material['extensions']['KHR_materials_clearcoat']
                     film=AtlasImage(doc,coat['clearcoatTexture'])
                     oil=Pixels(film)
-                    DressWood(name,orm[area],normal[area],oil,masks,slopes,detail,woodTreatment,coat['clearcoatFactor'])
+                    DressWood(name,orm[area],normal[area],oil,masks,slopes,detail,woodTreatment,coat['clearcoatFactor'],covered)
                     strength,roughness=FILMS[name]
                     coatNormal=dict(material['normalTexture'])
                     coatNormal['scale']=coatNormal.get('scale',1.)*COAT_NORMAL_RELIEF[name]
@@ -982,6 +1044,7 @@ def Main(source, output):
             for image,data in zip(images,(base,orm,normal)):
                 Store(image,data)
     finally:
+        varnishProgram.release()
         program.release()
         context.release()
 
@@ -989,7 +1052,7 @@ def Main(source, output):
     changedViews={i for i,(a,b) in enumerate(zip(original,blocks)) if a!=b}
     assert changedViews-fittedViews=={i for i,name in imageViews.items() if name in changed}
     assert fittedViews<=changedViews
-    description='R73 fine steel scuffs on the sight and front band'
+    description='R74 balanced timber varnish and fibre detail'
     exterior=report['exteriorFinish']
     exterior['deviationScope']+=' The surfaceComparisons entries document the exterior bake before the R45 crown and R52 forewood refinements.'
     exterior.update(version=VERSION, photographSurfaceFinish={
