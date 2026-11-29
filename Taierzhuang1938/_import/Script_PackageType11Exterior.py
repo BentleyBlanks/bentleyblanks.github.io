@@ -10,7 +10,12 @@ from PIL import Image, ImageFilter
 from Script_BakePbrTexture import Audit, ParseArgs
 
 PROJECT = Path(__file__).resolve().parents[1]
-DEFAULT_SOURCE = Path.home() / "OneDrive/AI/Models/Blender/Taierzhuang1938/Type11Exterior_20261128/MetalFinish"
+DEFAULT_SOURCE = Path.home() / "OneDrive/AI/Models/Blender/Taierzhuang1938/Type11Exterior_20261128/ReferenceShape"
+BASE_WEBP_QUALITY = 86
+
+
+def ScalarLevels(step):
+    return [min(255, round(value / step) * step) if 0 < value < 255 else value for value in range(256)]
 
 
 def Package(source):
@@ -32,27 +37,30 @@ def Package(source):
             if channel == "Orm":
                 ao, roughness, metalness = rgb.resize((1024, 1024), Image.Resampling.BOX).split()
                 # Scalar work stays linear. Filter only the AO sampling noise.
-                ao = ao.filter(ImageFilter.MedianFilter(3)).point(lambda value: min(255, round(value / 4) * 4))
-                roughness = roughness.point(lambda value: min(255, round(value / 4) * 4))
-                metalness = metalness.point(lambda value: min(255, round(value / 3) * 3))
+                ao = ao.filter(ImageFilter.MedianFilter(3)).point(ScalarLevels(6))
+                roughness = roughness.point(ScalarLevels(5))
+                metalness = metalness.point(ScalarLevels(4))
                 rgb = Image.merge("RGB", (ao, roughness, metalness))
-            rgb.save(target, format="WEBP", quality=87, method=6, lossless=channel != "Base")
+            lossless = channel != "Base"
+            # In lossless mode WebP uses quality for compression effort.
+            rgb.save(target, format="WEBP", quality=100 if lossless else BASE_WEBP_QUALITY,
+                     method=6, lossless=lossless)
         rawPngSha256[channel] = hashlib.sha256(baked.read_bytes()).hexdigest()
 
     Audit(ParseArgs(["--audit", "--name", setName]))
     recordPath = PROJECT / "_import/TextureBakes/Texture_Type11Exterior.json"
     record = json.loads(recordPath.read_text(encoding="utf-8"))
     record["generator"] = "Blender Cycles / Script_Type11ExteriorBake.py / Script_PackageType11Exterior.py"
-    record["date"] = "2026-11-28"
+    record["date"] = "2026-11-29"
     record["source"] = {
         "provider": "procedural",
-        "blenderFile": "Type11Exterior_20261128/MetalFinish/Model_Type11Exterior.blend",
+        "blenderFile": "Type11Exterior_20261128/ReferenceShape/Model_Type11Exterior.blend",
         "rawPngSha256": rawPngSha256,
         "note": "Museum photographs guide the steel oxide, polishing, machining and pitting masks; the atlas uses no photographic pixels.",
         "encoding": {
-            "Base": "2048 px, sRGB WebP quality 87",
+            "Base": f"2048 px, sRGB WebP quality {BASE_WEBP_QUALITY}",
             "Normal": "1024 px, linear lossless WebP; at most one code value quantization after filtering",
-            "Orm": "1024 px, linear lossless WebP; AO/roughness/metalness quantization steps 4/4/3",
+            "Orm": "1024 px, linear lossless WebP; AO/roughness/metalness quantization steps 6/5/4",
         },
     }
     recordPath.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

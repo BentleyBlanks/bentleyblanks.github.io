@@ -153,12 +153,13 @@ const handle = type11Node("operatingHandle");
 const guide = type11Node("operatingHandleGuide");
 const follower = type11Node("hopperFollower");
 const handleContact = type11Node("fpsOperatingHandleContact");
-const repairTriangles = [handle, guide].flatMap(node => node?.meshes || [])
-  .reduce((sum, index) => sum + type11Doc.meshes[index].idxCount / 3, 0);
-Report(handle?.joint === true && follower?.joint === true && !guide?.joint && repairTriangles === 168
+const handleTriangles = type11Doc.meshes[handle?.meshes?.[0]]?.idxCount / 3;
+const guideTriangles = type11Doc.meshes[guide?.meshes?.[0]]?.idxCount / 3;
+Report(handle?.joint === true && follower?.joint === true && !guide?.joint
+  && handleTriangles === 80 && guideTriangles === 152
   && type11Doc.nodes[handleContact?.parent] === handle
   && type11Mount("operatingHandleStroke")?.[2] === 0.11,
-  "十一年式弹斗盖和操作柄可独立动画，操作柄／导轨维持原拓扑、接触挂点和行程");
+  "十一年式弹斗盖和操作柄可独立动画，操作柄 80 三角、导轨 152 三角，接触挂点和行程有效");
 const followerMesh = type11Doc.meshes[follower?.meshes?.[0]];
 const followerMaxX = followerMesh
   ? follower.t[0] + followerMesh.posMin[0] + followerMesh.posScale[0] * 65535

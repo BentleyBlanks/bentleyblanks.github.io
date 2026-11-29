@@ -555,11 +555,11 @@
    "name": "Type11",
    "category": "weapon",
    "file": "Model_Type11.tzm.json",
-   "triangles": 14106,
+   "triangles": 59962,
    "meshBlocks": 4,
    "nodes": 14,
    "joints": 2,
-   "bytes": 353928,
+   "bytes": 1332002,
    "materials": [
     "type11Exterior"
    ],
@@ -577,19 +577,19 @@
    ],
    "bounds": {
     "min": [
-     -0.10683,
-     -0.09873,
+     -0.107,
+     -0.12357,
      -0.845
     ],
     "max": [
-     0.05485,
-     0.1223,
+     0.07468,
+     0.12053,
      0.255
     ]
    },
-   "sourceTriangles": 6578,
-   "targetTriangles": 14106,
-   "triangleLimit": 30000
+   "sourceTriangles": 59962,
+   "targetTriangles": 60000,
+   "triangleLimit": 60000
   },
   {
    "name": "MediumMortar",

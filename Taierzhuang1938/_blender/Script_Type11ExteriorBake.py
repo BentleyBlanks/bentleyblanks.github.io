@@ -4,7 +4,6 @@ import math
 import os
 from pathlib import Path
 import sys
-import tempfile
 
 import bpy
 from mathutils import Vector
@@ -13,10 +12,8 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
-from ImportWeapons import BuildImported
 from Type11Exterior import (ATLAS_UV, BASE_REV, REST_POSE, Exterior,
                             PrepareType11, ReadBaseline, SourcePath)
-from TzmCore import WriteTzm
 
 SURFACES = {
     # Linear oxide and polished-steel reflectance, dry roughness, metalness,
@@ -25,8 +22,14 @@ SURFACES = {
     "TubeSteel": ((.172, .184, .190), (.417, .444, .448), .447, .681, .00009, .00065),
     "FinSteel": ((.163, .174, .173), (.479, .496, .483), .423, .771, .00007, .00029),
     "HopperSteel": ((.186, .189, .181), (.433, .454, .435), .441, .640, .00013, .00092),
+    "HopperInnerSteel": ((.067, .069, .065), (.433, .454, .435), .441, .640, .00013, .00092),
+    "HopperOuterSheetSteel": ((.186, .189, .181), (.433, .454, .435), .441, .640, .00013, .00092),
     "ContactSteel": ((.231, .235, .223), (.544, .549, .520), .383, .719, .00012, .00078),
-    "StockWood": ((.076, .033, .015), (.208, .115, .062), .52, .00, .00016, 0),
+    "StockInsetPlate": ((.133, .128, .115), (.360, .337, .299), .51, .73, .000095, .00036),
+    "StockFittingSteel": ((.167, .157, .140), (.497, .472, .427), .426, .77, .000095, .00033),
+    "StockHardware": ((.092, .091, .080), (.318, .316, .291), .447, .70, .00012, .00044),
+    "StockWood": ((.069, .066, .061), (.177, .169, .155), .50, .00, .00016, 0),
+    "StockSeam": ((.017, .016, .015), (.044, .040, .036), .71, .00, .00008, 0),
 }
 
 
@@ -148,33 +151,89 @@ def Surface(name):
         color = Ramp(Math("ADD", finish, wear), dark, light, .28, .82)
         rough = Math("ADD", roughness, Math("MULTIPLY", Math("SUBTRACT", coarse, .5), .20))
         rough = Math("SUBTRACT", rough, Math("MULTIPLY", wear, .14))
+        # The side photos show faded varnish and elongated wear on the
+        # retaining curves, with grey-brown wood underneath.
+        if name == "StockWood":
+            wornVarnish = Math("MULTIPLY", Range(patch, .05, .24), Range(edge, .004, .063, .10, .75))
+            faded = Ramp(grain, (.090, .086, .080), (.183, .174, .163), .30, .79)
+            color = MixColor(wornVarnish, color, faded)
+
+            # Use the patchy warm abrasion seen below the right inset.
+            center = nodes.new("ShaderNodeVectorMath")
+            center.operation = "SUBTRACT"
+            center.inputs[1].default_value = (.071, -.130, -.088)
+            links.new(position.outputs["Position"], center.inputs[0])
+            scale = nodes.new("ShaderNodeVectorMath")
+            scale.operation = "MULTIPLY"
+            scale.inputs[1].default_value = (122, 35, 54)
+            links.new(center.outputs["Vector"], scale.inputs[0])
+            distance = nodes.new("ShaderNodeVectorMath")
+            distance.operation = "LENGTH"
+            links.new(scale.outputs["Vector"], distance.inputs[0])
+            aroundInset = Range(distance.outputs["Value"], .18, 1.10, 1, 0)
+            brokenWear = Range(Noise(101, 3, (1.7, .46, 2.3)), .35, .72, .14, .77)
+            warmth = Ramp(grain, (.117, .078, .047), (.188, .136, .088), .29, .75)
+            color = MixColor(Math("MULTIPLY", aroundInset, brokenWear), color, warmth)
+
+            location = nodes.new("ShaderNodeSeparateXYZ")
+            normal = nodes.new("ShaderNodeSeparateXYZ")
+            links.new(position.outputs["Position"], location.inputs[0])
+            links.new(position.outputs["Normal"], normal.inputs[0])
+            left = Range(normal.outputs["X"], -.78, -.24, 1, 0)
+            along = location.outputs["Y"]
+            height = location.outputs["Z"]
+            wrist = Math("MULTIPLY", Range(along, -.089, -.042), Range(along, .064, .120, 1, 0))
+            heel = Range(along, -.093, -.041, 1, 0)
+
+            streaks = Noise(56, 2, (1.65, .22, 2.65))
+            mottling = Noise(24, 3, (1.38, .43, 1.76))
+            agedCoat = Math("ADD", Math("MULTIPLY", streaks, .56), Math("MULTIPLY", mottling, .44))
+            brokenSheen = Range(agedCoat, .33, .68, .45, 1)
+            grime = Range(agedCoat, .38, .66, 1, .66)
+            wornDark = Ramp(grain, (.023, .020, .017), (.048, .043, .036), .24, .79)
+            polishedWood = Ramp(grain, (.222, .209, .187), (.354, .335, .301), .26, .75)
+
+            # The left wrist has a dark pocket behind the burnished turn.
+            embedded = Math("MULTIPLY", Range(along, -.046, .002, 1, 0),
+                            Range(height, -.097, -.066, 1, 0))
+            wristDull = Math("MULTIPLY", Math("MULTIPLY", left, wrist),
+                             Math("MULTIPLY", embedded, .87))
+            turn = Math("MULTIPLY", Range(along, -.025, .004), Range(along, .037, .098, 1, 0))
+            exposedTurn = Math("MULTIPLY", wrist, Math("MULTIPLY", turn,
+                               Math("ADD", .43, Math("MULTIPLY", left, .39))))
+
+            # The high part of the left heel retains a mottled coat above the
+            # darker wood. The right face has a narrower satin highlight.
+            upperHeel = Range(height, -.089, -.024)
+            towardNeck = Range(along, -.206, -.117)
+            leftHeel = Math("MULTIPLY", left, Math("MULTIPLY", upperHeel, towardNeck))
+            rightHeel = Math("MULTIPLY", Math("SUBTRACT", 1, left), Range(height, -.059, -.012))
+            retainedCoat = Math("SUBTRACT", .105, Math("MULTIPLY", left, .055))
+            heelCoat = Math("MULTIPLY", heel, Math("ADD", retainedCoat, Math("ADD",
+                                  Math("MULTIPLY", leftHeel, .80), Math("MULTIPLY", rightHeel, .27))))
+            polish = Math("MULTIPLY", Math("ADD", exposedTurn, heelCoat), brokenSheen)
+            polish = Math("MULTIPLY", polish, Math("SUBTRACT", 1, Math("MULTIPLY", aroundInset, .72)))
+            darkened = Math("MULTIPLY", wristDull, grime)
+            color = MixColor(darkened, color, wornDark)
+            satin = Math("MULTIPLY", Math("MULTIPLY", wrist, Math("SUBTRACT", 1, left)),
+                         Math("MULTIPLY", Range(along, -.061, -.021), Range(along, -.021, -.002, .39, 0)))
+            satinWood = Ramp(grain, (.171, .159, .144), (.241, .224, .203), .25, .75)
+            color = MixColor(satin, color, satinWood)
+            color = MixColor(Math("MINIMUM", polish, .91), color, polishedWood)
+            # Scattered scratches in the surviving coat follow the grain and
+            # end where the lacquer has already worn through.
+            scratchNoise = Noise(181, 2, (2.2, .105, 1.95))
+            lacquerCuts = Math("MULTIPLY", Range(scratchNoise, .61, .76),
+                                Math("MULTIPLY", leftHeel, Range(mottling, .37, .64, .10, .65)))
+            color = MixColor(lacquerCuts, color, wornDark)
+            rough = Math("SUBTRACT", rough, Math("MULTIPLY", polish, .33))
+            rough = Math("ADD", rough, Math("MULTIPLY", darkened, .13))
+            rough = Math("SUBTRACT", rough, Math("MULTIPLY", satin, .10))
+            rough = Math("ADD", rough, Math("MULTIPLY", lacquerCuts, .11))
+            rough = Math("MAXIMUM", rough, .24)
         bump.inputs["Strength"].default_value = .27
         links.new(Math("ADD", Math("MULTIPLY", grain, .72), Math("MULTIPLY", micro, .28)), bump.inputs["Height"])
-        # Shade the two shallow, worn butt fittings visible in the side photographs.
-        coordinates = nodes.new("ShaderNodeSeparateXYZ")
-        links.new(position.outputs["Position"], coordinates.inputs[0])
-        normal = nodes.new("ShaderNodeSeparateXYZ")
-        links.new(position.outputs["Normal"], normal.inputs[0])
-        along = Math("MULTIPLY", Math("ADD", coordinates.outputs["Y"], .154), 53)
-        height = Math("MULTIPLY", Math("ADD", coordinates.outputs["Z"], .048), 115)
-        footprint = Math("ADD", Math("MULTIPLY", along, along), Math("MULTIPLY", height, height))
-        side = Math("GREATER_THAN", Math("ABSOLUTE", normal.outputs["X"]), .60)
-        plate = Math("MULTIPLY", side, Math("LESS_THAN", footprint, 1))
-        lip = Math("MULTIPLY", plate, Math("GREATER_THAN", footprint, .75))
-        plateColor = Ramp(coarse, (.043, .038, .030), (.133, .116, .086), .32, .74)
-        wornPlate = Ramp(lip, (.064, .061, .056), (.144, .125, .092), 0, 1)
-        inlay = nodes.new("ShaderNodeMixRGB")
-        inlay.blend_type = "MIX"
-        links.new(lip, inlay.inputs[0])
-        links.new(plateColor, inlay.inputs[1])
-        links.new(wornPlate, inlay.inputs[2])
-        finishColor = nodes.new("ShaderNodeMixRGB")
-        links.new(plate, finishColor.inputs[0])
-        links.new(color, finishColor.inputs[1])
-        links.new(inlay.outputs[0], finishColor.inputs[2])
-        color = finishColor.outputs[0]
-        rough = Math("ADD", Math("MULTIPLY", rough, Math("SUBTRACT", 1, plate)), Math("MULTIPLY", plate, .50))
-        metalness = Math("MULTIPLY", plate, .66)
+        metalness = Math("MULTIPLY", coarse, 0)
     else:
         # Use the actual exterior edges for the baked normals and interrupt the
         # exposed steel with oxide that follows the handling and polishing marks.
@@ -230,24 +289,56 @@ def Surface(name):
         # patches approach bare metal as their roughness falls.
         metalness = Math("SUBTRACT", Math("ADD", metalness, Math("MULTIPLY", burnish, .94 - metalness)),
                          Math("MULTIPLY", pitting, .044))
-        if name == "ReceiverSteel":
-            # The rear cover retains more of its oxide than the worn side rails.
+        if name == "HopperOuterSheetSteel":
+            # From the right side, the exposed back of this sheet has the
+            # dark finish of the hopper interior and a bright worn edge.
+            orientation = nodes.new("ShaderNodeSeparateXYZ")
+            links.new(position.outputs["Normal"], orientation.inputs[0])
+            inward = Range(orientation.outputs["X"], .18, .86)
+            innerOxide = Math("MULTIPLY", inward, Math("SUBTRACT", 1, Math("MULTIPLY", burnish, .86)))
+            oxide = nodes.new("ShaderNodeMixRGB")
+            oxide.blend_type = "MULTIPLY"
+            links.new(innerOxide, oxide.inputs[0])
+            links.new(color, oxide.inputs[1])
+            oxide.inputs[2].default_value = (.37, .39, .36, 1)
+            color = oxide.outputs[0]
+            rough = Math("ADD", rough, Math("MULTIPLY", innerOxide, .026))
+        if name in ("ReceiverSteel", "ContactSteel", "TubeSteel"):
             location = nodes.new("ShaderNodeSeparateXYZ")
             orientation = nodes.new("ShaderNodeSeparateXYZ")
             links.new(position.outputs["Position"], location.inputs[0])
             links.new(position.outputs["Normal"], orientation.inputs[0])
-            rear = Range(location.outputs["Y"], .083, .248, 1, 0)
-            cover = Math("MAXIMUM", Range(orientation.outputs["Z"], .34, .87),
-                         Range(orientation.outputs["Y"], -.92, -.46, 1, 0))
-            retained = Math("MULTIPLY", Math("MULTIPLY", rear, cover), Math("SUBTRACT", 1, burnish))
-            oxide = nodes.new("ShaderNodeMixRGB")
-            oxide.blend_type = "MULTIPLY"
-            links.new(retained, oxide.inputs[0])
-            links.new(color, oxide.inputs[1])
-            oxide.inputs[2].default_value = (.52, .60, .67, 1)
-            color = oxide.outputs[0]
-            rough = Math("ADD", rough, Math("MULTIPLY", retained, .038))
-            metalness = Math("ADD", metalness, Math("MULTIPLY", retained, .089))
+            if name == "ReceiverSteel":
+                # The rear cover retains more of its oxide than the worn side rails.
+                rear = Range(location.outputs["Y"], .083, .248, 1, 0)
+                cover = Math("MAXIMUM", Range(orientation.outputs["Z"], .34, .87),
+                             Range(orientation.outputs["Y"], -.92, -.46, 1, 0))
+                retained = Math("MULTIPLY", Math("MULTIPLY", rear, cover), Math("SUBTRACT", 1, burnish))
+                oxide = nodes.new("ShaderNodeMixRGB")
+                oxide.blend_type = "MULTIPLY"
+                links.new(retained, oxide.inputs[0])
+                links.new(color, oxide.inputs[1])
+                oxide.inputs[2].default_value = (.52, .60, .67, 1)
+                color = oxide.outputs[0]
+                rough = Math("ADD", rough, Math("MULTIPLY", retained, .038))
+                metalness = Math("ADD", metalness, Math("MULTIPLY", retained, .089))
+
+            # The NAM left receiver flats keep a darker oxide between the polished edges.
+            side = Range(orientation.outputs["X"], -.89, -.29, 1, 0)
+            height = Range(location.outputs["Z"], -.019, .007)
+            back = Range(location.outputs["Y"], .091, .120)
+            front = Range(location.outputs["Y"], .350, .385, 1, 0)
+            receiver = Math("MULTIPLY", Math("MULTIPLY", height, back), front)
+            remainingOxide = Math("SUBTRACT", 1, Math("MULTIPLY", burnish, .48))
+            coverage = Math("MULTIPLY", Math("MULTIPLY", side, receiver), remainingOxide)
+            sideOxide = nodes.new("ShaderNodeMixRGB")
+            sideOxide.blend_type = "MULTIPLY"
+            links.new(coverage, sideOxide.inputs[0])
+            links.new(color, sideOxide.inputs[1])
+            sideOxide.inputs[2].default_value = (
+                (.39, .40, .413, 1) if name == "ReceiverSteel" else (.51, .52, .53, 1)
+            )
+            color = sideOxide.outputs[0]
 
     links.new(color, shader.inputs["Base Color"])
     links.new(rough, shader.inputs["Roughness"])
@@ -312,7 +403,7 @@ def NodeSchema(baseline):
         if node["name"] == "fpsOperatingHandleContact":
             node["t"] = [-.044, .054, -.158]
         if node["name"] == "sight":
-            node["t"] = [.00145, .119, -.2022]
+            node["t"] = [.019, .094, -.2022]
     nodes.append(dict(name="hopperFollower", parent=1, t=[-.044, .072, -.388], r=[0, 0, 0], joint=True))
     nodes.append(dict(name="hopperSeat", parent=1, t=[-.071, .023, -.325], r=[0, 0, 0]))
     nodes.append(dict(name="ejection", parent=1, t=[.034, .0585, -.264], r=[0, 0, 0]))
@@ -362,10 +453,6 @@ def Bake(*, size=2048):
     maps = path.parent / "Bakes"
     maps.mkdir(exist_ok=True)
     baseline = ReadBaseline()
-    with tempfile.TemporaryDirectory() as temporary:
-        source = Path(temporary) / "Type11CcBy.tzm.json"
-        WriteTzm(BuildImported(name), str(source), name, audit=False)
-        ccBy = json.loads(source.read_text(encoding="utf-8"))
     bpy.ops.wm.read_homefile(use_factory_startup=True, use_empty=True)
     scene = bpy.context.scene
     scene["BlenderMcpTask"] = "Type11Exterior20261128"
@@ -376,7 +463,7 @@ def Bake(*, size=2048):
     schema = NodeSchema(baseline)
     model["TzmNodes"] = json.dumps(schema)
     exterior = Exterior(model, schema)
-    PrepareType11(exterior, baseline, ccBy)
+    PrepareType11(exterior, baseline)
     sources = [Surface(key) for key in SURFACES]
     objects = sorted(model.objects, key=lambda obj: obj.name)
     for item in objects:

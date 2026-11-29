@@ -1,21 +1,21 @@
 {
   "generator": "Blender Cycles / Script_Type11ExteriorBake.py / Script_PackageType11Exterior.py",
-  "date": "2026-11-28",
+  "date": "2026-11-29",
   "name": "Type11Exterior",
   "preset": null,
   "source": {
     "provider": "procedural",
-    "blenderFile": "Type11Exterior_20261128/MetalFinish/Model_Type11Exterior.blend",
+    "blenderFile": "Type11Exterior_20261128/ReferenceShape/Model_Type11Exterior.blend",
     "rawPngSha256": {
-      "Base": "72df1835b1b3e505dbff71dd0fdb7e63402e2030f8e2e8c344ebbc09bd959246",
-      "Normal": "06659f8ac1af25ae793d8fda47d07774f105b630b1bd5283bacabccff56c58c3",
-      "Orm": "4ca87e1592447d01b2b5165309694e27ab9b76a923fb793556f424f63dbac679"
+      "Base": "80ba25b040277b9c3d9826973622aa0b68704cb873db45278eedc2b8cb6f5b6d",
+      "Normal": "8779a9f317cbd0d978cd75368888328fc05dd490eef3dd0e676cf8e4118a12b7",
+      "Orm": "29ba779d6a6b900cf46842258d45f46e892f6a9ef0086c674164c61805d844a2"
     },
     "note": "Museum photographs guide the steel oxide, polishing, machining and pitting masks; the atlas uses no photographic pixels.",
     "encoding": {
-      "Base": "2048 px, sRGB WebP quality 87",
+      "Base": "2048 px, sRGB WebP quality 86",
       "Normal": "1024 px, linear lossless WebP; at most one code value quantization after filtering",
-      "Orm": "1024 px, linear lossless WebP; AO/roughness/metalness quantization steps 4/4/3"
+      "Orm": "1024 px, linear lossless WebP; AO/roughness/metalness quantization steps 6/5/4"
     }
   },
   "heightSource": null,
@@ -30,44 +30,44 @@
       "file": "Texture_Type11ExteriorBase.webp",
       "width": 2048,
       "height": 2048,
-      "bytes": 275858,
-      "sha256": "51f764dfee9da016e9320f4cfeb66805424dd60df1c3ba32f7023ae4c50f777b"
+      "bytes": 292808,
+      "sha256": "7305543fc41d6d9f470567674553254e85e2c46002602313f54e5753ef5ae621"
     },
     {
       "channel": "Normal",
       "file": "Texture_Type11ExteriorNormal.webp",
       "width": 1024,
       "height": 1024,
-      "bytes": 327116,
-      "sha256": "e21198ae187f85d642324d752f5f5543387fa863c16bdd3b725392543eca5827"
+      "bytes": 327396,
+      "sha256": "bbf9e7e17b25ce3e5458e31609c59c34be829acdfabaa6ed4a0894cae9607b22"
     },
     {
       "channel": "Orm",
       "file": "Texture_Type11ExteriorOrm.webp",
       "width": 1024,
       "height": 1024,
-      "bytes": 388064,
-      "sha256": "939d8865fdc4cf5e470e74f99f08035f779dd54c63d76ae46d0eb7b74e6decf0"
+      "bytes": 365344,
+      "sha256": "2a7a01d438b401d6f48353d995a04b566b50735fef93cff0693af0a9699bae7b"
     }
   ],
-  "totalBytes": 991038,
+  "totalBytes": 985548,
   "metrics": {
     "meanSrgb": [
-      0.2594,
-      0.2576,
-      0.2513
+      0.2378,
+      0.242,
+      0.2398
     ],
-    "luma": 0.2561,
-    "lumaStd": 0.2767,
-    "sat": 0.0312,
-    "clipLow": 0.5222,
+    "luma": 0.2399,
+    "lumaStd": 0.2674,
+    "sat": 0.0172,
+    "clipLow": 0.5439,
     "clipHigh": 0.0,
-    "lowFreq": 0.2214,
-    "seam": 0.2839,
-    "interior": 0.0165,
-    "seamRatio": 17.208,
-    "border": 0.664,
-    "swing": 0.6415,
+    "lowFreq": 0.3323,
+    "seam": 0.2692,
+    "interior": 0.0237,
+    "seamRatio": 11.339,
+    "border": 0.57,
+    "swing": 0.6045,
     "texelsPerMeter": null
   },
   "gateProblems": []

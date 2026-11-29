@@ -16,6 +16,7 @@ SPECIAL_TRIANGLE_TARGETS = {
     "MediumMortar": 9068,
     "Type89Launcher": 10000,
     "Type92Hmg": 60000,
+    "Type11": 60000,
 }
 
 

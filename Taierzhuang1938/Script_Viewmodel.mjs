@@ -1187,7 +1187,7 @@ const IRON_SIGHT_REPAIRS = {
 };
 
 const TYPE11_EXTERIOR_IRON_SIGHTS = {
-  x: 0.00145, y: 0.119, frontZ: -0.7426, frontBase: 0.056, rearZ: -0.2022, rearBase: 0.077,
+  x: 0.019, y: 0.094, frontZ: -0.7426, frontBase: 0.056, rearZ: -0.2022, rearBase: 0.062,
 };
 
 const TYPE92_EXTERIOR_IRON_SIGHTS = {

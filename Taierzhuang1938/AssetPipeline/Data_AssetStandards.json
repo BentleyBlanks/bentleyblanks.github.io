@@ -32,7 +32,8 @@
     "OfficerSwordSet": 7812,
     "MediumMortar": 9068,
     "Type89Launcher": 10000,
-    "Type92Hmg": 60000
+    "Type92Hmg": 60000,
+    "Type11": 60000
   },
   "groups": [
     {
@@ -100,11 +101,11 @@
     "Type11": {
       "name": "十一年式轻机枪",
       "group": "firearm",
-      "sourceTriangles": 6578,
+      "sourceTriangles": 59962,
       "repair": true,
-      "sourceTexture": "有（源漫反射图仅作比对）",
-      "runtimeTexture": "1K 底色、切线法线和 ORM 图集",
-      "note": "buh 的 CC BY 4.0 装配态枪体选定 6,578 面，重修可见散热环，独立弹斗盖，保留操作柄和导轨。制作依据见 docs/Data_Type11Exterior.md。"
+      "sourceTexture": "Blender 作者材质",
+      "runtimeTexture": "2K 底色，1K 切线法线和 ORM 图集",
+      "note": "用户批准十一年式单件最多 60,000 三角。以 NAM 同一馆藏的左右侧照片复量外轮廓，AWM 近景约束钢壳层次。保留第一人称动画节点，现行选定几何 59,962 三角。"
     },
     "Type92Hmg": {
       "name": "九二式重机枪",

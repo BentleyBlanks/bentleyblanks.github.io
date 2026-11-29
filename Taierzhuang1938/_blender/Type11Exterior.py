@@ -12,18 +12,20 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
+from AssetBudgets import SPECIAL_TRIANGLE_TARGETS
+from Type11ReferenceShape import BuildReferenceShape
 from TzmCore import AUTHORED_NORMAL_LAYER, Node
 
 PROJECT = Path(__file__).resolve().parents[1]
 SOURCE_ROOT = Path(os.environ.get("TZ1938_TYPE11_EXTERIOR_SOURCE") or
-                   Path.home() / "OneDrive/AI/Models/Blender/Taierzhuang1938/Type11Exterior_20261128/MetalFinish")
+                   Path.home() / "OneDrive/AI/Models/Blender/Taierzhuang1938/Type11Exterior_20261128/ReferenceShape")
 REST_POSE = "MachineGunExterior"
 ATLAS_UV = "FinishAtlas"
 GAME_TO_BLEND = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))
 BASE_REV = "12fc8b4eebbb55ddcedefa924166e22ec4487cf4"
 BASE_SHA = "ecdc42dc80241f786ee554100186ef7876f11a10a62bc9e23b7560f01e2ee733"
-NOTES = ("Game exterior adapted from buh's Type 11 6.5mm Machine gun (CC BY 4.0), "
-         "with a new surface atlas and visual revisions after NAM 1981-01-9-1 and AWM RELAWM24898.")
+NOTES = ("Visual game exterior rebuilt from NAM 1981-01-9-1 and AWM RELAWM24898. "
+         "Retains the legacy charging handle and animation mounts. Historical comparison model: buh (CC BY 4.0).")
 
 
 def SourcePath():
@@ -46,33 +48,6 @@ def Decode(block):
     size = "H" if block["idxBits"] == 16 else "I"
     indices = struct.unpack("<" + size * block["idxCount"], base64.b64decode(block["idx"]))
     return positions, [indices[i:i + 3] for i in range(0, len(indices), 3)]
-
-
-def Islands(points, triangles):
-    """Partition quantized visual geometry across UV and normal splits."""
-    parent = list(range(len(points)))
-
-    def Root(index):
-        while parent[index] != index:
-            parent[index] = parent[parent[index]]
-            index = parent[index]
-        return index
-
-    def Union(a, b):
-        parent[Root(b)] = Root(a)
-
-    previous = {}
-    for index, point in enumerate(points):
-        key = tuple(round(coordinate * 18000) for coordinate in point)
-        Union(previous.setdefault(key, index), index)
-    for a, b, c in triangles:
-        Union(a, b)
-        Union(a, c)
-
-    parts = {}
-    for face in triangles:
-        parts.setdefault(Root(face[0]), []).append(face)
-    return sorted(parts.values(), key=len, reverse=True)
 
 
 def Selection(points, faces, transform=lambda point: point, invert=False):
@@ -126,44 +101,53 @@ class Exterior:
                 faces.append((a, b, b + sides, a + sides))
         return self.Mesh(name, part, surface, points, faces)
 
-    def Fins(self, name, start, end, count, inner, outer, *, y=.035, sides=20):
-        """Continuous smooth lip and chamfer highlight on each exterior fin."""
-        for index in range(count):
-            z = start + (end - start) * index / (count - 1)
-            self.Profile(f"{name}{index:02d}", "body", "FinSteel",
-                         [(z-.0016, inner), (z-.00105, outer-.00055), (z-.00045, outer),
-                          (z+.00045, outer), (z+.00105, outer-.00055), (z+.0016, inner)],
-                         sides=sides, y=y)
 
 
-def PrepareType11(exterior, baseline, ccBy):
-    points, faces = Decode(ccBy["meshes"][0])
-    islands = Islands(points, faces)
-    if [len(group) for group in islands[:5]] != [2947, 1381, 1020, 590, 148]:
-        raise RuntimeError("Type11: CC BY source topology differs")
-    for index, group in enumerate(islands):
-        if index == 2:
-            exterior.Select("OiledStock", "body", "StockWood", points, group)
-        elif index == 3:
-            static, follower = [], []
-            for face in group:
-                center = sum((points[i] for i in face), Vector()) / len(face)
-                (follower if center.y >= .073 else static).append(face)
-            exterior.Select("HopperWalls", "body", "HopperSteel", points, static)
-            exterior.Select("HopperFollower", "hopperFollower", "ContactSteel", points, follower)
-        elif len(group) > 0:
-            surface = "TubeSteel" if index == 0 else "ReceiverSteel"
-            if index in (5, 6, 7):   # The existing CC BY cheek-side hardware remains visible.
-                surface = "ContactSteel"
-            exterior.Select(f"Type11Exterior{index:02d}", "body", surface, points, group)
-    exterior.Fins("CoolingRib", -.749, -.389, 46, .0135, .0205, sides=16)
+def FitGuideTail(obj):
+    # Add a section at the start of the visible tail adjustment so the
+    # original faces forward of it stay straight during the game animation.
+    cut = -.071
+    edit = bmesh.new()
+    edit.from_mesh(obj.data)
+    bmesh.ops.bisect_plane(edit, geom=[*edit.verts, *edit.edges, *edit.faces],
+                          dist=.000003, plane_co=(0, -cut - obj.location.y, 0),
+                          plane_no=(0, 1, 0), clear_inner=False, clear_outer=False)
+    for vertex in edit.verts:
+        height = vertex.co.z + obj.location.z
+        station = -(vertex.co.y + obj.location.y)
+        tail = max(0, min(1, (station - cut) / .0365))
+        if height >= .042:
+            vertex.co.y += .0019 * tail
+        else:
+            vertex.co.z -= .0015 * tail
+    edit.to_mesh(obj.data)
+    edit.free()
+    obj.data.update()
+    obj.data.set_sharp_from_angle(angle=math.radians(47))
+
+
+def PrepareType11(exterior, baseline):
+    BuildReferenceShape(exterior)
     handleOffset = Vector((-.044, -.092, -.093))
     originalNodes = {node["name"]: node for node in baseline["nodes"]}
+
+    def HandlePosition(point, fitTop):
+        position = point + handleOffset
+        if fitTop:
+            # The legacy top protrudes above the shelf in both specimen views.
+            # Taper the visible upper face away from the existing hand contact.
+            crown = max(0, min(1, (position.y - .057) / .012))
+            taper = max(-1, min(1, (position.z + .158) / .007))
+            position.y -= crown * (.01005 + .00034 * taper)
+        return position
+
     for nodeName in ("operatingHandleGuide", "operatingHandle"):
         node = originalNodes[nodeName]
         handlePoints, handleFaces = Decode(baseline["meshes"][node["meshes"][0]])
-        exterior.Select(nodeName, nodeName, "ContactSteel", handlePoints, handleFaces,
-                        transform=lambda point: point + handleOffset)
+        piece = exterior.Select(nodeName, nodeName, "ContactSteel", handlePoints, handleFaces,
+                                transform=lambda point: HandlePosition(point, nodeName == "operatingHandle"))
+        if nodeName == "operatingHandleGuide":
+            FitGuideTail(piece)
 
 
 def ExportNodes(collection):
@@ -215,6 +199,10 @@ def BuilderFor():
             loaded.collections = [REST_POSE]
         model = loaded.collections[0]
         try:
+            meshObjects = [obj for obj in model.objects if obj.type == "MESH"]
+            for obj in meshObjects:
+                obj.data.calc_loop_triangles()
+            Build.sourceTriangles = sum(len(obj.data.loop_triangles) for obj in meshObjects)
             return ExportNodes(model)
         finally:
             for obj in list(model.objects):
@@ -222,6 +210,6 @@ def BuilderFor():
             bpy.data.collections.remove(model)
 
     Build.imported = True
-    Build.sourceTriangles = 6578
-    Build.targetTriangles = 14106
+    Build.budget = 60_000
+    Build.targetTriangles = SPECIAL_TRIANGLE_TARGETS.get("Type11", Build.budget)
     return Build
