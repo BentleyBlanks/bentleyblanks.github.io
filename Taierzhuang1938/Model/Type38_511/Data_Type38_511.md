@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v73
+## 当前交付版 v74
 
-游戏使用 `511-stock-lacquer-73`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-stock-figure-74`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 左托拼接木料的弧纹 · v74
+
+以第 20 张实物照下半部的琥珀色弧纹为参考，沿木料转弯方向重画深浅纹带，并用原木扫描补足细纤维。底色、微法线和清漆粗糙度使用同一木纹方向，已有凹痕和接缝 AO 沿用原烘焙。用近轴光和漫射光分别核对纹路。可用 `Script_Type38StockFigure.py --input <v73 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [左托木纹重建](../../_blender/Script_Type38StockFigure.py)
 
 ## 枪托两侧木色和清漆 · v73
 
