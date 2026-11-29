@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v66
+## 当前交付版 v67
 
-游戏使用 `511-handle-polish-66`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-wrist-blend-67`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 木托握颈下缘 · v67
+
+对照实物第 61 张右侧照和馆藏左侧照，沿 321 个截面修顺握颈下缘的鼓起。右侧配准样区的平均投影厚度偏差由托尾高度的 5.4% 降到 2.2%。按 20,834 个样点重烘下缘 AO。在三种实机姿态里原位比较变形前后的右掌，最近距离增加约 0.08 毫米，两个版本的掌面穿过木面次数均为零。前托指尖间距检查仍复现三个既有提示。可用 `Script_Type38WristBlend.py --input <v66 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [馆藏侧照](https://collection.nam.ac.uk/detail.php?acc=1993-04-55-1) · [木托形态重建](../../_blender/Script_Type38WristBlend.py)
 
 ## 柄头与右覆壳钢面 · v66
 
