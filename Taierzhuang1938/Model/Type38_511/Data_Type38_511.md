@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v63
+## 当前交付版 v64
 
-游戏使用 `511-wood-tone-63`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-heel-lacquer-64`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 托尾清漆与钢片圆边 · v64
+
+对照实物第 49、50 张照片，分别检查木材底色、基底反射与外层清漆。将托尾顶面的亮斑收向中段，让靠近钢片的木面过渡到偏深的缎面漆。同机位近轴光下，取样区内由清漆形成的高亮面积比 v63 少约 44%。将钢片圆端的窄磨光写入底色和粗糙度，并用掠光复核。可用 `Script_Type38HeelLacquer.py --input <v63 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [托尾材质重建](../../_blender/Script_Type38HeelLacquer.py)
 
 ## 木托与护木底色 · v63
 
