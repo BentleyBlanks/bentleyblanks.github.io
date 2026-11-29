@@ -1119,12 +1119,34 @@ def RebuildTripod(exterior):
         (-0.000275, -0.000000, -0.000091, 1.005835, 0.983274), (-0.000074, -0.000000, -0.000024, 1.001571, 0.995497),
         (0.000000, -0.000000, 0.000000, 1.000000, 1.000000),
     )
+    castStart = Vector((0,-.3521,-.2858))
+    castEnd = Vector((0,-.121,-.247))
+    castSweep = Vector((0,-.00970,.00711))
+    shoulderSections = ((.815,.0358),(.835,.0323),(.895,.0303))
+
+    def ShoulderSection(fraction):
+        weight = (fraction - .74) / (.93 - .74)
+        return tuple(lower + weight * (upper - lower)
+                     for lower, upper in zip(castSections[5], castSections[6], strict=True))
+
+    def ShoulderCenter(fraction):
+        offset = Vector(ShoulderSection(fraction)[:3])
+        return castStart.lerp(castEnd, fraction) + (fraction - .43) / .57 * castSweep + offset
+
     centralSides = 25
-    centralBody = AlongAxis(exterior, "TripodCentralBody", "TripodSteel", (0,-.3521,-.2858), (0,-.121,-.247),
-                            ((0,.015),(.065,.024),(.2225,.026),(.38,.028),(.53,.040),(.74,.040),(.93,.030),(1,.023)),
-                            sides=centralSides, upperSweep=(.43, (0, -0.00970, 0.00711), 1.00277),
-                            sectionAdjustments=castSections)
+    centralBody = AlongAxis(exterior, "TripodCentralBody", "TripodSteel", castStart, castEnd,
+                            ((0,.015),(.065,.024),(.2225,.026),(.38,.028),(.53,.040),(.74,.040),
+                             *shoulderSections,(.93,.030),(1,.023)),
+                            sides=centralSides, upperSweep=(.43, castSweep, 1.00277),
+                            sectionAdjustments=(*castSections[:6],
+                                                *(ShoulderSection(t) for t, _ in shoulderSections),
+                                                *castSections[6:]))
     RefineCentralTripodEnd(centralBody, centralSides)
+    # The photographed upper collar has an exposed lip above the sloping cast shoulder.
+    AlongAxis(exterior, "TripodSaddleCollar", "ContactSteel",
+              ShoulderCenter(.826), ShoulderCenter(.926),
+              ((0,.0342),(.12,.03475),(.30,.0338),(.63,.0328),(.84,.0315),(1,.0282)),
+              sides=32)
     Shaft(exterior,"TripodCenterCollar","ContactSteel",(0,-.210,-.247),(0,-.177,-.247),.043,32)
     AlongAxis(exterior, "TripodUpperStem", "TripodSteel", (0,-.166,-.247), (0,-.053,-.228),
               ((0,.0184),(.10,.023),(.90,.023),(1,.0184)), sides=30,
