@@ -31,6 +31,15 @@
 .encounterOpeningRoot .boPrevizBlack,.encounterOpeningRoot .boPrevizFlash{position:absolute;inset:0;opacity:0}
 .encounterOpeningRoot .boPrevizBlack{background:#000}
 .encounterOpeningRoot .boPrevizFlash{background:#fffdf6}
+.encounterOpeningRoot .boPrevizCredits{position:absolute;inset:0 0 185px 0;z-index:2;overflow:hidden;pointer-events:none;mask-image:linear-gradient(to bottom,transparent 0%,#000 18%,#000 82%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 18%,#000 82%,transparent 100%)}
+.encounterOpeningRoot .boPrevizCredits[hidden]{display:none}
+.encounterOpeningRoot .boPrevizCreditsTrack{position:absolute;left:50%;top:36%;width:min(680px,78vw);display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center;will-change:transform}
+.encounterOpeningRoot .boPrevizCreditHead{display:flex;flex-direction:column;align-items:center;gap:8px;margin:10px 0 14px}
+.encounterOpeningRoot .boPrevizCreditTitle{color:#e9d6a4;font-size:30px;font-weight:600;letter-spacing:0.26em;text-shadow:0 2px 16px #000}
+.encounterOpeningRoot .boPrevizCreditSub{color:#bfb59c;font-size:14px;letter-spacing:0.22em}
+.encounterOpeningRoot .boPrevizCreditRow{display:flex;flex-direction:column;align-items:center;gap:4px}
+.encounterOpeningRoot .boPrevizCreditRole{color:#9d927a;font-size:12px;letter-spacing:0.24em}
+.encounterOpeningRoot .boPrevizCreditName{color:#eee8d8;font-size:17px;letter-spacing:0.14em}
 .encounterOpeningRoot .boPrevizCaption{position:absolute;left:50%;bottom:168px;transform:translateX(-50%);max-width:min(760px,70vw);padding:4px 12px;color:#d6d0c0;background:#0c0d0acc;border-radius:3px;font-size:15px;line-height:1.5;text-align:center;letter-spacing:0.06em}
 .encounterOpeningRoot .boPrevizSubs{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);width:min(880px,76vw);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
 .encounterOpeningRoot .boPrevizSub{display:inline-flex;align-items:baseline;gap:10px;max-width:100%;padding:6px 16px 7px;background:#0c0d0ae0;border-left:2px solid #cdb77b;color:#f4f0e4;font-size:18px;line-height:1.5;letter-spacing:0.04em}

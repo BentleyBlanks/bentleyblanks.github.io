@@ -344,7 +344,7 @@ function BuildOpeningRetreat(index) {
       keys.push([clock, ...returning[point]]);
     }
   }
-  return {departure, heard, route, total, stopDistance, rim, landing, arrival, keys, pauses,
+  return {departure, heard, route, total, stopDistance, rim, landing, stormVia: group.stormVia || null, arrival, keys, pauses,
     rescueLane: group.lane, rescueGroup: group.id};
 }
 
@@ -392,9 +392,12 @@ function OpeningRetreat(time, index) {
       ...identity,
     };
   }
-  const jump = BeatById("02f").start + 3 + index * 0.08;
+  const jump = BeatById("02f").start + 1.8 + index * 0.08;
   if (time < jump) return {p: rim, pose: "kneel", ...identity};
-  if (time < BeatById("02f").end) return {p: SampleRoute([rim, landing], (time - jump) / (BeatById("02f").end - jump)), pose: "run", ...identity};
+  if (time < BeatById("02f").end) {
+    const stormRoute = plan.stormVia ? [rim, ...plan.stormVia, landing] : [rim, landing];
+    return {p: SampleRoute(stormRoute, (time - jump) / (BeatById("02f").end - jump)), pose: "run", ...identity};
+  }
   const melee = openingMeleePlans.find(plan => plan.ally === index);
   if (melee) {
     const extra = {...identity, heading: Math.PI / 2, meleePartnerId: `opening${6 + openingMeleePlans.indexOf(melee)}`};
@@ -897,16 +900,19 @@ function OpeningActors(time) {
     }
     const firing = index === 0 && !defeated && time >= arrival && time >= OPENING_GUNFIRE_TIME && time < BeatById("02f").start;
     const pose = defeated && index < 6 ? "dead" : time < arrival ? "run" : firing ? "shoot" : index < 2 ? "kneel" : "stand";
-    const status = index === 0 && !defeated ? time < arrival ? "静默包抄" : firing ? "向后沟扫射（无停火预警）" : "静默架枪" : undefined;
+    const status = index === 0 && !defeated
+      ? (time < arrival ? "静默包抄" : firing ? "向后沟扫射（无停火预警）" : "静默架枪")
+      : (index >= 6 && !defeated && time >= arrival ? "守支沟西口警戒" : undefined);
     return Actor(`opening${index}`, index < 2 ? "北沿机枪组" : index === 3 ? "老兵乙" : index === 4 ? "丙" : index === 5 ? "新兵丁" : "日军", "enemy", "person", p, pose, {
       born, arrival, firing, status,
+      ...(index >= 6 && time >= arrival ? { heading: -Math.PI / 2 } : {}),
       ...(pcg && pose !== "dead" && !firing ? { marchHeading: pcg.heading, gazeYaw: pcg.gazeYaw, gazePitch: pcg.gazePitch, gazeKind: pcg.gazeKind, splineProfile: pcg.splineProfile } : {}),
     });
   }).filter(Boolean).concat((() => {
     const extras = [];
     const t02a = BeatById("02a").start, t02f = BeatById("02f").start, t02g = BeatById("02g").start, t02h = BeatById("02h").start;
     if (time >= t02a && time < t02h) {
-      const woundedDead = time >= t02a + 19.5;
+      const woundedDead = time >= t02a + 14.5;
       extras.push(Actor("openingWounded", "无名重伤川军", "friend", "person", [58.6, 64.5], woundedDead ? "dead" : "wounded", {
         status: woundedDead ? "遭老兵乙补刀牺牲" : "泥沟挣扎",
       }));

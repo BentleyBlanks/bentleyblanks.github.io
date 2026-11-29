@@ -235,6 +235,7 @@ export function CompileSquadScene(spec) {
     const corridor = BuildSquadCorridor(sq.route, {
       env,
       openSpreadM: tuning.openSpreadM,
+      wallMarginM: tuning.wallMarginM,
       obstacleClearanceM: tuning.obstacleClearanceM,
       startTaperM: tuning.startTaperM,
       endTaperM: tuning.endTaperM,

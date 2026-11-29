@@ -1652,15 +1652,15 @@ const referenceVertices=terrain.facesForCell(curvedLeaf,leafEdges).flatMap(face=
 assert.deepEqual(terrain.packedFacesForCell(curvedLeaf,true,leafEdges),new Float32Array(referenceVertices),
   "direct quad packing retains native positions, triangle winding and smooth normals");
 const ActorAt=(id,time)=>EvaluateFlow(time).actors.find(actor=>actor.id===id);
-assert.equal(OPENING_GUNFIRE_TIME, 78);
-assert.equal(OPENING_FRIENDLY_CRY_TIME, 104);
+assert.equal(OPENING_GUNFIRE_TIME, 82);
+assert.equal(OPENING_FRIENDLY_CRY_TIME, 117);
 assert.ok(ActorAt("opening0", OPENING_GUNFIRE_TIME).arrival < OPENING_GUNFIRE_TIME, "the gun crew waits silently after deploying");
 for (let stamp = OPENING_ENEMY_ENTRY_TIME; stamp < OPENING_GUNFIRE_TIME; stamp += 0.25) {
   const silent = EvaluateFlow(stamp);
   assert.ok(!silent.effects.some(effect => ["fire", "grenade"].includes(effect.kind)), "flanking and capture do not reveal the ambush with early gunfire");
   assert.ok(silent.actors.filter(actor => /^opening\d+$/.test(actor.id)).every(actor => !actor.firing));
 }
-const annotatedOpening = EvaluateFlow(75.6683);
+const annotatedOpening = EvaluateFlow(OPENING_GUNFIRE_TIME - 2.3);
 assert.equal(annotatedOpening.actors.find(actor => actor.id === "opening0").status, "静默架枪");
 assert.ok(!annotatedOpening.effects.some(effect => effect.kind === "fire"), "the attached frame precedes the first burst from either gun");
 const firstBurst = EvaluateFlow(OPENING_GUNFIRE_TIME);
@@ -1682,7 +1682,7 @@ assert.equal(aimedGrenades.length, 2);
 assert.deepEqual(aimedGrenades.map(effect => effect.b), FLOW_OPENING.enemyPositions.slice(0, 2), "the later rescue grenades target only the northern gun positions");
 assert.equal(ActorAt("opening0", BeatById("02e").start).firing, true, "north gun keeps firing through 02e with no ceasefire warning before 02f grenades");
 assert.equal(ActorAt("opening0", BeatById("02f").start).firing, false, "north gun is silenced once 02f ambush begins");
-const openingSignalTimes = [75.6683, OPENING_GUNFIRE_TIME - 0.001, OPENING_GUNFIRE_TIME, 90, OPENING_FRIENDLY_CRY_TIME - 0.001, OPENING_FRIENDLY_CRY_TIME, BeatById("02e").start];
+const openingSignalTimes = [OPENING_GUNFIRE_TIME - 2.3, OPENING_GUNFIRE_TIME - 0.001, OPENING_GUNFIRE_TIME, 96, OPENING_FRIENDLY_CRY_TIME - 0.001, OPENING_FRIENDLY_CRY_TIME, BeatById("02e").start];
 const openingSignalFrames = openingSignalTimes.map(stamp => EvaluateFlow(stamp));
 for (const stamp of [...openingSignalTimes].reverse()) EvaluateFlow(stamp);
 assert.deepEqual(openingSignalTimes.map(stamp => EvaluateFlow(stamp)), openingSignalFrames, "gunfire, response and recognition remain deterministic on rewind");
@@ -1703,14 +1703,15 @@ assert.equal(entryFrame.actors.filter(actor => /^opening\d+$/.test(actor.id)).le
 assert.deepEqual(EvaluateFlow(OPENING_ENEMY_ENTRY_TIME - 0.001).actors.filter(actor => /^opening\d+$/.test(actor.id)), []);
 // Opening regression: both friendly parties and all three hostile approaches
 // must remain continuous across beats and arbitrary backward seeks.
-const leaving = EvaluateFlow(ReferenceTime(26.14));
+const departStamp = BeatById("01c").start + 3;
+const leaving = EvaluateFlow(departStamp);
 const retreatIds = ["luo", "he", "liu", ...Array.from({length:9}, (_,index)=>`openingAlly${index+3}`)];
 assert.equal(leaving.actors.filter(actor=>retreatIds.includes(actor.id)).length,FLOW_OPENING.retreatCount);
 assert.ok(FLOW_OPENING.retreatCount>3);
 const gunIds = ["yao", "openingGun0", "openingGun1", "openingGun2"];
-for (const id of gunIds.slice(1)) assert.ok(Distance(ActorAt(id,ReferenceTime(26.14)).p,ActorAt("yao",ReferenceTime(26.14)).p)<6,"yao leaves with the messenger and gun crew");
+for (const id of gunIds.slice(1)) assert.ok(Distance(ActorAt(id,departStamp).p,ActorAt("yao",departStamp).p)<6,"yao leaves with the messenger and gun crew");
 const pathDistance = (point,route) => Math.min(...route.slice(1).map((end,index)=>SegmentDistance(point,route[index],end)));
-for (let stamp=24;stamp<OPENING_GUNFIRE_TIME;stamp+=0.5) {
+for (let stamp=BeatById("01c").start + 6;stamp<OPENING_GUNFIRE_TIME;stamp+=0.5) {
   for (const id of retreatIds) {
     const actor=ActorAt(id,stamp);
     assert.ok(pathDistance(actor.p,FLOW_OPENING.retreatRoute)<0.68,"the whole party uses the later withdrawal trench corridor");
@@ -1723,32 +1724,82 @@ for (const [index,id] of retreatIds.entries()) {
   const heard=OPENING_GUNFIRE_TIME+group.responseDelay+group.members.indexOf(index)*FLOW_OPENING_RESCUE.memberResponseInterval;
   assert.ok(ActorAt(id,heard+0.1).p[1]<ActorAt(id,heard).p[1],"each soldier turns after hearing gunfire");
 }
-const rescueReady = retreatIds.map(id => ActorAt(id,ReferenceTime(107.654)));
+// 2026-11-29 concealment & tactical choreography checks:
+// 1. IJA vanguard holds the west trench mouth (x <= 35) facing west during 02b–02f.
+for (const id of ["opening6", "opening7", "opening8"]) {
+  const guard = ActorAt(id, BeatById("02c").start + 1);
+  assert.ok(guard.p[0] <= 35 && guard.heading === -Math.PI / 2, `${id} guards the west mouth of Branch facing west`);
+}
+// 2. Before 02f, Branch groups stay strictly concealed south of the 90° junction bend (z >= 70.2)
+//    inside Traffic, and South groups kneel strictly behind the new SouthRidgeBerm* earth berms
+//    occluded from the north-lip MG team.
+const southBerms = encounterScene.objects.filter(o => /^SouthRidge_/.test(o.id));
+assert.ok(southBerms.length >= 3 && southBerms.every(o => !o.cover && !o.meta?.planning), "natural earth spoil ridges conceal Luo's flanking squad without glowing green planning walls");
+const rescueReady = retreatIds.map(id => ActorAt(id, ReferenceTime(107.654)));
 assert.equal(rescueReady.filter(actor => actor.rescueLane === "branch").length,6);
 assert.equal(rescueReady.filter(actor => actor.rescueLane === "south").length,6);
 assert.equal(new Set(rescueReady.map(actor => actor.rescueGroup)).size,4,"each approach has two independent trios");
 for (const actor of rescueReady) {
   assert.equal(actor.pose,"kneel","both lanes settle into cover before the grenade signal");
   assert.ok(rescueReady.filter(other => other !== actor).every(other => Distance(actor.p,other.p)>2),"the rescue party retains loose individual cover positions");
-  assert.ok(actor.rescueLane === "branch" ? actor.p[1]<68 : actor.p[1]>72,"one lane follows the branch while the other approaches around its south side");
+  if (actor.rescueLane === "branch") {
+    assert.ok(actor.p[1] >= 70.2 && actor.p[0] <= 29.5, `${actor.id} stays concealed inside Traffic south of the 90° junction corner before 02f`);
+  } else {
+    assert.ok(actor.p[1] >= 72.5, `${actor.id} kneels behind the south ridge spoil berms`);
+    for (const mgPos of FLOW_OPENING.enemyPositions.slice(0, 2)) {
+      const mgEye = [mgPos[0], encounterTerrain.heightAt(...mgPos) + 1.15, mgPos[1]];
+      const kneelHead = [actor.p[0], encounterTerrain.heightAt(...actor.p) + 0.95, actor.p[1]];
+      assert.ok(SightBlockedByTerrain(mgEye, kneelHead, southBerms),
+        `${actor.id} crouching at [${actor.p}] is visually screened from north-lip MG [${mgPos}] by south berms`);
+    }
+  }
 }
 let mixedRescueFrames = 0;
-for (let stamp=ReferenceTime(66);stamp<ReferenceTime(105);stamp+=0.25) {
+for (let stamp = OPENING_GUNFIRE_TIME + 4; stamp < BeatById("02e").start; stamp += 0.25) {
   const actors = retreatIds.map(id => ActorAt(id,stamp));
   if (actors.some(actor => actor.pose === "walk") && actors.some(actor => actor.pose === "kneel")) mixedRescueFrames++;
   for (const actor of actors) assert.ok(Distance(actor.p,ActorAt(actor.id,stamp+0.01).p)/0.01<2.8,"rescue approaches stay below a headlong sprint");
 }
 assert.ok(mixedRescueFrames>50,"observation halts and advances are staggered across soldiers");
 for (const id of retreatIds) {
-  let reachedJunction = false, reachedSouthernBend = false, paused = false;
-  for (let stamp=ReferenceTime(66);stamp<ReferenceTime(107);stamp+=0.1) {
+  let stayedHiddenSouthOfBend = true, reachedJunctionDuringAssault = false, reachedSouthernBend = false, paused = false;
+  for (let stamp = OPENING_GUNFIRE_TIME + 2; stamp < BeatById("02f").start; stamp += 0.1) {
     const actor = ActorAt(id,stamp);
-    reachedJunction ||= Distance(actor.p,[23.5,67.2])<1.2;
+    if (actor.rescueLane === "branch" && actor.p[1] < 70.2) stayedHiddenSouthOfBend = false;
     reachedSouthernBend ||= actor.p[0]>34 && actor.p[1]>84;
-    paused ||= actor.pose === "kneel" && Distance(actor.p,ActorAt(id,ReferenceTime(107)).p)>3;
+    paused ||= actor.pose === "kneel" && Distance(actor.p,ActorAt(id,ReferenceTime(107.654)).p)>3;
   }
-  assert.ok(ActorAt(id,ReferenceTime(107)).rescueLane === "branch" ? reachedJunction : reachedSouthernBend,`${id} follows the corresponding user-drawn approach`);
+  for (let stamp = BeatById("02f").start; stamp <= BeatById("02f").end; stamp += 0.1) {
+    const actor = ActorAt(id, stamp);
+    reachedJunctionDuringAssault ||= Distance(actor.p, [23.5, 67.2]) < 1.6;
+  }
+  if (ActorAt(id, ReferenceTime(107.654)).rescueLane === "branch") {
+    assert.ok(stayedHiddenSouthOfBend, `${id} never steps into Branch before 02f grenades`);
+    assert.ok(reachedJunctionDuringAssault, `${id} storms around the 90° junction corner during 02f`);
+  } else {
+    assert.ok(reachedSouthernBend, `${id} follows the southern ridge flanking approach`);
+  }
   assert.ok(paused,`${id} pauses in cover during the approach`);
+}
+// 3. Distant occluded ForkRelief spawn, tightened Branch/Traffic trenches & flanking surface barbed wire
+{
+  const reliefStart = Group("ForkRelief").start;
+  const reliefSpawned = EvaluateFlow(reliefStart + 0.01).actors.filter(a => a.groupId === "ForkRelief");
+  assert.equal(reliefSpawned.length, 2);
+  for (const actor of reliefSpawned) {
+    assert.ok(Distance(actor.p, [61.8, 65.6]) > 90, "ForkRelief approaches from far behind the breached northeast frontline");
+    for (const obs of [[61.8, 65.6], [46, 65.6], [23.5, 67.2]]) {
+      const eye = [obs[0], encounterTerrain.heightAt(...obs) + 1.65, obs[1]];
+      assert.ok(SightBlockedByTerrain(eye, [actor.p[0], encounterTerrain.heightAt(...actor.p) + 1.8, actor.p[1]], []),
+        `${actor.id} spawn behind northeast military crest is terrain-occluded from [${obs}]`);
+    }
+  }
+  const branchSeg = encounterScene.trenches.segments.find(s => s.id === "Branch");
+  const trafficSeg = encounterScene.trenches.segments.find(s => s.id === "Traffic");
+  assert.ok(branchSeg.floorW <= 2.35 && branchSeg.floorW + 2 * branchSeg.bankW <= 3.4, "Branch trench is tightened to combat width");
+  assert.ok(trafficSeg.floorW <= 2.45 && trafficSeg.floorW + 2 * trafficSeg.bankW <= 3.55, "Traffic trench is tightened to combat width");
+  const mainWire = encounterScene.objects.filter(o => /^MainWire_/.test(o.id) && o.meta?.obstacle === "barbedWire");
+  assert.ok(mainWire.length >= 18, "surface barbed wire entanglements flank the main route");
 }
 assert.ok(ActorAt("luo",ReferenceTime(112)).p[1]<ActorAt("luo",ReferenceTime(110)).p[1],"the party jumps into the trench after the grenade blasts");
 assert.equal(EvaluateFlow(ReferenceTime(130)).actors.filter(actor=>retreatIds.includes(actor.id)&&actor.pose==="dead").length,7);

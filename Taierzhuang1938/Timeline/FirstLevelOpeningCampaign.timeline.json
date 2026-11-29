@@ -8,14 +8,14 @@
   "allowSkip": true,
   "hideHud": true,
   "hideViewmodel": true,
-  "durationS": 84,
+  "durationS": 122,
   "segments": [
     {
       "id": "01-1",
-      "title": "00 黑屏炮响 + 01A 藏短褂甩弹",
+      "title": "00 黑屏片头制作字幕与炮响 + 01A 藏短褂甩弹",
       "start": 0,
-      "durationS": 18,
-      "end": 18,
+      "durationS": 29.5,
+      "end": 29.5,
       "signals": [
         "Stage0105Done"
       ]
@@ -23,9 +23,9 @@
     {
       "id": "01-2",
       "title": "01B① 东头破防，班长带全班先撤",
-      "start": 18,
-      "durationS": 10,
-      "end": 28,
+      "start": 29.5,
+      "durationS": 14,
+      "end": 43.5,
       "signals": [
         "Stage0105Done"
       ]
@@ -33,9 +33,9 @@
     {
       "id": "01-3",
       "title": "01B②③ 最后两人贴耳密谋与洞口塌方",
-      "start": 28,
-      "durationS": 16,
-      "end": 44,
+      "start": 43.5,
+      "durationS": 25,
+      "end": 68.5,
       "signals": [
         "Stage0105Done"
       ]
@@ -43,9 +43,9 @@
     {
       "id": "01-4",
       "title": "02A 塌木苏醒：补刀杀俘与尸背架机枪",
-      "start": 44,
-      "durationS": 9,
-      "end": 53,
+      "start": 68.5,
+      "durationS": 11,
+      "end": 79.5,
       "signals": [
         "Stage0105Done",
         "DugoutCollapsed"
@@ -54,9 +54,9 @@
     {
       "id": "02-1",
       "title": "02B 审问冬瓜、狂抽新兵、血刀抵眉心",
-      "start": 53,
-      "durationS": 25,
-      "end": 78,
+      "start": 79.5,
+      "durationS": 35.5,
+      "end": 115,
       "signals": [
         "Stage0105Done",
         "DugoutCollapsed"
@@ -65,9 +65,9 @@
     {
       "id": "02-2",
       "title": "02C① 零预警突袭反扑，何有田掀木甩大刀",
-      "start": 78,
-      "durationS": 6,
-      "end": 84,
+      "start": 115,
+      "durationS": 7,
+      "end": 122,
       "signals": [
         "Stage0105Done",
         "DugoutCollapsed"
@@ -479,7 +479,7 @@
           }
         },
         {
-          "t": 6,
+          "t": 14.8,
           "dur": 0.8,
           "keepMove": true,
           "id": "01-1_wake",
@@ -496,7 +496,7 @@
           }
         },
         {
-          "t": 10.2,
+          "t": 21,
           "dur": 0.8,
           "keepMove": true,
           "id": "01-1_liu",
@@ -513,7 +513,7 @@
           }
         },
         {
-          "t": 18,
+          "t": 29.5,
           "dur": 0.7,
           "keepMove": true,
           "id": "01-2_door",
@@ -530,7 +530,7 @@
           }
         },
         {
-          "t": 28,
+          "t": 43.5,
           "dur": 0.6,
           "keepMove": true,
           "id": "01-3_whisper",
@@ -553,7 +553,7 @@
           }
         },
         {
-          "t": 40.4,
+          "t": 63,
           "dur": 2.3,
           "keepMove": true,
           "id": "01-3_rush",
@@ -583,7 +583,7 @@
           "shake": 0.25
         },
         {
-          "t": 42.7,
+          "t": 67.03,
           "dur": 0.9,
           "keepMove": true,
           "id": "01-3_blast",
@@ -610,7 +610,7 @@
           "shake": 0.95
         },
         {
-          "t": 44,
+          "t": 68.5,
           "dur": 0,
           "keepMove": true,
           "id": "01-4_wake",
@@ -626,7 +626,7 @@
           }
         },
         {
-          "t": 47.4,
+          "t": 72.8,
           "dur": 0.7,
           "keepMove": true,
           "id": "01-4_bayonet",
@@ -650,7 +650,7 @@
           }
         },
         {
-          "t": 50.8,
+          "t": 76.8,
           "dur": 0.8,
           "keepMove": true,
           "id": "01-4_officer",
@@ -680,7 +680,7 @@
           }
         },
         {
-          "t": 53,
+          "t": 79.5,
           "dur": 0.8,
           "keepMove": true,
           "id": "02-1_interrogate",
@@ -710,7 +710,7 @@
           }
         },
         {
-          "t": 61.4,
+          "t": 94,
           "dur": 0.7,
           "keepMove": true,
           "id": "02-1_recruit",
@@ -740,7 +740,7 @@
           }
         },
         {
-          "t": 68,
+          "t": 104.8,
           "dur": 0.7,
           "keepMove": true,
           "id": "02-1_stab",
@@ -770,7 +770,7 @@
           }
         },
         {
-          "t": 73.8,
+          "t": 109.71,
           "dur": 0.5,
           "keepMove": true,
           "id": "02-1_slapped",
@@ -794,7 +794,7 @@
           }
         },
         {
-          "t": 75.8,
+          "t": 112,
           "dur": 0.7,
           "keepMove": true,
           "id": "02-1_blade_face",
@@ -818,7 +818,7 @@
           }
         },
         {
-          "t": 78,
+          "t": 115,
           "dur": 0.8,
           "keepMove": true,
           "id": "02-2_ambush",
@@ -846,7 +846,7 @@
           }
         },
         {
-          "t": 80.5,
+          "t": 117.92,
           "dur": 1,
           "keepMove": true,
           "id": "02-2_he_lift",
@@ -874,7 +874,7 @@
           }
         },
         {
-          "t": 82.6,
+          "t": 120.37,
           "dur": 1.2,
           "keepMove": true,
           "id": "02-2_handoff_officer",
@@ -908,18 +908,126 @@
       "type": "animation",
       "target": "Donggua",
       "keys": [
-        { "t": 0, "x": 67.1, "z": 65.2, "yawDeg": 31, "stance": "crouch", "state": "alive", "weapon": null, "clip": "PvCrouchRestRifle" },
-        { "t": 6, "x": 67.1, "z": 65.2, "yawDeg": 31, "stance": "crouch", "state": "alive", "weapon": null, "clip": "OpeningDongguaNudgePack" },
-        { "t": 10, "x": 67.1, "z": 65.2, "yawDeg": 31, "stance": "crouch", "state": "alive", "weapon": null, "clip": "PvCrouchRestRifle" },
-        { "t": 28, "x": 66.8, "z": 64.9, "yawDeg": 28, "stance": "crouch", "state": "alive", "weapon": null, "clip": "OpeningDongguaWhisper" },
-        { "t": 40.2, "x": 65.2, "z": 64.5, "yawDeg": 90, "stance": "stand", "state": "alive", "weapon": "HanYang", "clip": null },
-        { "t": 41.8, "x": 62.4, "z": 64.3, "yawDeg": -85, "stance": "stand", "state": "alive", "weapon": "HanYang", "clip": "OpeningDongguaDiveBlast" },
-        { "t": 44, "x": 60.4, "z": 64.9, "yawDeg": 90, "stance": "prone", "state": "down", "weapon": null, "clip": null },
-        { "t": 52.5, "x": 59.5, "z": 64.6, "yawDeg": 90, "stance": "crouch", "state": "alive", "weapon": null, "clip": "CaptiveKneelMud" },
-        { "t": 56.6, "x": 59.5, "z": 64.6, "yawDeg": 92, "stance": "crouch", "state": "alive", "weapon": null, "clip": "OpeningDongguaSpitDefiant" },
-        { "t": 62.6, "x": 59.5, "z": 64.6, "yawDeg": 92, "stance": "crouch", "state": "alive", "weapon": null, "clip": "CaptiveKneelMud" },
-        { "t": 68.1, "x": 59.5, "z": 64.6, "yawDeg": 78, "stance": "crouch", "state": "alive", "weapon": null, "clip": "OpeningDongguaStabbedCollapse" },
-        { "t": 73.5, "x": 59.7, "z": 64.7, "yawDeg": 78, "stance": "prone", "state": "down", "weapon": null, "clip": null }
+        {
+          "t": 0,
+          "x": 67.1,
+          "z": 65.2,
+          "yawDeg": 31,
+          "stance": "crouch",
+          "state": "alive",
+          "weapon": null,
+          "clip": "PvCrouchRestRifle"
+        },
+        {
+          "t": 14.8,
+          "x": 67.1,
+          "z": 65.2,
+          "yawDeg": 31,
+          "stance": "crouch",
+          "state": "alive",
+          "weapon": null,
+          "clip": "OpeningDongguaNudgePack"
+        },
+        {
+          "t": 20.8,
+          "x": 67.1,
+          "z": 65.2,
+          "yawDeg": 31,
+          "stance": "crouch",
+          "state": "alive",
+          "weapon": null,
+          "clip": "PvCrouchRestRifle"
+        },
+        {
+          "t": 43.5,
+          "x": 66.8,
+          "z": 64.9,
+          "yawDeg": 28,
+          "stance": "crouch",
+          "state": "alive",
+          "weapon": null,
+          "clip": "OpeningDongguaWhisper"
+        },
+        {
+          "t": 62.69,
+          "x": 65.2,
+          "z": 64.5,
+          "yawDeg": 90,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "HanYang",
+          "clip": null
+        },
+        {
+          "t": 65.45,
+          "x": 62.4,
+          "z": 64.3,
+          "yawDeg": -85,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "HanYang",
+          "clip": "OpeningDongguaDiveBlast"
+        },
+        {
+          "t": 68.5,
+          "x": 60.4,
+          "z": 64.9,
+          "yawDeg": 90,
+          "stance": "prone",
+          "state": "down",
+          "weapon": null,
+          "clip": null
+        },
+        {
+          "t": 78.89,
+          "x": 59.5,
+          "z": 64.6,
+          "yawDeg": 90,
+          "stance": "crouch",
+          "state": "alive",
+          "weapon": null,
+          "clip": "CaptiveKneelMud"
+        },
+        {
+          "t": 85.71,
+          "x": 59.5,
+          "z": 64.6,
+          "yawDeg": 92,
+          "stance": "crouch",
+          "state": "alive",
+          "weapon": null,
+          "clip": "OpeningDongguaSpitDefiant"
+        },
+        {
+          "t": 95.6,
+          "x": 59.5,
+          "z": 64.6,
+          "yawDeg": 92,
+          "stance": "crouch",
+          "state": "alive",
+          "weapon": null,
+          "clip": "CaptiveKneelMud"
+        },
+        {
+          "t": 104.88,
+          "x": 59.5,
+          "z": 64.6,
+          "yawDeg": 78,
+          "stance": "crouch",
+          "state": "alive",
+          "weapon": null,
+          "clip": "OpeningDongguaStabbedCollapse"
+        },
+        {
+          "t": 109.43,
+          "x": 59.7,
+          "z": 64.7,
+          "yawDeg": 78,
+          "stance": "prone",
+          "state": "down",
+          "weapon": null,
+          "clip": null
+        }
       ]
     },
     {
@@ -927,16 +1035,113 @@
       "type": "animation",
       "target": "Luo",
       "keys": [
-        { "t": 0, "x": 63.5, "z": 64.5, "yawDeg": 90, "stance": "stand", "state": "alive", "weapon": "HanYang", "clip": "PvStandTalkSlung" },
-        { "t": 21.4, "x": 63.4, "z": 64.5, "yawDeg": 86, "stance": "stand", "state": "alive", "weapon": "HanYang", "clip": "OpeningLuoCommandRetreat" },
-        { "t": 25.6, "x": 62.5, "z": 64.7, "yawDeg": 90, "stance": "stand", "state": "alive", "weapon": "HanYang", "clip": null },
-        { "t": 28, "x": 53.5, "z": 65.3, "yawDeg": 90, "stance": "stand", "state": "alive", "weapon": "HanYang", "clip": null },
-        { "t": 32, "x": 42, "z": 66, "yawDeg": 90, "stance": "stand", "state": "alive", "visible": false, "clip": null },
-        { "t": 70.5, "x": 58, "z": 70.2, "yawDeg": 0, "stance": "crouch", "state": "alive", "visible": true, "weapon": "Dadao", "clip": null },
-        { "t": 78, "x": 58, "z": 70.2, "yawDeg": 0, "stance": "stand", "state": "alive", "weapon": "Dadao", "throw": { "t": 78, "to": [56, 61.6] } },
-        { "t": 79.4, "x": 58.6, "z": 67.2, "yawDeg": -10, "stance": "stand", "state": "alive", "weapon": "Dadao", "clip": null },
-        { "t": 80.2, "x": 60.4, "z": 64.6, "yawDeg": -35, "stance": "stand", "state": "alive", "weapon": "Dadao", "clip": "OpeningLuoDadaoSlash" },
-        { "t": 83, "x": 60.6, "z": 65.1, "yawDeg": 75, "stance": "stand", "state": "alive", "weapon": "Dadao", "clip": null }
+        {
+          "t": 0,
+          "x": 63.5,
+          "z": 64.5,
+          "yawDeg": 90,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "HanYang",
+          "clip": "PvStandTalkSlung"
+        },
+        {
+          "t": 34,
+          "x": 63.4,
+          "z": 64.5,
+          "yawDeg": 86,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "HanYang",
+          "clip": "OpeningLuoCommandRetreat"
+        },
+        {
+          "t": 39.69,
+          "x": 62.5,
+          "z": 64.7,
+          "yawDeg": 90,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "HanYang",
+          "clip": null
+        },
+        {
+          "t": 43.5,
+          "x": 53.5,
+          "z": 65.3,
+          "yawDeg": 90,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "HanYang",
+          "clip": null
+        },
+        {
+          "t": 49.79,
+          "x": 42,
+          "z": 66,
+          "yawDeg": 90,
+          "stance": "stand",
+          "state": "alive",
+          "visible": false,
+          "clip": null
+        },
+        {
+          "t": 106.91,
+          "x": 58,
+          "z": 73.6,
+          "yawDeg": 0,
+          "stance": "crouch",
+          "state": "alive",
+          "visible": true,
+          "weapon": "Dadao",
+          "clip": null
+        },
+        {
+          "t": 115,
+          "x": 58,
+          "z": 73.6,
+          "yawDeg": 0,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "Dadao",
+          "throw": {
+            "t": 115,
+            "to": [
+              56,
+              61.6
+            ]
+          }
+        },
+        {
+          "t": 116.63,
+          "x": 58.6,
+          "z": 67.2,
+          "yawDeg": -10,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "Dadao",
+          "clip": null
+        },
+        {
+          "t": 117.57,
+          "x": 60.4,
+          "z": 64.6,
+          "yawDeg": -35,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "Dadao",
+          "clip": "OpeningLuoDadaoSlash"
+        },
+        {
+          "t": 120.83,
+          "x": 60.6,
+          "z": 65.1,
+          "yawDeg": 75,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "Dadao",
+          "clip": null
+        }
       ]
     },
     {
@@ -944,11 +1149,56 @@
       "type": "animation",
       "target": "Yaowa",
       "keys": [
-        { "t": 0, "x": 64.9, "z": 63.1, "yawDeg": 115, "stance": "crouch", "state": "alive", "weapon": "HanYang", "clip": "OpeningYaowaCountShells" },
-        { "t": 24.4, "x": 64.6, "z": 63.4, "yawDeg": 95, "stance": "stand", "state": "alive", "weapon": "HanYang", "clip": "PvStandTalkSlung" },
-        { "t": 25.5, "x": 62.6, "z": 64.5, "yawDeg": 90, "stance": "stand", "state": "alive", "weapon": "HanYang", "clip": null },
-        { "t": 28, "x": 52, "z": 65.3, "yawDeg": 90, "stance": "stand", "state": "alive", "weapon": "HanYang", "clip": null },
-        { "t": 31, "x": 40, "z": 66, "yawDeg": 90, "stance": "stand", "state": "alive", "visible": false, "clip": null }
+        {
+          "t": 0,
+          "x": 64.9,
+          "z": 63.1,
+          "yawDeg": 115,
+          "stance": "crouch",
+          "state": "alive",
+          "weapon": "HanYang",
+          "clip": "OpeningYaowaCountShells"
+        },
+        {
+          "t": 37.8,
+          "x": 64.6,
+          "z": 63.4,
+          "yawDeg": 95,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "HanYang",
+          "clip": "PvStandTalkSlung"
+        },
+        {
+          "t": 39.53,
+          "x": 62.6,
+          "z": 64.5,
+          "yawDeg": 90,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "HanYang",
+          "clip": null
+        },
+        {
+          "t": 43.5,
+          "x": 52,
+          "z": 65.3,
+          "yawDeg": 90,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "HanYang",
+          "clip": null
+        },
+        {
+          "t": 48.22,
+          "x": 40,
+          "z": 66,
+          "yawDeg": 90,
+          "stance": "stand",
+          "state": "alive",
+          "visible": false,
+          "clip": null
+        }
       ]
     },
     {
@@ -956,14 +1206,89 @@
       "type": "animation",
       "target": "LiuWencai",
       "keys": [
-        { "t": 0, "x": 68.5, "z": 63.2, "yawDeg": 120, "stance": "crouch", "state": "alive", "weapon": "HanYang", "clip": "PvCrouchRestRifle" },
-        { "t": 10, "x": 68.5, "z": 63.2, "yawDeg": 120, "stance": "crouch", "state": "alive", "weapon": null, "clip": "OpeningLiuTossClips" },
-        { "t": 14, "x": 68.5, "z": 63.2, "yawDeg": 120, "stance": "crouch", "state": "alive", "weapon": "HanYang", "clip": "PvCrouchRestRifle" },
-        { "t": 25.8, "x": 66, "z": 64, "yawDeg": 95, "stance": "stand", "state": "alive", "weapon": "HanYang", "clip": null },
-        { "t": 28.2, "x": 54, "z": 65.2, "yawDeg": 90, "stance": "stand", "state": "alive", "weapon": "HanYang", "clip": null },
-        { "t": 32, "x": 42, "z": 66, "yawDeg": 90, "stance": "stand", "state": "alive", "visible": false, "clip": null },
-        { "t": 78.2, "x": 55.4, "z": 70.2, "yawDeg": 0, "stance": "crouch", "state": "alive", "visible": true, "weapon": "HanYang", "aim": true, "clip": null },
-        { "t": 81.2, "x": 57.6, "z": 66.2, "yawDeg": 10, "stance": "stand", "state": "alive", "weapon": "HanYang", "aim": true, "clip": null }
+        {
+          "t": 0,
+          "x": 68.5,
+          "z": 63.2,
+          "yawDeg": 120,
+          "stance": "crouch",
+          "state": "alive",
+          "weapon": "HanYang",
+          "clip": "PvCrouchRestRifle"
+        },
+        {
+          "t": 20.8,
+          "x": 68.5,
+          "z": 63.2,
+          "yawDeg": 120,
+          "stance": "crouch",
+          "state": "alive",
+          "weapon": null,
+          "clip": "OpeningLiuTossClips"
+        },
+        {
+          "t": 25.14,
+          "x": 68.5,
+          "z": 63.2,
+          "yawDeg": 120,
+          "stance": "crouch",
+          "state": "alive",
+          "weapon": "HanYang",
+          "clip": "PvCrouchRestRifle"
+        },
+        {
+          "t": 40,
+          "x": 66,
+          "z": 64,
+          "yawDeg": 95,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "HanYang",
+          "clip": null
+        },
+        {
+          "t": 43.81,
+          "x": 54,
+          "z": 65.2,
+          "yawDeg": 90,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "HanYang",
+          "clip": null
+        },
+        {
+          "t": 49.79,
+          "x": 42,
+          "z": 66,
+          "yawDeg": 90,
+          "stance": "stand",
+          "state": "alive",
+          "visible": false,
+          "clip": null
+        },
+        {
+          "t": 115.23,
+          "x": 55.4,
+          "z": 73.6,
+          "yawDeg": 0,
+          "stance": "crouch",
+          "state": "alive",
+          "visible": true,
+          "weapon": "HanYang",
+          "aim": true,
+          "clip": null
+        },
+        {
+          "t": 118.73,
+          "x": 57.6,
+          "z": 66.2,
+          "yawDeg": 10,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "HanYang",
+          "aim": true,
+          "clip": null
+        }
       ]
     },
     {
@@ -971,14 +1296,88 @@
       "type": "animation",
       "target": "HeYoutian",
       "keys": [
-        { "t": 0, "x": 69.1, "z": 65.7, "yawDeg": 75, "stance": "crouch", "state": "alive", "weapon": null, "clip": "OpeningHeNapGrumble" },
-        { "t": 5.5, "x": 69.1, "z": 65.7, "yawDeg": 75, "stance": "crouch", "state": "alive", "weapon": "HanYang", "clip": "PvCrouchRestRifle" },
-        { "t": 26, "x": 65.8, "z": 64.8, "yawDeg": 92, "stance": "stand", "state": "alive", "weapon": "HanYang", "clip": null },
-        { "t": 28.5, "x": 55, "z": 65.3, "yawDeg": 90, "stance": "stand", "state": "alive", "weapon": "HanYang", "clip": null },
-        { "t": 32.5, "x": 43, "z": 66, "yawDeg": 90, "stance": "stand", "state": "alive", "visible": false, "clip": null },
-        { "t": 78.2, "x": 60.5, "z": 70.1, "yawDeg": -10, "stance": "crouch", "state": "alive", "visible": true, "weapon": "HanYang", "aim": true, "clip": null },
-        { "t": 80.2, "x": 62, "z": 65.4, "yawDeg": 20, "stance": "stand", "state": "alive", "weapon": null, "clip": null },
-        { "t": 80.7, "x": 62, "z": 64.9, "yawDeg": 15, "stance": "crouch", "state": "alive", "weapon": null, "clip": "OpeningHeLiftBeamTossDadao" }
+        {
+          "t": 0,
+          "x": 69.1,
+          "z": 65.7,
+          "yawDeg": 75,
+          "stance": "crouch",
+          "state": "alive",
+          "weapon": null,
+          "clip": "OpeningHeNapGrumble"
+        },
+        {
+          "t": 13.67,
+          "x": 69.1,
+          "z": 65.7,
+          "yawDeg": 75,
+          "stance": "crouch",
+          "state": "alive",
+          "weapon": "HanYang",
+          "clip": "PvCrouchRestRifle"
+        },
+        {
+          "t": 40.32,
+          "x": 65.8,
+          "z": 64.8,
+          "yawDeg": 92,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "HanYang",
+          "clip": null
+        },
+        {
+          "t": 44.29,
+          "x": 55,
+          "z": 65.3,
+          "yawDeg": 90,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "HanYang",
+          "clip": null
+        },
+        {
+          "t": 50.58,
+          "x": 43,
+          "z": 66,
+          "yawDeg": 90,
+          "stance": "stand",
+          "state": "alive",
+          "visible": false,
+          "clip": null
+        },
+        {
+          "t": 115.23,
+          "x": 60.5,
+          "z": 70.1,
+          "yawDeg": -10,
+          "stance": "crouch",
+          "state": "alive",
+          "visible": true,
+          "weapon": "HanYang",
+          "aim": true,
+          "clip": null
+        },
+        {
+          "t": 117.57,
+          "x": 62,
+          "z": 65.4,
+          "yawDeg": 20,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": null,
+          "clip": null
+        },
+        {
+          "t": 118.15,
+          "x": 62,
+          "z": 64.9,
+          "yawDeg": 15,
+          "stance": "crouch",
+          "state": "alive",
+          "weapon": null,
+          "clip": "OpeningHeLiftBeamTossDadao"
+        }
       ]
     },
     {
@@ -986,11 +1385,52 @@
       "type": "animation",
       "target": "Runner",
       "keys": [
-        { "t": 0, "x": 52, "z": 65.3, "yawDeg": -90, "stance": "stand", "state": "alive", "visible": false },
-        { "t": 16.5, "x": 52, "z": 65.3, "yawDeg": -90, "stance": "stand", "state": "alive", "visible": true },
-        { "t": 18.2, "x": 61.4, "z": 64.8, "yawDeg": -85, "stance": "stand", "state": "alive", "clip": "OpeningRunnerBreachReport" },
-        { "t": 24.8, "x": 56, "z": 65.2, "yawDeg": 90, "stance": "stand", "state": "alive", "clip": null },
-        { "t": 28.5, "x": 40, "z": 66, "yawDeg": 90, "stance": "stand", "state": "alive", "visible": false, "clip": null }
+        {
+          "t": 0,
+          "x": 52,
+          "z": 65.3,
+          "yawDeg": -90,
+          "stance": "stand",
+          "state": "alive",
+          "visible": false
+        },
+        {
+          "t": 27.87,
+          "x": 52,
+          "z": 65.3,
+          "yawDeg": -90,
+          "stance": "stand",
+          "state": "alive",
+          "visible": true
+        },
+        {
+          "t": 29.76,
+          "x": 61.4,
+          "z": 64.8,
+          "yawDeg": -85,
+          "stance": "stand",
+          "state": "alive",
+          "clip": "OpeningRunnerBreachReport"
+        },
+        {
+          "t": 38.43,
+          "x": 56,
+          "z": 65.2,
+          "yawDeg": 90,
+          "stance": "stand",
+          "state": "alive",
+          "clip": null
+        },
+        {
+          "t": 44.29,
+          "x": 40,
+          "z": 66,
+          "yawDeg": 90,
+          "stance": "stand",
+          "state": "alive",
+          "visible": false,
+          "clip": null
+        }
       ]
     },
     {
@@ -998,10 +1438,43 @@
       "type": "animation",
       "target": "WoundedNra",
       "keys": [
-        { "t": 0, "x": 58.6, "z": 64.5, "yawDeg": 90, "stance": "prone", "state": "alive", "visible": false },
-        { "t": 44, "x": 58.6, "z": 64.5, "yawDeg": 90, "stance": "prone", "state": "alive", "visible": true, "clip": null },
-        { "t": 47.4, "x": 58.6, "z": 64.5, "yawDeg": 90, "stance": "prone", "state": "alive", "clip": "OpeningWoundedNraBayoneted" },
-        { "t": 51, "x": 58.6, "z": 64.5, "yawDeg": 90, "stance": "prone", "state": "down", "clip": null }
+        {
+          "t": 0,
+          "x": 58.6,
+          "z": 64.5,
+          "yawDeg": 90,
+          "stance": "prone",
+          "state": "alive",
+          "visible": false
+        },
+        {
+          "t": 68.5,
+          "x": 58.6,
+          "z": 64.5,
+          "yawDeg": 90,
+          "stance": "prone",
+          "state": "alive",
+          "visible": true,
+          "clip": null
+        },
+        {
+          "t": 72.8,
+          "x": 58.6,
+          "z": 64.5,
+          "yawDeg": 90,
+          "stance": "prone",
+          "state": "alive",
+          "clip": "OpeningWoundedNraBayoneted"
+        },
+        {
+          "t": 77.05,
+          "x": 58.6,
+          "z": 64.5,
+          "yawDeg": 90,
+          "stance": "prone",
+          "state": "down",
+          "clip": null
+        }
       ]
     },
     {
@@ -1009,8 +1482,24 @@
       "type": "animation",
       "target": "CorpseLip1",
       "keys": [
-        { "t": 0, "x": 55.4, "z": 61.8, "yawDeg": 0, "stance": "prone", "state": "down", "visible": false },
-        { "t": 44.5, "x": 55.4, "z": 61.8, "yawDeg": 0, "stance": "prone", "state": "down", "visible": true }
+        {
+          "t": 0,
+          "x": 55.4,
+          "z": 61.8,
+          "yawDeg": 0,
+          "stance": "prone",
+          "state": "down",
+          "visible": false
+        },
+        {
+          "t": 69.13,
+          "x": 55.4,
+          "z": 61.8,
+          "yawDeg": 0,
+          "stance": "prone",
+          "state": "down",
+          "visible": true
+        }
       ]
     },
     {
@@ -1018,8 +1507,24 @@
       "type": "animation",
       "target": "CorpseLip2",
       "keys": [
-        { "t": 0, "x": 56.6, "z": 61.9, "yawDeg": 20, "stance": "prone", "state": "down", "visible": false },
-        { "t": 44.5, "x": 56.6, "z": 61.9, "yawDeg": 20, "stance": "prone", "state": "down", "visible": true }
+        {
+          "t": 0,
+          "x": 56.6,
+          "z": 61.9,
+          "yawDeg": 20,
+          "stance": "prone",
+          "state": "down",
+          "visible": false
+        },
+        {
+          "t": 69.13,
+          "x": 56.6,
+          "z": 61.9,
+          "yawDeg": 20,
+          "stance": "prone",
+          "state": "down",
+          "visible": true
+        }
       ]
     },
     {
@@ -1027,15 +1532,95 @@
       "type": "animation",
       "target": "IjaOfficer",
       "keys": [
-        { "t": 0, "x": 52.5, "z": 63.8, "yawDeg": -90, "stance": "stand", "state": "alive", "visible": false },
-        { "t": 48, "x": 53.5, "z": 63.8, "yawDeg": -90, "stance": "stand", "state": "alive", "visible": true, "weapon": null },
-        { "t": 51.2, "x": 57.5, "z": 64, "yawDeg": -85, "stance": "stand", "state": "alive", "weapon": null, "clip": null },
-        { "t": 53, "x": 57.5, "z": 64, "yawDeg": -72, "stance": "stand", "state": "alive", "weapon": null, "clip": "OpeningOfficerOrderInterrogate" },
-        { "t": 61.4, "x": 57.6, "z": 64.4, "yawDeg": -50, "stance": "stand", "state": "alive", "weapon": null, "clip": "PvStandPointL" },
-        { "t": 63.8, "x": 58, "z": 64.8, "yawDeg": -22, "stance": "stand", "state": "alive", "weapon": null, "clip": "OpeningOfficerSlapRecruit" },
-        { "t": 69.5, "x": 58, "z": 64.8, "yawDeg": -65, "stance": "stand", "state": "alive", "weapon": null, "clip": "PvStandPointL" },
-        { "t": 75.4, "x": 58.3, "z": 64.2, "yawDeg": -82, "stance": "stand", "state": "alive", "weapon": null, "clip": "OpeningOfficerWipePoint" },
-        { "t": 81.4, "x": 59.2, "z": 64.6, "yawDeg": -86, "stance": "stand", "state": "alive", "weapon": "Dadao", "clip": "OpeningOfficerWoundedLunge" }
+        {
+          "t": 0,
+          "x": 52.5,
+          "z": 63.8,
+          "yawDeg": -90,
+          "stance": "stand",
+          "state": "alive",
+          "visible": false
+        },
+        {
+          "t": 73.51,
+          "x": 53.5,
+          "z": 63.8,
+          "yawDeg": -90,
+          "stance": "stand",
+          "state": "alive",
+          "visible": true,
+          "weapon": null
+        },
+        {
+          "t": 77.29,
+          "x": 57.5,
+          "z": 64,
+          "yawDeg": -85,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": null,
+          "clip": null
+        },
+        {
+          "t": 79.5,
+          "x": 57.5,
+          "z": 64,
+          "yawDeg": -72,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": null,
+          "clip": "OpeningOfficerOrderInterrogate"
+        },
+        {
+          "t": 94,
+          "x": 57.6,
+          "z": 64.4,
+          "yawDeg": -50,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": null,
+          "clip": "PvStandPointL"
+        },
+        {
+          "t": 97.2,
+          "x": 58,
+          "z": 64.8,
+          "yawDeg": -22,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": null,
+          "clip": "OpeningOfficerSlapRecruit"
+        },
+        {
+          "t": 106.06,
+          "x": 58,
+          "z": 64.8,
+          "yawDeg": -65,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": null,
+          "clip": "PvStandPointL"
+        },
+        {
+          "t": 111.54,
+          "x": 58.3,
+          "z": 64.2,
+          "yawDeg": -82,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": null,
+          "clip": "OpeningOfficerWipePoint"
+        },
+        {
+          "t": 118.97,
+          "x": 59.2,
+          "z": 64.6,
+          "yawDeg": -86,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "Dadao",
+          "clip": "OpeningOfficerWoundedLunge"
+        }
       ]
     },
     {
@@ -1043,14 +1628,86 @@
       "type": "animation",
       "target": "Interpreter",
       "keys": [
-        { "t": 0, "x": 54, "z": 63.2, "yawDeg": -90, "stance": "stand", "state": "alive", "visible": false, "weapon": null },
-        { "t": 48.5, "x": 54.5, "z": 63.2, "yawDeg": -90, "stance": "stand", "state": "alive", "visible": true, "weapon": null },
-        { "t": 51.8, "x": 58.4, "z": 64.4, "yawDeg": -85, "stance": "stand", "state": "alive", "weapon": null, "clip": null },
-        { "t": 55.2, "x": 58.5, "z": 64.4, "yawDeg": -88, "stance": "stand", "state": "alive", "weapon": null, "clip": "OpeningInterpreterInterrogateSlap" },
-        { "t": 61.2, "x": 58.2, "z": 63.7, "yawDeg": -55, "stance": "stand", "state": "alive", "weapon": null, "clip": null },
-        { "t": 79.4, "x": 57, "z": 63.5, "yawDeg": 90, "stance": "stand", "state": "alive", "weapon": null, "clip": "VilPanicRun" },
-        { "t": 81.2, "x": 54.2, "z": 64.2, "yawDeg": 90, "stance": "stand", "state": "alive", "weapon": null, "clip": "ShotCollapse" },
-        { "t": 82.8, "x": 54.2, "z": 64.2, "yawDeg": 90, "stance": "prone", "state": "down", "weapon": null, "clip": null }
+        {
+          "t": 0,
+          "x": 54,
+          "z": 63.2,
+          "yawDeg": -90,
+          "stance": "stand",
+          "state": "alive",
+          "visible": false,
+          "weapon": null
+        },
+        {
+          "t": 74.09,
+          "x": 54.5,
+          "z": 63.2,
+          "yawDeg": -90,
+          "stance": "stand",
+          "state": "alive",
+          "visible": true,
+          "weapon": null
+        },
+        {
+          "t": 78.03,
+          "x": 58.4,
+          "z": 64.4,
+          "yawDeg": -85,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": null,
+          "clip": null
+        },
+        {
+          "t": 83.3,
+          "x": 58.5,
+          "z": 64.4,
+          "yawDeg": -88,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": null,
+          "clip": "OpeningInterpreterInterrogateSlap"
+        },
+        {
+          "t": 93.65,
+          "x": 58.2,
+          "z": 63.7,
+          "yawDeg": -55,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": null,
+          "clip": null
+        },
+        {
+          "t": 116.63,
+          "x": 57,
+          "z": 63.5,
+          "yawDeg": 90,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": null,
+          "clip": "VilPanicRun"
+        },
+        {
+          "t": 118.73,
+          "x": 54.2,
+          "z": 64.2,
+          "yawDeg": 90,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": null,
+          "clip": "ShotCollapse"
+        },
+        {
+          "t": 120.6,
+          "x": 54.2,
+          "z": 64.2,
+          "yawDeg": 90,
+          "stance": "prone",
+          "state": "down",
+          "weapon": null,
+          "clip": null
+        }
       ]
     },
     {
@@ -1058,13 +1715,76 @@
       "type": "animation",
       "target": "IjaYi",
       "keys": [
-        { "t": 0, "x": 57.5, "z": 62.6, "yawDeg": -90, "stance": "stand", "state": "alive", "visible": false, "weapon": "Type38" },
-        { "t": 44.8, "x": 57.8, "z": 63.8, "yawDeg": -105, "stance": "stand", "state": "alive", "visible": true, "weapon": "Type38" },
-        { "t": 47.4, "x": 58.4, "z": 64.2, "yawDeg": -120, "stance": "stand", "state": "alive", "weapon": "Type38", "clip": "OpeningIjaYiKillWounded" },
-        { "t": 51.4, "x": 60.4, "z": 64.1, "yawDeg": 72, "stance": "stand", "state": "alive", "weapon": "Type38", "clip": null },
-        { "t": 72.5, "x": 61.5, "z": 64.1, "yawDeg": -125, "stance": "stand", "state": "alive", "weapon": "Type38", "clip": "OpeningIjaYiFindSlapPlayer" },
-        { "t": 80.5, "x": 61.2, "z": 64.3, "yawDeg": 35, "stance": "stand", "state": "alive", "weapon": "Type38", "clip": "ShotCollapse" },
-        { "t": 82.2, "x": 61.2, "z": 64.3, "yawDeg": 35, "stance": "prone", "state": "down", "weapon": "Type38", "clip": null }
+        {
+          "t": 0,
+          "x": 57.5,
+          "z": 62.6,
+          "yawDeg": -90,
+          "stance": "stand",
+          "state": "alive",
+          "visible": false,
+          "weapon": "Type38"
+        },
+        {
+          "t": 69.51,
+          "x": 57.8,
+          "z": 63.8,
+          "yawDeg": -105,
+          "stance": "stand",
+          "state": "alive",
+          "visible": true,
+          "weapon": "Type38"
+        },
+        {
+          "t": 72.8,
+          "x": 58.4,
+          "z": 64.2,
+          "yawDeg": -120,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "Type38",
+          "clip": "OpeningIjaYiKillWounded"
+        },
+        {
+          "t": 77.54,
+          "x": 60.4,
+          "z": 64.1,
+          "yawDeg": 72,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "Type38",
+          "clip": null
+        },
+        {
+          "t": 108.59,
+          "x": 61.5,
+          "z": 64.1,
+          "yawDeg": -125,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "Type38",
+          "clip": "OpeningIjaYiFindSlapPlayer"
+        },
+        {
+          "t": 117.92,
+          "x": 61.2,
+          "z": 64.3,
+          "yawDeg": 35,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "Type38",
+          "clip": "ShotCollapse"
+        },
+        {
+          "t": 119.9,
+          "x": 61.2,
+          "z": 64.3,
+          "yawDeg": 35,
+          "stance": "prone",
+          "state": "down",
+          "weapon": "Type38",
+          "clip": null
+        }
       ]
     },
     {
@@ -1072,14 +1792,87 @@
       "type": "animation",
       "target": "IjaDing",
       "keys": [
-        { "t": 0, "x": 55.2, "z": 65.4, "yawDeg": -90, "stance": "stand", "state": "alive", "visible": false, "weapon": "Type38" },
-        { "t": 46, "x": 56.4, "z": 65.4, "yawDeg": -90, "stance": "stand", "state": "alive", "visible": true, "weapon": "Type38" },
-        { "t": 62, "x": 58.2, "z": 65.5, "yawDeg": -120, "stance": "stand", "state": "alive", "weapon": "Type38", "clip": null },
-        { "t": 63.8, "x": 58.4, "z": 65.3, "yawDeg": 155, "stance": "stand", "state": "alive", "weapon": "Type38", "clip": "OpeningRecruitTremble" },
-        { "t": 68, "x": 58.8, "z": 65, "yawDeg": -102, "stance": "stand", "state": "alive", "weapon": "Type38", "clip": "OpeningRecruitDoubleStab" },
-        { "t": 75.8, "x": 60.9, "z": 64.8, "yawDeg": -95, "stance": "stand", "state": "alive", "weapon": "Type38", "aim": true, "clip": "BayonetClearWood" },
-        { "t": 79.3, "x": 61, "z": 64.8, "yawDeg": -95, "stance": "stand", "state": "alive", "weapon": "Type38", "clip": "ShotCollapse" },
-        { "t": 81.2, "x": 61, "z": 64.8, "yawDeg": -95, "stance": "prone", "state": "down", "weapon": "Type38", "clip": null }
+        {
+          "t": 0,
+          "x": 55.2,
+          "z": 65.4,
+          "yawDeg": -90,
+          "stance": "stand",
+          "state": "alive",
+          "visible": false,
+          "weapon": "Type38"
+        },
+        {
+          "t": 71.03,
+          "x": 56.4,
+          "z": 65.4,
+          "yawDeg": -90,
+          "stance": "stand",
+          "state": "alive",
+          "visible": true,
+          "weapon": "Type38"
+        },
+        {
+          "t": 94.8,
+          "x": 58.2,
+          "z": 65.5,
+          "yawDeg": -120,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "Type38",
+          "clip": null
+        },
+        {
+          "t": 97.2,
+          "x": 58.4,
+          "z": 65.3,
+          "yawDeg": 155,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "Type38",
+          "clip": "OpeningRecruitTremble"
+        },
+        {
+          "t": 104.8,
+          "x": 58.8,
+          "z": 65,
+          "yawDeg": -102,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "Type38",
+          "clip": "OpeningRecruitDoubleStab"
+        },
+        {
+          "t": 112,
+          "x": 60.9,
+          "z": 64.8,
+          "yawDeg": -95,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "Type38",
+          "aim": true,
+          "clip": "BayonetClearWood"
+        },
+        {
+          "t": 116.52,
+          "x": 61,
+          "z": 64.8,
+          "yawDeg": -95,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "Type38",
+          "clip": "ShotCollapse"
+        },
+        {
+          "t": 118.73,
+          "x": 61,
+          "z": 64.8,
+          "yawDeg": -95,
+          "stance": "prone",
+          "state": "down",
+          "weapon": "Type38",
+          "clip": null
+        }
       ]
     },
     {
@@ -1087,10 +1880,49 @@
       "type": "animation",
       "target": "IjaBing",
       "keys": [
-        { "t": 0, "x": 57.8, "z": 60.8, "yawDeg": 180, "stance": "crouch", "state": "alive", "visible": false, "weapon": "Type38" },
-        { "t": 45, "x": 57.8, "z": 61.2, "yawDeg": 95, "stance": "stand", "state": "alive", "visible": true, "weapon": "Type38", "clip": "IjaGrenadeKnockThrow" },
-        { "t": 47.6, "x": 56.2, "z": 64.8, "yawDeg": 90, "stance": "crouch", "state": "alive", "weapon": "Type38", "aim": true, "clip": null },
-        { "t": 80, "x": 55.2, "z": 65.2, "yawDeg": 10, "stance": "crouch", "state": "alive", "weapon": "Type38", "aim": true, "clip": null }
+        {
+          "t": 0,
+          "x": 57.8,
+          "z": 60.8,
+          "yawDeg": 180,
+          "stance": "crouch",
+          "state": "alive",
+          "visible": false,
+          "weapon": "Type38"
+        },
+        {
+          "t": 69.76,
+          "x": 57.8,
+          "z": 61.2,
+          "yawDeg": 95,
+          "stance": "stand",
+          "state": "alive",
+          "visible": true,
+          "weapon": "Type38",
+          "clip": "IjaGrenadeKnockThrow"
+        },
+        {
+          "t": 73.04,
+          "x": 56.2,
+          "z": 64.8,
+          "yawDeg": 90,
+          "stance": "crouch",
+          "state": "alive",
+          "weapon": "Type38",
+          "aim": true,
+          "clip": null
+        },
+        {
+          "t": 117.33,
+          "x": 55.2,
+          "z": 65.2,
+          "yawDeg": 10,
+          "stance": "crouch",
+          "state": "alive",
+          "weapon": "Type38",
+          "aim": true,
+          "clip": null
+        }
       ]
     },
     {
@@ -1098,10 +1930,48 @@
       "type": "animation",
       "target": "IjaMgGunner",
       "keys": [
-        { "t": 0, "x": 56, "z": 61.6, "yawDeg": 90, "stance": "prone", "state": "alive", "visible": false, "weapon": "Type11" },
-        { "t": 46, "x": 56, "z": 61.6, "yawDeg": 90, "stance": "prone", "state": "alive", "visible": true, "weapon": "Type11", "aim": true, "clip": "IjaProneLmgOnCorpse" },
-        { "t": 78.8, "x": 56, "z": 61.6, "yawDeg": 90, "stance": "prone", "state": "alive", "weapon": "Type11", "clip": "IjaLmgGunnerShotOnGun" },
-        { "t": 80.5, "x": 56, "z": 61.6, "yawDeg": 90, "stance": "prone", "state": "down", "weapon": "Type11", "clip": null }
+        {
+          "t": 0,
+          "x": 56,
+          "z": 61.6,
+          "yawDeg": 90,
+          "stance": "prone",
+          "state": "alive",
+          "visible": false,
+          "weapon": "Type11"
+        },
+        {
+          "t": 71.03,
+          "x": 56,
+          "z": 61.6,
+          "yawDeg": 90,
+          "stance": "prone",
+          "state": "alive",
+          "visible": true,
+          "weapon": "Type11",
+          "aim": true,
+          "clip": "IjaProneLmgOnCorpse"
+        },
+        {
+          "t": 115.93,
+          "x": 56,
+          "z": 61.6,
+          "yawDeg": 90,
+          "stance": "prone",
+          "state": "alive",
+          "weapon": "Type11",
+          "clip": "IjaLmgGunnerShotOnGun"
+        },
+        {
+          "t": 117.92,
+          "x": 56,
+          "z": 61.6,
+          "yawDeg": 90,
+          "stance": "prone",
+          "state": "down",
+          "weapon": "Type11",
+          "clip": null
+        }
       ]
     },
     {
@@ -1109,10 +1979,47 @@
       "type": "animation",
       "target": "IjaMgLoader",
       "keys": [
-        { "t": 0, "x": 57.3, "z": 61.5, "yawDeg": 95, "stance": "crouch", "state": "alive", "visible": false, "weapon": "Type38" },
-        { "t": 46, "x": 57.3, "z": 61.5, "yawDeg": 95, "stance": "crouch", "state": "alive", "visible": true, "weapon": "Type38", "clip": "PvCrouchRestRifle" },
-        { "t": 78.9, "x": 57.3, "z": 61.5, "yawDeg": 95, "stance": "stand", "state": "alive", "weapon": "Type38", "clip": "ShotCollapse" },
-        { "t": 80.6, "x": 57.3, "z": 61.5, "yawDeg": 95, "stance": "prone", "state": "down", "weapon": "Type38", "clip": null }
+        {
+          "t": 0,
+          "x": 57.3,
+          "z": 61.5,
+          "yawDeg": 95,
+          "stance": "crouch",
+          "state": "alive",
+          "visible": false,
+          "weapon": "Type38"
+        },
+        {
+          "t": 71.03,
+          "x": 57.3,
+          "z": 61.5,
+          "yawDeg": 95,
+          "stance": "crouch",
+          "state": "alive",
+          "visible": true,
+          "weapon": "Type38",
+          "clip": "PvCrouchRestRifle"
+        },
+        {
+          "t": 116.05,
+          "x": 57.3,
+          "z": 61.5,
+          "yawDeg": 95,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "Type38",
+          "clip": "ShotCollapse"
+        },
+        {
+          "t": 118.03,
+          "x": 57.3,
+          "z": 61.5,
+          "yawDeg": 95,
+          "stance": "prone",
+          "state": "down",
+          "weapon": "Type38",
+          "clip": null
+        }
       ]
     },
     {
@@ -1120,9 +2027,36 @@
       "type": "animation",
       "target": "CounterNra1",
       "keys": [
-        { "t": 0, "x": 57.4, "z": 70.3, "yawDeg": 3.6, "stance": "prone", "state": "alive", "visible": false, "weapon": "Dadao" },
-        { "t": 71, "x": 57.4, "z": 70.3, "yawDeg": 3.6, "stance": "crouch", "state": "alive", "visible": true, "weapon": "Dadao" },
-        { "t": 79.4, "x": 56.8, "z": 66.2, "yawDeg": 0, "stance": "stand", "state": "alive", "weapon": "Dadao", "clip": "OpeningLuoDadaoSlash" }
+        {
+          "t": 0,
+          "x": 57.4,
+          "z": 73.7,
+          "yawDeg": 3.6,
+          "stance": "prone",
+          "state": "alive",
+          "visible": false,
+          "weapon": "Dadao"
+        },
+        {
+          "t": 107.33,
+          "x": 57.4,
+          "z": 73.7,
+          "yawDeg": 3.6,
+          "stance": "crouch",
+          "state": "alive",
+          "visible": true,
+          "weapon": "Dadao"
+        },
+        {
+          "t": 116.63,
+          "x": 56.8,
+          "z": 66.2,
+          "yawDeg": 0,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "Dadao",
+          "clip": "OpeningLuoDadaoSlash"
+        }
       ]
     },
     {
@@ -1130,9 +2064,36 @@
       "type": "animation",
       "target": "CounterNra2",
       "keys": [
-        { "t": 0, "x": 54.4, "z": 70.2, "yawDeg": 3.6, "stance": "prone", "state": "alive", "visible": false, "weapon": "Dadao" },
-        { "t": 71, "x": 54.4, "z": 70.2, "yawDeg": 3.6, "stance": "crouch", "state": "alive", "visible": true, "weapon": "Dadao" },
-        { "t": 79.6, "x": 54.8, "z": 65.4, "yawDeg": 10, "stance": "stand", "state": "alive", "weapon": "Dadao", "clip": "OpeningLuoDadaoSlash" }
+        {
+          "t": 0,
+          "x": 54.4,
+          "z": 73.6,
+          "yawDeg": 3.6,
+          "stance": "prone",
+          "state": "alive",
+          "visible": false,
+          "weapon": "Dadao"
+        },
+        {
+          "t": 107.33,
+          "x": 54.4,
+          "z": 73.6,
+          "yawDeg": 3.6,
+          "stance": "crouch",
+          "state": "alive",
+          "visible": true,
+          "weapon": "Dadao"
+        },
+        {
+          "t": 116.87,
+          "x": 54.8,
+          "z": 65.4,
+          "yawDeg": 10,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "Dadao",
+          "clip": "OpeningLuoDadaoSlash"
+        }
       ]
     },
     {
@@ -1140,132 +2101,760 @@
       "type": "animation",
       "target": "CounterNra3",
       "keys": [
-        { "t": 0, "x": 59.5, "z": 70.4, "yawDeg": 3.6, "stance": "prone", "state": "alive", "visible": false, "weapon": "Dadao" },
-        { "t": 71, "x": 59.5, "z": 70.4, "yawDeg": 3.6, "stance": "crouch", "state": "alive", "visible": true, "weapon": "Dadao" },
-        { "t": 79.5, "x": 58.8, "z": 66, "yawDeg": -12, "stance": "stand", "state": "alive", "weapon": "Dadao" }
+        {
+          "t": 0,
+          "x": 59.5,
+          "z": 73.8,
+          "yawDeg": 3.6,
+          "stance": "prone",
+          "state": "alive",
+          "visible": false,
+          "weapon": "Dadao"
+        },
+        {
+          "t": 107.33,
+          "x": 59.5,
+          "z": 73.8,
+          "yawDeg": 3.6,
+          "stance": "crouch",
+          "state": "alive",
+          "visible": true,
+          "weapon": "Dadao"
+        },
+        {
+          "t": 116.75,
+          "x": 58.8,
+          "z": 66,
+          "yawDeg": -12,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "Dadao"
+        }
       ]
     },
     {
       "id": "DialogueMain",
       "type": "dialogue",
       "clips": [
-        { "t": 0.6, "dur": 2, "actor": "Yaowa", "speaker": "幺娃", "text": "……七哈、八哈……九哈。比刚才慢了。" },
-        { "t": 2.7, "dur": 2, "actor": "HeYoutian", "speaker": "何有田", "text": "数个锤子哦幺娃！鬼子炮又不是数完就不落了，缩好莫吵老子打瞌睡——" },
-        { "t": 4.7, "dur": 1.5, "actor": "player", "speaker": "顺子", "text": "呸——妈卖批，老子还没埋，坟头土先盖起了！" },
-        { "t": 6.2, "dur": 3.2, "actor": "Donggua", "speaker": "冬瓜", "text": "龟儿子，日你妈，遭震傻了嗦？把你包口那截破褂子摁进去，亮起给班长看嗦！" },
-        { "t": 10.3, "dur": 2.2, "actor": "LiuWencai", "speaker": "刘文财", "text": "顺儿、冬瓜，一人三夹，多的没得！" },
-        { "t": 12.8, "dur": 2.2, "actor": "player", "speaker": "顺子", "text": "三夹？妈卖批，打麻雀都不够塞牙缝的。" },
-        { "t": 15.3, "dur": 2.2, "actor": "LiuWencai", "speaker": "刘文财", "text": "嫌少？你龟儿爬出去找鬼子领嘛！" },
-        { "t": 18.2, "dur": 3.2, "actor": "Runner", "speaker": "传令兵", "text": "罗班长——！！东头破了！狗日的贴到炮摸进沟了！连长喊往后沟撤！" },
-        { "t": 21.6, "dur": 2.8, "actor": "Luo", "speaker": "罗班长", "text": "日他妈，守不到了！全给老子往后沟撤！顺儿，去西边坑喊机枪组——" },
-        { "t": 24.4, "dur": 1.4, "actor": "Yaowa", "speaker": "幺娃", "text": "班长我去！我腿杆快！" },
-        { "t": 25.8, "dur": 2.2, "actor": "Luo", "speaker": "罗班长", "text": "滚快点龟儿子！顺儿、冬瓜，磨你妈啥子，把包背起跟斗走！" },
-        { "t": 28.3, "dur": 2.8, "actor": "Donggua", "speaker": "冬瓜", "text": "（压声）顺儿——今天就跑。等哈撤的时候乱，我嗯两个跟斗伤兵溜。" },
-        { "t": 31.3, "dur": 2, "actor": "player", "speaker": "顺子", "text": "（压声）……今天？路上遭逮到咋整？" },
-        { "t": 33.5, "dur": 4.4, "actor": "Donggua", "speaker": "冬瓜", "text": "（压声）日他先人板板，咱又不投鬼子、不当二鬼子！保长拿麻绳捆老子来填炮眼，老子又没欠他狗日的命——逃回四川种地活命咋了？到了汉口，坐老子舅那条船！" },
-        { "t": 38.1, "dur": 2.2, "actor": "player", "speaker": "顺子", "text": "（压声）……妈卖批，走！屋头幺妹还等起交租，老子才不替保长东家埋在这儿。" },
-        { "t": 40.4, "dur": 1.6, "actor": "Donggua", "speaker": "冬瓜", "text": "那路上饭钱你龟儿先垫斗——快走！妈卖批炮追上来了！" },
-        { "t": 41.9, "dur": 0.7, "actor": "player", "speaker": "顺子", "text": "垫你个锤子——" },
-        { "t": 42.3, "dur": 0.9, "actor": "Donggua", "speaker": "冬瓜", "text": "炮——！趴倒！！" },
-        { "t": 46.8, "dur": 1.6, "actor": "IjaBing", "speaker": "日兵丙", "text": "角、片付いた！（折角，清了！）" },
-        { "t": 49.6, "dur": 1.6, "actor": "IjaYi", "speaker": "老兵乙", "text": "支那の豚め。（支那猪。）" },
-        { "t": 53.3, "dur": 2, "actor": "IjaOfficer", "speaker": "日军军官", "text": "通訳、聞け。機関銃はどこだ。（翻译，问他。机枪在哪儿。）" },
-        { "t": 55.4, "dur": 2.6, "actor": "Interpreter", "speaker": "翻译", "text": "说！后沟还剩多少人？机枪架哪儿了？痛快招了，太君赏恁条狗命、有饭吃！" },
-        { "t": 57.9, "dur": 2.3, "actor": "Donggua", "speaker": "冬瓜", "text": "呸！狗汉奸！给东洋人舔沟子的畜生，你也配跟老子讲人话？！" },
-        { "t": 60, "dur": 1.5, "actor": "Interpreter", "speaker": "翻译", "text": "太君！这支那兵光骂人，一个字不说！" },
-        { "t": 61.5, "dur": 1.8, "actor": "IjaOfficer", "speaker": "日军军官", "text": "時間がない。初年兵！こいつを刺せ！（没时间了。新兵！捅了它！）" },
-        { "t": 63.2, "dur": 1.8, "actor": "IjaYi", "speaker": "老兵乙", "text": "おい、また震えてるぞ！豚一匹も殺せないのか！（哟，又抖上了！连头猪都不敢宰吗！）" },
-        { "t": 64.9, "dur": 3.3, "actor": "IjaOfficer", "speaker": "日军军官", "text": "貴様、よく見ろ！支那人だ、人間じゃない、豚だ！帝国軍人の面汚しめ——刺せ！！（混账，睁眼看清楚！是支那人，不是人，是猪！丢帝国军人的脸——捅！！）" },
-        { "t": 68.2, "dur": 1.1, "actor": "IjaDing", "speaker": "新兵丁", "text": "はいっ！！やああっ！！（是！！）" },
-        { "t": 68.9, "dur": 1.3, "actor": "Donggua", "speaker": "冬瓜", "text": "来噻！日你先人——啊——！！" },
-        { "t": 70.1, "dur": 1.1, "actor": "IjaOfficer", "speaker": "日军军官", "text": "下手くそ！腹だ！（蠢货！扎肚子！）" },
-        { "t": 73.7, "dur": 1.7, "actor": "IjaYi", "speaker": "老兵乙", "text": "おっ、ここにもう一匹生きてるぞ！（哟，这儿还有一头活的！）" },
-        { "t": 75.4, "dur": 0.8, "actor": "Interpreter", "speaker": "翻译", "text": "太君，问问这——" },
-        { "t": 76, "dur": 2, "actor": "IjaOfficer", "speaker": "日军军官", "text": "構わん。次はお前一人でやれ——一突きだ。（别废话了。下一头你自己来——一刀毙命。）" },
-        { "t": 78.1, "dur": 1.1, "actor": "Luo", "speaker": "罗班长", "text": "甩——！！" },
-        { "t": 79.5, "dur": 1.2, "actor": "Interpreter", "speaker": "翻译", "text": "敵だ！後ろだ！（有敌袭！后面！）" },
-        { "t": 80.1, "dur": 1.4, "actor": "Luo", "speaker": "罗班长", "text": "砍狗日的——！！日你先人，杀——！！" },
-        { "t": 81.6, "dur": 2.2, "actor": "HeYoutian", "speaker": "何有田", "text": "顺儿！抄家伙！爬起来！！" }
+        {
+          "t": 1.2,
+          "dur": 3.4,
+          "actor": "Yaowa",
+          "speaker": "幺娃",
+          "text": "……七哈、八哈……九哈。比刚才慢了。"
+        },
+        {
+          "t": 5,
+          "dur": 5.1,
+          "actor": "HeYoutian",
+          "speaker": "何有田",
+          "text": "数个锤子哦幺娃！鬼子炮又不是数完就不落了，缩好莫吵老子打瞌睡——"
+        },
+        {
+          "t": 11.5,
+          "dur": 3.2,
+          "actor": "player",
+          "speaker": "顺子",
+          "text": "呸——妈卖批，老子还没埋，坟头土先盖起了！"
+        },
+        {
+          "t": 14.9,
+          "dur": 5.2,
+          "actor": "Donggua",
+          "speaker": "冬瓜",
+          "text": "龟儿子，日你妈，遭震傻了嗦？把你包口那截破褂子摁进去，亮起给班长看嗦！"
+        },
+        {
+          "t": 21.1,
+          "dur": 2.6,
+          "actor": "LiuWencai",
+          "speaker": "刘文财",
+          "text": "顺儿、冬瓜，一人三夹，多的没得！"
+        },
+        {
+          "t": 23.9,
+          "dur": 2.6,
+          "actor": "player",
+          "speaker": "顺子",
+          "text": "三夹？妈卖批，打麻雀都不够塞牙缝的。"
+        },
+        {
+          "t": 26.7,
+          "dur": 2.5,
+          "actor": "LiuWencai",
+          "speaker": "刘文财",
+          "text": "嫌少？你龟儿爬出去找鬼子领嘛！"
+        },
+        {
+          "t": 29.8,
+          "dur": 4,
+          "actor": "Runner",
+          "speaker": "传令兵",
+          "text": "罗班长——！！东头破了！狗日的贴到炮摸进沟了！连长喊往后沟撤！"
+        },
+        {
+          "t": 34,
+          "dur": 3.8,
+          "actor": "Luo",
+          "speaker": "罗班长",
+          "text": "日他妈，守不到了！全给老子往后沟撤！顺儿，去西边坑喊机枪组——"
+        },
+        {
+          "t": 37.8,
+          "dur": 2,
+          "actor": "Yaowa",
+          "speaker": "幺娃",
+          "text": "班长我去！我腿杆快！"
+        },
+        {
+          "t": 40,
+          "dur": 3.4,
+          "actor": "Luo",
+          "speaker": "罗班长",
+          "text": "滚快点龟儿子！顺儿、冬瓜，磨你妈啥子，把包背起跟斗走！"
+        },
+        {
+          "t": 44.2,
+          "dur": 3.8,
+          "actor": "Donggua",
+          "speaker": "冬瓜",
+          "text": "（压声）顺儿——今天就跑。等哈撤的时候乱，我嗯两个跟斗伤兵溜。"
+        },
+        {
+          "t": 48.3,
+          "dur": 2.8,
+          "actor": "player",
+          "speaker": "顺子",
+          "text": "（压声）……今天？路上遭逮到咋整？"
+        },
+        {
+          "t": 51.4,
+          "dur": 6.8,
+          "actor": "Donggua",
+          "speaker": "冬瓜",
+          "text": "（压声）日他先人板板，咱又不投鬼子、不当二鬼子！保长拿麻绳捆老子来填炮眼，老子又没欠他狗日的命——逃回四川种地活命咋了？到了汉口，坐老子舅那条船！"
+        },
+        {
+          "t": 58.5,
+          "dur": 4.2,
+          "actor": "player",
+          "speaker": "顺子",
+          "text": "（压声）……妈卖批，走！屋头幺妹还等起交租，老子才不替保长东家埋在这儿。"
+        },
+        {
+          "t": 63,
+          "dur": 2.7,
+          "actor": "Donggua",
+          "speaker": "冬瓜",
+          "text": "那路上饭钱你龟儿先垫斗——快走！妈卖批炮追上来了！"
+        },
+        {
+          "t": 65.8,
+          "dur": 1,
+          "actor": "player",
+          "speaker": "顺子",
+          "text": "垫你个锤子——"
+        },
+        {
+          "t": 66.5,
+          "dur": 1.1,
+          "actor": "Donggua",
+          "speaker": "冬瓜",
+          "text": "炮——！趴倒！！"
+        },
+        {
+          "t": 71.8,
+          "dur": 2.2,
+          "actor": "IjaBing",
+          "speaker": "日兵丙",
+          "text": "角、片付いた！（折角，清了！）"
+        },
+        {
+          "t": 75,
+          "dur": 2.2,
+          "actor": "IjaYi",
+          "speaker": "老兵乙",
+          "text": "支那の豚め。（支那猪。）"
+        },
+        {
+          "t": 79.8,
+          "dur": 3,
+          "actor": "IjaOfficer",
+          "speaker": "日军军官",
+          "text": "通訳、聞け。機関銃はどこだ。（翻译，问他。机枪在哪儿。）"
+        },
+        {
+          "t": 83,
+          "dur": 4.3,
+          "actor": "Interpreter",
+          "speaker": "翻译",
+          "text": "说！后沟还剩多少人？机枪架哪儿了？痛快招了，太君赏恁条狗命、有饭吃！"
+        },
+        {
+          "t": 87.5,
+          "dur": 3.8,
+          "actor": "Donggua",
+          "speaker": "冬瓜",
+          "text": "呸！狗汉奸！给东洋人舔沟子的畜生，你也配跟老子讲人话？！"
+        },
+        {
+          "t": 91.4,
+          "dur": 2.5,
+          "actor": "Interpreter",
+          "speaker": "翻译",
+          "text": "太君！这支那兵光骂人，一个字不说！"
+        },
+        {
+          "t": 94.1,
+          "dur": 2.8,
+          "actor": "IjaOfficer",
+          "speaker": "日军军官",
+          "text": "時間がない。初年兵！こいつを刺せ！（没时间了。新兵！捅了它！）"
+        },
+        {
+          "t": 97.1,
+          "dur": 3,
+          "actor": "IjaYi",
+          "speaker": "老兵乙",
+          "text": "おい、また震えてるぞ！豚一匹も殺せないのか！（哟，又抖上了！连头猪都不敢宰吗！）"
+        },
+        {
+          "t": 100.2,
+          "dur": 4.8,
+          "actor": "IjaOfficer",
+          "speaker": "日军军官",
+          "text": "貴様、よく見ろ！支那人だ、人間じゃない、豚だ！帝国軍人の面汚しめ——刺せ！！（混账，睁眼看清楚！是支那人，不是人，是猪！丢帝国军人的脸——捅！！）"
+        },
+        {
+          "t": 105,
+          "dur": 1.5,
+          "actor": "IjaDing",
+          "speaker": "新兵丁",
+          "text": "はいっ！！やああっ！！（是！！）"
+        },
+        {
+          "t": 105.8,
+          "dur": 1.9,
+          "actor": "Donggua",
+          "speaker": "冬瓜",
+          "text": "来噻！日你先人——啊——！"
+        },
+        {
+          "t": 107.6,
+          "dur": 1.9,
+          "actor": "IjaOfficer",
+          "speaker": "日军军官",
+          "text": "下手くそ！腹だ！（蠢货！扎肚子！）"
+        },
+        {
+          "t": 109.6,
+          "dur": 2,
+          "actor": "IjaYi",
+          "speaker": "老兵乙",
+          "text": "おっ、ここにもう一匹生きてるぞ！（哟，这儿还有一头活的！）"
+        },
+        {
+          "t": 111.5,
+          "dur": 0.9,
+          "actor": "Interpreter",
+          "speaker": "翻译",
+          "text": "太君，问问这——"
+        },
+        {
+          "t": 112.2,
+          "dur": 2.7,
+          "actor": "IjaOfficer",
+          "speaker": "日军军官",
+          "text": "構わん。次はお前一人でやれ——一突きだ。（别废话了。下一头你自己来——一刀毙命。）"
+        },
+        {
+          "t": 115.2,
+          "dur": 1.5,
+          "actor": "Luo",
+          "speaker": "罗班长",
+          "text": "甩——！！"
+        },
+        {
+          "t": 116.8,
+          "dur": 1.5,
+          "actor": "Interpreter",
+          "speaker": "翻译",
+          "text": "敵だ！後ろだ！（有敌袭！后面！）"
+        },
+        {
+          "t": 117.6,
+          "dur": 2,
+          "actor": "Luo",
+          "speaker": "罗班长",
+          "text": "砍狗日的——！！日你先人，杀——！！"
+        },
+        {
+          "t": 119.5,
+          "dur": 2.4,
+          "actor": "HeYoutian",
+          "speaker": "何有田",
+          "text": "顺儿！抄家伙！爬起来！！"
+        }
       ]
     },
     {
       "id": "AudioMain",
       "type": "audio",
       "clips": [
-        { "t": 0.4, "name": "artilleryFar", "x": 55, "z": 45, "volume": 0.7 },
-        { "t": 1.3, "name": "dirtFall", "x": 66.5, "z": 64.2, "volume": 0.75 },
-        { "t": 4.1, "name": "artilleryNear", "x": 62, "z": 63, "volume": 0.95 },
-        { "t": 4.2, "name": "dirtFall", "x": 66.5, "z": 64.2, "volume": 0.95 },
-        { "t": 18, "name": "mgBurstFar", "x": 48, "z": 58, "volume": 0.65 },
-        { "t": 28.5, "name": "artilleryFar", "x": 46, "z": 55, "volume": 0.55 },
-        { "t": 42.1, "name": "shellIncoming", "x": 61, "z": 64, "volume": 1 },
-        { "t": 42.8, "name": "shellBlast", "x": 60.2, "z": 63.9, "volume": 1 },
-        { "t": 42.9, "name": "tinnitus" },
-        { "t": 44.8, "name": "whistleShort", "x": 56, "z": 62, "volume": 0.9 },
-        { "t": 46.2, "name": "grenadeBlast", "x": 50, "z": 65, "volume": 0.8 },
-        { "t": 47, "name": "mgBurstFar", "x": 56, "z": 61.6, "volume": 0.9 },
-        { "t": 48.6, "name": "stab", "x": 58.6, "z": 64.5, "volume": 0.95 },
-        { "t": 54, "name": "mgBurstFar", "x": 56, "z": 61.6, "volume": 0.75 },
-        { "t": 59.6, "name": "slap", "x": 59.2, "z": 64.5, "volume": 1 },
-        { "t": 62.5, "name": "mgBurstFar", "x": 56, "z": 61.6, "volume": 0.7 },
-        { "t": 64.6, "name": "slap", "x": 58.2, "z": 65, "volume": 1 },
-        { "t": 68.8, "name": "stab", "x": 59.4, "z": 64.7, "volume": 1 },
-        { "t": 70.9, "name": "stab", "x": 59.4, "z": 64.7, "volume": 1 },
-        { "t": 71.5, "name": "bodyFall", "x": 59.6, "z": 64.7, "volume": 0.85 },
-        { "t": 74.4, "name": "slap", "x": 61.8, "z": 64.4, "volume": 1 },
-        { "t": 77.2, "name": "mgBurstFar", "x": 56, "z": 61.6, "volume": 0.95 },
-        { "t": 78.8, "name": "grenadeBlast", "x": 56, "z": 61.6, "volume": 1 },
-        { "t": 79.1, "name": "grenadeBlast", "x": 57.1, "z": 61.5, "volume": 1 },
-        { "t": 79.3, "name": "rifleVolley", "x": 57, "z": 70, "volume": 1 },
-        { "t": 79.9, "name": "bodyFall", "x": 61, "z": 64.8, "volume": 0.9 }
+        {
+          "t": 1.02,
+          "name": "artilleryFar",
+          "x": 55,
+          "z": 45,
+          "volume": 0.7
+        },
+        {
+          "t": 3.33,
+          "name": "dirtFall",
+          "x": 66.5,
+          "z": 64.2,
+          "volume": 0.75
+        },
+        {
+          "t": 10.5,
+          "name": "artilleryNear",
+          "x": 62,
+          "z": 63,
+          "volume": 0.95
+        },
+        {
+          "t": 10.73,
+          "name": "dirtFall",
+          "x": 66.5,
+          "z": 64.2,
+          "volume": 0.95
+        },
+        {
+          "t": 29.5,
+          "name": "mgBurstFar",
+          "x": 48,
+          "z": 58,
+          "volume": 0.65
+        },
+        {
+          "t": 44.29,
+          "name": "artilleryFar",
+          "x": 46,
+          "z": 55,
+          "volume": 0.55
+        },
+        {
+          "t": 65.98,
+          "name": "shellIncoming",
+          "x": 61,
+          "z": 64,
+          "volume": 1
+        },
+        {
+          "t": 67.2,
+          "name": "shellBlast",
+          "x": 60.2,
+          "z": 63.9,
+          "volume": 1
+        },
+        {
+          "t": 67.31,
+          "name": "tinnitus"
+        },
+        {
+          "t": 69.51,
+          "name": "whistleShort",
+          "x": 56,
+          "z": 62,
+          "volume": 0.9
+        },
+        {
+          "t": 71.28,
+          "name": "grenadeBlast",
+          "x": 50,
+          "z": 65,
+          "volume": 0.8
+        },
+        {
+          "t": 72.29,
+          "name": "mgBurstFar",
+          "x": 56,
+          "z": 61.6,
+          "volume": 0.9
+        },
+        {
+          "t": 74.21,
+          "name": "stab",
+          "x": 58.6,
+          "z": 64.5,
+          "volume": 0.95
+        },
+        {
+          "t": 81.23,
+          "name": "mgBurstFar",
+          "x": 56,
+          "z": 61.6,
+          "volume": 0.75
+        },
+        {
+          "t": 90.89,
+          "name": "slap",
+          "x": 59.2,
+          "z": 64.5,
+          "volume": 1
+        },
+        {
+          "t": 95.47,
+          "name": "mgBurstFar",
+          "x": 56,
+          "z": 61.6,
+          "volume": 0.7
+        },
+        {
+          "t": 98.65,
+          "name": "slap",
+          "x": 58.2,
+          "z": 65,
+          "volume": 1
+        },
+        {
+          "t": 105.47,
+          "name": "stab",
+          "x": 59.4,
+          "z": 64.7,
+          "volume": 1
+        },
+        {
+          "t": 107.24,
+          "name": "stab",
+          "x": 59.4,
+          "z": 64.7,
+          "volume": 1
+        },
+        {
+          "t": 107.75,
+          "name": "bodyFall",
+          "x": 59.6,
+          "z": 64.7,
+          "volume": 0.85
+        },
+        {
+          "t": 110.4,
+          "name": "slap",
+          "x": 61.8,
+          "z": 64.4,
+          "volume": 1
+        },
+        {
+          "t": 113.91,
+          "name": "mgBurstFar",
+          "x": 56,
+          "z": 61.6,
+          "volume": 0.95
+        },
+        {
+          "t": 115.93,
+          "name": "grenadeBlast",
+          "x": 56,
+          "z": 61.6,
+          "volume": 1
+        },
+        {
+          "t": 116.28,
+          "name": "grenadeBlast",
+          "x": 57.1,
+          "z": 61.5,
+          "volume": 1
+        },
+        {
+          "t": 116.52,
+          "name": "rifleVolley",
+          "x": 57,
+          "z": 70,
+          "volume": 1
+        },
+        {
+          "t": 117.22,
+          "name": "bodyFall",
+          "x": 61,
+          "z": 64.8,
+          "volume": 0.9
+        }
       ]
     },
     {
       "id": "VfxMain",
       "type": "vfx",
       "clips": [
-        { "t": 4.2, "type": "smoke", "x": 66.2, "z": 64.4, "kind": "SmokeDust", "dur": 4, "smokeKind": "SmokeDust" },
-        { "t": 42.8, "type": "explosion", "x": 60.2, "z": 63.9, "kind": "shell", "radius": 5 },
-        { "t": 42.9, "type": "smoke", "x": 61.5, "z": 64.2, "kind": "SmokeDust", "dur": 8, "smokeKind": "SmokeDust" },
-        { "t": 46.2, "type": "explosion", "x": 49.5, "z": 65.4, "kind": "grenade", "radius": 3.5 },
-        { "t": 47, "type": "muzzle", "actor": "IjaMgGunner", "count": 6, "interval": 0.11 },
-        { "t": 54, "type": "muzzle", "actor": "IjaMgGunner", "count": 6, "interval": 0.11 },
-        { "t": 62.5, "type": "muzzle", "actor": "IjaMgGunner", "count": 6, "interval": 0.11 },
-        { "t": 77.2, "type": "muzzle", "actor": "IjaMgGunner", "count": 6, "interval": 0.11 },
-        { "t": 78.8, "type": "explosion", "x": 56, "z": 61.6, "kind": "grenade", "radius": 4 },
-        { "t": 79.1, "type": "explosion", "x": 57.1, "z": 61.5, "kind": "grenade", "radius": 4 },
-        { "t": 79.2, "type": "smoke", "x": 56.5, "z": 62, "kind": "SmokeDust", "dur": 6, "smokeKind": "SmokeDust" },
-        { "t": 79.3, "type": "muzzle", "actor": "LiuWencai", "count": 3, "interval": 0.12 }
+        {
+          "t": 10.73,
+          "type": "smoke",
+          "x": 66.2,
+          "z": 64.4,
+          "kind": "SmokeDust",
+          "dur": 4,
+          "smokeKind": "SmokeDust"
+        },
+        {
+          "t": 67.2,
+          "type": "explosion",
+          "x": 60.2,
+          "z": 63.9,
+          "kind": "shell",
+          "radius": 5
+        },
+        {
+          "t": 67.31,
+          "type": "smoke",
+          "x": 61.5,
+          "z": 64.2,
+          "kind": "SmokeDust",
+          "dur": 8,
+          "smokeKind": "SmokeDust"
+        },
+        {
+          "t": 71.28,
+          "type": "explosion",
+          "x": 49.5,
+          "z": 65.4,
+          "kind": "grenade",
+          "radius": 3.5
+        },
+        {
+          "t": 72.29,
+          "type": "muzzle",
+          "actor": "IjaMgGunner",
+          "count": 6,
+          "interval": 0.11
+        },
+        {
+          "t": 81.23,
+          "type": "muzzle",
+          "actor": "IjaMgGunner",
+          "count": 6,
+          "interval": 0.11
+        },
+        {
+          "t": 95.47,
+          "type": "muzzle",
+          "actor": "IjaMgGunner",
+          "count": 6,
+          "interval": 0.11
+        },
+        {
+          "t": 113.91,
+          "type": "muzzle",
+          "actor": "IjaMgGunner",
+          "count": 6,
+          "interval": 0.11
+        },
+        {
+          "t": 115.93,
+          "type": "explosion",
+          "x": 56,
+          "z": 61.6,
+          "kind": "grenade",
+          "radius": 4
+        },
+        {
+          "t": 116.28,
+          "type": "explosion",
+          "x": 57.1,
+          "z": 61.5,
+          "kind": "grenade",
+          "radius": 4
+        },
+        {
+          "t": 116.4,
+          "type": "smoke",
+          "x": 56.5,
+          "z": 62,
+          "kind": "SmokeDust",
+          "dur": 6,
+          "smokeKind": "SmokeDust"
+        },
+        {
+          "t": 116.52,
+          "type": "muzzle",
+          "actor": "LiuWencai",
+          "count": 3,
+          "interval": 0.12
+        }
       ]
     },
     {
       "id": "OverlayMain",
       "type": "overlay",
       "clips": [
-        { "t": 0, "dur": 5.8, "fade": 0.9, "kind": "black" },
-        { "t": 4.15, "dur": 0.9, "kind": "shake", "strength": 0.7 },
-        { "t": 4.2, "dur": 0.25, "kind": "flash", "strength": 0.35 },
-        { "t": 9.6, "dur": 2.2, "kind": "caption", "text": "（顺子一把将露在包口的老百姓灰蓝短褂摁进单被、勒紧绳口）" },
-        { "t": 42.75, "dur": 0.45, "kind": "flash", "strength": 0.85 },
-        { "t": 42.8, "dur": 1.4, "kind": "shake", "strength": 1 },
-        { "t": 42.9, "dur": 1.8, "fade": 0.6, "kind": "black" },
-        { "t": 44.5, "dur": 2.4, "kind": "caption", "text": "（腰腿被塌木压死，右前两米泥里半埋着自己的汉阳造——鼠标可自由环顾）" },
-        { "t": 74.35, "dur": 0.55, "kind": "shake", "strength": 0.7 },
-        { "t": 74.4, "dur": 0.25, "kind": "flash", "strength": 0.35 },
-        { "t": 78.8, "dur": 0.35, "kind": "flash", "strength": 0.55 },
-        { "t": 78.8, "dur": 1, "kind": "shake", "strength": 0.85 }
+        {
+          "t": 0,
+          "dur": 11.4,
+          "fade": 0.9,
+          "kind": "black"
+        },
+        {
+          "t": 0.4,
+          "dur": 10.1,
+          "fade": 0.85,
+          "kind": "credits",
+          "id": "OpeningCreditsCrawl",
+          "items": [
+            {
+              "title": "台儿庄 · 血战滕县",
+              "subtitle": "第一关 · 往南的路"
+            },
+            {
+              "role": "历史坐标",
+              "name": "1938 年 3 月 · 山东滕县北沙河前沿"
+            },
+            {
+              "role": "川军第 122 师前沿某班",
+              "name": "顺子 · 冬瓜 · 罗少云 · 何有田 · 刘文财 · 幺娃"
+            },
+            {
+              "role": "出品与制作",
+              "name": "饮河 · BentleyBlanks"
+            },
+            {
+              "role": "叙事 · 关卡编排 · 程式 · 美术与动作",
+              "name": "Taierzhuang 1938 Development"
+            }
+          ]
+        },
+        {
+          "t": 10.5,
+          "dur": 0.9,
+          "kind": "shake",
+          "strength": 0.7
+        },
+        {
+          "t": 10.55,
+          "dur": 0.25,
+          "kind": "flash",
+          "strength": 0.35
+        },
+        {
+          "t": 20.4,
+          "dur": 2.2,
+          "kind": "caption",
+          "text": "（顺子一把将露在包口的老百姓灰蓝短褂摁进单被、勒紧绳口）"
+        },
+        {
+          "t": 67.15,
+          "dur": 0.45,
+          "kind": "flash",
+          "strength": 0.85
+        },
+        {
+          "t": 67.2,
+          "dur": 1.4,
+          "kind": "shake",
+          "strength": 1
+        },
+        {
+          "t": 67.3,
+          "dur": 1.8,
+          "fade": 0.6,
+          "kind": "black"
+        },
+        {
+          "t": 69,
+          "dur": 2.8,
+          "kind": "caption",
+          "text": "（腰腿被塌木压死，右前两米泥里半埋着自己的汉阳造——鼠标可自由环顾）"
+        },
+        {
+          "t": 110.2,
+          "dur": 0.55,
+          "kind": "shake",
+          "strength": 0.7
+        },
+        {
+          "t": 110.25,
+          "dur": 0.25,
+          "kind": "flash",
+          "strength": 0.35
+        },
+        {
+          "t": 116,
+          "dur": 0.35,
+          "kind": "flash",
+          "strength": 0.55
+        },
+        {
+          "t": 116,
+          "dur": 1,
+          "kind": "shake",
+          "strength": 0.85
+        }
       ]
     },
     {
       "id": "Signals",
       "type": "signal",
       "markers": [
-        { "t": 0, "action": "world.setSignal", "params": { "id": "Stage0105Done", "on": true }, "onSkip": "apply" },
-        { "t": 0, "action": "player.spawn", "params": { "x": 66.5, "z": 64.2, "yawDeg": -149, "stance": "crouch" }, "onSkip": "ignore" },
-        { "t": 9.5, "action": "timeline.pauseForGate", "params": { "gateId": "stuffJacket", "promptKey": "stuffJacket", "promptText": "[F] 塞好短褂", "autoReleaseS": 6 }, "onSkip": "ignore" },
-        { "t": 42.8, "action": "world.setSignal", "params": { "id": "DugoutCollapsed", "on": true }, "onSkip": "apply" },
-        { "t": 44, "action": "player.spawn", "params": { "x": 62.6, "z": 64.4, "yawDeg": 92, "stance": "prone" }, "onSkip": "ignore" },
-        { "t": 83.9, "action": "player.spawn", "params": { "x": 61.8, "z": 65.6, "yawDeg": 90, "stance": "crouch" }, "onSkip": "ignore" }
+        {
+          "t": 0,
+          "action": "world.setSignal",
+          "params": {
+            "id": "Stage0105Done",
+            "on": true
+          },
+          "onSkip": "apply"
+        },
+        {
+          "t": 0,
+          "action": "player.spawn",
+          "params": {
+            "x": 66.5,
+            "z": 64.2,
+            "yawDeg": -149,
+            "stance": "crouch"
+          },
+          "onSkip": "ignore"
+        },
+        {
+          "t": 20.3,
+          "action": "timeline.pauseForGate",
+          "params": {
+            "gateId": "stuffJacket",
+            "promptKey": "stuffJacket",
+            "promptText": "[F] 塞好短褂",
+            "autoReleaseS": 6
+          },
+          "onSkip": "ignore"
+        },
+        {
+          "t": 67.2,
+          "action": "world.setSignal",
+          "params": {
+            "id": "DugoutCollapsed",
+            "on": true
+          },
+          "onSkip": "apply"
+        },
+        {
+          "t": 68.5,
+          "action": "player.spawn",
+          "params": {
+            "x": 62.6,
+            "z": 64.4,
+            "yawDeg": 92,
+            "stance": "prone"
+          },
+          "onSkip": "ignore"
+        },
+        {
+          "t": 121.8,
+          "action": "player.spawn",
+          "params": {
+            "x": 61.8,
+            "z": 65.6,
+            "yawDeg": 90,
+            "stance": "crouch"
+          },
+          "onSkip": "ignore"
+        }
       ]
     }
   ]

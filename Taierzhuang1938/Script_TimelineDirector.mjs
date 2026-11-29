@@ -1068,6 +1068,14 @@ export class TimelineDirector {
     this.elCaption.className = "boPrevizCaption";
     this.elCaption.hidden = true;
 
+    this.elCredits = document.createElement("div");
+    this.elCredits.className = "boPrevizCredits";
+    this.elCredits.hidden = true;
+    this.elCreditsTrack = document.createElement("div");
+    this.elCreditsTrack.className = "boPrevizCreditsTrack";
+    this.elCredits.append(this.elCreditsTrack);
+    this.creditsId = null;
+
     this.elSubs = document.createElement("div");
     this.elSubs.className = "boPrevizSubs";
     this.elSubs.hidden = true;
@@ -1082,7 +1090,7 @@ export class TimelineDirector {
     this.skipButton.textContent = T("hud.opening.skip");
     this.skipButton.onclick = () => this.Skip();
 
-    this.root.append(overlay, this.elCaption, this.elPrompt, this.elSubs, this.skipButton);
+    this.root.append(overlay, this.elCredits, this.elCaption, this.elPrompt, this.elSubs, this.skipButton);
     document.body.append(this.root);
   }
 
@@ -1090,6 +1098,47 @@ export class TimelineDirector {
     if (!this.domBuilt) return;
     this.elFlash.style.opacity = o.flash > 0.001 ? o.flash.toFixed(3) : "0";
     this.elBlack.style.opacity = o.black > 0.001 ? o.black.toFixed(3) : "0";
+    if (this.elCredits) {
+      const cr = o.credits || null;
+      if (!cr || !(cr.items?.length)) {
+        this.elCredits.hidden = true;
+      } else {
+        this.elCredits.hidden = false;
+        this.elCredits.style.opacity = cr.alpha.toFixed(3);
+        if (this.creditsId !== cr.id) {
+          this.creditsId = cr.id;
+          this.elCreditsTrack.replaceChildren(...cr.items.map((item) => {
+            const block = document.createElement("div");
+            if (item.title) {
+              block.className = "boPrevizCreditHead";
+              const h = document.createElement("div");
+              h.className = "boPrevizCreditTitle";
+              h.textContent = item.title;
+              block.append(h);
+              if (item.subtitle) {
+                const sub = document.createElement("div");
+                sub.className = "boPrevizCreditSub";
+                sub.textContent = item.subtitle;
+                block.append(sub);
+              }
+            } else {
+              block.className = "boPrevizCreditRow";
+              const role = document.createElement("span");
+              role.className = "boPrevizCreditRole";
+              role.textContent = item.role || "";
+              const name = document.createElement("span");
+              name.className = "boPrevizCreditName";
+              name.textContent = item.name || "";
+              block.append(role, name);
+            }
+            return block;
+          }));
+        }
+        // Deterministic scroll purely as a function of cr.progress (Seek-safe!)
+        const shiftPct = 28 - cr.progress * 74;
+        this.elCreditsTrack.style.transform = `translate3d(-50%, ${shiftPct.toFixed(2)}%, 0)`;
+      }
+    }
     const caption = (o.captions || []).join("　");
     if (caption !== this.captionText) {
       this.captionText = caption;

@@ -103,6 +103,8 @@ export const SQUAD_SPLINE_PROFILES = Object.freeze({
       formationStyle: "zipper",
       cadence: "pause",
       speedMps: 1.85,
+      wallMarginM: 0.08,
+      obstacleClearanceM: 0.30,
       maxSpreadM: 1.55,
       openSpreadM: 3.4,
       intraClusterGapM: 1.15,

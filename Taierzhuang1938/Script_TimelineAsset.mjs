@@ -300,8 +300,8 @@ export function ValidateTimelineAsset(doc, { voice = null, knownActions = null, 
       if (!Array.isArray(tr.clips)) errors.push(`${at}.clips 要是数组`);
       (Array.isArray(tr.clips) ? tr.clips : []).forEach((c, ci) => {
         if (!IsObject(c) || !Finite(c.t) || c.t < 0) errors.push(`${at}.clips[${ci}].t 要是非负数`);
-        if (!["black", "flash", "caption", "shake"].includes(c.kind)) {
-          errors.push(`${at}.clips[${ci}].kind 要是 black / flash / caption / shake`);
+        if (!["black", "flash", "caption", "shake", "credits"].includes(c.kind)) {
+          errors.push(`${at}.clips[${ci}].kind 要是 black / flash / caption / shake / credits`);
         }
       });
     } else if (tr.type === "aircraft") {
@@ -532,6 +532,7 @@ export function EvaluateTimelineAt(doc, t, {
   const activeSmoke = [];
   const aircraft = [];
   const overlayEvents = [];
+  const creditClips = [];
   const timeEvents = [];
   const cameraClips = [];
   const signals = new Map();
@@ -557,7 +558,23 @@ export function EvaluateTimelineAt(doc, t, {
     } else if (tr.type === "camera") {
       for (const c of tr.clips || []) cameraClips.push({ ...c, _trackId: tr.id });
     } else if (tr.type === "overlay") {
-      for (const c of tr.clips || []) {
+      for (let ci = 0; ci < (tr.clips || []).length; ci++) {
+        const c = tr.clips[ci];
+        if (c.kind === "credits") {
+          const dur = Finite(c.dur) ? Math.max(0.1, c.dur) : 8;
+          if (clamped >= c.t && clamped < c.t + dur) {
+            const fade = Finite(c.fade) ? Math.max(0.05, c.fade) : 0.7;
+            const local = clamped - c.t;
+            const alpha = Math.min(1, local / fade, (dur - local) / fade);
+            creditClips.push({
+              id: c.id || `${tr.id}:${ci}`,
+              progress: Clamp01(local / dur),
+              alpha: Clamp01(alpha),
+              items: Array.isArray(c.items) ? c.items : [],
+            });
+          }
+          continue;
+        }
         overlayEvents.push({
           t: c.t, dur: c.dur, fade: c.fade, type: c.kind,
           strength: c.strength, text: c.text,
@@ -629,7 +646,7 @@ export function EvaluateTimelineAt(doc, t, {
   }
 
   // Overlays & shake
-  const overlays = PrevizOverlays({ events: overlayEvents }, clamped);
+  const overlays = { ...PrevizOverlays({ events: overlayEvents }, clamped), credits: creditClips[0] || null };
 
   // Camera
   let camera = null;
