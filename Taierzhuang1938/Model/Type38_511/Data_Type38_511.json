@@ -1,9 +1,9 @@
 {
   "schema": "Type38_511RuntimeSource",
-  "version": 109,
+  "version": 111,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "a7ec6380a5e32b1a80222d64d07db3569ac43eb2d9b0956528b4b8aa82da7b6c",
+  "runtimeSha256": "792dbb37868c0ec5c54ca613a61de54cc0a4dd56d5cba897762d9ee2ccaf38fa",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
   "triangles": 79942,
@@ -34,20 +34,20 @@
     {
       "index": 0,
       "name": "Texture_Type38_BodyBatch01_normalTexture",
-      "bytes": 2351223,
-      "sha256": "d6568c949d36b78708713a6d9b6bc3272e21f525941ab7dddad52a1f52710af8"
+      "bytes": 2349934,
+      "sha256": "248f1bbc93700e19d6c0f17c36797e96680a924b63862a066b7de1168673bffa"
     },
     {
       "index": 1,
       "name": "Texture_Type38_BodyBatch01_baseColorTexture",
-      "bytes": 2667974,
-      "sha256": "937433482d103c91cc2fefff17fdfa69852429d8ae06a85406c1e127321b8286"
+      "bytes": 2652753,
+      "sha256": "f97888dba82bfbd26be31227691b7ca562e5106cbd7c99a5fc9430bcb55f3c6b"
     },
     {
       "index": 2,
       "name": "Texture_Type38_BodyBatch01_metallicRoughnessTexture",
-      "bytes": 2487861,
-      "sha256": "0be2e2557afe767ed5f21cf539b61562227a6f7a70194a8ebb5e334c71231e6e"
+      "bytes": 2484234,
+      "sha256": "c66004672f7cb84910f4f72d3475e5ce5f2c18990431d5dce808ed49f77cdb11"
     },
     {
       "index": 3,
@@ -352,8 +352,8 @@
     {
       "index": 53,
       "name": "Texture_Type38Sample38Surface",
-      "bytes": 2244480,
-      "sha256": "cec05708416fc81d4854f730a023149d1cf110957245ce486fd4aaa1e234ee59"
+      "bytes": 2246619,
+      "sha256": "7400d3774607dc7abbbd7c325ef43cb54b4e47f9d6efd5f83e49fe13c3fd1995"
     },
     {
       "index": 54,
@@ -370,14 +370,14 @@
     {
       "index": 56,
       "name": "Texture_Type38Sample38Base",
-      "bytes": 2424819,
-      "sha256": "392d98819528a260ec13941300684b5b511907ce6167f960d38bc52e526db49d"
+      "bytes": 2427459,
+      "sha256": "364dc2bb161a7fd00645ae7e139b28a203bf8b4c1db4aab4e512d3d53d093089"
     },
     {
       "index": 57,
       "name": "Texture_Type38Sample38Orm",
-      "bytes": 2472749,
-      "sha256": "d8cfb2640ca4dbb7d2314f738264769cbfcdfba01d7ed5a6b1f77e1f949660e8"
+      "bytes": 2472881,
+      "sha256": "0fa20bae20067cb74bc2bcb7b49f1ae4208e7858f2be0939fbb8027ca470e082"
     },
     {
       "index": 58,
@@ -1622,5 +1622,20 @@
     "sections": 321,
     "profileErrorRatio": 0.23085,
     "aoSamples": 20834
+  },
+  "seatFinish": {
+    "images": [
+      0,
+      1,
+      2,
+      53,
+      56,
+      57
+    ],
+    "referencePhotos": [
+      58
+    ],
+    "seatVertices": 234,
+    "contactSamples": 13500
   }
 }

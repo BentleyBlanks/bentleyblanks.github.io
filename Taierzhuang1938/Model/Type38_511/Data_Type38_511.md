@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v67
+## 当前交付版 v68
 
-游戏使用 `511-wrist-blend-67`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-seat-finish-68`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 托尾底面与环座钢面 · v68
+
+用第 58 张实物底照对齐展示姿态。环座可见面的宽长比由 0.411 调到 0.379，复核底视接合覆盖及垂挂姿态。重烘环座圆形磨痕、钢面缎光和木边接触遮蔽，压低邻接木漆的白亮带。底视投影采样中，约 98% 的环座面露在木托表面。可用 `Script_Type38SeatFinish.py --input <v67 资产目录> --output <输出目录>` 重建。 [实物底照](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?p=57&n=1) · [环座外观重建](../../_blender/Script_Type38SeatFinish.py)
 
 ## 木托握颈下缘 · v67
 
