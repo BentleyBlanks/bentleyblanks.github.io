@@ -372,7 +372,7 @@ def RebuildFront(exterior):
         (278, 59.15, 95.68), (300, 58.21, 96.62), (353, 57.38, 97.46),
         (401, 57.38, 97.46), (409, 58.32, 96.52), (415, 61.03, 93.80),
         (445, 62.58, 92.21), (451, 61.99, 79.12),
-    ), sides=20, verticalBias=0)
+    ), sides=20, verticalBias=0, lowerLift={451: .124638})
     Housing(exterior, "LowerFrontCasting", "ReceiverSteel", (
         (224, 62, 99, .036, .006), (233, 61, 99, .042, .005),
         (268, 64, 99, .041, .005), (294, 70, 96, .036, .006),
@@ -398,11 +398,11 @@ def RebuildFront(exterior):
         (419.50, 58.90, 87.65), (422.50, 57.06, 88.65), (435.71, 57.06, 88.65),
         (443.71, 57.99, 87.61), (448.71, 59.84, 85.80), (451.71, 63.56, 79.31),
         (455.71, 66.72, 78.97),
-    ), sides=36, verticalBias=0)
+    ), sides=36, verticalBias=0, lowerLift={451.71: .994880})
     Housing(exterior, "LowerShoulderBead", "ContactSteel", (
         (410.5,86.04,96.90,.020,.003),(437.5,86.04,97.93,.021,.003),
         (447.1,86.48,97.69,.018,.003),
-        (450.5,88.20,95.80,.017,.003),(452.9,89.29,92.55,.013,.003),
+        (450.963049,88.20,95.80,.017,.003),(453.689907,89.29,92.55,.013,.003),
     ))
     sightZ = Along(412.84)
     sightY = Up(45.99)
@@ -490,13 +490,19 @@ def RefineCoolingLower(exterior):
         obj.data.set_sharp_from_angle(angle=math.radians(47))
 
 
-def PhotoEnvelope(exterior, name, surface, stations, *, sides, verticalBias=.58):
-    rings=[]
+def PhotoEnvelope(exterior, name, surface, stations, *, sides, verticalBias=.58, lowerLift=None):
+    rings = []
     for pixel, top, bottom in reversed(stations):
-        radius = (bottom - top) * (1.099 / 570) * .5
+        radius = (bottom - top) * PHOTO_SCALE * .5
         center = Up((top + bottom) * .5 + verticalBias)
-        rings.append([Vector((radius*math.cos(math.tau*i/sides),
-                              center+radius*math.sin(math.tau*i/sides),Along(pixel))) for i in range(sides)])
+        lift = lowerLift.get(pixel, 0) * PHOTO_SCALE if lowerLift else 0
+        ring = []
+        for index in range(sides):
+            angle = math.tau * index / sides
+            height = math.sin(angle)
+            ring.append(Vector((radius * math.cos(angle),
+                                center + radius * height + lift * max(0, -height), Along(pixel))))
+        rings.append(ring)
     return AddRings(exterior,name,surface,rings)
 
 

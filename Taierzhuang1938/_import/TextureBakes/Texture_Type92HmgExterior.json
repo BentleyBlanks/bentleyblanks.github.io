@@ -5,11 +5,11 @@
   "preset": null,
   "source": {
     "provider": "procedural",
-    "blenderFile": "Type92Hmg/PhotoShape_20261128/CoolingLower/Model_Type92HmgExterior.blend",
+    "blenderFile": "Type92Hmg/PhotoShape_20261128/ForwardJoin/Model_Type92HmgExterior.blend",
     "rawPngSha256": {
-      "Base": "4007e08909f01892376728247849364c508b12d290f360572eb508a8ba421a02",
-      "Normal": "8729c772766045d5aeefa6d985b9920eebc06a4bc4db1d5dd3a8643e81313a7d",
-      "Orm": "f7e081d6b89738b05b04266515bc0a0949f0210ee29342d03e419f17c4d460d7"
+      "Base": "04abcff0d8fb3b727cb1aacf4ece61ceba95a7e2e963265c6e07c6fe312fd34f",
+      "Normal": "f3593a3f209c7d4453223b4bc09ae9cf9628d301c66b8ac5199b7a57bd88c6bf",
+      "Orm": "c27add71b8ea6c2b560abbed91a63e45a3dc19e1a7baea1958c4bdf56fe5778b"
     },
     "note": "Museum-guided blued steel, polished receiver shoulders and different tripod/wood surfaces. Source photographs are comparison evidence."
   },
@@ -25,44 +25,44 @@
       "file": "Texture_Type92HmgExteriorBase.webp",
       "width": 1024,
       "height": 1024,
-      "bytes": 108834,
-      "sha256": "13f7dc3a2cdafe1d1a5f41b387748a921115a03599f62a22aba4a7352099bd12"
+      "bytes": 107648,
+      "sha256": "b0eaaf04b8ccd66074acd5ba6c3f37b7bb5bb0e0dd8fe74bdb271237f867eabd"
     },
     {
       "channel": "Normal",
       "file": "Texture_Type92HmgExteriorNormal.webp",
       "width": 1024,
       "height": 1024,
-      "bytes": 183064,
-      "sha256": "4c25a9ed34f46bcd2e1c2d3e2beb47304e6aab54e5564be08238eae76cb11e97"
+      "bytes": 184238,
+      "sha256": "e03018accb0a53d08806971b87bfcaef543705c342c8c951273b5a77c1a181b2"
     },
     {
       "channel": "Orm",
       "file": "Texture_Type92HmgExteriorOrm.webp",
       "width": 512,
       "height": 512,
-      "bytes": 168264,
-      "sha256": "a7f08291b194c6baef9037ce1dfcf8a530e0301a277ebbe8c0332a2b79eb0a79"
+      "bytes": 166758,
+      "sha256": "25ad537903ba701c5ae73a2768bd49c59527bfbcae475efc12b69c70930d3c57"
     }
   ],
-  "totalBytes": 460162,
+  "totalBytes": 458644,
   "metrics": {
     "meanSrgb": [
-      0.2637,
-      0.2733,
-      0.2632
+      0.2625,
+      0.2721,
+      0.2619
     ],
-    "luma": 0.2668,
-    "lumaStd": 0.216,
-    "sat": 0.037,
-    "clipLow": 0.3869,
+    "luma": 0.2655,
+    "lumaStd": 0.2164,
+    "sat": 0.0372,
+    "clipLow": 0.3898,
     "clipHigh": 0.0,
-    "lowFreq": 0.2095,
-    "seam": 0.2549,
-    "interior": 0.0159,
-    "seamRatio": 16.058,
-    "border": 0.616,
-    "swing": 0.6063,
+    "lowFreq": 0.2148,
+    "seam": 0.2051,
+    "interior": 0.0162,
+    "seamRatio": 12.68,
+    "border": 0.582,
+    "swing": 0.5423,
     "texelsPerMeter": null
   },
   "gateProblems": []
