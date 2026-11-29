@@ -850,7 +850,7 @@ def RefineFarFootNeck(obj, sides):
     obj.data.update()
 
 
-def RefineNearFootCuff(obj):
+def RefineNearFootCuff(obj, sides):
     # Continue the two visible curves where the sleeve meets the leg.
     vertices = obj.data.vertices
     center = sum((vertex.co for vertex in vertices), Vector((0, 0, 0))) / len(vertices)
@@ -865,6 +865,20 @@ def RefineNearFootCuff(obj):
         upper = math.exp(-.5 * (((u - 502) / 5.3) ** 2 + ((v - 315) / 7.1) ** 2))
         lower = math.exp(-.5 * (((u - 502) / 7.4) ** 2 + ((v - 346) / 4.4) ** 2))
         vertex.co += upper * upperOffset + lower * lowerOffset
+
+    # Set the two sides of the lip back together at the photographed break.
+    shoulderStep = sum(
+        (vertices[3 * sides + column].co - vertices[2 * sides + column].co for column in range(sides)),
+        Vector((0, 0, 0)),
+    ) / sides
+    for column, retreat in ((12, .17), (13, .88), (14, .87), (15, .20)):
+        for ring in (1, 2):
+            vertices[ring * sides + column].co += retreat * shoulderStep
+
+    # The oblique photograph also shows a short recess in the inner lip.
+    for column, relief in ((20, .10), (21, .78), (0, .62), (1, .12)):
+        inner = vertices[sides + column]
+        inner.co = inner.co.lerp(vertices[2 * sides + column].co, relief)
     obj.data.update()
 
 
@@ -884,11 +898,12 @@ def StandCuff(exterior, name, foot, contact):
     # The far neck sits close behind its outer lip in the assembled game pose.
     # End that recess ahead of the neck so the exterior does not show through.
     outerRecess = .014 if name == "Near" else .0034
+    cuffSides = 22
     cuff = AlongAxis(exterior, name + "FootCuff", finish, *ends, adjustment["sleeve"],
-                     sides=22, flatten=.91, roll=math.radians(roll),
+                     sides=cuffSides, flatten=.91, roll=math.radians(roll),
                      sectionAdjustments=adjustment.get("sleeveSections"), recessDepths=(.014, outerRecess))
     if name == "Near":
-        RefineNearFootCuff(cuff)
+        RefineNearFootCuff(cuff, cuffSides)
     neckStart = foot + Vector((0,.001,0) if name == "Near" else (-.00232,.001,.00136))
     neckSides = 22
     neck = AlongAxis(exterior, name + "FootNeck", "TripodSteel", neckStart, contact, adjustment["neck"],

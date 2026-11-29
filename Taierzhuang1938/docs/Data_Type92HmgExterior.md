@@ -174,9 +174,15 @@
 
 检查台侧视及斜视核对了两处过渡和脚套端面。固定枪位夹具的接管、瞄准和退出通过，炮击测试场的静态布设也加载了新版模型和三张贴图。炮击和反应场景封面已重拍，11 张测试场封面通过完整性检查。
 
+按配套脚架侧照重塑近侧脚套外沿的凹阶，并用补充近照核对开口内沿的不对称缺边。沿补充近照的近似配准测量右缘，取样范围内的平均偏差由 13.38 降至 7.38 个原图像素。补充照片来自另一件脚架。馆藏配套脚架的固定投影轮廓掩码逐像素一致，叠合为 93.36%。
+
+两侧脚套的四个端口合计通过 1,104 条射线取样，近侧脚套保持闭合并与原脚颈和腿管接合。其余 169 件网格逐件一致。沿用原 UV 布局重烘，三张成品贴图共 439,368 字节。
+
+在检查台的斜向开口机位复核内沿缺边，并在固定枪位验证接管、瞄准和退出。炮击测试场实景的独立复测加载了新版模型和三张贴图，布设和落地通过检查。炮击及反应封面均已重拍，11 张测试场封面通过完整性检查。
+
 ## 本机重建
 
-可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodFootTransitionsFinish/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
+可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/NearFootRimFinish/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
 
 ```powershell
 node scripts/Script_BlenderMcp.mjs start --task Type92HmgExterior
