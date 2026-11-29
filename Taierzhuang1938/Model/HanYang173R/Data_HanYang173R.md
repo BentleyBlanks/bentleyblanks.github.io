@@ -408,6 +408,12 @@ The rounded forewood flank carries its reflection farther toward the front band.
 
 A small patch at the wrist catches a wider satin reflection while its surrounding dents interrupt the film. [Stock photograph](https://armsofchina.com/wp-content/uploads/2026/04/145.jpg)
 
+### R67 worn varnish and front-band oxide
+
+The lower forewood has a strip of worn varnish across the shoulder. The remaining glaze catches light on the adjoining faces. The front band catches a cooler reflection along its lower face, with dark oxidation along the worn side. The two side-light fixtures reuse the registered photo samples. [Side photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg)
+
+The wrist patch carries a slightly stronger satin reflection. The comparison includes both fixed grazing lights and the panel placed using the reflection geometry of the photograph. [Stock photograph](https://armsofchina.com/wp-content/uploads/2026/04/145.jpg)
+
 ### Rebuild and inspect
 
 The archived R40 review opens on `Review_StockFlank` with the packed materials, studio world and scene lights enabled. Use `Review_Band` to inspect the front band. Use `Review_Receiver` for the wood-to-steel junction, `Review_ForeWood` and `Review_UnderWood` for the feedback regions, or `Review_Side` for the full silhouette. `gameAssetSha256` identifies the inspected GLB. The band relief and broken finish are an interpretation of visible wear, not a recovered serial number. The Te Papa close-up is the material reference; the [National Museum of China catalogue photograph](https://www.chnmuseum.cn/zp/zpml/gmww/202104/t20210402_249522.shtml) is an additional specimen, not a colour standard or a template for its wear marks.

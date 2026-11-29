@@ -9,6 +9,7 @@ layout(location=2) out vec4 coverage;
 layout(location=3) out vec4 woodTreatment;
 layout(location=4) out vec3 finishRegions;
 layout(location=5) out vec4 varnishRegions;
+layout(location=6) out float lowerAbrasion;
 
 float Hash(vec2 p) {
     vec3 v=fract(p.xyx*vec3(.1031,.11369,.13787));
@@ -309,6 +310,7 @@ void main() {
     woodTreatment=vec4(0.);
     finishRegions=vec3(0.);
     varnishRegions=vec4(0.);
+    lowerAbrasion=0.;
     if(surface==0) {
         float length=StockLength(point.z);
         patina=FibrePatina(vec2(length,q.x));
@@ -326,8 +328,12 @@ void main() {
         finishRegions=vec3(heel,wrist,smoothstep(.550,.745,length));
         varnishRegions.x=Band(q.x,.538,.574,.674,.722)*Band(length,.625,.665,.813,.869)
                         *smoothstep(.44,.83,n.y);
-        varnishRegions.y=Band(length,.676,.708,.743,.781)*Band(q.x,.381,.444,.503,.561)
+        varnishRegions.y=Band(length,.692,.710,.729,.763)*Band(q.x,.374,.439,.498,.555)
                         *smoothstep(.67,.87,n.y)*(.87+.13*patina);
+        float wornTail=Band(length,.722,.738,.788,.819);
+        float wornToe=Band(length,.678,.692,.701,.712);
+        varnishRegions.z=max(wornTail,.85*wornToe)*Band(q.x,.371,.421,.554,.615)
+                        *smoothstep(.74,.897,n.y)*(.87+.13*patina);
         float polished=Band(length,.029,.170,.433,.520);
         float dry=Band(length,.471,.533,.630,.694);
         float remnant=Band(length,.674,.711,.752,.804);
@@ -369,6 +375,8 @@ void main() {
                          *visibleFlank*uneven;
         varnishRegions.w=Band(length,.235,.409,.530,.679)*Band(q.y,.637,.758,.867,.943)
                          *visibleFlank*uneven;
+        lowerAbrasion=Band(length,.429,.527,.678,.832)*Band(q.y,.205,.232,.293,.323)
+                     *visibleFlank*(.86+.14*patina);
         finishOrLane=128./255.+(.234*shoulder+.429*wornPolish+.167*rubbedEnd)*fields.x;
     } else if(surface==2) {
         vec2 face=vec2(point.z,point.x+.62*point.y);
@@ -405,14 +413,23 @@ void main() {
         }
     } else if(surface==8) {
         patina=OxideFlecks(vec2(point.z,point.x+.62*point.y));
+        float length=1.-q.z;
         float body=Band(q.y,.225,.372,.601,.767)*smoothstep(.635,.913,q.x);
         finishOrLane=body*(.78+.22*patina);
         float polishedFace=Band(q.y,.237,.366,.696,.819)*smoothstep(.53,.887,abs(n.x));
         float rubbed=Noise(vec2(1.-q.z,q.y)*vec2(5.,8.)+2.4);
         woodTreatment.x=polishedFace*(.89+.11*rubbed);
         woodTreatment.y=Band(q.y,.290,.368,.494,.576)
-                       *Band(1.-q.z,.101,.235,.718,.857)
+                       *Band(length,.101,.235,.718,.857)
                        *smoothstep(.63,.91,abs(n.x));
+        float visibleFace=smoothstep(.57,.856,q.x)*smoothstep(.46,.86,abs(n.x));
+        float lower=Band(q.y,.057,.102,.265,.345)*Band(length,.179,.343,.643,.794);
+        float upper=Band(q.y,.552,.593,.694,.748)*Band(length,.074,.203,.535,.733);
+        woodTreatment.z=(lower+.56*upper)*visibleFace*(.84+.16*patina);
+        float oxideExtent=.72*(1.-smoothstep(.083,.150,length))
+                         +smoothstep(.377,.728,length)*(1.-.18*smoothstep(.822,.990,length));
+        woodTreatment.w=Band(q.y,.332,.395,.548,.618)*visibleFace*oxideExtent
+                        *(.75+.25*rubbed);
     }
     if(surface==9) {
         float side=ReturnFace(q,n);

@@ -20,7 +20,7 @@ from Script_HanYangUsageWear import Byte, Linear, Srgb
 from Script_HanYangWearAndEdges import AtlasImage, Bake, ConvexTurns, MODEL, PartStreams, ReadAsset, REPORT, Smoothstep
 
 BASE = '173R-20261128R42'
-VERSION = '173R-20261129R66'
+VERSION = '173R-20261129R67'
 TARGETS = {STOCK:0, FOREWOOD:1, LEAF:2, SEAT:3, CROSS:4, TUBE:5, REAR_BAND:6, FORE_BAND:8, HANDGUARD:7, FRONT_RETURN:9}
 FILMS = {STOCK: (.99,.32), FOREWOOD: (.99,.29)}
 COAT_NORMAL_RELIEF = {STOCK: .36, FOREWOOD: .49}
@@ -65,6 +65,8 @@ def Raster(context, program, name, streams, indices, tile, atlas):
     sizes=(4,2,4,4)
     if name in FILMS:
         sizes+=(3,4)
+    if name==FOREWOOD:
+        sizes+=(1,)
     masks,slopes,hit,woodTreatment,*finishRegions=Bake(context,program,(w,h),sizes,[(draw,indices)])
     if finishRegions:
         woodTreatment=np.concatenate((woodTreatment,*finishRegions),axis=2)
@@ -188,6 +190,8 @@ def RefineForewoodVarnish(base, orm, oil, masks, fields):
     wornCoat=wornFilm*Smoothstep(.14,.48,coverage)
     roughness+=.76*wornCoat*np.maximum(.278-roughness,0.)
     roughness+=(.227-roughness)*np.maximum(.68*nearBand,.39*earlyFilm)*remainingFilm
+    lowerAbrasion=ResizeMask(fields[:,:,11],shape)
+    coverage*=1.-.79*lowerAbrasion
     oil[:,:,0]=Byte(coverage/weightFactor)
     oil[:,:,1]=Byte(roughness/roughnessFactor)
 
@@ -244,11 +248,13 @@ def RefineWristPolish(oil, masks, fields):
     impressions=Smoothstep(.06,.45,masks[:,:,3].astype(np.float32)/255.)
     crest=fields[:,:,8].astype(np.float32)/255.
     retained=ResizeMask(Byte(crest*(1.-impressions)),oil.shape[1::-1])
+    abraded=ResizeMask(fields[:,:,9],oil.shape[1::-1])
     weightFactor,roughnessFactor=FILMS[STOCK]
     coverage=oil[:,:,0].astype(np.float32)*weightFactor/255.
-    coverage+=.52*retained*(weightFactor-coverage)
+    coverage+=.77*retained*(weightFactor-coverage)
+    coverage*=1.-.69*abraded
     roughness=oil[:,:,1].astype(np.float32)*roughnessFactor/255.
-    roughness+=(.293-roughness)*.92*retained
+    roughness+=(.313-roughness)*.95*retained
     oil[:,:,0]=Byte(coverage/weightFactor)
     oil[:,:,1]=Byte(roughness/roughnessFactor)
 
@@ -488,6 +494,19 @@ def RefineBandPolish(base, orm, detail, treatment):
     orm[:,:,1]=Byte(roughness)
 
 
+def RefineBandOxide(base, orm, detail, treatment):
+    faded,oxides=treatment[:,:,2:4].astype(np.float32).transpose(2,0,1)/255.
+    grain=detail[:,:,0].astype(np.float32)/255.
+    color=Linear(base)
+    color*=1.+faded[:,:,None]*np.array([.55,.85,1.10],np.float32)
+    color*=(1.-.56*oxides*(.83+.17*grain))[:,:,None]
+    base[:]=Byte(Srgb(color))
+    roughness=orm[:,:,1].astype(np.float32)/255.
+    roughness+=(.48-roughness)*.33*faded
+    roughness+=np.maximum(.441-roughness,0.)*.67*oxides
+    orm[:,:,1]=Byte(roughness)
+
+
 def ReturnFinishStreams(streams):
     frame=streams.copy()
     for kind in ("POSITION","NORMAL"):
@@ -597,6 +616,7 @@ def DressSteel(name, base, orm, normal, masks, slopes, detail, exposedEnd, treat
         RefineFrontPatina(name,base,orm,masks,detail,exposedEnd,treatment)
         if name==FORE_BAND:
             RefineBandPolish(base,orm,detail,treatment)
+            RefineBandOxide(base,orm,detail,treatment)
 
 
 def FitHandguardCrown(streams):
@@ -884,7 +904,7 @@ def Main(source, output):
     changedViews={i for i,(a,b) in enumerate(zip(original,blocks)) if a!=b}
     assert changedViews-fittedViews=={i for i,name in imageViews.items() if name in changed}
     assert fittedViews<=changedViews
-    description='R66 localized forewood satin wear and wrist polish'
+    description='R67 worn timber varnish and front-band oxide'
     exterior=report['exteriorFinish']
     exterior['deviationScope']+=' The surfaceComparisons entries document the exterior bake before the R45 crown and R52 forewood refinements.'
     exterior.update(version=VERSION, photographSurfaceFinish={
