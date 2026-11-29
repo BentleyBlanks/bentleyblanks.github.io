@@ -313,6 +313,24 @@ def WoodHandleEndpoints(side):
     return Vector((side * .050, Up(104), Along(57))), Vector((side * .107, -.110, .228))
 
 
+def RebuildHandleJunction(exterior, side, label, heel, handle):
+    # The rear photograph shows a curved outer casting above a short collar.
+    # This artwork follows the existing wood root and receiver attachment.
+    root = Vector((side * .023, Up(105), Along(57)))
+    profile = ((0,.0128),(.19,.0153),(.34,.0149),(.57,.0121),
+               (.75,.0128),(.91,.0150),(1,.0134))
+    sections = ((0,0,0,1,1), (0,.0004,.0024,1,1), (0,-.0007,.0044,1,1),
+                (0,-.0024,.0047,1,1), (0,-.0034,.0037,1,1),
+                (0,-.0018,.0023,1,1), (0,0,0,1,1))
+    AlongAxis(exterior, label + "HandleJoint", "ContactSteel", root, heel, profile,
+              sides=26, flatten=.90, sectionAdjustments=sections)
+
+    gripAxis = handle - heel
+    collar = ((0,.0115),(.17,.0137),(.32,.0152),(.77,.0154),(.91,.0158),(1,.0145))
+    AlongAxis(exterior, label + "HandleFerrule", "RailSteel",
+              heel - gripAxis * .035, heel + gripAxis * .148, collar, sides=30, flatten=.90)
+
+
 def RefineReceiverStep(exterior):
     # The side photograph shows a low run between two breaks in the receiver roof.
     silhouette = ((131, 50.22), (135, 51.15), (141.9, 51.22), (143.55, 53.18),
@@ -412,6 +430,11 @@ def RebuildBody(exterior):
         heel = max(0, min((u - 58) / 8, (75 - u) / 9))
         lowerEdge = min(1, max(0, (v - 106) / 11))
         point.y -= PHOTO_SCALE * .5 * heel * lowerEdge
+        # The back-oblique photograph exposes the inner shoulders beside the
+        # grips. Narrow the lower heel in x while retaining the side profile.
+        aft = min(1, max(0, (76 - u) / 16))
+        underShell = min(1, max(0, (v - 98) / 20))
+        point.x *= 1 - .29 * aft * underShell
 
     Housing(exterior, "RoundedRearPlate", "ContactSteel", (
         (49, 53, 110, .026, .010), (51, 48, 116, .031, .012),
@@ -488,7 +511,7 @@ def RebuildBody(exterior):
             Shaft(exterior,f"{sideName}SurfaceStud{n}","PolishedSteel",
                   (side*.031, Up(vertical), Along(pixel)),(outer, Up(vertical), Along(pixel)),.0048,18)
         heel, handle = WoodHandleEndpoints(side)
-        Shaft(exterior, sideName + "HandleJoint", "ContactSteel", (side*.023, Up(105), Along(57)), heel, .014, 26)
+        RebuildHandleJunction(exterior, side, sideName, heel, handle)
         # The photographed grip swells toward its free end before rounding off.
         gripProfile = (
             (0.000000, 0.010000), (0.070000, 0.014000), (0.260000, 0.015744),
