@@ -748,6 +748,8 @@ def RearFootHousing(exterior):
             point.x += -0.001659 * crown + 0.000714 * waist
             point.y += -0.001222 * crown + 0.005295 * waist + 0.003700 * crown * pitch
             point.z += 0.001295 * crown + 0.000060 * waist
+            roofWeight = min(1, max(0, (point.y + .424) / .045))
+            point.z += roofWeight * .029 * (point.z - .204)
     AddRings(exterior, "RearFootUpperShoe", "RearShoeSteel", rings)
 
 
@@ -795,15 +797,17 @@ def WheelRim(exterior, center, horizontal, up, scale):
 def RebuildTripod(exterior):
     hub=(0,-.216,-.246)
     # The detached stand shows a long, offset lower casting with a rounded
-    # end below the collar. Keep the upper seat and game datum fixed.
+    # end below the collar. An intermediate section follows the shallow waist
+    # visible between the rounded end and the wider shoulder of the casting.
     castSections = (
         (-0.000776, -0.001012, 0.002988, 0.981894, 1.022764), (-0.001369, -0.000899, 0.002888, 0.980810, 0.982743),
-        (-0.001429, -0.000349, 0.006385, 0.975017, 0.943756), (-0.000510, -0.000087, 0.005987, 0.983037, 0.976519),
+        (-0.001390, -0.000726, 0.005246, 0.977843, 0.915680), (-0.001425, -0.000357, 0.006434, 0.973846, 0.963994),
+        (-0.000510, -0.000087, 0.005987, 0.983037, 0.976519),
         (-0.000275, -0.000000, -0.000091, 1.005835, 0.983274), (-0.000074, -0.000000, -0.000024, 1.001571, 0.995497),
         (0.000000, -0.000000, 0.000000, 1.000000, 1.000000),
     )
     AlongAxis(exterior, "TripodCentralBody", "TripodSteel", (0,-.3521,-.2858), (0,-.121,-.247),
-              ((0,.015),(.065,.024),(.38,.028),(.53,.040),(.74,.040),(.93,.030),(1,.023)),
+              ((0,.015),(.065,.024),(.2225,.026),(.38,.028),(.53,.040),(.74,.040),(.93,.030),(1,.023)),
               sides=25, upperSweep=(.43, (0, -0.00970, 0.00711), 1.00277), sectionAdjustments=castSections)
     Shaft(exterior,"TripodCenterCollar","ContactSteel",(0,-.210,-.247),(0,-.177,-.247),.043,32)
     AlongAxis(exterior, "TripodUpperStem", "TripodSteel", (0,-.166,-.247), (0,-.053,-.228),
@@ -980,7 +984,7 @@ def RebuildTripod(exterior):
     AlongAxis(exterior, "LongRearSupport", "TripodSteel", (-.0102,-.2386,-.2125), foot,
               rearSupportProfile, sides=30, sectionAdjustments=rearSupportSections)
     rearRim = (-2.970314, 0.815887, 0.921466, 1.048324, -0.192168, 1.004469, 1, 1, 1, 1)
-    rearPerimeter = (1.001481, .917236, .986840, .828410, 1.183580, 1.011405, 1.009298, 1.013553)
+    rearPerimeter = (1.015252, .917096, 1.060393, .831749, 1.174179, 1.016225, 1.034219, .995948)
     FootPad(exterior, "RearFootPlate", 0, .218, .035, .036, REAR_FOOT_OUTLINE, (27.806, .8417, .7503, .0242),
             adjustment=rearRim, rearPerimeter=rearPerimeter)
     RearFootHousing(exterior)
