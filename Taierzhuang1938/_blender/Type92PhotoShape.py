@@ -292,7 +292,11 @@ def RebuildBody(exterior):
         u, v = PhotographPosition(point)
         forward = min(1, max(0, (u - 209) / 22))
         roof = min(1, max(0, (67 - v) / 18))
-        point.y += PHOTO_SCALE * 2.295699 * forward * roof
+        lift = 2.295699 * forward * roof
+        # The photographed outer cap rises before it meets the rounded front.
+        leadingEdge = min(1, max(0, (u - 225) / 10))
+        upperFace = min(1, max(0, (65 - (v - lift)) / 12))
+        point.y += PHOTO_SCALE * (lift + 2.151559 * leadingEdge * upperFace)
 
     Housing(exterior, "RoundedUpperCover", "CollarSteel", (
         (155, 54, 76, .038, .006), (162, 48, 82, .046, .012),
