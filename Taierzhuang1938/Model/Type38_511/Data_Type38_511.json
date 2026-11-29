@@ -1,9 +1,9 @@
 {
   "schema": "Type38_511RuntimeSource",
-  "version": 145,
+  "version": 147,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "c727ae69292284142ccf3a843c08c15f8a0e8687eb17e3c817f9a12d7c3a43a0",
+  "runtimeSha256": "392453785988f386482b5057410be3041f54ad2d4a43a723199aa8447d6f0e6d",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
   "triangles": 79942,
@@ -1864,6 +1864,19 @@
     ],
     "referencePhotos": [
       18
+    ]
+  },
+  "stockHeel": {
+    "vertices": {
+      "T38_460G_WoodGroove_VisualCandidate": 1156,
+      "Exterior_ButtCap04": 1782
+    },
+    "clearanceSamples": 43411,
+    "referencePhotos": [
+      1,
+      20,
+      21,
+      61
     ]
   }
 }
