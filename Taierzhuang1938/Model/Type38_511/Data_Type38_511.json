@@ -1,9 +1,9 @@
 {
   "schema": "Type38_511RuntimeSource",
-  "version": 117,
+  "version": 119,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "2be311c34e09301458431c4905b99235a7acd76c2a7fab09f6a425a527b546f1",
+  "runtimeSha256": "f57fde73718929f2588569f5228b7be5fcd985c5ea6aa096efd9e9754e095b67",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
   "triangles": 79942,
@@ -82,14 +82,14 @@
     {
       "index": 8,
       "name": "Texture_Type38Sample03Base",
-      "bytes": 499812,
-      "sha256": "799d775bf4e0a265a752285400744f976b02ce3a358cae3283dfb2a3f352c606"
+      "bytes": 502830,
+      "sha256": "a343c32aa014d33be2250f0463633e3f4d739d9fd21f935da3396712fe6db8ac"
     },
     {
       "index": 9,
       "name": "Texture_Type38Sample03Orm",
-      "bytes": 531480,
-      "sha256": "96da26b8a76991572bae0c595b7bf91e4dc08d7d3440812e899f6ad9d9f9199a"
+      "bytes": 533593,
+      "sha256": "9252fe0d5144c76979d919baff12081add909254b834987a01b687477f455469"
     },
     {
       "index": 10,
@@ -184,14 +184,14 @@
     {
       "index": 25,
       "name": "Texture_Type38_RearSightBatch09_baseColorTexture",
-      "bytes": 998796,
-      "sha256": "6842fe5a164cd2d23f523c405e03b8363aecba08c16c34f72adbe71c127053b1"
+      "bytes": 1034348,
+      "sha256": "9f372c57c35e066e174ae739fdf33ff8a1ee9c109404a998a1c4abbf4f3a77c7"
     },
     {
       "index": 26,
       "name": "Texture_Type38_RearSightBatch09_metallicRoughnessTexture",
-      "bytes": 1149682,
-      "sha256": "0944b86968ef1bbb9c0b10b5b1641aabb236f067a85235f6b2b31598545eea97"
+      "bytes": 1152670,
+      "sha256": "1387bc8726af3a6e897569a1ae17377ceb2f31f171b7fde9975fba5dcf13aa74"
     },
     {
       "index": 27,
@@ -418,14 +418,14 @@
     {
       "index": 64,
       "name": "Texture_Type38_RearSightBatch22_baseColorTexture",
-      "bytes": 131959,
-      "sha256": "be68ba242f7d88e0718a9c24fb63e5d03193c99d57dc2d527d43f3c2f7590413"
+      "bytes": 134470,
+      "sha256": "00b63656ecd96e5485608ac1ff43a064e7696bdf00b489d2c53fa9ea1d7a86be"
     },
     {
       "index": 65,
       "name": "Texture_Type38_RearSightBatch22_metallicRoughnessTexture",
-      "bytes": 246622,
-      "sha256": "9c991e4eeaf47fbc1745c31838bf1c826625df9d85ecc2aee675b1d1fc94a2de"
+      "bytes": 248176,
+      "sha256": "3a2cd1dc894e6587691e98ed4e03270db792193e2cbf622bd8be4f564e52bb28"
     },
     {
       "index": 66,
@@ -1676,6 +1676,26 @@
     "referencePhotos": [
       4,
       63
+    ]
+  },
+  "sightSteel": {
+    "images": [
+      8,
+      9,
+      25,
+      26,
+      64,
+      65
+    ],
+    "shoulderNormals": {
+      "Exterior_ShortTransverseHead71": 235,
+      "Exterior_FoldedRoundShoulder47_-1": 262,
+      "Exterior_FoldedRoundShoulder47_1": 262
+    },
+    "referencePhotos": [
+      26,
+      28,
+      30
     ]
   }
 }
