@@ -120,13 +120,21 @@
 
 本轮模型在枪械检查台、炮击测试场实景布设及白盒固定枪位夹具回导成功。固定枪位可通过 F 接管和退出，右键瞄准时照门与画面中心对齐。三个入口均加载专用贴图，浏览器记录无页面错误。
 
+分别以脚板尖端、铸件顶和下凸支点配准馆藏辅助姿态与补充两张侧照，再锁住各自的投影。微调脚板收边、水平倾角和外露支点，保留三脚落地平面。补充两张侧照的取样区叠合由 83.73% 和 83.97% 升至 85.68% 和 85.34%。馆藏原固定投影由 86.07% 微升至 86.19%，整架为 93.23%。以顶和支点配准的馆藏辅助姿态由 83.35% 升至 83.71%，旧的倾转姿态由 81.03% 降至 79.44%。用上一版锁定补充俯照第 14 张的投影后，叠合由 79.77% 降至 78.45%，脚板的宽度和偏心仍有差距。辅助姿态缺少同件实物的第二方向照片佐证。
+
+检查台临时关闭法线图和环境遮蔽，仍可见上沿锯齿。关闭阴影后，上沿锯齿消失，侧面仍有一条细折线。曾将侧壁孔口外的面设为硬法线，对照渲染出现额外色块，随后恢复平滑法线。两种法线试验经逐件比对，166 件可编辑网格的顶点与面拓扑相同。
+
+将补充俯照第 14 张纳入同一组锁定投影，回调脚板宽度、边缘斜度及下凸支点位置。以本轮起始网格为基准，用实际导出前的新版网格复测。馆藏原固定投影的后脚掌局部为 86.11%，整架为 93.21%，与起始版相差 0.04 和不足 0.01 个百分点。部位配准的馆藏辅助姿态由 83.35% 升至 83.44%。补充侧照第 07 和 17 张由 83.73% 和 83.97% 升至 85.87% 和 85.29%，补充俯照第 14 张由 79.77% 升至 79.94%，高于此前试改的 78.45%。旧倾转姿态为 79.49%，仍低于起始版的 81.03%。七个游戏节点和三脚落地平面通过复核。PBR 图集合计 460,370 字节。
+
+本轮候选在检查台、炮击测试场实景及白盒固定枪位夹具完成回导复测。固定枪位接管、瞄准与退出通过，三个入口均加载实际模型及三张专用贴图，浏览器记录无页面错误。炮击与反应测试场封面已按候选重拍。
+
 ## 本机重建
 
-可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodRearCasting/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
+可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodRearSoleBalanced/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
 
 ```powershell
 node scripts/Script_BlenderMcp.mjs start --task Type92HmgExterior
-node scripts/Script_BlenderMcp.mjs exec --code "import runpy; from pathlib import Path; runpy.run_path('Taierzhuang1938/_blender/Script_Type92HmgExteriorBake.py')['Bake'](uvSource=Path.home()/'OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodRearProfile/Model_Type92HmgExterior.blend')"
+node scripts/Script_BlenderMcp.mjs exec --code "import runpy; from pathlib import Path; runpy.run_path('Taierzhuang1938/_blender/Script_Type92HmgExteriorBake.py')['Bake'](uvSource=Path.home()/'OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodRearCasting/Model_Type92HmgExterior.blend')"
 node scripts/Script_BlenderMcp.mjs exec --code "import runpy, sys; sys.argv=['BuildAll.py','--','--only','Type92Hmg']; runpy.run_path('Taierzhuang1938/_blender/BuildAll.py',run_name='__main__')"
 python Taierzhuang1938/_import/Script_PackageType92HmgExterior.py
 node scripts/Script_BlenderMcp.mjs stop

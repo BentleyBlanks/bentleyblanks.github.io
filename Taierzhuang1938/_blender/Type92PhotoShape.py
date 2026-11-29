@@ -7,6 +7,7 @@ from mathutils import Vector
 from TzmCore import Box, Transform
 
 PHOTO_SCALE = 1.099 / 570
+REAR_SOLE_LIFT = .0025
 
 
 def Along(pixel):
@@ -913,6 +914,12 @@ def FootPad(exterior, name, x, z, rx, rz, outline, profile, adjustment=None, rea
                 if point.z < z:
                     point.z = z + (point.z - z) * .827
                 point.y = -.42650 + (point.y + .43235) * .67
+                # Refine the edge and lift the plate clear of the planted spur.
+                width = point.x - .00793
+                rear = max(0, min(1, (point.z - z) / .037))
+                point.x += width * (-.0246 + .0325 * rear) + .00096
+                point.y += REAR_SOLE_LIFT - .0163 * width - .00162 * rear
+                point.z -= .057 * min(0, point.z - z)
     if outlineRefit is not None:
         TuneFarFootOutline(worldRings, x, z, rx, layers[0][0], outlineRefit)
     AddRings(exterior, name, "FootPlateSteel", worldRings)
@@ -930,8 +937,10 @@ def RearFootHousing(exterior):
         for height, width in profile
     ]
     def FitCasting(point):
+        y = -.423 + .901 * (point.y + .423)
+        soleBlend = max(0, min(1, (-.407 - y) / .018))
         return Vector((-.008 + .946 * (point.x + .008) - .00030,
-                       -.423 + .901 * (point.y + .423),
+                       y + REAR_SOLE_LIFT * soleBlend,
                        .218 + 1.050 * (point.z - .218) + .00150))
 
     # Refine the slope of the roof while retaining its joint with the sole.
@@ -956,13 +965,22 @@ def RearFootHousing(exterior):
             point.y -= .001292 * tubeFlank * faceHeight
             FitFootArc(point, -.010, .205, 1.789733, -.077646, .059853)
     rings = [[FitCasting(point) for point in ring] for ring in rings]
+    for ring in rings:
+        for point in ring:
+            saddle = max(0, min(1, (.215 - point.z) / .025))
+            roof = max(0, min(1, (point.y + .424) / .045))
+            point.y -= .00043 * saddle * roof ** 2
     AddRings(exterior, "RearFootUpperShoe", "RearShoeSteel", rings, recessedFace=(1, 2),
              roundRecesses=((1, 0), (1, 4)))
     spurOutline = ((-.75,-1),(.75,-1),(1,-.3),(.75,1),(-.75,1),(-1,-.3))
     spurProfile = ((-.43235,.229,.0035,.004),(-.430,.228,.0045,.005),
                    (-.423,.225,.0055,.009),(-.420,.224,.006,.010))
-    spur = [[Vector((-.001 + x * width, y, z + depth * along)) for x, depth in reversed(spurOutline)]
-            for y, z, width, along in spurProfile]
+    spur = []
+    for y, z, width, along in spurProfile:
+        height = (y + .43235) / .01235
+        centerX = -.00803 - .00394 * (1 - height)
+        spur.append([Vector((centerX + x * width, y + REAR_SOLE_LIFT * height,
+                             z - .00377 + depth * along * .9835)) for x, depth in reversed(spurOutline)])
     AddRings(exterior, "RearFootSpur", "FootPlateSteel", spur)
     Shaft(exterior, "RearShoeTopButton", "RearShoeSteel", FitCasting(Vector((-.015,-.382,.204))),
           FitCasting(Vector((-.015,-.372,.204))), .0067, 20)
