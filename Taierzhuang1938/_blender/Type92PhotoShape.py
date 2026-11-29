@@ -1028,6 +1028,33 @@ def RefineRearPlatePerimeter(rings, centerZ):
     KeepRearSoleExtent(rings, centerZ)
 
 
+def RefineRearPlateCorners(rings):
+    # The far heel curves back into the shoe on the paired tripod photograph.
+    points = [point for ring in rings for point in ring]
+    centerZ = sum(point.z for point in points) / len(points)
+    photoRight = Vector((20.872026546, 308.278181788, -756.220134091))
+    photoDown = Vector((-781.941700323, -121.023691146, -30.211785902))
+    for point in points:
+        u = point.dot(photoRight) + 376.361833928
+        v = point.dot(photoDown) + 138.060786085
+        crown = math.exp(-.5 * (((u - 63) / 11) ** 2 + ((v - 166) / 8.2) ** 2))
+        bottom = math.exp(-.5 * (((u - 61) / 9.2) ** 2 + ((v - 195) / 4.7) ** 2))
+        point.x += crown * (-0.001398048) + bottom * (0.002613413)
+        point.z += crown * (-0.005215658) + bottom * (-0.003583290)
+    KeepRearSoleExtent(rings, centerZ)
+
+
+def RefineRearSpur(rings):
+    # Blend the lower face into the seated top ring and keep every ring height.
+    for ring, weight in zip(rings[:3], (1.0, .66, .22), strict=True):
+        center = sum(ring, Vector((0, 0, 0))) / len(ring)
+        for point in ring:
+            x = point.x + weight * (-0.004203864)
+            z = point.z + weight * (-0.002082075)
+            point.x = x + weight * 0.373669311 * (x - center.x)
+            point.z = z + weight * 0.373669311 * (z - center.z)
+
+
 def RoundNearFootPerimeter(rings):
     # The cast sole has a continuous rim. Shape each bevel ring without lifting it.
     points = [point for ring in rings for point in ring]
@@ -1123,6 +1150,7 @@ def FootPad(exterior, name, x, z, rx, rz, outline, profile, adjustment=None, rea
                 point.y += REAR_SOLE_LIFT - .0163 * width - .00162 * rear
                 point.z -= .057 * min(0, point.z - z)
         RefineRearPlatePerimeter(worldRings, z)
+        RefineRearPlateCorners(worldRings)
     if outlineRefit is not None:
         TuneFarFootOutline(worldRings, x, z, rx, layers[0][0], outlineRefit)
     if name == "NearFlatFoot":
@@ -1186,6 +1214,7 @@ def RearFootHousing(exterior):
         centerX = -.00803 - .00394 * (1 - height)
         spur.append([Vector((centerX + x * width, y + REAR_SOLE_LIFT * height,
                              z - .00377 + depth * along * .9835)) for x, depth in reversed(spurOutline)])
+    RefineRearSpur(spur)
     AddRings(exterior, "RearFootSpur", "FootPlateSteel", spur)
     Shaft(exterior, "RearShoeTopButton", "RearShoeSteel", FitCasting(Vector((-.015,-.382,.204))),
           FitCasting(Vector((-.015,-.372,.204))), .0067, 20)
