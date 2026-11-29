@@ -59,9 +59,11 @@
 
 两侧叉片、斜侧颊和后缘铸件补了几何倒角，重烘材质和法线。导出沿用项目已有的保形规则，31,024 三角若降至常规 30,000 三角只会节省约 3.3%，因此保留导出拓扑。固定主机位下整架轮廓叠合为 93.26%，斜开口遮挡由 7 减至 6 个取样像素，上方透光孔保持通透。已复核倒角件的闭合性、连接和落地平面。
 
+按同一张配套脚架照片修远侧斜撑外露末端。在上缘取样窗内，主机位未覆盖的明确暗部由 56 减至 25 个像素，局部轮廓叠合由 85.80% 升至 86.82%，整架由 93.26% 升至 93.34%。备用机位在同一取样窗内的缺失暗部由 23 减至 15 个像素，局部叠合由 70.86% 降至 70.59%。两处开口的取样像素及斜撑三处已有接触均已复核。
+
 ## 本机重建
 
-可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/CastEdges/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
+可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/UpperFork/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
 
 ```powershell
 node scripts/Script_BlenderMcp.mjs start --task Type92HmgExterior

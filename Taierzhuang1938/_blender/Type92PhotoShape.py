@@ -688,8 +688,19 @@ def RebuildTripod(exterior):
         ThinSidePlate(exterior, label + "TripodForkLeaf", "TripodSteel", leaf, x, .016, edgeBevel=.00085)
         ForkEar(exterior, label + "UpperSaddleEar", earX, earY, earZ, earScale,
                 openingOffset=earOpeningOffset, outline=earOutline)
-        Shaft(exterior, label + "TripodDiagonalStay", "ContactSteel", (x,-.099,-.246), (x,-.061,-.191), .0055, 18,
-              tipAdjustment=(0.000640, -0.008136, -0.222427) if side < 0 else None)
+        if side < 0:
+            Shaft(exterior, "NearTripodDiagonalStay", "ContactSteel", (x,-.099,-.246), (x,-.061,-.191), .0055, 18,
+                  tipAdjustment=(0.000640, -0.008136, -0.222427))
+        else:
+            # Fit the exposed tip to the detached tripod photograph, retaining the lower contact.
+            staySections = (
+                (0.000000, 0.000000, 0.000000, 1.000000, 1.000000),
+                (0.000034, -0.000009, 0.000090, 1.000084, 1.000084),
+                (0.001961, -0.000512, 0.005272, 1.004894, 1.004894),
+                (0.002383, -0.000622, 0.006407, 1.005948, 1.005948),
+            )
+            AlongAxis(exterior, "FarTripodDiagonalStay", "ContactSteel", (x,-.099,-.246), (x,-.061,-.191),
+                      ((0,.0044),(.10,.0055),(.90,.0055),(1,.0044)), sides=18, sectionAdjustments=staySections)
     # The separate small cast eye is visible above the rear shoulder.
     ForkEar(exterior,"TripodCastEye",.03379,-.17804,-.13321,.5463,halfThickness=.004,steps=16)
     # The curved crown follows the photographed light gap and meets the underside of the body.
