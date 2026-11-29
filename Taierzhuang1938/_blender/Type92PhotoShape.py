@@ -297,6 +297,11 @@ def RebuildBody(exterior):
         leadingEdge = min(1, max(0, (u - 225) / 10))
         upperFace = min(1, max(0, (65 - (v - lift)) / 12))
         point.y += PHOTO_SCALE * (lift + 2.151559 * leadingEdge * upperFace)
+        # The adjacent shoulder has a shallow dip on the photograph.
+        _, liftedV = PhotographPosition(point)
+        shoulder = max(0, min((u - 211) / 7, (226 - u) / 8))
+        aboveEdge = min(1, max(0, (63 - liftedV) / 14))
+        point.y -= PHOTO_SCALE * .941 * shoulder * aboveEdge
 
     Housing(exterior, "RoundedUpperCover", "CollarSteel", (
         (155, 54, 76, .038, .006), (162, 48, 82, .046, .012),
@@ -344,8 +349,13 @@ def RebuildBody(exterior):
 
     PhotoBox(exterior, "LowerRearLug", "ContactSteel", 85, 97, 100, 118, .033, .004, refine=ShapeRearLug)
     PhotoBox(exterior, "LowerShoulderLug", "ContactSteel", 189.532821, 201.532821, 98, 115, .038, .005)
-    Shaft(exterior,"RoundedTopCoverMark","ContactSteel",(-.010,Up(49.8),Along(201)),
-          (-.010,Up(44.3),Along(201)),.012,28)
+    crestZ = Along(201.449)
+    crestWidth = .715
+    crestRadius = .012 * crestWidth
+    AlongAxis(exterior, "RoundedTopCoverMark", "ContactSteel", (-.010,Up(49.794),crestZ),
+              (-.010,Up(44.124),crestZ),
+              ((0,.80*crestRadius),(.10,crestRadius),(.90,crestRadius),(1,.80*crestRadius)),
+              sides=28, flatten=1 / crestWidth)
 
     def NarrowRearCrest(point):
         u, v = PhotographPosition(point)

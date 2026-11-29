@@ -83,9 +83,11 @@
 
 按同一侧照补足下侧铸件末端的轮廓，修整前端的环形过渡与闭合外轮廓。按原照每像素 16 × 16 个样本估算覆盖，下侧铸件取样区由 95.95% 升至 98.13%，前端由 91.25% 升至 94.37%，枪体侧影由 96.17% 升至 96.41%。在同一主阈值下，单点、3 倍和 8 倍采样也测得这三个区域有改善。铸件、前端外壳及其接合通过复核。铸件照中可见的暖褐色斑按局部照片色差复原，烘入该侧基色。检查台同机位、同光照下，对应位置的红减蓝通道中位数由 −3 升至 8，另一侧对应位置均为 3。
 
+按馆藏侧照收窄机匣盖上方的凸钮，并复原邻近上盖的浅转折。用原照每像素 16 × 16 个样本估算覆盖，上盖局部轮廓由 90.78% 升至 94.32%，整支枪体侧影由 96.41% 升至 96.54%。该局部多遮住的明确亮底由约 14.83 个等效像素降至 0.65 个。以主阈值复测单点、3 倍和 8 倍采样，局部及整体均有改善。凸钮、上盖和相邻外壳的接合通过复核。
+
 ## 本机重建
 
-可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/CastingFinish/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
+可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/ReceiverCrest/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
 
 ```powershell
 node scripts/Script_BlenderMcp.mjs start --task Type92HmgExterior
