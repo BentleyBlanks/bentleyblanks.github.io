@@ -477,7 +477,17 @@ def RebuildBody(exterior):
         point.y -= PHOTO_SCALE * .762604 * bottom
 
     PhotoBox(exterior, "LowerRearLug", "ContactSteel", 85, 97, 100, 118, .033, .004, refine=ShapeRearLug)
-    PhotoBox(exterior, "LowerShoulderLug", "ContactSteel", 189.532821, 201.532821, 98, 115, .038, .005)
+    def ShapeShoulderLug(point):
+        u, v = PhotographPosition(point)
+        height = min(1, max(0, (v - 98) / 17))
+        side = (u - 195.532821) / 6
+        # The edge under the rear corner drops farther in the side photograph.
+        u += height * (.470 - 1.197 * max(0, -side))
+        v += height * (.458 - .800 * side)
+        point.z, point.y = Along(u), Up(v)
+
+    PhotoBox(exterior, "LowerShoulderLug", "ContactSteel", 189.532821, 201.532821, 98, 115, .038, .005,
+             refine=ShapeShoulderLug)
     crestZ = Along(201.449)
     crestWidth = .715
     crestRadius = .012 * crestWidth
@@ -589,7 +599,18 @@ def RebuildFront(exterior):
     ))
     sightZ = Along(412.84)
     sightY = Up(45.99)
-    PhotoBox(exterior, "ForwardSightFoot", "ContactSteel", 405.84, 416.84, 46.90, 64, .029, .003)
+    def ShapeForwardFoot(point):
+        u, v = PhotographPosition(point)
+        height = min(1, max(0, (v - 46.90) / 17.10))
+        forward = max(0, (u - 411.34) / 5.5)
+        waist = (4 * height * (1 - height)) ** 1.6
+        # Taper the exposed flank into the shoulder below its rounded hood.
+        u -= waist * (1.457 + 2.259 * forward) + 1.568 * height
+        v += .369 * (1 - height) ** 1.5 * forward
+        point.z, point.y = Along(u), Up(v)
+
+    PhotoBox(exterior, "ForwardSightFoot", "ContactSteel", 405.84, 416.84, 46.90, 64, .029, .003,
+             refine=ShapeForwardFoot)
     Shaft(exterior, "RoundedForwardSightOutline", "ContactSteel",
           (-.010,sightY,sightZ), (.010,sightY,sightZ), .01130, 28)
     for side in (-1, 1):
