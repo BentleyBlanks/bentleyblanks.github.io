@@ -11,6 +11,8 @@
 
 被遮挡的细节、光泽、木色、磨损和色彩层次为游戏美术复原。以上照片无法确认 1938 年滕县战场出现的具体批次和单件外观。
 
+2026-11-29 在公开馆藏站核对了 [枪体放大查看器](https://collection.awm.gov.au/C310665)和[脚架放大查看器](https://collection.awm.gov.au/C310666)。两页能打开查看器，图源在本环境返回 HTTP 403。本轮逐图校对使用可读取的公开 JPG，枪体为 640 × 175 像素，脚架为 639 × 455 像素。
+
 ## 形态拟合与着色
 
 侧面用同一轴向比例叠合馆藏枪体、原成品和新网格。枪体从尾板到端部的可见区域中，原模型重叠率为 73.6%，重建版为 92.5%。这张侧照中的木柄姿态与后斜档案照不同，枪体叠图排除了木柄和三脚架。另用后斜照核对机匣盖、顶部边沿、开口的暗部以及握柄的展开角度。
@@ -105,13 +107,15 @@
 
 新版沿用 `TripodHubContour` 的 162 件网格 UV 布局。三张贴图按原尺寸和编码设置打包，共 474,842 字节，在 464 KiB 额度内。
 
+比对馆藏脚架照和检查台前后同机位的近景后，重烘脚架钢的灰绿色层次与三只脚掌斜边的磨损。后脚掌保留照片里的侧面暗斑，近侧脚套保留局部暗带。新旧 TZM 的 SHA-256 一致，法线 WebP 也逐字节一致。三图含 1K 基色、1K 法线和 512 ORM，共 474,380 字节。
+
 ## 本机重建
 
-可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodFarCuff/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
+可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodSurface/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
 
 ```powershell
 node scripts/Script_BlenderMcp.mjs start --task Type92HmgExterior
-node scripts/Script_BlenderMcp.mjs exec --code "import runpy; from pathlib import Path; runpy.run_path('Taierzhuang1938/_blender/Script_Type92HmgExteriorBake.py')['Bake'](uvSource=Path.home()/'OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodHubContour/Model_Type92HmgExterior.blend')"
+node scripts/Script_BlenderMcp.mjs exec --code "import runpy; from pathlib import Path; runpy.run_path('Taierzhuang1938/_blender/Script_Type92HmgExteriorBake.py')['Bake'](uvSource=Path.home()/'OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodFarCuff/Model_Type92HmgExterior.blend')"
 node scripts/Script_BlenderMcp.mjs exec --code "import runpy, sys; sys.argv=['BuildAll.py','--','--only','Type92Hmg']; runpy.run_path('Taierzhuang1938/_blender/BuildAll.py',run_name='__main__')"
 python Taierzhuang1938/_import/Script_PackageType92HmgExterior.py
 node scripts/Script_BlenderMcp.mjs stop

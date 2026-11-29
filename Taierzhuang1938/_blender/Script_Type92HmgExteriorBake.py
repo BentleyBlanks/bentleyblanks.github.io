@@ -28,13 +28,14 @@ SURFACES = {
     "FinSteel": ((.114, .129, .132), (.197, .217, .212), (.289, .307, .297), .416, .79, .000023),
     "ContactSteel": ((.140, .154, .148), (.224, .243, .228), (.317, .335, .316), .385, .83, .000020),
     "PolishedSteel": ((.163, .177, .166), (.308, .328, .309), (.367, .383, .368), .307, .92, .000014),
-    "TripodSteel": ((.09, .097, .079), (.151, .155, .127), (.206, .218, .191), .55, .66, .000031),
+    "TripodSteel": ((.111, .113, .093), (.213, .221, .189), (.282, .283, .256), .55, .54, .000031),
     "TripodGripSteel": ((.155, .143, .113), (.245, .217, .167), (.335, .295, .233), .405, .80, .000020),
     "NearHandleWood": WOOD_FINISH,
     "FarHandleWood": WOOD_FINISH,
 }
 SURFACES["NearCuffSteel"] = SURFACES["TripodSteel"]
 SURFACES["RearShoeSteel"] = SURFACES["TripodSteel"]
+SURFACES["FootPlateSteel"] = SURFACES["TripodSteel"]
 SURFACES["FrontCastingSteel"] = SURFACES["ReceiverSteel"]
 
 
@@ -193,7 +194,7 @@ def Surface(name):
         # Lengthwise machining and smooth oxidation drive colour and reflection at
         # different scales. Keep relief in the fine striations instead of it
         # following the much larger tonal changes across each flat steel face.
-        tripod = name in ("TripodSteel", "NearCuffSteel", "RearShoeSteel")
+        tripod = name in ("TripodSteel", "NearCuffSteel", "RearShoeSteel", "FootPlateSteel")
         oxidation = Noise(42 if tripod else 24, 2, (1.32, .62 if tripod else .30, 1.18))
         machining = Noise(460, 1, (1.22, .083 if not tripod else .24, 1.54))
         finish = Math("ADD", Math("MULTIPLY", oxidation, .83), Math("MULTIPLY", machining, .17))
@@ -211,6 +212,20 @@ def Surface(name):
         metallic = Math("ADD", metalness, Math("MULTIPLY", wear, .98 - metalness))
         height = machining
         bump.inputs["Strength"].default_value = .18 if not tripod else .24
+        if name == "FootPlateSteel":
+            # The photograph separates the flat, oxidized top from the worn bevel.
+            facing = nodes.new("ShaderNodeSeparateXYZ")
+            links.new(position.outputs["Normal"], facing.inputs[0])
+            up = facing.outputs["Z"]
+            bevel = Math("MULTIPLY", Range(up, .14, .48), Range(up, .74, .98, 1, 0))
+            wear = Math("MULTIPLY", bevel, Range(oxidation, .28, .72, .13, .58))
+            surface = nodes.new("ShaderNodeMixRGB")
+            links.new(wear, surface.inputs[0])
+            links.new(color, surface.inputs[1])
+            surface.inputs[2].default_value = (*bare, 1.0)
+            color = surface.outputs[0]
+            rough = Math("SUBTRACT", rough, Math("MULTIPLY", wear, .14))
+            metallic = Math("ADD", metallic, Math("MULTIPLY", wear, .19))
         if name == "FrontCastingSteel":
             # Match the warm mark on the photographed casting face.
             axis = nodes.new("ShaderNodeSeparateXYZ")

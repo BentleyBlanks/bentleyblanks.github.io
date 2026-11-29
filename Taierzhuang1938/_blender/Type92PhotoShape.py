@@ -843,7 +843,7 @@ def FootPad(exterior, name, x, z, rx, rz, outline, profile, adjustment=None, rea
         KeepRearSoleExtent(worldRings, z)
     if outlineRefit is not None:
         TuneFarFootOutline(worldRings, x, z, rx, layers[0][0], outlineRefit)
-    AddRings(exterior, name, "TripodSteel", worldRings)
+    AddRings(exterior, name, "FootPlateSteel", worldRings)
 
 
 def RearFootHousing(exterior):

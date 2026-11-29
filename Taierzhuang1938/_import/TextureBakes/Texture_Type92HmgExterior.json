@@ -5,11 +5,11 @@
   "preset": null,
   "source": {
     "provider": "procedural",
-    "blenderFile": "Type92Hmg/PhotoShape_20261128/TripodFarCuff/Model_Type92HmgExterior.blend",
+    "blenderFile": "Type92Hmg/PhotoShape_20261128/TripodSurface/Model_Type92HmgExterior.blend",
     "rawPngSha256": {
-      "Base": "810cb7594725c98a0254eb9299cb892813965b27df402ab3c882b927de2fad1a",
+      "Base": "77d03864a47c6b0dc0e475e7229e07a338ce198260164d583d8463d95a834229",
       "Normal": "486b270646afe4140d0cc355f5371deba72db363cf8a5ec8d63c492711d3e882",
-      "Orm": "6a3b464e1eb5058415f9361c9a20b83a85e389a6cf102e4dc4b94ad1cd65919f"
+      "Orm": "43d754cbfcd0403c43b19816a21a7bbf1daf5aefce2e8294bb000b5c0251e4f6"
     },
     "note": "Museum-guided blued steel, polished receiver shoulders and different tripod/wood surfaces. Source photographs are comparison evidence."
   },
@@ -25,8 +25,8 @@
       "file": "Texture_Type92HmgExteriorBase.webp",
       "width": 1024,
       "height": 1024,
-      "bytes": 106774,
-      "sha256": "a2aeef00724180a3431ca0e25a14e2f90ca10d601e1e19be3550b0c74db8ce88"
+      "bytes": 106814,
+      "sha256": "c82a6ca10434a70f9893119c74e85dbbcca14a933f26b3d5c7a273afcadd6bab"
     },
     {
       "channel": "Normal",
@@ -41,28 +41,28 @@
       "file": "Texture_Type92HmgExteriorOrm.webp",
       "width": 512,
       "height": 512,
-      "bytes": 178974,
-      "sha256": "68d99ce02eeeebd1fa29741f758a43cea55917b67e6e53bb638fdef5cf3ba2db"
+      "bytes": 178472,
+      "sha256": "c97fb0cb30ba5fc176e228dd247dff4e2443b851c6deb21d557f9cb03438cba4"
     }
   ],
-  "totalBytes": 474842,
+  "totalBytes": 474380,
   "metrics": {
     "meanSrgb": [
-      0.2756,
-      0.2856,
-      0.2749
+      0.2854,
+      0.295,
+      0.2849
     ],
-    "luma": 0.2787,
-    "lumaStd": 0.2127,
-    "sat": 0.0373,
-    "clipLow": 0.3582,
+    "luma": 0.2884,
+    "lumaStd": 0.2181,
+    "sat": 0.0345,
+    "clipLow": 0.358,
     "clipHigh": 0.0,
-    "lowFreq": 0.1902,
-    "seam": 0.2076,
-    "interior": 0.021,
-    "seamRatio": 9.869,
-    "border": 0.694,
-    "swing": 0.5136,
+    "lowFreq": 0.1814,
+    "seam": 0.2058,
+    "interior": 0.0208,
+    "seamRatio": 9.87,
+    "border": 0.679,
+    "swing": 0.4955,
     "texelsPerMeter": null
   },
   "gateProblems": []
