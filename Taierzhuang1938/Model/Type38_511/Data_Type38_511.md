@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v60
+## 当前交付版 v61
 
-游戏使用 `511-heel-wear-60`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-groove-finish-61`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 右木槽圆端与护木旧漆 · v61
+
+以第 67 张照片里的照门前缘和中箍对齐右木槽。收顺两端的外观曲面，按顺纹扫描重烘槽底、微法线和漆层粗糙度。沿 7,643 个表面点比较改形前后的几何遮蔽，在端部保留窄磨光，在邻接的右上护木复原局部琥珀棕色。原位握持比较覆盖三个游戏姿态。可用 `Script_Type38GrooveFinish.py --input <v60 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [右槽重建](../../_blender/Script_Type38GrooveFinish.py)
 
 ## 托底板旧钢与顶缘钢片 · v60
 
