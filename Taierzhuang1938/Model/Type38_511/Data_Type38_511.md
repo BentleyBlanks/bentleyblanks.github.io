@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v65
+## 当前交付版 v66
 
-游戏使用 `511-cover-edge-65`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-handle-polish-66`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 柄头与右覆壳钢面 · v66
+
+以第 69、72 张实物照核对柄头和覆壳。在不同俯角下核对柄头投影与覆壳的位置，用近轴和侧掠光复核钢面。收细柄头外端的斑驳，做出较完整的滚圆反光，并沿右覆壳复原冷灰缎光及邻接上侧钢面的局部磨光。同机位近景中，柄头取样区的高频亮度起伏降低约 26%，覆壳反光的半高宽中位数从 25 像素增至 28 像素。可用 `Script_Type38HandlePolish.py --input <v65 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [钢面重建](../../_blender/Script_Type38HandlePolish.py)
 
 ## 左覆壳下沿过渡 · v65
 
