@@ -27,10 +27,10 @@ export function ReductionPercent(sourceTriangles, actualTriangles) {
   return (1 - actualTriangles / sourceTriangles) * 100;
 }
 
-/** 有源 TZM 的目标：{ value, kind }，kind ∈ special | reduce | keep5 | within。源缺席时 value 取分类上限。 */
+/** 有源 TZM 的目标或上限。源缺席时 value 取分类上限。 */
 export function SourceTarget(spec, id, record) {
   const special = spec.specialTriangleTargets[id];
-  if (special != null) return { value: special, kind: "special" };
+  if (special != null) return { value: special, kind: record?.specialTargetIsCeiling ? "ceiling" : "special" };
   const { limit } = TriangleRuleFor(spec, record);
   const target = ThresholdTriangleTarget(spec, record.sourceTriangles, limit);
   if (target == null) return { value: limit, kind: "within" };
@@ -45,6 +45,10 @@ export function ComplianceFor(spec, id, actualTriangles) {
   if (!Number.isFinite(actualTriangles)) return { label: "构建产物缺失", tone: "bad" };
   const special = spec.specialTriangleTargets[id];
   if (special != null) {
+    if (record.specialTargetIsCeiling) {
+      const within = actualTriangles > 0 && actualTriangles <= special;
+      return { label: within ? "专用上限内" : "超过专用上限", tone: within ? "good" : "bad" };
+    }
     const close = actualTriangles <= special && actualTriangles >= special * 0.97;
     return { label: close ? "特例达标" : "偏离特例目标", tone: close ? "good" : "bad" };
   }
@@ -131,6 +135,8 @@ export function ValidateAssetStandards(doc) {
       Need(IsText(record.name), `${at}.name 不能为空`);
       Need(SOURCE_GROUP_IDS.includes(record.group), `${at}.group 只能是 ${SOURCE_GROUP_IDS.join(" / ")}`);
       Need(record.sourceTriangles === null || IsCount(record.sourceTriangles), `${at}.sourceTriangles 是正整数或 null（源缺席）`);
+      Need(record.specialTargetIsCeiling === undefined || typeof record.specialTargetIsCeiling === "boolean",
+        `${at}.specialTargetIsCeiling 必须是布尔值`);
       if (record.sourceTriangles === null) warnings.push(`${at}：源模型缺席，合规状态记为待复核`);
     }
     for (const id of Object.keys(doc.specialTriangleTargets || {})) {

@@ -10,11 +10,12 @@ WEAPON_TRIANGLE_LIMIT = 30000
 VEHICLE_TRIANGLE_LIMIT = 80000
 MIN_DECIMATION_REDUCTION = 0.05
 
-# User-directed targets for the sword and mortar, plus the launcher ceiling.
+# User-directed targets and ceilings for individual assets.
 SPECIAL_TRIANGLE_TARGETS = {
     "OfficerSwordSet": 7812,
     "MediumMortar": 9068,
     "Type89Launcher": 10000,
+    "Type92Hmg": 60000,
 }
 
 

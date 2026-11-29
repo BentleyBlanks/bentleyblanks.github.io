@@ -31,7 +31,8 @@
   "specialTriangleTargets": {
     "OfficerSwordSet": 7812,
     "MediumMortar": 9068,
-    "Type89Launcher": 10000
+    "Type89Launcher": 10000,
+    "Type92Hmg": 60000
   },
   "groups": [
     {
@@ -108,10 +109,11 @@
     "Type92Hmg": {
       "name": "九二式重机枪",
       "group": "firearm",
-      "sourceTriangles": 31552,
+      "sourceTriangles": 32532,
+      "specialTargetIsCeiling": true,
       "sourceTexture": "馆藏照片用于外观对照，Blender 烘焙游戏材质",
       "runtimeTexture": "1K 基色及切线法线、512px ORM",
-      "note": "按馆藏侧面和后斜照重建机匣、两段散热片、握柄和三脚架，新工程的全部可见面直接导回。保留原游戏挂点。"
+      "note": "按馆藏侧面和后斜照重建机匣、两段散热片、握柄和三脚架，再用另一件脚架近照复核脚掌铸件与脚套端口。60,000 是九二式的三角面上限。"
     },
     "Dadao": {
       "name": "川军大刀",

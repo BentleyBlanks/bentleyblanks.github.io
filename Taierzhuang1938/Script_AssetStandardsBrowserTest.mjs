@@ -127,8 +127,8 @@ try {
   await page.click('#statusFilter [data-status="attention"]');
   const attention = await page.$$eval("#assetRows tr[data-id]", (rows) => rows.map((row) => row.dataset.id));
   const type92 = firearm.rows.find((row) => row.id === "Type92Hmg");
-  Check("九二式照片重建的实测源面数与合规状态进入列表",
-    attention.length === 0 && type92?.cells.includes("原始拓扑保留")
+  Check("九二式照片重建的实测源面数与专用上限进入列表",
+    attention.length === 0 && type92?.cells.includes("专用上限内") && type92.cells[4].includes("60,000")
       && type92.cells[3] === modelIndex.models.find((model) => model.name === "Type92Hmg").triangles.toLocaleString("en-US"),
     JSON.stringify({ attention, type92 }));
 

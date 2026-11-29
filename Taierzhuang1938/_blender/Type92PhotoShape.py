@@ -44,7 +44,7 @@ def PhotoBox(exterior, name, surface, left, right, top, bottom, width, edge, x=0
                   Along(right), Along(left), edge, x, refine=refine)
 
 
-def AddRings(exterior, name, surface, rings, *, caps=True):
+def AddRings(exterior, name, surface, rings, *, caps=True, recessedFace=None):
     count = len(rings[0])
     points = [vertex for ring in rings for vertex in ring]
     faces = []
@@ -52,7 +52,21 @@ def AddRings(exterior, name, surface, rings, *, caps=True):
         for i in range(count):
             j = (i + 1) % count
             a, b = n * count, (n + 1) * count
-            faces.append((a + i, a + j, b + j, b + i))
+            face = (a + i, a + j, b + j, b + i)
+            if recessedFace is not None and (n, i) == recessedFace:
+                vertices = [points[index] for index in face]
+                center = sum(vertices, Vector((0, 0, 0))) / 4
+                mouth = [center.lerp(vertex, .76) for vertex in vertices]
+                lip = len(points)
+                points.extend(mouth)
+                points.extend(vertex + Vector((0, 0, -.009)) for vertex in mouth)
+                for edge, corner in enumerate(face):
+                    following = (edge + 1) % 4
+                    faces.append((corner, face[following], lip + following, lip + edge))
+                    faces.append((lip + edge, lip + following, lip + 4 + following, lip + 4 + edge))
+                faces.append(tuple(range(lip + 4, lip + 8)))
+            else:
+                faces.append(face)
     if caps:
         faces.append(tuple(range(count - 1, -1, -1)))
         faces.append(tuple((len(rings) - 1) * count + i for i in range(count)))
@@ -80,7 +94,7 @@ def Housing(exterior, name, surface, stations, *, refine=None):
 
 
 def AlongAxis(exterior, name, surface, start, end, profile, *, sides=22, flatten=1, roll=0,
-              upperSweep=None, sectionAdjustments=None):
+              upperSweep=None, sectionAdjustments=None, recessEnds=False):
     start, end = Vector(start), Vector(end)
     axis = (end - start).normalized()
     wide = axis.cross(Vector((0, 1, 0)))
@@ -111,6 +125,17 @@ def AlongAxis(exterior, name, surface, start, end, profile, *, sides=22, flatten
                 ringUp += wide * heightAcross
         rings.append([center + radius * (math.cos(math.tau * i / sides) * ringSide
                       + math.sin(math.tau * i / sides) * ringUp * flatten) for i in range(sides)])
+    if recessEnds:
+        # Shallow closed backs give each visible steel rim an interior in close shots.
+        def Inset(ring, inward):
+            center = sum(ring, Vector((0, 0, 0))) / len(ring)
+            mouth = [center.lerp(point, .83) for point in ring]
+            back = [center.lerp(point, .68) + inward * .014 for point in ring]
+            return mouth, back
+
+        startMouth, startBack = Inset(rings[0], axis)
+        endMouth, endBack = Inset(rings[-1], -axis)
+        rings = [startBack, startMouth, *rings, endMouth, endBack]
     return AddRings(exterior, name, surface, rings)
 
 
@@ -699,7 +724,8 @@ def StandCuff(exterior, name, foot, contact):
     ends = (middle - extent * adjustment["ends"][0], middle + extent * adjustment["ends"][1])
     finish = "NearCuffSteel" if name == "Near" else "TripodSteel"
     AlongAxis(exterior, name + "FootCuff", finish, *ends, adjustment["sleeve"],
-              sides=22, flatten=.91, roll=math.radians(roll), sectionAdjustments=adjustment.get("sleeveSections"))
+              sides=22, flatten=.91, roll=math.radians(roll), sectionAdjustments=adjustment.get("sleeveSections"),
+              recessEnds=True)
     neckStart = foot + Vector((0,.001,0) if name == "Near" else (-.00232,.001,.00136))
     neckSides = 22
     neck = AlongAxis(exterior, name + "FootNeck", "TripodSteel", neckStart, contact, adjustment["neck"],
@@ -716,8 +742,8 @@ FORE_FOOT_OUTLINE = (
     (.66,.79),(.25,1),(-.28,.94),(-.73,.70),(-.94,.34),(-.96,-.22),(-.80,-.66),
 )
 REAR_FOOT_OUTLINE = (
-    (-.51,-.94),(.45,-1),(.91,-.66),(1,-.13),(.85,.42),(.43,.91),
-    (.05,1),(-.49,.79),(-.89,.49),(-1,-.18),(-.86,-.60),
+    (-.65,-1),(.65,-1),(.72,-.83),(.91,.54),(1,.84),(.92,1),
+    (-.92,1),(-1,.84),(-.91,.54),(-.72,-.83),
 )
 
 
@@ -841,6 +867,11 @@ def FootPad(exterior, name, x, z, rx, rz, outline, profile, adjustment=None, rea
             for point in ring:
                 FitFootArc(point, 0, z, 2.655117, -.011030, -.055119)
         KeepRearSoleExtent(worldRings, z)
+        # The rear plate sits above a small cast spur. Its point retains the
+        # original planted height, and the plate keeps its rear extent.
+        for ring in worldRings:
+            for point in ring:
+                point.y = -.424 + (point.y + .43235) * .67
     if outlineRefit is not None:
         TuneFarFootOutline(worldRings, x, z, rx, layers[0][0], outlineRefit)
     AddRings(exterior, name, "FootPlateSteel", worldRings)
@@ -878,7 +909,15 @@ def RearFootHousing(exterior):
             faceHeight = min(1, max(0, (point.y + .421) / .033))
             point.y -= .001292 * tubeFlank * faceHeight
             FitFootArc(point, -.010, .205, 1.789733, -.077646, .059853)
-    AddRings(exterior, "RearFootUpperShoe", "RearShoeSteel", rings)
+    AddRings(exterior, "RearFootUpperShoe", "RearShoeSteel", rings, recessedFace=(1, 2))
+    spurOutline = ((-.75,-1),(.75,-1),(1,-.3),(.75,1),(-.75,1),(-1,-.3))
+    spurProfile = ((-.43235,.229,.0035,.004),(-.430,.228,.0045,.005),
+                   (-.423,.225,.0055,.009),(-.420,.224,.006,.010))
+    spur = [[Vector((-.001 + x * width, y, z + depth * along)) for x, depth in reversed(spurOutline)]
+            for y, z, width, along in spurProfile]
+    AddRings(exterior, "RearFootSpur", "FootPlateSteel", spur)
+    Shaft(exterior, "RearShoeTopButton", "RearShoeSteel", (-.015,-.382,.204), (-.015,-.372,.204), .007, 20)
+    Shaft(exterior, "RearShoeTopTab", "RearShoeSteel", (-.022,-.384,.212), (-.022,-.371,.212), .0038, 16)
 
 
 def ForkEar(exterior, name, x, centerY, centerZ, radiusScale=1, *, halfThickness=.010, steps=20,
@@ -1118,14 +1157,20 @@ def RebuildTripod(exterior):
         (0.000000, 0.000000, 0.000000, 0.990993, 0.983084, -0.000000, -0.000000),
     )
     rearSides = 30
-    rearSupport = AlongAxis(exterior, "LongRearSupport", "TripodSteel", (-.0102,-.2386,-.2125), foot,
+    rearStart = Vector((-.0102,-.2386,-.2125))
+    rearEnd = Vector(foot)
+    rearSupport = AlongAxis(exterior, "LongRearSupport", "TripodSteel", rearStart, rearEnd,
                            rearSupportProfile, sides=rearSides, sectionAdjustments=rearSupportSections)
     # Extend the exposed underside toward the outline in the detached-stand photograph.
     OffsetExposedRingEdge(rearSupport, rearSides, ((4, .17), (5, 1.0)),
                           (-.986470, .044833, -.157693), .000797, .86)
-    rearRim = (-2.970314, 0.815887, 0.921466, 1.048324, -0.192168, 1.004469, 1, 1, 1, 1)
-    rearPerimeter = (1.015252, .917096, 1.060393, .831749, 1.174179, 1.016225, 1.034219, .995948)
-    FootPad(exterior, "RearFootPlate", 0, .218, .035, .036, REAR_FOOT_OUTLINE, (27.806, .8417, .7503, .0242),
+    AlongAxis(exterior, "RearFootTubeCollar", "RearShoeSteel",
+              rearStart.lerp(rearEnd, .80), rearStart.lerp(rearEnd, .97),
+              ((0,.0140),(.055,.0165),(.125,.0167),(.80,.0201),(1,.0190)),
+              sides=30, flatten=.91)
+    rearRim = (-1.0, .91, .96, 1.08, -.06, 1.0, 1, 1, 1, 1)
+    rearPerimeter = (1.00, .98, 1.05, .96, 1.04, 1.00, 1.02, .99)
+    FootPad(exterior, "RearFootPlate", 0, .218, .035, .036, REAR_FOOT_OUTLINE, (2.5, .91, .81, 0),
             adjustment=rearRim, rearPerimeter=rearPerimeter)
     RearFootHousing(exterior)
     # Keep the hub fixed and follow the slight cant visible around the rim.

@@ -10,13 +10,13 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
-from AssetBudgets import TriangleTarget, WEAPON_TRIANGLE_LIMIT
+from AssetBudgets import SPECIAL_TRIANGLE_TARGETS
 from TzmCore import AUTHORED_NORMAL_LAYER, Node
 
 PROJECT = Path(__file__).resolve().parents[1]
 ASSET_ID = "Type92Hmg"
 SOURCE_ROOT = Path(os.environ.get("TZ1938_TYPE92_HMG_SOURCE") or
-                   Path.home() / "OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodSurface")
+                   Path.home() / "OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodFootCast")
 REST_POSE = "Type92HmgExterior"
 ATLAS_UV = "FinishAtlas"
 GAME_TO_BLEND = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))
@@ -139,9 +139,9 @@ def Builder():
                 if obj.type == "MESH":
                     obj.data.calc_loop_triangles()
             Build.sourceTriangles = sum(len(obj.data.loop_triangles) for obj in model.objects if obj.type == "MESH")
-            Build.targetTriangles = TriangleTarget(ASSET_ID, "weapon", Build.sourceTriangles)
-            Build.triangleLimit = WEAPON_TRIANGLE_LIMIT
-            Build.budget = Build.targetTriangles
+            Build.triangleLimit = SPECIAL_TRIANGLE_TARGETS[ASSET_ID]
+            Build.targetTriangles = min(Build.sourceTriangles, Build.triangleLimit)
+            Build.budget = Build.triangleLimit
             return ExportNodes(model)
         finally:
             for obj in list(model.objects):

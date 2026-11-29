@@ -12,7 +12,7 @@
 import {
   ComplianceFor, ExternalComplianceFor, FillRuleText, FormatAssetStandardsJson, ProceduralBudget, ReductionPercent,
   SOURCE_GROUP_IDS, SourceTarget, TriangleRuleFor, ValidateAssetStandards, EXTERNAL_POLICIES,
-} from "../AssetPipeline/Script_AssetStandards.mjs";
+} from "../AssetPipeline/Script_AssetStandards.mjs?v=20261129Type92Ceiling";
 
 const SPEC_URL = "../AssetPipeline/Data_AssetStandards.json";
 const MODEL_INDEX_URL = "../Model/Data_ModelIndex.json";
@@ -47,7 +47,7 @@ function h(tag, attrs = {}, ...children) {
 
 // ---------------------------------------------------------------- 行数据
 
-const TARGET_TAG = { special: "指定特例", reduce: "减面目标", keep5: "5% 免减面", within: "分类上限内", category: "分类预算", source: "原始拓扑", target: "指定目标" };
+const TARGET_TAG = { special: "指定特例", ceiling: "专用上限", reduce: "减面目标", keep5: "5% 免减面", within: "分类上限内", category: "分类预算", source: "原始拓扑", target: "指定目标" };
 
 function SourceRow(id) {
   const { spec } = state;
@@ -319,7 +319,7 @@ function RenderRulesForm(main) {
         NumberInput(() => spec.specialTriangleTargets[id], (value) => { spec.specialTriangleTargets[id] = value; }, { required: true }),
         h("button", { type: "button", class: "as-btn small danger", onclick: () => { delete spec.specialTriangleTargets[id]; Changed(); RenderMain(); } }, "移除"))));
   }
-  special.append(h("p", { class: "hint", text: "特例的实际面数须落在目标的 97%–100%。新增特例：在资产详情里填「指定特例目标」。" }));
+  special.append(h("p", { class: "hint", text: "指定目标允许 97%–100%。专用上限只检查实际面数是否超额。各资产的口径见详情。" }));
   grid.append(special);
   main.append(grid);
 }
@@ -440,6 +440,7 @@ function Derivation(row) {
   const rule = TriangleRuleFor(spec, row.record);
   const source = row.record.sourceTriangles;
   if (row.target.kind === "special") return `指定特例：目标 ${Num(row.target.value)}，实际须落在目标的 97%–100%（不套用 ${Num(rule.limit)} 分类上限）。`;
+  if (row.target.kind === "ceiling") return `专用上限 ${Num(row.target.value)}，实际面数可低于上限。`;
   if (!Number.isFinite(source)) return `源模型缺席，原始面数待复核；分类上限 ${Num(rule.limit)}。`;
   const cut = ReductionPercent(source, rule.limit);
   if (row.target.kind === "keep5") return `原始 ${Num(source)} 超出上限 ${Num(rule.limit)}，但只会减 ${Pct(cut)}（≤ ${threshold}）→ 保留原始拓扑。`;
@@ -454,7 +455,8 @@ function SourceForm(form, row) {
     TextField("名称", () => record.name, (value) => { record.name = value; }, { id: "fieldName" }),
     SelectField("分组", SOURCE_GROUP_IDS.map((id) => [id, GroupLabel(id)]), () => record.group, (value) => { record.group = value; }),
     NumberField("原始面数（选定源几何，留空 = 源缺席）", () => record.sourceTriangles, (value) => { record.sourceTriangles = value; }, { id: "fieldSource" }),
-    NumberField("指定特例目标（留空 = 按分类规则）", () => spec.specialTriangleTargets[row.id], (value) => {
+    NumberField(record.specialTargetIsCeiling ? "专用上限（留空 = 按分类规则）" : "指定特例目标（留空 = 按分类规则）",
+      () => spec.specialTriangleTargets[row.id], (value) => {
       if (value == null) delete spec.specialTriangleTargets[row.id]; else spec.specialTriangleTargets[row.id] = value;
     }, { id: "fieldSpecial" }),
     CheckField("项目补件（允许最终面数略高于原始）", () => record.repair, (value) => { if (value) record.repair = true; else delete record.repair; }),

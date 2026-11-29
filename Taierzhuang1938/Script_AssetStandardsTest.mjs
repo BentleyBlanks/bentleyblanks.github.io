@@ -45,10 +45,17 @@ Check(/WEAPON_TRIANGLE_LIMIT\s*=\s*30000/.test(pythonRules)
 for (const [id, target] of Object.entries(SPECIAL_TRIANGLE_TARGETS)) {
   const pythonPair = new RegExp(`"${id}"\\s*:\\s*${target}`).test(pythonRules);
   const actual = MESHES[id]?.triangles;
-  Check(pythonPair && actual <= target && actual >= target * 0.97,
-    `${id} 指定面数目标 ${target.toLocaleString("en-US")}`,
+  const ceiling = SOURCE_ASSET_STANDARDS[id].specialTargetIsCeiling;
+  Check(pythonPair && actual <= target && (ceiling ? actual > 0 : actual >= target * 0.97),
+    `${id} ${ceiling ? "专用上限" : "指定面数目标"} ${target.toLocaleString("en-US")}`,
     `实际 ${actual?.toLocaleString("en-US")}`);
 }
+Check(SPECIAL_TRIANGLE_TARGETS.Type92Hmg === 60000
+  && built.get("Type92Hmg").triangleLimit === 60000
+  && built.get("Type92Hmg").sourceTriangles === MESHES.Type92Hmg.triangles
+  && ComplianceFor("Type92Hmg", 60000).tone === "good"
+  && ComplianceFor("Type92Hmg", 60001).tone === "bad",
+  "九二式保留选定网格，Blender 与规范共用 60,000 上限");
 
 const missing = [];
 const drift = [];
@@ -165,7 +172,8 @@ Check(/Data_ModelIndex\.json/.test(toolSource) && /Data_AssetStandards\.json/.te
   "配置器读规范 JSON 与构建产物 Model/Data_ModelIndex.json，而不是游戏的 Data_Meshes");
 {
   const imports = [...toolSource.matchAll(/^\s*import\s[^;]*?from\s+["']([^"']+)["']/gm)].map((match) => match[1]);
-  Check(imports.length > 0 && imports.every((spec) => spec === "../AssetPipeline/Script_AssetStandards.mjs"),
+  const standardsModule = /^\.\.\/AssetPipeline\/Script_AssetStandards\.mjs(?:\?v=[A-Za-z0-9]+)?$/;
+  Check(imports.length > 0 && imports.every((spec) => standardsModule.test(spec)),
     "配置器页面只 import AssetPipeline 的判定模块，不 import 游戏代码", imports.join(", "));
   const page = fs.readFileSync(path.join(projectDir, "AdvancedTools", "Tool_AssetStandards.html"), "utf8");
   Check(!/Style_(Interface|Editor)\.css|vendor\//.test(page), "配置器页面不加载游戏样式与 vendor");

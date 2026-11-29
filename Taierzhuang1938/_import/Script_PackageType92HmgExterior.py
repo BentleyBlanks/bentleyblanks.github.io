@@ -11,7 +11,7 @@ from Script_BakePbrTexture import Audit, ParseArgs
 
 PROJECT = Path(__file__).resolve().parents[1]
 DEFAULT_SOURCE = Path(os.environ.get("TZ1938_TYPE92_HMG_SOURCE") or
-                      Path.home() / "OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodSurface")
+                      Path.home() / "OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodFootCast")
 
 
 def Sha(path):
@@ -21,7 +21,7 @@ def Sha(path):
 def Package(source):
     setName = "Type92HmgExterior"
     # Use the full lossless search for the normal map and keep both data maps lossless.
-    encodeQuality = {"Base": 82, "Normal": 100, "Orm": 87}
+    encodeQuality = {"Base": 82, "Normal": 100, "Orm": 100}
     outputs = {}
     for channel in ("Base", "Normal", "Orm"):
         stem = f"Texture_{setName}{channel}"
