@@ -926,6 +926,25 @@ def KeepRearSoleExtent(rings, centerZ):
                 point.z = centerZ + (point.z - centerZ) * extent
 
 
+def RefineRearPlatePerimeter(rings, centerZ):
+    # The outer heel corners sit at different depths in the paired tripod photo.
+    # Keep the rear extent and turn the unsupported flange inward toward the casting.
+    centerX = .008
+    cosine, sine = math.cos(-.058021), math.sin(-.058021)
+    for ring in rings:
+        for point in ring:
+            rear = min(1, max(0, (point.z - .202) / .053))
+            near = min(1, max(0, (.009 - point.x) / .021))
+            far = min(1, max(0, (point.x - .007) / .025))
+            width = point.x - centerX + .004475 - .007965 * near - .008238 * far
+            width -= .003335 * (1 - rear) * (near - far)
+            depth = point.z - centerZ - rear * (.017480 * far ** 1.6 + .011759 * near ** 1.5)
+            point.x = centerX + cosine * width - sine * depth
+            point.z = centerZ + sine * width + cosine * depth
+            point.y -= .000056 * far * rear
+    KeepRearSoleExtent(rings, centerZ)
+
+
 def FootPad(exterior, name, x, z, rx, rz, outline, profile, adjustment=None, rearPerimeter=None,
             outlineRefit=None):
     # The photograph shows three different presented soles. Fit each outline
@@ -987,6 +1006,7 @@ def FootPad(exterior, name, x, z, rx, rz, outline, profile, adjustment=None, rea
                 point.x += width * (-.0246 + .0325 * rear) + .00096
                 point.y += REAR_SOLE_LIFT - .0163 * width - .00162 * rear
                 point.z -= .057 * min(0, point.z - z)
+        RefineRearPlatePerimeter(worldRings, z)
     if outlineRefit is not None:
         TuneFarFootOutline(worldRings, x, z, rx, layers[0][0], outlineRefit)
     AddRings(exterior, name, "FootPlateSteel", worldRings)
