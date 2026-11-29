@@ -9,7 +9,7 @@ layout(location=2) out vec4 coverage;
 layout(location=3) out vec4 woodTreatment;
 layout(location=4) out vec3 finishRegions;
 layout(location=5) out vec4 varnishRegions;
-layout(location=6) out float lowerAbrasion;
+layout(location=6) out float filmAbrasion;
 
 float Hash(vec2 p) {
     vec3 v=fract(p.xyx*vec3(.1031,.11369,.13787));
@@ -310,7 +310,7 @@ void main() {
     woodTreatment=vec4(0.);
     finishRegions=vec3(0.);
     varnishRegions=vec4(0.);
-    lowerAbrasion=0.;
+    filmAbrasion=0.;
     if(surface==0) {
         float length=StockLength(point.z);
         patina=FibrePatina(vec2(length,q.x));
@@ -334,8 +334,11 @@ void main() {
         float wornToe=Band(length,.678,.692,.701,.712);
         varnishRegions.z=max(wornTail,.85*wornToe)*Band(q.x,.371,.421,.554,.615)
                         *smoothstep(.74,.897,n.y)*(.87+.13*patina);
-        varnishRegions.w=Band(length,.700,.713,.739,.760)*Band(q.x,.420,.446,.479,.520)
+        varnishRegions.w=Band(length,.701,.711,.731,.753)*Band(q.x,.416,.440,.479,.517)
                         *smoothstep(.76,.91,n.y);
+        float wornHalo=Band(length,.722,.734,.751,.763)*Band(q.x,.474,.496,.539,.571);
+        float wornStart=Band(length,.687,.697,.706,.716)*Band(q.x,.411,.433,.484,.515);
+        filmAbrasion=max(wornHalo,.60*wornStart)*smoothstep(.75,.91,n.y);
         float polished=Band(length,.029,.170,.433,.520);
         float dry=Band(length,.471,.533,.630,.694);
         float remnant=Band(length,.674,.711,.752,.804);
@@ -377,7 +380,7 @@ void main() {
                          *visibleFlank*uneven;
         varnishRegions.w=Band(length,.235,.409,.530,.679)*Band(q.y,.637,.758,.867,.943)
                          *visibleFlank*uneven;
-        lowerAbrasion=Band(length,.429,.527,.678,.832)*Band(q.y,.205,.232,.293,.323)
+        filmAbrasion=Band(length,.429,.527,.678,.832)*Band(q.y,.205,.232,.293,.323)
                      *visibleFlank*(.86+.14*patina);
         finishOrLane=128./255.+(.234*shoulder+.429*wornPolish+.167*rubbedEnd)*fields.x;
     } else if(surface==2) {

@@ -422,6 +422,10 @@ The stock and both handguards use the brown pigment and grain from the source ba
 
 The front band has a darker oxidized face and cooler satin returns. The polish on the wrist concentrates the reflection near the brightest part of the reference mark. The game uses a neutral linear gain for the walnut and the dielectric specular weights authored in the GLB. [Side photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg) · [Stock photograph](https://armsofchina.com/wp-content/uploads/2026/04/145.jpg)
 
+### R70 walnut and steel review
+
+The stock and both handguards show the authored walnut pigment in the inspection bench Albedo view. The clearcoat in the grip catches light across a smaller area. The front-band face and lower rim follow the contrast in the registered side photograph. Small variations in pigment and roughness bring out wear along the rounded sight edges. [Stock photograph](https://armsofchina.com/wp-content/uploads/2026/04/145.jpg) · [Side photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg) · [Sight photograph](https://armsofchina.com/wp-content/uploads/2026/04/142.jpg)
+
 ### Rebuild and inspect
 
 The archived R40 review opens on `Review_StockFlank` with the packed materials, studio world and scene lights enabled. Use `Review_Band` to inspect the front band. Use `Review_Receiver` for the wood-to-steel junction, `Review_ForeWood` and `Review_UnderWood` for the feedback regions, or `Review_Side` for the full silhouette. `gameAssetSha256` identifies the inspected GLB. The band relief and broken finish are an interpretation of visible wear, not a recovered serial number. The Te Papa close-up is the material reference; the [National Museum of China catalogue photograph](https://www.chnmuseum.cn/zp/zpml/gmww/202104/t20210402_249522.shtml) is an additional specimen, not a colour standard or a template for its wear marks.
