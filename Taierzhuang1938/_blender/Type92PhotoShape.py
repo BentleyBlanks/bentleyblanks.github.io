@@ -317,14 +317,15 @@ def RebuildBody(exterior):
         (77.5, 51.1, 107, .027, .007), (84, 51.4, 106.7, .025, .006),
         (87, 54, 103.2, .021, .0045),
     ), refine=ShapeHeelBottom)
-    def LiftRailEnd(point):
-        u, v = PhotographPosition(point)
-        end = min(1, max(0, (u - 196) / 32))
-        lowerEdge = min(1, max(0, (v - 92) / 10))
-        point.y += PHOTO_SCALE * .339554 * end * lowerEdge
-
-    PhotoBox(exterior, "BottomContinuousRail", "RailSteel", 76, 231, 94.55, 102, .080, .004,
-             refine=LiftRailEnd)
+    # The lower rail deepens around the visible lug and turns up at the front.
+    Housing(exterior, "BottomContinuousRail", "RailSteel", (
+        (76, 95.8, 100.4, .036, .0028), (78, 94.55, 102, .040, .0035),
+        (181, 94.55, 101.8, .040, .0035), (188.8, 94.55, 105.5, .040, .0038),
+        (202, 94.55, 104.65, .040, .0038), (208, 94.55, 102.5, .040, .0035),
+        (215, 94.55, 101.5, .040, .0035), (218, 94.55, 102.35, .040, .0035),
+        (221, 94.55, 100.6, .040, .0035), (227, 94.55, 100.5, .040, .0034),
+        (229, 95.0, 98.6, .038, .0026),
+    ))
     railDrop = 1.12
     PhotoBox(exterior, "DarkTopInset", "RecessSteel", 67, 156, 50.8 + railDrop, 55.0 + railDrop, .048, .002)
     PhotoBox(exterior, "TopInsetShoulder", "ContactSteel", 142, 156, 49.9 + railDrop, 54.9 + railDrop, .057, .002)
@@ -388,9 +389,15 @@ def RebuildFront(exterior):
     PhotoEnvelope(exterior, "CoolingSleeveCore", "FinSteel", (
         (226, 66.98, 87.86), (234, 61.76, 93.07), (246, 58.63, 96.20),
         (278, 59.15, 95.68), (300, 58.21, 96.62), (353, 57.38, 97.46),
-        (401, 57.38, 97.46), (409, 58.32, 96.52), (415, 61.03, 93.80),
+        (371.8, 57.38, 97.46), (373, 57.38, 97.46), (378.5, 57.38, 97.46),
+        (380, 57.38, 97.46), (382.2, 57.38, 97.46), (385.8, 57.38, 97.46),
+        (387, 57.38, 97.46), (394.5, 57.38, 97.46),
+        (398.5, 57.38, 97.46), (401, 57.38, 97.46), (409, 58.32, 96.52), (415, 61.03, 93.80),
         (445, 62.58, 92.21), (451, 61.99, 79.12),
-    ), sides=20, verticalBias=0, lowerLift={451: .124638})
+    ), sides=20, verticalBias=0, lowerLift={
+        371.8: .45, 373: -5.1, 378.5: -4.9, 380: -1.8, 382.2: -.95,
+        385.8: -.95, 387: -2.65, 394.5: -2.75, 398.5: -.80, 401: -.60, 451: .124638,
+    })
     Housing(exterior, "LowerFrontCasting", "ReceiverSteel", (
         (224, 62, 99, .036, .006), (233, 61, 99, .042, .005),
         (268, 64, 99, .041, .005), (294, 70, 96, .036, .006),
@@ -410,7 +417,7 @@ def RebuildFront(exterior):
         outline = ((pixel-1.726,17.5),(pixel-1.363,outer-2),(pixel-.820,outer),
                    (pixel+.565,outer),(pixel+1.214,outer-2),(pixel+1.662,17.5))
         CircularPhoto(exterior, f"MainCoolingLip{index:02d}", "FinSteel", outline,
-                      center=(top + bottom) * .5 + .435, sides=28)
+                      center=(top + bottom) * .5 + .435, sides=24)
     PhotoEnvelope(exterior, "SmoothForwardShoulder", "ShoulderSteel", (
         (409.71, 57.99, 87.72), (413.71, 58.90, 87.65),
         (419.50, 58.90, 87.65), (422.50, 57.06, 88.65), (435.71, 57.06, 88.65),
