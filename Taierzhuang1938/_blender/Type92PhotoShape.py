@@ -410,12 +410,22 @@ def RebuildFront(exterior):
         (347.5,52,99),(353.5,51,99),(360,51,99),(367,51,99),(373,51,100),
         (380,51,99),(386.5,51,100),(392.5,51,100),(399.5,51,99),(405.8,51,99),
     )
+    # Axial offset and width correction from the visible gaps in the side photograph.
+    lipFit = {
+        0: (0, .14), 6: (.50, .07), 8: (.50, -.25), 11: (-.50, -.25),
+        12: (.30, -.13), 15: (-.50, 0), 23: (-.30, .14),
+    }
     for index, (pixel, top, bottom) in enumerate(ridgePeaks):
         # Preserve the individual tooth heights while aligning the row's outer bevels.
         pixel += .584 + .086 * (index - 12) / 12
         outer = (bottom - top) * .5 * 1.011
         outline = ((pixel-1.726,17.5),(pixel-1.363,outer-2),(pixel-.820,outer),
                    (pixel+.565,outer),(pixel+1.214,outer-2),(pixel+1.662,17.5))
+        if index in lipFit:
+            shift, widthCorrection = lipFit[index]
+            middle = (outline[0][0] + outline[-1][0]) * .5
+            outline = tuple((middle + shift + (u - middle) * (1 + widthCorrection), radius)
+                            for u, radius in outline)
         CircularPhoto(exterior, f"MainCoolingLip{index:02d}", "FinSteel", outline,
                       center=(top + bottom) * .5 + .435, sides=24)
     PhotoEnvelope(exterior, "SmoothForwardShoulder", "ShoulderSteel", (
@@ -440,11 +450,12 @@ def RebuildFront(exterior):
               (side*.0096,sightY,sightZ), (side*.0107,sightY,sightZ), .00540, 20)
     CircularPhoto(exterior,"ForwardSmoothCore","FinSteel",
                   ((448.5,4.7),(452.5,5.6),(546.5,5.6),(552.5,6.5)),center=70.96,sides=24)
+    # The fine ribs have a wider lip than the first trace, while their pitch is regular.
     for index in range(36):
-        u = 454.781 + 2.55536 * index
+        u = 454.721 + 2.55536 * index
         CircularPhoto(exterior, f"SmallCoolingLip{index:02d}", "FinSteel",
-                      ((u-1.006,5.03),(u-.485,6.858),(u+.339,6.858),(u+.921,5.03)),
-                      center=70.922, sides=18)
+                      ((u-1.168,5.332),(u-.559,7.269),(u+.403,7.269),(u+1.083,5.332)),
+                      center=70.829, sides=18)
     PhotoEnvelope(exterior,"FrontRing","ContactSteel",(
         (544,64,77),(547,62,78),(549,62,79),(553,62,79),(557,63,78),
         (561,63.5,77.2),(563,64,76.4),(564.2,65.4,75),(565,67,74),

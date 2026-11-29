@@ -79,9 +79,11 @@
 
 在配套脚架照中，中枢下端的圆底和较宽的肩部之间有一段内收。新增一个截面重建这段曲线，同时复校后脚掌外缘和上方斜顶。锁定主机位，中枢下端叠合由 93.96% 升至 94.72%，后脚掌取样区由 89.08% 升至 89.32%，整架由 93.48% 升至 93.56%。整架遮住的明确亮底由 571 降至 540 像素，未覆盖的明确暗部由 238 降至 236 像素。备用机位整架为 87.79%，中枢局部由 87.38% 降至 87.09%，后脚掌局部由 82.12% 升至 82.35%。闭合铸件、脚掌接合及落地平面通过复核。
 
+根据馆藏枪体侧照校正宽散热片的片宽和局部间距，并补足细片组轮廓。沿用原机位，以每个原照像素内的 16 × 16 个样本估算网格覆盖。宽片组叠合由 95.27% 升至 95.59%，细片组由 87.85% 升至 91.03%，整个枪体侧影由 95.87% 升至 96.17%。每像素只取一次样时，细片组叠合由 94.91% 降至 92.13%，细片边缘的结果对采样方式敏感。3、6、12 倍覆盖采样也测得两组均有改善。已逐片复核全部片缘与罩体的接合和相邻间隙。
+
 ## 本机重建
 
-可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodCasting/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
+可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/CoolingRims/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
 
 ```powershell
 node scripts/Script_BlenderMcp.mjs start --task Type92HmgExterior
