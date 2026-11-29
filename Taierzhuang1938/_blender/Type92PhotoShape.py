@@ -629,7 +629,7 @@ def OffsetExposedRingEdge(obj, sides, sectionWeights, direction, depth, falloff)
     obj.data.update()
 
 
-def FitTripodPlateEdge(obj, center, cameraAxes, offset, base, blendHeight):
+def FitTripodSurfaceEdge(obj, center, cameraAxes, offset, baseFade=None):
     center = Vector(center)
     horizontal, vertical = map(Vector, cameraAxes)
     displacement = Vector(offset)
@@ -637,8 +637,29 @@ def FitTripodPlateEdge(obj, center, cameraAxes, offset, base, blendHeight):
         position = vertex.co + obj.location
         delta = position - center
         weight = math.exp(-.5 * (delta.dot(horizontal) ** 2 + delta.dot(vertical) ** 2))
-        aboveBase = min(1, max(0, (position.z - base) / blendHeight))
-        vertex.co += displacement * (weight * aboveBase)
+        if baseFade is not None:
+            base, blendHeight = baseFade
+            weight *= min(1, max(0, (position.z - base) / blendHeight))
+        vertex.co += displacement * weight
+    obj.data.update()
+
+
+def RefineCentralTripodEnd(obj, sides):
+    # The rounded end has a flatter side and a slightly fuller lower rim in the side photograph.
+    crossWidth = Vector((.999994, .000649, -.003364))
+    crossDepth = Vector((0, .981883, .189488))
+    photoRight = Vector((.003248, .981880, .189476))
+    centerShift = Vector((-.000618, -.001206, -.000107))
+    for ring, shapeWeight, edgeWeight in ((0, 1, 0), (1, .59, 1), (2, .08, .45)):
+        vertices = obj.data.vertices[ring * sides:(ring + 1) * sides]
+        center = sum((vertex.co for vertex in vertices), Vector((0, 0, 0))) / sides
+        radial = [vertex.co - center for vertex in vertices]
+        exposed = [max(0, -offset.dot(photoRight)) for offset in radial]
+        outer = max(exposed)
+        for vertex, offset, amount in zip(vertices, radial, exposed, strict=True):
+            section = centerShift - .114466 * offset.dot(crossWidth) * crossWidth
+            section += .064517 * offset.dot(crossDepth) * crossDepth
+            vertex.co += shapeWeight * section + .001168 * edgeWeight * (amount / outer) ** 1.12 * photoRight
     obj.data.update()
 
 
@@ -890,9 +911,12 @@ def RebuildTripod(exterior):
         (-0.000275, -0.000000, -0.000091, 1.005835, 0.983274), (-0.000074, -0.000000, -0.000024, 1.001571, 0.995497),
         (0.000000, -0.000000, 0.000000, 1.000000, 1.000000),
     )
-    AlongAxis(exterior, "TripodCentralBody", "TripodSteel", (0,-.3521,-.2858), (0,-.121,-.247),
-              ((0,.015),(.065,.024),(.2225,.026),(.38,.028),(.53,.040),(.74,.040),(.93,.030),(1,.023)),
-              sides=25, upperSweep=(.43, (0, -0.00970, 0.00711), 1.00277), sectionAdjustments=castSections)
+    centralSides = 25
+    centralBody = AlongAxis(exterior, "TripodCentralBody", "TripodSteel", (0,-.3521,-.2858), (0,-.121,-.247),
+                            ((0,.015),(.065,.024),(.2225,.026),(.38,.028),(.53,.040),(.74,.040),(.93,.030),(1,.023)),
+                            sides=centralSides, upperSweep=(.43, (0, -0.00970, 0.00711), 1.00277),
+                            sectionAdjustments=castSections)
+    RefineCentralTripodEnd(centralBody, centralSides)
     Shaft(exterior,"TripodCenterCollar","ContactSteel",(0,-.210,-.247),(0,-.177,-.247),.043,32)
     AlongAxis(exterior, "TripodUpperStem", "TripodSteel", (0,-.166,-.247), (0,-.053,-.228),
               ((0,.0184),(.10,.023),(.90,.023),(1,.0184)), sides=30,
@@ -919,9 +943,9 @@ def RebuildTripod(exterior):
                               .01875 if side > 0 else .019, edgeBevel=.00115)
         if side > 0:
             # Ease the photographed ridge inward above its base.
-            FitTripodPlateEdge(cheek, (.029, .137130, -.201956),
-                              ((-1.831177, 54.519254, 16.089363), (-44.342078, 16.690733, -59.606474)),
-                              (0, .004913, .002462), -.216, .025)
+            FitTripodSurfaceEdge(cheek, (.029, .137130, -.201956),
+                                 ((-1.831177, 54.519254, 16.089363), (-44.342078, 16.690733, -59.606474)),
+                                 (0, .004913, .002462), (-.216, .025))
         bridge = (
             (-0.268877, -0.153161), (-0.264877, -0.131161), (-0.218738, -0.132571),
             (-0.206968, -0.165948), (-0.201000, -0.215000), (-0.231000, -0.240000),
@@ -1086,7 +1110,10 @@ def RebuildTripod(exterior):
     wheelSide = Vector((-0.998915, -0.041909, -0.020289)).normalized()
     wheelUp = Vector((-0.042599, 0.998483, 0.034875)).normalized()
     wheelScale = 1.040892
-    Shaft(exterior,"TripodWheelBoss","ContactSteel",(0,-.198,-.268),wheel,.010,22)
+    wheelBoss = Shaft(exterior,"TripodWheelBoss","ContactSteel",(0,-.198,-.268),wheel,.010,22)
+    FitTripodSurfaceEdge(wheelBoss, (-.006, .313537, -.183764),
+                         ((2.655385, 75.571015, 17.498347), (-47.560437, 20.110595, -70.388728)),
+                         (-.000952, -.000569, -.001581))
     WheelRim(exterior, wheel, wheelSide, wheelUp, wheelScale)
     for i in range(4):
         phase=math.tau*i/4
@@ -1125,12 +1152,12 @@ def RebuildTripod(exterior):
                            xSlope=-.09794, anchorY=-.249)
     shoe = Shaft(exterior,"TripodRearHandleShoe","ContactSteel",(-.009,-.273,-.114),(-.023,-.249,-.116),.011,20)
     # Shape the visible edges above the two seated bases.
-    FitTripodPlateEdge(handle, (-.023, .088960, -.235437),
-                      ((-3.169991, 41.311866, 13.880338), (-46.550920, 17.506038, -66.920316)),
-                      (0, .001592, .000596), -.252, .020)
-    FitTripodPlateEdge(shoe, (-.023, .090129, -.236410),
-                      ((-3.505819, 42.879287, 14.565268), (-46.150003, 20.156342, -70.160895)),
-                      (0, .001168, .000444), -.272, .024)
+    FitTripodSurfaceEdge(handle, (-.023, .088960, -.235437),
+                         ((-3.169991, 41.311866, 13.880338), (-46.550920, 17.506038, -66.920316)),
+                         (0, .001592, .000596), (-.252, .020))
+    FitTripodSurfaceEdge(shoe, (-.023, .090129, -.236410),
+                         ((-3.505819, 42.879287, 14.565268), (-46.150003, 20.156342, -70.160895)),
+                         (0, .001168, .000444), (-.272, .024))
 
 
 def BuildPhotoExterior(exterior):

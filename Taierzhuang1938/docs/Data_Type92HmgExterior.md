@@ -97,13 +97,17 @@
 
 新版沿用 `TripodFootContour` 的 162 件网格 UV 布局。三图以原尺寸和编码设置打包，共 475,002 字节，在 464 KiB 额度内。
 
+按配套三脚架照修整中枢下端的圆弧和轮旁圆座的外露边。用同一主投影按每像素 3 × 3 个样本估算覆盖，中枢端部取样区由 92.80% 升至 93.56%，轮旁区域由 83.55% 升至 83.78%，整架由 93.64% 升至 93.68%。备用投影整架由 88.24% 升至 88.28%。主投影下中枢端部未覆盖的明确暗部由 47.33 降至 37.00 个等效像素。轮旁圆座与中枢外壳的闭合性和接合通过复核。
+
+新版沿用 `TripodCheekContour` 的 162 件网格 UV 布局。三图按原尺寸和编码设置打包，共 474,892 字节，在 464 KiB 额度内。
+
 ## 本机重建
 
-可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodCheekContour/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
+可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodHubContour/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
 
 ```powershell
 node scripts/Script_BlenderMcp.mjs start --task Type92HmgExterior
-node scripts/Script_BlenderMcp.mjs exec --code "import runpy; from pathlib import Path; runpy.run_path('Taierzhuang1938/_blender/Script_Type92HmgExteriorBake.py')['Bake'](uvSource=Path.home()/'OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodFootContour/Model_Type92HmgExterior.blend')"
+node scripts/Script_BlenderMcp.mjs exec --code "import runpy; from pathlib import Path; runpy.run_path('Taierzhuang1938/_blender/Script_Type92HmgExteriorBake.py')['Bake'](uvSource=Path.home()/'OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodCheekContour/Model_Type92HmgExterior.blend')"
 node scripts/Script_BlenderMcp.mjs exec --code "import runpy, sys; sys.argv=['BuildAll.py','--','--only','Type92Hmg']; runpy.run_path('Taierzhuang1938/_blender/BuildAll.py',run_name='__main__')"
 python Taierzhuang1938/_import/Script_PackageType92HmgExterior.py
 node scripts/Script_BlenderMcp.mjs stop
