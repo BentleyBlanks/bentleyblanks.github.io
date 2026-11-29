@@ -20,7 +20,7 @@ from Script_HanYangUsageWear import Byte, Linear, Srgb
 from Script_HanYangWearAndEdges import AtlasImage, Bake, ConvexTurns, MODEL, PartStreams, ReadAsset, REPORT, Smoothstep
 
 BASE = '173R-20261128R42'
-VERSION = '173R-20261129R72'
+VERSION = '173R-20261129R73'
 TARGETS = {STOCK:0, FOREWOOD:1, LEAF:2, SEAT:3, CROSS:4, TUBE:5, REAR_BAND:6, FORE_BAND:8, HANDGUARD:7, FRONT_RETURN:9}
 FILMS = {STOCK: (.99,.32), FOREWOOD: (.99,.29)}
 COAT_NORMAL_RELIEF = {STOCK: .36, FOREWOOD: .49}
@@ -59,8 +59,10 @@ def Raster(context, program, name, streams, indices, tile, atlas):
     sizes=(4,2,4,4)
     if name in FILMS:
         sizes+=(3,4,1,3)
-    if name==FORE_BAND:
+    if name==LEAF:
         sizes+=(3,)
+    if name==FORE_BAND:
+        sizes+=(3,4)
     masks,slopes,hit,woodTreatment,*finishRegions=Bake(context,program,(w,h),sizes,[(draw,indices)])
     if finishRegions:
         woodTreatment=np.concatenate((woodTreatment,*finishRegions),axis=2)
@@ -427,7 +429,7 @@ def RefineSightRailGrain(base, orm, treatment):
 
 def RefineSightEdgeFinish(base, orm, treatment):
     """Break up the exposed steel and spread the reflection over the convex return."""
-    upper,lower,turn,grain=treatment.astype(np.float32).transpose(2,0,1)/255.
+    upper,lower,turn,grain=treatment[:,:,:4].astype(np.float32).transpose(2,0,1)/255.
     rail=Smoothstep(.10,.85,np.maximum(upper,lower))
     exposed=Smoothstep(.31,.77,grain)
     flat=1.-Smoothstep(.05,.65,turn)
@@ -555,6 +557,35 @@ def RefineBandRimFinish(base, orm, detail, treatment):
     orm[:,:,1]=Byte(np.clip(roughness,.16,.85))
 
 
+def RefineMetalScuffs(name, orm, normal, treatment):
+    """Give the exposed steel a worn micro-surface across the existing rounded parts."""
+    roughness=orm[:,:,1].astype(np.float32)/255.
+    if name==LEAF:
+        upper,lower,turn=treatment[:,:,:3].astype(np.float32).transpose(2,0,1)/255.
+        rail=Smoothstep(.08,.84,np.maximum(upper,lower))
+        worn=np.maximum(rail,.88*turn)
+        lowerTurn=turn*Smoothstep(.035,.37,lower)*(1.-.65*upper)
+        roughness+=(np.maximum(.468,roughness)-roughness)*.64*lowerTurn
+        abrasion=treatment[:,:,4:7]
+        amount=1.32
+        variation=.32
+    else:
+        lower,upper=treatment[:,:,4:6].astype(np.float32).transpose(2,0,1)/255.
+        worn=np.maximum(lower,upper)
+        roughness+=(np.maximum(.514,roughness)-roughness)*.61*lower
+        abrasion=treatment[:,:,7:10]
+        amount=.77
+        variation=.196
+
+    grain=abrasion[:,:,2].astype(np.float32)/255.
+    roughness-=variation*worn*(grain-.5)
+    orm[:,:,1]=Byte(np.clip(roughness,.16,.85))
+    active=worn>=1./255.
+    relief=(abrasion[active,:2].astype(np.float32)-128.)/380.
+    normal[active]=ReduceNormal(normal[active],np.ones(int(active.sum()),np.float32),
+                                relief*(amount*worn[active])[:,None])
+
+
 def ReturnFinishStreams(streams):
     frame=streams.copy()
     for kind in ("POSITION","NORMAL"):
@@ -669,6 +700,8 @@ def DressSteel(name, base, orm, normal, masks, slopes, detail, exposedEnd, treat
             RefineBandOxide(base,orm,detail,treatment)
             BalanceBandWear(base,orm,treatment)
             RefineBandRimFinish(base,orm,detail,treatment)
+    if name in (LEAF,FORE_BAND):
+        RefineMetalScuffs(name,orm,normal,treatment)
 
 
 def FitHandguardCrown(streams):
@@ -956,7 +989,7 @@ def Main(source, output):
     changedViews={i for i,(a,b) in enumerate(zip(original,blocks)) if a!=b}
     assert changedViews-fittedViews=={i for i,name in imageViews.items() if name in changed}
     assert fittedViews<=changedViews
-    description='R72 rounded sight wear and front-band rim patina'
+    description='R73 fine steel scuffs on the sight and front band'
     exterior=report['exteriorFinish']
     exterior['deviationScope']+=' The surfaceComparisons entries document the exterior bake before the R45 crown and R52 forewood refinements.'
     exterior.update(version=VERSION, photographSurfaceFinish={

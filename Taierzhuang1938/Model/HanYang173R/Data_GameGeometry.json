@@ -1,6 +1,6 @@
 {
   "sourceSha256": "3f380317c1930c7c141f6f0c0abb415a336354e25b78f24cc7bb9aa8c650a38c",
-  "gameSha256": "4f566ac7b756b441a3cf5ed205e5ed94ef35f80974dc5fa4add2455e3a258f9f",
+  "gameSha256": "229cff7d5bc4422c2dd3e440c86cf8dbd829a0f7f2875e1b990aa5a5cdf56ac2",
   "triangles": 79896,
   "repairedTangents": 45491,
   "parts": [
@@ -724,16 +724,16 @@
     },
     {
       "name": "HanYang173R_body_Atlas3_ORM",
-      "sha256": "42adde22327e605b3da6b557630c26bdd3bd5635224823713ca23dbde76aed20",
-      "sourceSha256": "5f36900c4ccdf0909b156f2736d2156dfc22a88039ccc165616fb95fa5b1ab29",
+      "sha256": "39133b72273ab1d4f099182c0eee5ca274df67f77fae55f63fb3701c0a9200d6",
+      "sourceSha256": "e8d67b6f85f9ae3077ff96c521ad0f1f2324e4753aa6f56106c924bd8c087149",
       "mimeType": "image/webp",
       "islandCoverage": 0.688503,
       "rebake": true
     },
     {
       "name": "HanYang173R_body_Atlas3_Normal",
-      "sha256": "78ffc55e6e8382ea8d3cebb89df6eb98086f32e18752763bccc6c2530d87fff5",
-      "sourceSha256": "fef5abbd0efbdae8c4331b429f0814171f8607e8c6cc2502e29b6e5162cdfaad",
+      "sha256": "f9446658e2f6c444fffae1ce5e5b80693c1f29f643ba5dd9b0fbd7fea3027ef7",
+      "sourceSha256": "f298ea85959f1e30fb6b9a88bc3f9ddc588523226e1fefa03c20dc2b987e9d9a",
       "mimeType": "image/webp",
       "islandCoverage": 0.688503,
       "rebake": true
@@ -868,16 +868,16 @@
     },
     {
       "name": "HanYang173R_rearSight_Atlas9_ORM",
-      "sha256": "aa61bb9288e7e38de17e39b39479975864e316d92c38ddf80ecfc3a41fcc15dc",
-      "sourceSha256": "ad01393e3f464db1a0873064bfc6e049bbc304d65163459ab5ba028fd8b3bac9",
+      "sha256": "c30b738a0e1bf8e07c056a6712bed106785404b761a930be4fc1e903b47fad81",
+      "sourceSha256": "c77d7ced13d241c3112ed4ec8d7eb940731b64672e8240ac1b6802362213fc8f",
       "mimeType": "image/webp",
       "islandCoverage": 0.404926,
       "rebake": true
     },
     {
       "name": "HanYang173R_rearSight_Atlas9_Normal",
-      "sha256": "25394dec47111aa079e8b65f9f8cfdc62e47fea2aa782072adc7afbfa642abca",
-      "sourceSha256": "cfc8af71eb9caaf906cfa690d0a5521c5cb61f2f824c37a09164e31db87fca16",
+      "sha256": "0ab8bb8c1d67d6fa6f34aa771cc8a1c2d379cfe1c78b1757ac73a10f1181cb19",
+      "sourceSha256": "bb368473904a8d92394876ebb74089962c96faf689b9e577a21c805a95cd9905",
       "mimeType": "image/webp",
       "islandCoverage": 0.404926,
       "rebake": true
@@ -996,7 +996,7 @@
     }
   ],
   "textureFill": "Closest occupied atlas texel, independently per part, using the rasterized UV mask; lossless WebP. sourceSha256 hashes the final decoded RGB.",
-  "rebake": "R72 rounded sight wear and front-band rim patina",
+  "rebake": "R73 fine steel scuffs on the sight and front band",
   "surfaceRepair": {
     "band": {
       "maximumDisplacementMm": 8.83437220917257,
@@ -1264,7 +1264,7 @@
     ]
   },
   "materialMatch": {
-    "version": "173R-20261129R72",
+    "version": "173R-20261129R73",
     "woodParts": [
       "FrontWood_ContinuousOval",
       "MainWood_ContinuousLowerShoulder",
@@ -1471,7 +1471,7 @@
   },
   "runtimeLosslessPacking": "Per-image WebP lossless; round-trip RGB equality checked.",
   "exteriorFinish": {
-    "version": "173R-20261129R72",
+    "version": "173R-20261129R73",
     "baseline": "6f302b5dd315a7cec8b5bcebfcf0421302740de45609b2768afcdde4133c068d",
     "newCharts": [
       "ButtCap_LimitedProfileBlend",

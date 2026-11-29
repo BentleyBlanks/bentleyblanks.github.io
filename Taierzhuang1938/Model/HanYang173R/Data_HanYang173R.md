@@ -434,6 +434,10 @@ The grip has a smaller, brighter varnish highlight surrounded by finer fibre rel
 
 The sight leaf has stronger midtones across its rounded returns and darker oxidation on the lower flat. The rail roughness varies with the remaining patches of exposed steel. The front band's upper and lower rims carry separate pigment and roughness variation. The inspection compares the same surfaces across two oblique lights. [Sight photograph](https://armsofchina.com/wp-content/uploads/2026/04/142.jpg) · [Front band photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg)
 
+### R73 shallow scuffs on exposed steel
+
+Fine abrasion along the sight edge and front-band rim appears in tangent-space normal and roughness maps. The lower sight return spreads its reflection over a broader range of angles. The review captures the same surfaces under oblique and near-axis light. [Sight photograph](https://armsofchina.com/wp-content/uploads/2026/04/142.jpg) · [Front band photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg)
+
 ### Rebuild and inspect
 
 The archived R40 review opens on `Review_StockFlank` with the packed materials, studio world and scene lights enabled. Use `Review_Band` to inspect the front band. Use `Review_Receiver` for the wood-to-steel junction, `Review_ForeWood` and `Review_UnderWood` for the feedback regions, or `Review_Side` for the full silhouette. `gameAssetSha256` identifies the inspected GLB. The band relief and broken finish are an interpretation of visible wear, not a recovered serial number. The Te Papa close-up is the material reference; the [National Museum of China catalogue photograph](https://www.chnmuseum.cn/zp/zpml/gmww/202104/t20210402_249522.shtml) is an additional specimen, not a colour standard or a template for its wear marks.

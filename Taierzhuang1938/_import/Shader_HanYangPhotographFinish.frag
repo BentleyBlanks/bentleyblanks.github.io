@@ -188,6 +188,26 @@ float SteelPits(vec2 face) {
     return smoothstep(.43,.85,.57*fine+.43*clusters);
 }
 
+float SteelAbrasion(vec2 p) {
+    vec2 warped=p+.00027*vec2(Noise(p*vec2(401.,731.)+7.3),
+                              Noise(p*vec2(531.,862.)-4.2));
+    float strokes=Noise(warped*vec2(431.,2250.)+17.4);
+    float shortMarks=Noise(warped*vec2(1211.,1981.)-5.4);
+    float wear=Noise(warped*vec2(2513.,2736.)+24.7);
+    return smoothstep(.24,.76,.44*strokes+.37*shortMarks+.19*wear);
+}
+
+vec3 AbrasionSlopes(vec2 face, vec3 transverse, vec3 tangent, vec3 bitangent) {
+    const float step=.000024;
+    vec2 along=vec2(step,0.);
+    vec2 across=vec2(0.,step);
+    float dz=SteelAbrasion(face+along)-SteelAbrasion(face-along);
+    float da=SteelAbrasion(face+across)-SteelAbrasion(face-across);
+    vec3 gradient=(.000030/(2.*step))*(vec3(0.,0.,dz)+transverse*da);
+    vec2 slope=clamp(-vec2(dot(gradient,tangent),dot(gradient,bitangent)),vec2(-.24),vec2(.24));
+    return vec3((vec2(128.)+380.*slope)/255.,SteelAbrasion(face));
+}
+
 vec4 Steel(vec3 p, vec3 q, vec3 n) {
     float along=1.-q.z;
     float forwardSide=smoothstep(.36,.93,abs(n.x));
@@ -437,6 +457,7 @@ void main() {
         float rubbing=Noise(scuffed*vec2(731.,2491.)+19.7);
         float chips=Noise(scuffed*vec2(1127.,1653.)-4.8);
         woodTreatment.w=smoothstep(.16,.84,.49*rubbing+.29*chips+.22*oxidized);
+        finishRegions=AbrasionSlopes(face,vec3(1.,.62,0.),t,b);
     } else if(surface>=3 && surface<=5) {
         patina=OxideFlecks(vec2(point.z,point.x+.62*point.y));
         if(surface==3) {
@@ -484,6 +505,8 @@ void main() {
         float darkerFold=Band(q.y,.533,.598,.707,.765)*Band(length,.756,.822,.884,.921);
         finishRegions=vec3(exposedLower,exposedUpper,min(mottledFace+.55*darkerFold,1.))
                      *visibleFace*vec3(.88+.12*rubbed,.88+.12*rubbed,.84+.16*patina);
+        vec2 face=vec2(point.z,point.y+.32*point.x);
+        varnishRegions=vec4(AbrasionSlopes(face,vec3(.32,1.,0.),t,b),0.);
     }
     if(surface==9) {
         float side=ReturnFace(q,n);
