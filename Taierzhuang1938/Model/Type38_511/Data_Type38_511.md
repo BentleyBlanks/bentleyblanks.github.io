@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v83
+## 当前交付版 v84
 
-游戏使用 `511-tail-satin-83`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-stock-grain-satin-84`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 木托纹路与圆边漆面 · v84
+
+按第 20 张照片压低左侧托底的规则弧纹，使深浅木纹分段淡出。按第 69 张照片细化右侧钢面下方的木孔，并补足中段的琥珀棕。重烘底色、微法线和清漆粗糙度，保留凹痕的原 AO。用固定机位在近轴光和漫射光下复核。用 `Script_Type38StockGrainSatin.py --input <v83 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [木纹和漆面重建](../../_blender/Script_Type38StockGrainSatin.py)
 
 ## 第一人称栓尾圆边和旧钢 · v83
 

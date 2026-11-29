@@ -15,16 +15,7 @@ from Script_Type38Surface import Ramp, ReadSample, Sample, SaveType38Assets, Woo
 from Script_Type38WoodFigure import LocalMean
 
 
-def FinishStockFigure(doc, views, cache):
-    primitive, material, span = Surface(doc, STOCK)
-    baseIndex, color = Texture(doc, views, material['pbrMetallicRoughness']['baseColorTexture'])
-    normalIndex, normal = Texture(doc, views, material['normalTexture'])
-    _, orm = Texture(doc, views, material['occlusionTexture'])
-    coatInfo = material['extensions']['KHR_materials_clearcoat']['clearcoatTexture']
-    coatIndex, coat = Texture(doc, views, coatInfo)
-    field, covered = Raster(doc, views, primitive, orm.shape[:2][::-1], span)
-    side, up, length, nx, ny, _, _ = np.moveaxis(field, -1, 0)
-
+def StockRibbons(up, length):
     # Photo 20 shows the lower splice's grain bending toward the heel. The
     # darker strips between the amber bands narrow and turn beneath the join.
     below = np.clip((-.031 - up) / .058, 0, 1)
@@ -38,7 +29,19 @@ def FinishStockFigure(doc, views, cache):
         amber = np.exp(-offset**2)
         dark = np.exp(-((offset - 1.03) / .62)**2)
         ribbons += contrast * (amber - .40 * dark)
-    ribbons *= .93 + .24 * fleck
+    return across, ribbons * (.93 + .24 * fleck)
+
+
+def FinishStockFigure(doc, views, cache):
+    primitive, material, span = Surface(doc, STOCK)
+    baseIndex, color = Texture(doc, views, material['pbrMetallicRoughness']['baseColorTexture'])
+    normalIndex, normal = Texture(doc, views, material['normalTexture'])
+    _, orm = Texture(doc, views, material['occlusionTexture'])
+    coatInfo = material['extensions']['KHR_materials_clearcoat']['clearcoatTexture']
+    coatIndex, coat = Texture(doc, views, coatInfo)
+    field, covered = Raster(doc, views, primitive, orm.shape[:2][::-1], span)
+    side, up, length, nx, ny, _, _ = np.moveaxis(field, -1, 0)
+    across, ribbons = StockRibbons(up, length)
 
     grain = ReadSample(cache, 'grain')
     carrier = cv2.GaussianBlur(grain, (0, 0), sigmaX=5., sigmaY=24.)
