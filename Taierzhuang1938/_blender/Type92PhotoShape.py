@@ -1,6 +1,7 @@
 """Photo-matched exterior artwork. Shapes are closed presentation meshes."""
 import math
 
+import bmesh
 from mathutils import Vector
 
 from TzmCore import Box, Transform
@@ -218,6 +219,65 @@ def RebuildPhotographedReceiverRelief(exterior):
 
 def WoodHandleEndpoints(side):
     return Vector((side * .050, Up(104), Along(57))), Vector((side * .107, -.110, .228))
+
+
+def RefineReceiverStep(exterior):
+    # The side photograph shows a low run between two breaks in the receiver roof.
+    silhouette = ((131, 50.22), (135, 51.15), (141.9, 51.22), (143.55, 53.18),
+                  (158.8, 53.14), (160, 50.84), (162.7, 48.28), (165.2, 47.10))
+    sections = {
+        "LongReceiverCasting": (142, 143.6, 158.5, 159.6),
+        "DarkTopInset": (142, 143.6),
+        "TopInsetShoulder": (143.6,),
+        "NearRaisedTopRail": (131, 142, 143.6),
+        "FarRaisedTopRail": (131, 142, 143.6),
+        "RoundedUpperCover": (158.5, 159.6),
+    }
+
+    def RoofHeight(pixel):
+        if not silhouette[0][0] <= pixel <= silhouette[-1][0]:
+            return None
+        for (left, low), (right, high) in zip(silhouette, silhouette[1:]):
+            if pixel <= right:
+                return Up(low + (high - low) * (pixel - left) / (right - left))
+        return None
+
+    for name, cuts in sections.items():
+        obj = exterior.collection.objects[name]
+        # Fresh exterior objects are unrotated. Their origin just carries the original pivot.
+        origin = obj.location.copy()
+        mesh = bmesh.new()
+        mesh.from_mesh(obj.data)
+        for pixel in cuts:
+            bmesh.ops.bisect_plane(mesh, geom=list(mesh.verts) + list(mesh.edges) + list(mesh.faces),
+                                  plane_co=Vector((0, -Along(pixel), 0)) - origin,
+                                  plane_no=Vector((0, 1, 0)), dist=.000002)
+        rings = {}
+        for vertex in mesh.verts:
+            point = vertex.co + origin
+            rings.setdefault(round(point.y, 6), []).append((vertex, point))
+
+        for ring in rings.values():
+            pixel = 50 + (.198 + ring[0][1].y) / PHOTO_SCALE
+            limit = RoofHeight(pixel)
+            if limit is None:
+                continue
+            top = max(point.z for _, point in ring)
+            bottom = min(point.z for _, point in ring)
+            if not bottom < limit < top or top - bottom < .0003:
+                continue
+            base = max(bottom, limit - .013)
+            taper = (limit - base) / (top - base)
+            for vertex, point in ring:
+                if point.z > base:
+                    vertex.co.z = base + (point.z - base) * taper - origin.z
+
+        mesh.normal_update()
+        mesh.to_mesh(obj.data)
+        mesh.free()
+        for polygon in obj.data.polygons:
+            polygon.use_smooth = True
+        obj.data.set_sharp_from_angle(angle=math.radians(47))
 
 
 def RebuildBody(exterior):
@@ -881,5 +941,6 @@ def RebuildTripod(exterior):
 
 def BuildPhotoExterior(exterior):
     RebuildBody(exterior)
+    RefineReceiverStep(exterior)
     RebuildFront(exterior)
     RebuildTripod(exterior)

@@ -108,7 +108,7 @@
     "Type92Hmg": {
       "name": "九二式重机枪",
       "group": "firearm",
-      "sourceTriangles": 31024,
+      "sourceTriangles": 31528,
       "sourceTexture": "馆藏照片用于外观对照，Blender 烘焙游戏材质",
       "runtimeTexture": "1K 基色及切线法线、512px ORM",
       "note": "按馆藏侧面和后斜照重建机匣、两段散热片、握柄和三脚架，新工程的全部可见面直接导回。保留原游戏挂点。"
