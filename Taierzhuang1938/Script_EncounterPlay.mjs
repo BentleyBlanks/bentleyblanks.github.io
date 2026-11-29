@@ -166,7 +166,7 @@ export class EncounterPlay {
     this.view=this.isCampaign?CreateSingleViewportStub(host):new EncounterPlayView(host);
     this.puppets.xbot.view={camera:host.camera,renderer:host.renderer,post:host.post,lightRig:host.ctx.lights};
     this.timelineResolver={
-      puppets:this.puppets,ai:host.ai,scene:host.scene,library:host.library,battlefield:host.battlefield,groundAt,
+      puppets:this.puppets,ai:host.ai,scene:host.scene,library:host.library,actorFactory:host.actorFactory,battlefield:host.battlefield,groundAt,
       getPlayer:()=>host.player,
       getCamera:()=>host.camera,
       findLiveSoldier:(match,slot)=>{
@@ -305,7 +305,7 @@ export class EncounterPlay {
   }
   BuildUi() {
     document.body.classList.add(this.isCampaign?"encounterCampaign":"encounterGame");
-    this.style=document.createElement("link");this.style.rel="stylesheet";this.style.href=new URL("./Style_EncounterPlay.css?v=20261129OpeningCredits",import.meta.url).href;document.head.append(this.style);
+    this.style=document.createElement("link");this.style.rel="stylesheet";this.style.href=new URL("./Style_EncounterPlay.css?v=20261129OpeningBriefingB",import.meta.url).href;document.head.append(this.style);
     this.speech=new EncounterPlayDialogue(this.host,this.view,id=>{
       const position=this.Position(id),soldier=this.entries.get(id)?.soldier;
       return position?{position,pose:soldier?.stance}:null;
@@ -1412,7 +1412,7 @@ export class EncounterPlay {
     if(this._openingActive){
       if(detail.code==="Escape")return undefined;
       if(this.opening?.OnKey?.(detail))return true;
-      if(detail.code==="Space"&&detail.down&&!detail.repeat){this.SkipOpening();return true;}
+      if(detail.code==="Space"&&detail.down&&!detail.repeat){if(this.opening?.AllowSkip?.())this.SkipOpening();return true;}
       return true;
     }
     const tlHandled=this.timelines?.OnKey(detail);
@@ -1531,7 +1531,7 @@ export class EncounterPlay {
       ?{
         title:"过场预览 · "+(openingState?.keyframe||this.openingStartSegment||"01-1"),
         task:openingState?.title||"第一关开场与审问过场",
-        hint:openingState?.waitingGate?.promptText||"空格跳过进入 02g · 鼠标环顾四周",
+        hint:openingState?.waitingGate?.promptText||(this.opening?.AllowSkip?.()?"空格跳过进入 02g · 鼠标环顾四周":"鼠标环顾四周"),
       }
       :(this.hudInfo||{});
     const dialogue=this.openingActive

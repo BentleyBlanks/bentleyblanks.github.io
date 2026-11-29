@@ -40,6 +40,11 @@
 .encounterOpeningRoot .boPrevizCreditRow{display:flex;flex-direction:column;align-items:center;gap:4px}
 .encounterOpeningRoot .boPrevizCreditRole{color:#9d927a;font-size:12px;letter-spacing:0.24em}
 .encounterOpeningRoot .boPrevizCreditName{color:#eee8d8;font-size:17px;letter-spacing:0.14em}
+.encounterOpeningRoot .boPrevizCredits.briefing{mask-image:none;-webkit-mask-image:none;font-family:system-ui,-apple-system,"Microsoft YaHei","PingFang SC",sans-serif}
+.encounterOpeningRoot .boPrevizCredits.briefing .boPrevizCreditsTrack{top:34%;width:min(620px,82vw);align-items:stretch;gap:12px;text-align:left;padding:18px 24px;border-left:2px solid #8a8370;background:rgba(12,13,11,0.55)}
+.encounterOpeningRoot .boPrevizBriefRow{display:grid;grid-template-columns:max-content 1fr;column-gap:8px;align-items:baseline;font-size:17px;line-height:1.65;letter-spacing:0.03em}
+.encounterOpeningRoot .boPrevizBriefKey{color:#a8a08e;font-weight:500;white-space:nowrap}
+.encounterOpeningRoot .boPrevizBriefVal{color:#ece7da;font-weight:400}
 .encounterOpeningRoot .boPrevizCaption{position:absolute;left:50%;bottom:168px;transform:translateX(-50%);max-width:min(760px,70vw);padding:4px 12px;color:#d6d0c0;background:#0c0d0acc;border-radius:3px;font-size:15px;line-height:1.5;text-align:center;letter-spacing:0.06em}
 .encounterOpeningRoot .boPrevizSubs{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);width:min(880px,76vw);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
 .encounterOpeningRoot .boPrevizSub{display:inline-flex;align-items:baseline;gap:10px;max-width:100%;padding:6px 16px 7px;background:#0c0d0ae0;border-left:2px solid #cdb77b;color:#f4f0e4;font-size:18px;line-height:1.5;letter-spacing:0.04em}
@@ -54,3 +59,10 @@
 .encounterAdrenaline.active,.encounterAdrenaline.on{opacity:1}
 .encounterAdrenalineHint{position:fixed;left:50%;bottom:152px;transform:translateX(-50%);z-index:26;pointer-events:none;padding:7px 18px;border:1px solid #e0a35acc;border-left:3px solid #e0a35a;background:#12100ee6;color:#f7ecda;font:600 15px/1.35 system-ui;letter-spacing:0.06em;border-radius:4px;box-shadow:0 4px 16px #0008;white-space:nowrap}
 .encounterAdrenalineHint[hidden]{display:none}
+.encounterOpeningRoot .boPrevizEyelids{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:0}
+.encounterOpeningRoot .boPrevizEyelids[hidden]{display:none}
+.encounterOpeningRoot .boPrevizEyelidTop{position:absolute;left:-6%;right:-6%;top:0;height:47%;background:linear-gradient(to bottom,#020202 0%,#030302 68%,rgba(3,3,2,0.88) 86%,rgba(3,3,2,0) 100%);transform:translate3d(0,-100%,0);will-change:transform}
+.encounterOpeningRoot .boPrevizEyelidBottom{position:absolute;left:-6%;right:-6%;bottom:0;height:47%;background:linear-gradient(to top,#020202 0%,#030302 68%,rgba(3,3,2,0.88) 86%,rgba(3,3,2,0) 100%);transform:translate3d(0,100%,0);will-change:transform}
+.encounterOpeningRoot .boPrevizEyelidVignette{position:absolute;inset:0;background:radial-gradient(ellipse 92% 42% at 50% 50%,transparent 42%,rgba(2,2,2,0.72) 100%);opacity:0}
+.encounterOpeningRoot .boPrevizStruggleHint{position:absolute;left:50%;bottom:244px;transform:translateX(-50%);padding:4px 14px;border-radius:3px;background:#0d0c0acc;border-left:2px solid #b58d58;color:#d9ceb8;font-size:14px;letter-spacing:0.06em;white-space:nowrap;pointer-events:none}
+.encounterOpeningRoot .boPrevizStruggleHint[hidden]{display:none}

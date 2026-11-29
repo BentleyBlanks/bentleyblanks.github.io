@@ -427,6 +427,7 @@ export function SampleTransformTrack(track, t, base = null) {
   const state = {
     x: base?.x ?? 0,
     y: base?.y ?? null,
+    yOffset: base?.yOffset ?? null,
     z: base?.z ?? 0,
     yawDeg: base?.yawDeg ?? 0,
     pitchDeg: base?.pitchDeg ?? 0,
@@ -483,6 +484,7 @@ export function SampleTransformTrack(track, t, base = null) {
 
   LerpAxis("x", false);
   LerpAxis("y", false);
+  LerpAxis("yOffset", false);
   LerpAxis("z", false);
   LerpAxis("yawDeg", true);
   LerpAxis("pitchDeg", true);
@@ -568,6 +570,7 @@ export function EvaluateTimelineAt(doc, t, {
             const alpha = Math.min(1, local / fade, (dur - local) / fade);
             creditClips.push({
               id: c.id || `${tr.id}:${ci}`,
+              layout: typeof c.layout === "string" ? c.layout : "crawl",
               progress: Clamp01(local / dur),
               alpha: Clamp01(alpha),
               items: Array.isArray(c.items) ? c.items : [],
@@ -682,6 +685,8 @@ export function EvaluateTimelineAt(doc, t, {
         eye: shot.eye,
         free: shot.free === true,
         yawLimitDeg: Finite(srcClip?.eye?.yawLimitDeg) ? srcClip.eye.yawLimitDeg : null,
+        pinned: srcClip?.pinned === true,
+        allowEyelidPeek: srcClip?.allowEyelidPeek === true,
         shake: o,
       };
     }

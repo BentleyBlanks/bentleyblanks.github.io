@@ -11,12 +11,13 @@
 import * as THREE from "three";
 import { FIRST_LEVEL_SPEAKING_CAST } from "./Data_FirstLevelSpeakingCast.mjs";
 import { InstantiateExternalProp } from "./Script_ExternalProps.mjs";
+import { InstantiateHanYang173R } from "./Script_HanYang173R.mjs";
 import { MarkDynamicPrepass } from "./Script_RenderTags.mjs";
 
 const DEG = Math.PI / 180;
 
 const BUILTIN_PREFAB_PREFIXES = Object.freeze([
-  "Cast/", "Soldier/", "Officer/", "Civilian/", "Vehicle/", "Litter/", "Animal/", "Prop/", "Aircraft/", "Whitebox/",
+  "Cast/", "Soldier/", "Officer/", "Civilian/", "Vehicle/", "Litter/", "Animal/", "Prop/", "Weapon/", "Aircraft/", "Whitebox/",
 ]);
 
 export function IsKnownBuiltinPrefab(prefabId) {
@@ -356,7 +357,7 @@ export function CreateSceneObjectHandle({ slot, bindId, battlefield, restoreOnRe
   };
 }
 
-export function CreatePropHandle({ slot, prefabId, root, scene, groundAt }) {
+export function CreatePropHandle({ slot, prefabId, root, scene, groundAt, defaultYOffset = 0 }) {
   return {
     slot,
     kind: "prop",
@@ -365,14 +366,16 @@ export function CreatePropHandle({ slot, prefabId, root, scene, groundAt }) {
     prefabId,
     root,
     SetTransform(pose) {
-      const y = Number.isFinite(pose.y) ? pose.y : (groundAt ? groundAt(pose.x ?? 0, pose.z ?? 0) : 0);
+      const yOff = Number.isFinite(pose.yOffset) ? pose.yOffset : defaultYOffset;
+      const y = Number.isFinite(pose.y) ? pose.y : ((groundAt ? groundAt(pose.x ?? 0, pose.z ?? 0) : 0) + yOff);
       root.position.set(pose.x ?? 0, y, pose.z ?? 0);
       root.rotation.set((pose.pitchDeg || 0) * DEG, (pose.yawDeg || 0) * DEG, (pose.rollDeg || 0) * DEG, "YXZ");
       root.scale.set(pose.sx ?? 1, pose.sy ?? 1, pose.sz ?? 1);
       root.visible = pose.visible !== false;
     },
     SetAnimation(state) {
-      const y = Number.isFinite(state.y) ? state.y : (groundAt ? groundAt(state.x ?? 0, state.z ?? 0) : 0);
+      const yOff = Number.isFinite(state.yOffset) ? state.yOffset : defaultYOffset;
+      const y = Number.isFinite(state.y) ? state.y : ((groundAt ? groundAt(state.x ?? 0, state.z ?? 0) : 0) + yOff);
       root.position.set(state.x ?? 0, y, state.z ?? 0);
       root.rotation.set(0, (state.yawDeg || 0) * DEG, 0);
       root.visible = state.visible !== false;
@@ -441,6 +444,45 @@ export class TimelinePrefabRegistry {
   Spawn({ slot, prefabId, init = {}, directorId = "tl", resolver, camPos = null, source = "spawn" }) {
     if (this.custom.has(prefabId)) {
       return this.custom.get(prefabId)({ slot, prefabId, init, directorId, resolver, camPos, source });
+    }
+    if (prefabId.startsWith("Weapon/")) {
+      const weaponId = prefabId.slice(7);
+      const root = new THREE.Group();
+      root.name = `TimelineWeapon_${directorId}_${slot}`;
+      let mesh = null;
+      if (weaponId === "HanYang" && resolver.actorFactory?.hanYang173R) {
+        try { mesh = InstantiateHanYang173R(resolver.actorFactory.hanYang173R, { batch: false }); } catch {}
+      }
+      if (mesh) {
+        mesh.traverse?.((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; MarkDynamicPrepass(o); } });
+        root.add(mesh);
+      } else {
+        // Stylized fallback bolt-action rifle (wood stock + blued steel barrel) when GLB is unavailable
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x5d3d26, roughness: 0.82 });
+        const steelMat = new THREE.MeshStandardMaterial({ color: 0x2f3439, roughness: 0.45, metalness: 0.65 });
+        const stockGeo = new THREE.BoxGeometry(0.06, 0.09, 0.86);
+        const barrelGeo = new THREE.CylinderGeometry(0.015, 0.017, 1.05, 8);
+        barrelGeo.rotateX(Math.PI / 2);
+        const stock = new THREE.Mesh(stockGeo, woodMat);
+        stock.position.set(0, 0.04, -0.1);
+        const barrel = new THREE.Mesh(barrelGeo, steelMat);
+        barrel.position.set(0, 0.075, 0.16);
+        for (const part of [stock, barrel]) {
+          part.castShadow = true;
+          part.receiveShadow = true;
+          part.userData.timelineOwnedGeometry = true;
+          part.userData.timelineOwnedMaterial = true;
+          MarkDynamicPrepass(part);
+          root.add(part);
+        }
+      }
+      resolver.scene?.add(root);
+      const handle = CreatePropHandle({
+        slot, prefabId, root, scene: resolver.scene, groundAt: resolver.groundAt,
+        defaultYOffset: Number.isFinite(init.yOffset) ? init.yOffset : 0.06,
+      });
+      if (Number.isFinite(init.x) && Number.isFinite(init.z)) handle.SetTransform(init);
+      return handle;
     }
     if (prefabId.startsWith("Prop/")) {
       const modelId = prefabId.slice(5);

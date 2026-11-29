@@ -357,4 +357,116 @@ for (const entry of TIMELINE_V2_CATALOG) {
   Check(!manager.HasActive(), "Dispose 彻底清空全部实例");
 }
 
+// ---------------------------------------------------------------------------
+// 7. Interactive Opening Mechanics: walk gate, eyelid-slit feign death, pinned WASD struggle & Weapon/HanYang prop
+{
+  const sceneChildren = [];
+  const mockScene = { add: (o) => sceneChildren.push(o), remove: (o) => { const i = sceneChildren.indexOf(o); if (i >= 0) sceneChildren.splice(i, 1); } };
+  const mockCam = {
+    position: { x: 0, y: 1.6, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; } },
+    rotation: { order: "YXZ", x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; } },
+    fov: 60,
+    updateProjectionMatrix() {},
+    updateMatrixWorld() {},
+    getWorldPosition(out) { out.set(this.position.x, this.position.y, this.position.z); return out; },
+  };
+  const manager = new TimelineManager({
+    host: { scene: mockScene, camera: mockCam, post: { NotifyCameraCut() {} } },
+    resolver: { scene: mockScene, groundAt: () => -2.0, getCamera: () => mockCam },
+    groundAt: () => -2.0,
+    standAt: () => -2.0,
+  });
+
+  const interactiveDoc = {
+    schema: TIMELINE_V2_SCHEMA,
+    id: "TestInteractiveOpening",
+    mode: "interactive",
+    inputLock: "lookOnly",
+    allowSkip: false,
+    durationS: 8,
+    spawns: [
+      { slot: "DroppedHanYang", type: "prop", prefab: "Weapon/HanYang", init: { x: 60.55, z: 65.05, yOffset: 0.07, visible: false } },
+    ],
+    tracks: [
+      {
+        id: "cam", type: "camera", clips: [
+          { t: 0, id: "dugout", eye: { x: 66.0, z: 64.3, h: 1.15, yawDeg: 88, pitchDeg: -2, free: true } },
+          { t: 2, id: "pinnedShot", pinned: true, allowEyelidPeek: true, eye: { x: 62.6, z: 64.4, h: 0.48, yawDeg: 92, pitchDeg: 4, free: true } },
+          { t: 6, id: "slapShot", eye: { x: 62.2, z: 64.7, h: 0.62, yawDeg: 132, pitchDeg: 10, free: true } },
+        ],
+      },
+      {
+        id: "rifle", type: "transform", target: "DroppedHanYang", keys: [
+          { t: 0, x: 60.55, z: 65.05, yOffset: 0.07, visible: false, ease: "step" },
+          { t: 2, x: 60.55, z: 65.05, yOffset: 0.07, visible: true, ease: "step" },
+        ],
+      },
+      {
+        id: "sig", type: "signal", markers: [
+          {
+            t: 0.5, action: "timeline.pauseForGate", params: {
+              gateId: "dugoutExit", mode: "walk", promptText: "[W / WASD] 冲出防炮洞",
+              startX: 66.0, startZ: 64.3, eyeH: 1.15, yawDeg: 88, pitchDeg: -2,
+              minX: 62.8, maxX: 66.8, minZ: 63.3, maxZ: 65.5, triggerX: 63.6, speedMps: 2.55, autoReleaseS: 7,
+            },
+          },
+          {
+            t: 4.5, action: "timeline.pauseForGate", params: {
+              gateId: "feignDeath", mode: "holdEyelid", promptText: "[按住 F] 闭眼装死（留一条缝观察）",
+              holdSeconds: 0.6, autoReleaseS: 4,
+            },
+          },
+        ],
+      },
+    ],
+  };
+
+  const dir = await manager.Play(interactiveDoc);
+  Check(sceneChildren.some((o) => /TimelineWeapon_.*DroppedHanYang/.test(o.name)), "Weapon/HanYang 道具在开场正确生成");
+  const rifleObj = sceneChildren.find((o) => /TimelineWeapon_.*DroppedHanYang/.test(o.name));
+  Check(rifleObj.visible === false, "进洞阶段泥地汉阳造保持隐藏");
+
+  // 0) allowSkip: false blocks player Skip() & Space key
+  Check(dir.Skip() === false && dir.active === true, "allowSkip:false 时普通 Skip() 拒绝跳过");
+  manager.OnKey({ code: "Space", down: true });
+  Check(dir.active === true, "allowSkip:false 时按 Space 不会跳过开场");
+
+  // 1) Walk-out gate
+  manager.Update(0.6); // crosses t=0.5 walk gate
+  manager.ApplyCamera(mockCam);
+  Check(dir.State().waitingGate?.gateId === "dugoutExit" && dir.State().walkPos?.x === 66, "01E 冲出防炮洞 walk 门触发且初始位在洞内");
+  Check(manager.OnKey({ code: "KeyW", down: true }) === true, "walk 门消费 KeyW 按下");
+  for (let i = 0; i < 65; i++) { manager.Update(1 / 30); manager.ApplyCamera(mockCam); } // ~2.1s * 2.55m/s > 2.4m
+  manager.OnKey({ code: "KeyW", down: false });
+  Check(dir.State().waitingGate === null, "玩家亲手按 W 跨出洞口门框（x<=63.6）后自动放行进入塌方");
+
+  // 2) Pinned under beam: DroppedHanYang visible + WASD physical struggle heave
+  dir.Seek(2.2);
+  dir.Resume();
+  manager.Update(0.05);
+  manager.ApplyCamera(mockCam);
+  Check(rifleObj.visible === true && Math.abs(rifleObj.position.y - (-1.93)) < 0.02, "塌木苏醒后半埋泥地的汉阳造在视野前方显形");
+  Check(manager.OnKey({ code: "KeyW", down: true }) === true, "塌木压身段按 W 触发物理挣扎反馈");
+  manager.Update(0.12);
+  manager.ApplyCamera(mockCam);
+  Check(dir.State().struggleCount === 1 && Math.abs(mockCam.rotation.z) > 0.01, "挣扎反馈驱动相机物理横滚与计数");
+
+  // 3) Hold-F eyelid-slit feign death + forced slap-open
+  dir.Seek(4.4);
+  dir.Resume();
+  manager.Update(0.2); // crosses t=4.5 feignDeath gate
+  manager.ApplyCamera(mockCam);
+  Check(dir.State().waitingGate?.gateId === "feignDeath", "老兵乙逼近时触发闭眼装死交互门");
+  Check(manager.OnKey({ code: "KeyF", down: true }) === true, "按住 F 启动闭眼留缝观察");
+  for (let i = 0; i < 12; i++) { manager.Update(0.05); manager.ApplyCamera(mockCam); } // 0.6s hold
+  Check(dir.State().eyelidClose > 0.85, "按住 F 时眼睑闭合到窄缝状态");
+  Check(dir.State().waitingGate === null, "按住 F 达到持续时长后自然放行进入被踩手背抽脸");
+  // Advance into slapShot (t >= 6.0 where allowEyelidPeek is false) -> forced snap wide open!
+  for (let i = 0; i < 40; i++) { manager.Update(0.05); manager.ApplyCamera(mockCam); }
+  Check(dir.State().eyelidClose < 0.05, "老兵乙抽脸瞬间强制睁眼（eyelidClose 弹回 0）");
+
+  manager.Dispose();
+  Check(sceneChildren.length === 0, "Dispose 彻底回收泥地汉阳造道具无残留");
+}
+
 console.log(`TimelineDirectorTest: ${checks} 条全过`);

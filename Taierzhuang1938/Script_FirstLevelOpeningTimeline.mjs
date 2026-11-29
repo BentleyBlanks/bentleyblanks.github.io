@@ -40,6 +40,7 @@ export class FirstLevelOpeningTimeline {
       ai: host.ai,
       scene: host.scene,
       library: host.library,
+      actorFactory: host.actorFactory,
       battlefield: host.battlefield,
       groundAt: this.groundAt,
       getPlayer: () => host.player,
@@ -136,9 +137,13 @@ export class FirstLevelOpeningTimeline {
     return this.State();
   }
 
-  Skip() {
+  AllowSkip() {
+    return !!this.director?.doc?.allowSkip;
+  }
+
+  Skip({ force = true } = {}) {
     if (!this.active || this.disposed) return false;
-    return this.director.Skip({ force: true });
+    return this.director.Skip({ force });
   }
 
   SignalGate(gateId = null) {
@@ -148,11 +153,7 @@ export class FirstLevelOpeningTimeline {
 
   OnKey(detail) {
     if (!this.active || this.disposed) return undefined;
-    if (detail.code === "KeyF" && detail.down !== false && this.director.waitingGate) {
-      this.director.SignalGate(this.director.waitingGate.gateId);
-      return true;
-    }
-    return undefined;
+    return this.director.OnKey(detail);
   }
 
   Stop() {
@@ -180,6 +181,9 @@ export class FirstLevelOpeningTimeline {
       subtitles: inner?.subtitles ?? [],
       activeDialogue: inner?.activeDialogue ?? [],
       waitingGate: inner?.waitingGate ?? null,
+      eyelidClose: inner?.eyelidClose ?? 0,
+      struggleCount: inner?.struggleCount ?? 0,
+      walkPos: inner?.walkPos ?? null,
       freeLook: inner?.freeLook ?? null,
       bindings: inner?.bindings ?? [],
     };

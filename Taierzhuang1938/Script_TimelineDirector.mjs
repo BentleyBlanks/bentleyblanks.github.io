@@ -34,6 +34,13 @@ const VOICE_PREFIX = "timelineV2.";
 const URL_SFX_PREFIX = "timelineV2Sfx.";
 const SMOKE_KIND = Object.freeze({ SmokeDust: "dust", SmokeWhite: "screen", SmokeBlack: "black" });
 const FREE_LOOK_KEYS = Object.freeze({ ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] });
+const MOVE_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD"]);
+const EYELID_KEYS = new Set(["KeyF", "KeyC"]);
+const PINNED_STRUGGLE_HINTS = Object.freeze([
+  "塌木死死压住腰胯，挣不动……",
+  "右前两步泥里就是汉阳造，手差半截够不着……",
+  "断梁纹丝不动，泥水灌进领口……",
+]);
 
 let nextDirectorSerial = 1;
 
@@ -173,11 +180,19 @@ export class TimelineDirector {
     this.flareTrack = null;
 
     this.freeLook = { segment: -1, active: false, yawDeg: 0, pitchDeg: 0, defaultYaw: 0, defaultPitch: 0, keys: new Set(), nudges: 0 };
+    this.walkGate = { keys: new Set(), pos: null, dist: 0, stepDist: 0, carry: null };
+    this.eyelid = { holding: false, close: 0, holdElapsed: 0 };
+    this.struggle = { timer: 0, dur: 0.48, dirX: 0, dirZ: 0, cooldown: 0, count: 0, hintUntil: 0, hintText: "" };
     this.domBuilt = false;
     this.root = null;
     this.skipButton = null;
     this.elBlack = null;
     this.elFlash = null;
+    this.elEyelids = null;
+    this.elEyelidTop = null;
+    this.elEyelidBottom = null;
+    this.elEyelidVig = null;
+    this.elStruggle = null;
     this.elCaption = null;
     this.elSubs = null;
     this.captionText = "";
@@ -425,6 +440,7 @@ export class TimelineDirector {
     this.runtimeSignals.clear();
     this.lastSignalKey = "";
     this.ResetFreeLook();
+    this.ResetInteractive();
 
     const aircraftList = this.doc.tracks.filter((tr) => tr.type === "aircraft" && !tr.muted);
     if (this.air && aircraftList.length) this.air.Begin({ aircraft: aircraftList });
@@ -477,6 +493,7 @@ export class TimelineDirector {
     this.waitingGate = null;
     this.ClearTimers();
     this.ResetFreeLook();
+    this.ResetInteractive();
     this.dialogue?.StopAll();
     this.t = Math.max(0, Math.min(this.doc.durationS, Number(t) || 0));
     this.prevT = this.t;
@@ -491,6 +508,16 @@ export class TimelineDirector {
   SignalGate(gateId) {
     if (!this.active || !this.waitingGate) return false;
     if (gateId && this.waitingGate.gateId !== gateId) return false;
+    if (this.waitingGate.mode === "walk" && this.walkGate.pos) {
+      const eyeH = Number.isFinite(this.waitingGate.eyeH) ? this.waitingGate.eyeH : 1.15;
+      const y = this.standAt(this.walkGate.pos.x, this.walkGate.pos.z) + eyeH;
+      this.walkGate.carry = {
+        x: this.walkGate.pos.x, y, z: this.walkGate.pos.z,
+        timer: 0.55, dur: 0.55,
+      };
+      this.walkGate.pos = null;
+      this.walkGate.keys.clear();
+    }
     this.waitingGate = null;
     return true;
   }
@@ -516,6 +543,7 @@ export class TimelineDirector {
     this.paused = false;
     this.waitingGate = null;
     this.ResetFreeLook();
+    this.ResetInteractive();
     this.dialogue?.StopAll();
     this.dialogue = null;
 
@@ -561,13 +589,15 @@ export class TimelineDirector {
 
     if (this.waitingGate) {
       // Frozen on GateMarker: keep current frame posed while waiting for player/event signal (with optional timeout)
+      this.wallT += dt;
       if (Number.isFinite(this.waitingGate.remainingS)) {
         this.waitingGate.remainingS -= dt;
         if (this.waitingGate.remainingS <= 0) {
-          this.waitingGate = null;
+          this.SignalGate(this.waitingGate.gateId);
         }
       }
       this.UpdateFreeLook(dt);
+      this.UpdateInteractive(dt);
       this.Evaluate(this.t, { fire: false, from: this.t, dt });
       if (this.doc.mode !== "setpiece" && this.resolver.puppets?.Update) {
         this.host.camera?.getWorldPosition?.(this._cam);
@@ -584,6 +614,7 @@ export class TimelineDirector {
     this.prevT = prev;
     this.dialogue?.Update(dt);
     this.UpdateFreeLook(dt);
+    this.UpdateInteractive(dt);
     this.Evaluate(this.t, { fire: true, from: prev, dt });
 
     // Advance puppet visuals for blocking cinematic timelines (non-blocking setpiece timelines share EncounterPlay's tick)
@@ -733,14 +764,45 @@ export class TimelineDirector {
       },
       pauseForGate: (gateId, promptKey, extra = {}) => {
         const autoReleaseS = Number.isFinite(extra?.autoReleaseS) ? extra.autoReleaseS : null;
+        const mode = typeof extra?.mode === "string" ? extra.mode : "press";
         this.waitingGate = {
           gateId,
+          mode,
           promptKey,
           promptText: typeof extra?.promptText === "string" ? extra.promptText : (typeof promptKey === "string" ? promptKey : ""),
+          holdSeconds: Number.isFinite(extra?.holdSeconds) ? Math.max(0.2, extra.holdSeconds) : 0.9,
+          startX: Number.isFinite(extra?.startX) ? extra.startX : null,
+          startZ: Number.isFinite(extra?.startZ) ? extra.startZ : null,
+          eyeH: Number.isFinite(extra?.eyeH) ? extra.eyeH : 1.15,
+          minX: Number.isFinite(extra?.minX) ? extra.minX : -Infinity,
+          maxX: Number.isFinite(extra?.maxX) ? extra.maxX : Infinity,
+          minZ: Number.isFinite(extra?.minZ) ? extra.minZ : -Infinity,
+          maxZ: Number.isFinite(extra?.maxZ) ? extra.maxZ : Infinity,
+          triggerX: Number.isFinite(extra?.triggerX) ? extra.triggerX : null,
+          speedMps: Number.isFinite(extra?.speedMps) ? extra.speedMps : 2.5,
           autoReleaseS,
           remainingS: autoReleaseS,
           at: this.t,
         };
+        if (mode === "walk") {
+          const sx = Number.isFinite(extra?.startX) ? extra.startX : (this.lastCamera?.position?.x ?? 66.0);
+          const sz = Number.isFinite(extra?.startZ) ? extra.startZ : (this.lastCamera?.position?.z ?? 64.3);
+          this.walkGate.pos = { x: sx, z: sz };
+          this.walkGate.dist = 0;
+          this.walkGate.stepDist = 0;
+          this.walkGate.carry = null;
+          this.walkGate.keys.clear();
+          if (Number.isFinite(extra?.yawDeg)) {
+            this.freeLook.active = true;
+            this.freeLook.yawDeg = extra.yawDeg;
+            this.freeLook.defaultYaw = extra.yawDeg;
+            this.freeLook.pitchDeg = Number.isFinite(extra?.pitchDeg) ? extra.pitchDeg : -2;
+            this.freeLook.defaultPitch = this.freeLook.pitchDeg;
+            this.freeLook.yawLimitDeg = 78;
+          }
+        } else if (mode === "holdEyelid") {
+          this.eyelid.holdElapsed = 0;
+        }
         this.onGatePaused?.(this.waitingGate);
       },
       startTimeline: (idOrUrl, opts) => this.manager?.Play?.(idOrUrl, opts),
@@ -944,15 +1006,18 @@ export class TimelineDirector {
       pose.pitchDeg += Math.cos(this.wallT * 29) * s * 1.1;
     }
 
-    // Free-look support (`eye.free`)
+    // Free-look support (`eye.free` or active `walk` gate)
     const fl = this.freeLook;
-    if (pose.free && !this.paused) {
-      const camClips = this.doc.tracks.filter((tr) => tr.type === "camera" && !tr.muted).flatMap((tr) => tr.clips || []);
-      const seg = PrevizFreeLookSegment(camClips, pose.index);
-      if (seg !== fl.segment) { fl.segment = seg; fl.active = false; }
-      fl.defaultYaw = pose.yawDeg - pose.shake.yawDeg;
-      fl.defaultPitch = pose.pitchDeg - pose.shake.pitchDeg;
-      fl.yawLimitDeg = Number.isFinite(pose.yawLimitDeg) ? pose.yawLimitDeg : null;
+    const walkActive = this.waitingGate?.mode === "walk" && !!this.walkGate.pos;
+    if ((pose.free || walkActive) && !this.paused) {
+      if (!walkActive) {
+        const camClips = this.doc.tracks.filter((tr) => tr.type === "camera" && !tr.muted).flatMap((tr) => tr.clips || []);
+        const seg = PrevizFreeLookSegment(camClips, pose.index);
+        if (seg !== fl.segment) { fl.segment = seg; fl.active = false; }
+        fl.defaultYaw = pose.yawDeg - pose.shake.yawDeg;
+        fl.defaultPitch = pose.pitchDeg - pose.shake.pitchDeg;
+        fl.yawLimitDeg = Number.isFinite(pose.yawLimitDeg) ? pose.yawLimitDeg : null;
+      }
       if (fl.active) {
         pose.yawDeg = fl.yawDeg + pose.shake.yawDeg;
         pose.pitchDeg = fl.pitchDeg + pose.shake.pitchDeg;
@@ -960,6 +1025,38 @@ export class TimelineDirector {
     } else if (fl.segment !== -1) {
       this.ResetFreeLook();
     }
+
+    // Active 01E dugout walk-out position + headbob, or post-walk smooth carry blend
+    if (walkActive) {
+      const wp = this.walkGate.pos;
+      const eyeH = Number.isFinite(this.waitingGate.eyeH) ? this.waitingGate.eyeH : 1.15;
+      const bob = Math.sin(this.walkGate.dist * 5.2) * 0.042;
+      pose.position.x = wp.x;
+      pose.position.y = this.standAt(wp.x, wp.z) + eyeH + bob;
+      pose.position.z = wp.z;
+    } else if (this.walkGate.carry && this.walkGate.carry.timer > 0) {
+      const c = this.walkGate.carry;
+      const w = Math.max(0, Math.min(1, c.timer / c.dur));
+      const smooth = w * w * (3 - 2 * w);
+      pose.position.x += (c.x - pose.position.x) * smooth;
+      pose.position.y += (c.y - pose.position.y) * smooth;
+      pose.position.z += (c.z - pose.position.z) * smooth;
+    }
+
+    // Pinned-under-beam WASD physical struggle heave (roll + pitch + micro-vibration)
+    let rollDeg = 0;
+    if (this.struggle.timer > 0) {
+      const p = 1 - this.struggle.timer / this.struggle.dur;
+      const env = Math.sin(p * Math.PI) * Math.exp(-p * 1.4);
+      const vib = Math.sin(p * 34) * (1 - p);
+      rollDeg = (this.struggle.dirX * 4.8 + vib * 1.1) * env;
+      pose.pitchDeg += (2.6 + this.struggle.dirZ * 1.4 + vib * 0.65) * env;
+      pose.position.y += 0.032 * env;
+      pose.position.x += this.struggle.dirX * 0.03 * env;
+    }
+
+    // Subtle claustrophobic FOV tightening when squinting through the eyelid slit
+    const effectiveFov = pose.fov - (this.eyelid.close > 0.01 ? this.eyelid.close * 4.0 : 0);
 
     // Notify post pipeline on shot cut to avoid TAA / MotionVector ghosting
     if (this.lastShotId !== null && this.lastShotId !== pose.shotId) {
@@ -969,9 +1066,9 @@ export class TimelineDirector {
 
     camera.position.set(pose.position.x, pose.position.y, pose.position.z);
     camera.rotation.order = "YXZ";
-    camera.rotation.set(pose.pitchDeg * DEG, pose.yawDeg * DEG, 0);
-    if (Math.abs(camera.fov - pose.fov) > 1e-3) {
-      camera.fov = pose.fov;
+    camera.rotation.set(pose.pitchDeg * DEG, pose.yawDeg * DEG, rollDeg * DEG);
+    if (Math.abs(camera.fov - effectiveFov) > 1e-3) {
+      camera.fov = effectiveFov;
       camera.updateProjectionMatrix();
     }
     camera.updateMatrixWorld(true);
@@ -993,7 +1090,11 @@ export class TimelineDirector {
       this.freeLook.keys.add(e.code);
     };
     this.onFreeKeyUp = (e) => { this.freeLook.keys.delete(e.code); };
-    this.onFreeBlur = () => { this.freeLook.keys.clear(); };
+    this.onFreeBlur = () => {
+      this.freeLook.keys.clear();
+      this.walkGate.keys.clear();
+      this.eyelid.holding = false;
+    };
     document.addEventListener("mousemove", this.onFreeMouse);
     document.addEventListener("keydown", this.onFreeKeyDown);
     document.addEventListener("keyup", this.onFreeKeyUp);
@@ -1008,8 +1109,133 @@ export class TimelineDirector {
     window.removeEventListener("blur", this.onFreeBlur);
   }
 
-  FreeLookAvailable() { return this.active && !this.paused && this.lastCamera?.free === true; }
+  FreeLookAvailable() {
+    return this.active && !this.paused && (this.lastCamera?.free === true || this.waitingGate?.mode === "walk");
+  }
   ResetFreeLook() { const fl = this.freeLook; fl.segment = -1; fl.active = false; fl.nudges = 0; }
+  ResetInteractive() {
+    this.walkGate.keys.clear();
+    this.walkGate.pos = null;
+    this.walkGate.dist = 0;
+    this.walkGate.stepDist = 0;
+    this.walkGate.carry = null;
+    this.eyelid.holding = false;
+    this.eyelid.close = 0;
+    this.eyelid.holdElapsed = 0;
+    this.struggle.timer = 0;
+    this.struggle.cooldown = 0;
+    this.struggle.count = 0;
+    this.struggle.hintUntil = 0;
+    this.struggle.hintText = "";
+  }
+
+  TriggerPinnedStruggle(code) {
+    if (this.struggle.cooldown > 0) return false;
+    this.struggle.timer = this.struggle.dur;
+    this.struggle.cooldown = 0.65;
+    this.struggle.dirX = code === "KeyA" ? -1 : code === "KeyD" ? 1 : ((this.struggle.count % 2 === 0) ? -0.65 : 0.65);
+    this.struggle.dirZ = code === "KeyW" ? 1 : code === "KeyS" ? -1 : 0.35;
+    this.struggle.hintText = PINNED_STRUGGLE_HINTS[this.struggle.count % PINNED_STRUGGLE_HINTS.length];
+    this.struggle.hintUntil = this.wallT + 1.85;
+    this.struggle.count += 1;
+    this.PlaySfx("dirtFall", null, 0.42);
+    return true;
+  }
+
+  UpdateInteractive(dt) {
+    // 1. Decay post-walk camera carry blend
+    if (this.walkGate.carry) {
+      this.walkGate.carry.timer = Math.max(0, this.walkGate.carry.timer - dt);
+      if (this.walkGate.carry.timer <= 0) this.walkGate.carry = null;
+    }
+
+    // 2. Active dugout walk-out gate (WASD movement along camera yaw)
+    if (this.waitingGate?.mode === "walk" && this.walkGate.pos) {
+      let fwd = 0, strafe = 0;
+      if (this.walkGate.keys.has("KeyW")) fwd += 1;
+      if (this.walkGate.keys.has("KeyS")) fwd -= 1;
+      if (this.walkGate.keys.has("KeyD")) strafe += 1;
+      if (this.walkGate.keys.has("KeyA")) strafe -= 1;
+      const mag = Math.hypot(fwd, strafe);
+      if (mag > 0.01) {
+        fwd /= mag; strafe /= mag;
+        const yawDeg = this.freeLook.active ? this.freeLook.yawDeg : (this.lastCamera?.yawDeg ?? 88);
+        const yaw = yawDeg * DEG;
+        // Three.js camera forward for yaw: (-sin(yaw), -cos(yaw)), right: (cos(yaw), -sin(yaw))
+        const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+        const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+        const step = (this.waitingGate.speedMps || 2.5) * dt;
+        const prevX = this.walkGate.pos.x, prevZ = this.walkGate.pos.z;
+        const nx = Math.max(this.waitingGate.minX, Math.min(this.waitingGate.maxX, prevX + (fx * fwd + rx * strafe) * step));
+        const nz = Math.max(this.waitingGate.minZ, Math.min(this.waitingGate.maxZ, prevZ + (fz * fwd + rz * strafe) * step));
+        const moved = Math.hypot(nx - prevX, nz - prevZ);
+        this.walkGate.pos.x = nx;
+        this.walkGate.pos.z = nz;
+        this.walkGate.dist += moved;
+        this.walkGate.stepDist += moved;
+        if (this.walkGate.stepDist >= 0.72) {
+          this.walkGate.stepDist = 0;
+          this.PlaySfx("dirtFall", null, 0.22);
+        }
+        if (Number.isFinite(this.waitingGate.triggerX) && nx <= this.waitingGate.triggerX) {
+          this.SignalGate(this.waitingGate.gateId);
+        }
+      }
+    }
+
+    // 3. Eyelid-slit feign-death hold & voluntary peek
+    const peekAllowed = this.waitingGate?.mode === "holdEyelid" || this.lastCamera?.allowEyelidPeek === true;
+    const wantClosed = peekAllowed && this.eyelid.holding;
+    const targetClose = wantClosed ? 1 : 0;
+    const rate = targetClose > this.eyelid.close ? 6.2 : (peekAllowed ? 8.5 : 15.0);
+    if (this.eyelid.close < targetClose) this.eyelid.close = Math.min(targetClose, this.eyelid.close + dt * rate);
+    else if (this.eyelid.close > targetClose) this.eyelid.close = Math.max(targetClose, this.eyelid.close - dt * rate);
+    if (!peekAllowed) this.eyelid.holding = false;
+    if (this.waitingGate?.mode === "holdEyelid" && this.eyelid.holding) {
+      this.eyelid.holdElapsed += dt;
+      if (this.eyelid.holdElapsed >= (this.waitingGate.holdSeconds || 0.9)) {
+        this.SignalGate(this.waitingGate.gateId);
+      }
+    }
+
+    // 4. Pinned struggle impulse decay
+    if (this.struggle.timer > 0) this.struggle.timer = Math.max(0, this.struggle.timer - dt);
+    if (this.struggle.cooldown > 0) this.struggle.cooldown = Math.max(0, this.struggle.cooldown - dt);
+  }
+
+  OnKey(detail) {
+    if (!this.active || this.disposed) return undefined;
+    const code = detail?.code;
+    const down = detail?.down !== false;
+
+    // 1. Active walk-out gate consumes WASD down/up
+    if (this.waitingGate?.mode === "walk" && MOVE_KEYS.has(code)) {
+      if (down) this.walkGate.keys.add(code);
+      else this.walkGate.keys.delete(code);
+      return true;
+    }
+
+    // 2. Eyelid-slit feign-death gate & voluntary peek window consume F / C hold/release
+    const peekAllowed = this.waitingGate?.mode === "holdEyelid" || this.lastCamera?.allowEyelidPeek === true;
+    if (peekAllowed && EYELID_KEYS.has(code)) {
+      this.eyelid.holding = down;
+      return true;
+    }
+
+    // 3. Standard press gate (e.g. [F] 塞好短褂)
+    if (code === "KeyF" && down && this.waitingGate && this.waitingGate.mode !== "walk" && this.waitingGate.mode !== "holdEyelid") {
+      this.SignalGate(this.waitingGate.gateId);
+      return true;
+    }
+
+    // 4. Pinned under collapsed beam: WASD triggers tactile physical struggle heave
+    if (this.lastCamera?.pinned === true && MOVE_KEYS.has(code)) {
+      if (down) this.TriggerPinnedStruggle(code);
+      return true;
+    }
+
+    return undefined;
+  }
   Look(dx, dy) {
     if (!this.FreeLookAvailable()) return false;
     const fl = this.freeLook;
@@ -1064,6 +1290,21 @@ export class TimelineDirector {
     this.elFlash = document.createElement("i"); this.elFlash.className = "boPrevizFlash";
     overlay.append(this.elBlack, this.elFlash);
 
+    this.elEyelids = document.createElement("div");
+    this.elEyelids.className = "boPrevizEyelids";
+    this.elEyelids.hidden = true;
+    this.elEyelidTop = document.createElement("div");
+    this.elEyelidTop.className = "boPrevizEyelidTop";
+    this.elEyelidBottom = document.createElement("div");
+    this.elEyelidBottom.className = "boPrevizEyelidBottom";
+    this.elEyelidVig = document.createElement("div");
+    this.elEyelidVig.className = "boPrevizEyelidVignette";
+    this.elEyelids.append(this.elEyelidTop, this.elEyelidBottom, this.elEyelidVig);
+
+    this.elStruggle = document.createElement("div");
+    this.elStruggle.className = "boPrevizStruggleHint";
+    this.elStruggle.hidden = true;
+
     this.elCaption = document.createElement("div");
     this.elCaption.className = "boPrevizCaption";
     this.elCaption.hidden = true;
@@ -1090,7 +1331,7 @@ export class TimelineDirector {
     this.skipButton.textContent = T("hud.opening.skip");
     this.skipButton.onclick = () => this.Skip();
 
-    this.root.append(overlay, this.elCredits, this.elCaption, this.elPrompt, this.elSubs, this.skipButton);
+    this.root.append(overlay, this.elEyelids, this.elCredits, this.elCaption, this.elStruggle, this.elPrompt, this.elSubs, this.skipButton);
     document.body.append(this.root);
   }
 
@@ -1103,13 +1344,25 @@ export class TimelineDirector {
       if (!cr || !(cr.items?.length)) {
         this.elCredits.hidden = true;
       } else {
+        const isBriefing = cr.layout === "briefing";
         this.elCredits.hidden = false;
+        this.elCredits.classList.toggle("briefing", isBriefing);
         this.elCredits.style.opacity = cr.alpha.toFixed(3);
-        if (this.creditsId !== cr.id) {
-          this.creditsId = cr.id;
+        const renderKey = `${cr.id}:${cr.layout || "crawl"}`;
+        if (this.creditsId !== renderKey) {
+          this.creditsId = renderKey;
           this.elCreditsTrack.replaceChildren(...cr.items.map((item) => {
             const block = document.createElement("div");
-            if (item.title) {
+            if (isBriefing) {
+              block.className = "boPrevizBriefRow";
+              const key = document.createElement("span");
+              key.className = "boPrevizBriefKey";
+              key.textContent = item.role ? `${item.role}：` : "";
+              const val = document.createElement("span");
+              val.className = "boPrevizBriefVal";
+              val.textContent = item.name || "";
+              block.append(key, val);
+            } else if (item.title) {
               block.className = "boPrevizCreditHead";
               const h = document.createElement("div");
               h.className = "boPrevizCreditTitle";
@@ -1135,7 +1388,7 @@ export class TimelineDirector {
           }));
         }
         // Deterministic scroll purely as a function of cr.progress (Seek-safe!)
-        const shiftPct = 28 - cr.progress * 74;
+        const shiftPct = isBriefing ? (6 - cr.progress * 12) : (28 - cr.progress * 74);
         this.elCreditsTrack.style.transform = `translate3d(-50%, ${shiftPct.toFixed(2)}%, 0)`;
       }
     }
@@ -1144,6 +1397,31 @@ export class TimelineDirector {
       this.captionText = caption;
       this.elCaption.textContent = caption;
       this.elCaption.hidden = !caption;
+    }
+    if (this.elEyelids) {
+      const c = this.eyelid.close;
+      if (c <= 0.004) {
+        this.elEyelids.hidden = true;
+        this.elEyelids.style.opacity = "0";
+      } else {
+        this.elEyelids.hidden = false;
+        this.elEyelids.style.opacity = "1";
+        // Subtle tense breathing tremor in the narrow horizontal eye slit (~24% aperture at c=1)
+        const breath = Math.sin(this.wallT * 3.1) * 1.4 * c;
+        const slide = 100 - c * 84 + breath;
+        this.elEyelidTop.style.transform = `translate3d(0, ${(-slide).toFixed(2)}%, 0)`;
+        this.elEyelidBottom.style.transform = `translate3d(0, ${slide.toFixed(2)}%, 0)`;
+        this.elEyelidVig.style.opacity = (c * 0.92).toFixed(3);
+      }
+    }
+    if (this.elStruggle) {
+      const showStruggle = this.struggle.hintText && this.wallT < this.struggle.hintUntil;
+      if (!showStruggle) {
+        this.elStruggle.hidden = true;
+      } else {
+        if (this.elStruggle.textContent !== this.struggle.hintText) this.elStruggle.textContent = this.struggle.hintText;
+        this.elStruggle.hidden = false;
+      }
     }
     if (this.elPrompt) {
       const promptText = this.waitingGate?.promptText || "";
@@ -1196,6 +1474,9 @@ export class TimelineDirector {
       active: this.active,
       paused: this.paused,
       waitingGate: this.waitingGate ? { ...this.waitingGate } : null,
+      eyelidClose: +this.eyelid.close.toFixed(3),
+      struggleCount: this.struggle.count,
+      walkPos: this.walkGate.pos ? { x: +this.walkGate.pos.x.toFixed(3), z: +this.walkGate.pos.z.toFixed(3) } : null,
       t: +this.t.toFixed(3),
       durationS: this.doc ? +this.doc.durationS.toFixed(3) : 0,
       timeScale: +this.timeScale.toFixed(3),
@@ -1396,11 +1677,9 @@ export class TimelineManager {
         if (active[i].doc?.allowSkip) { active[i].Skip(); return true; }
       }
     }
-    // F releases waiting GateMarker if any director is paused on an interactive gate
-    if (detail.code === "KeyF" && detail.down !== false) {
-      for (let i = active.length - 1; i >= 0; i--) {
-        if (active[i].waitingGate) { active[i].SignalGate(active[i].waitingGate.gateId); return true; }
-      }
+    // Interactive gates / walk-out / eyelid-peek / pinned struggle
+    for (let i = active.length - 1; i >= 0; i--) {
+      if (active[i].OnKey(detail)) return true;
     }
     if (this.IsBlockingInput()) {
       if (detail.code === "Escape") return undefined;

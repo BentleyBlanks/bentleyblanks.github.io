@@ -5,7 +5,7 @@
   "level": "FirstLevelMerged",
   "mode": "interactive",
   "inputLock": "lookOnly",
-  "allowSkip": true,
+  "allowSkip": false,
   "hideHud": true,
   "hideViewmodel": true,
   "durationS": 122,
@@ -456,6 +456,20 @@
         "weapon": "Dadao",
         "visible": false
       }
+    },
+    {
+      "slot": "DroppedHanYang",
+      "type": "prop",
+      "prefab": "Weapon/HanYang",
+      "init": {
+        "x": 60.85,
+        "z": 63.75,
+        "yOffset": 0.14,
+        "yawDeg": 128,
+        "pitchDeg": -8,
+        "rollDeg": 68,
+        "visible": false
+      }
     }
   ],
   "tracks": [
@@ -647,7 +661,8 @@
             "pitchDeg": 4,
             "free": true,
             "yawLimitDeg": 80
-          }
+          },
+          "pinned": true
         },
         {
           "t": 72.8,
@@ -671,7 +686,8 @@
             },
             "free": true,
             "yawLimitDeg": 80
-          }
+          },
+          "pinned": true
         },
         {
           "t": 76.8,
@@ -701,7 +717,8 @@
             },
             "free": true,
             "yawLimitDeg": 80
-          }
+          },
+          "pinned": true
         },
         {
           "t": 79.5,
@@ -731,7 +748,9 @@
             },
             "free": true,
             "yawLimitDeg": 80
-          }
+          },
+          "pinned": true,
+          "allowEyelidPeek": true
         },
         {
           "t": 94,
@@ -761,7 +780,9 @@
             },
             "free": true,
             "yawLimitDeg": 80
-          }
+          },
+          "pinned": true,
+          "allowEyelidPeek": true
         },
         {
           "t": 104.8,
@@ -791,7 +812,9 @@
             },
             "free": true,
             "yawLimitDeg": 80
-          }
+          },
+          "pinned": true,
+          "allowEyelidPeek": true
         },
         {
           "t": 109.71,
@@ -2747,27 +2770,24 @@
           "dur": 10.1,
           "fade": 0.85,
           "kind": "credits",
-          "id": "OpeningCreditsCrawl",
+          "layout": "briefing",
+          "id": "OpeningBriefingCard",
           "items": [
             {
-              "title": "台儿庄 · 血战滕县",
-              "subtitle": "第一关 · 往南的路"
+              "role": "时间",
+              "name": "1938 年 3 月"
             },
             {
-              "role": "历史坐标",
-              "name": "1938 年 3 月 · 山东滕县北沙河前沿"
+              "role": "地点",
+              "name": "山东滕县 · 北沙河前沿阵地"
             },
             {
-              "role": "川军第 122 师前沿某班",
-              "name": "顺子 · 冬瓜 · 罗少云 · 何有田 · 刘文财 · 幺娃"
+              "role": "部队",
+              "name": "川军第 41 军 122 师前沿某班"
             },
             {
-              "role": "出品与制作",
-              "name": "饮河 · BentleyBlanks"
-            },
-            {
-              "role": "叙事 · 关卡编排 · 程式 · 美术与动作",
-              "name": "Taierzhuang 1938 Development"
+              "role": "态势",
+              "name": "日军正持续炮击前沿，全班暂避防炮洞内，准备随时接敌或撤守"
             }
           ]
         },
@@ -2875,6 +2895,29 @@
           "onSkip": "ignore"
         },
         {
+          "t": 63.1,
+          "action": "timeline.pauseForGate",
+          "onSkip": "ignore",
+          "params": {
+            "gateId": "dugoutExit",
+            "mode": "walk",
+            "promptKey": "KeyW",
+            "promptText": "[W / WASD] 冲出防炮洞，跟上冬瓜",
+            "startX": 66,
+            "startZ": 64.3,
+            "eyeH": 1.15,
+            "yawDeg": 88,
+            "pitchDeg": -2,
+            "minX": 62.8,
+            "maxX": 66.8,
+            "minZ": 63.3,
+            "maxZ": 65.5,
+            "triggerX": 63.6,
+            "speedMps": 2.55,
+            "autoReleaseS": 7
+          }
+        },
+        {
           "t": 67.2,
           "action": "world.setSignal",
           "params": {
@@ -2895,6 +2938,19 @@
           "onSkip": "ignore"
         },
         {
+          "t": 109.1,
+          "action": "timeline.pauseForGate",
+          "onSkip": "ignore",
+          "params": {
+            "gateId": "feignDeath",
+            "mode": "holdEyelid",
+            "promptKey": "KeyF",
+            "promptText": "[按住 F] 闭眼装死（留一条缝观察）",
+            "holdSeconds": 0.9,
+            "autoReleaseS": 4.2
+          }
+        },
+        {
           "t": 121.8,
           "action": "player.spawn",
           "params": {
@@ -2904,6 +2960,46 @@
             "stance": "crouch"
           },
           "onSkip": "ignore"
+        }
+      ]
+    },
+    {
+      "id": "prop_dropped_hanyang",
+      "type": "transform",
+      "target": "DroppedHanYang",
+      "keys": [
+        {
+          "t": 0,
+          "x": 60.85,
+          "z": 63.75,
+          "yOffset": 0.14,
+          "yawDeg": 128,
+          "pitchDeg": -8,
+          "rollDeg": 68,
+          "visible": false,
+          "ease": "step"
+        },
+        {
+          "t": 68.5,
+          "x": 60.85,
+          "z": 63.75,
+          "yOffset": 0.14,
+          "yawDeg": 128,
+          "pitchDeg": -8,
+          "rollDeg": 68,
+          "visible": true,
+          "ease": "step"
+        },
+        {
+          "t": 122,
+          "x": 60.85,
+          "z": 63.75,
+          "yOffset": 0.14,
+          "yawDeg": 128,
+          "pitchDeg": -8,
+          "rollDeg": 68,
+          "visible": false,
+          "ease": "step"
         }
       ]
     }
