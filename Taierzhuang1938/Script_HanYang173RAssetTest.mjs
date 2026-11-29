@@ -169,6 +169,7 @@ for(const [asset,roles] of Object.entries({
  assert(sources.every(item=>item.license==='CC0-1.0'&&/^[0-9a-f]{64}$/.test(item.sha256)&&new URL(item.url).hostname==='dl.polyhaven.org'));
 }
 const woodBases=new Set();
+const woodSideLightness=[];
 for(const name of D.wood){
  const part=report.parts.find(part=>part.part===name);
  const size=name.startsWith('MainWood_')?4096:2048;
@@ -176,6 +177,7 @@ for(const name of D.wood){
  assert.equal(part.rebake.textureSize,size);assert(part.rebake.uvCoverage>.15);
  const node=doc.nodes.find(node=>node.name===name),primitive=doc.meshes[node.mesh].primitives[0];
  const material=doc.materials[primitive.material];
+ const uv=Read(primitive.attributes.TEXCOORD_0);
  assert.equal(material.extensions?.KHR_materials_specular?.specularFactor,name.startsWith('UpperWood_')?.29:.17,'the polished handguard and the other walnut parts have their authored dielectric response');
  for(const slot of [material.pbrMetallicRoughness.baseColorTexture,material.pbrMetallicRoughness.metallicRoughnessTexture,material.normalTexture]){
   const sampler=doc.samplers[doc.textures[slot.index].sampler];
@@ -188,9 +190,26 @@ for(const name of D.wood){
    assert.equal(woodOrm.channels[2].max,0,'polished timber is never metallic');
    assert(woodOrm.channels[1].stdev>5,'local polish must vary wood roughness');
   }
-  if(slot===material.pbrMetallicRoughness.baseColorTexture)woodBases.add(createHash('sha256').update(payload).digest('hex'));
+  if(slot===material.pbrMetallicRoughness.baseColorTexture){
+   woodBases.add(createHash('sha256').update(payload).digest('hex'));
+   const albedo=await sharp(payload).removeAlpha().raw().toBuffer({resolveWithObject:true});
+   const normals=Read(primitive.attributes.NORMAL);
+   for(const side of [-1,1]){
+    const warmth=[],lightness=[];
+    for(let index=0;index<normals.length;index++){
+     if(side*normals[index][0]<.80)continue;
+     const col=THREE.MathUtils.clamp(Math.floor(uv[index][0]*size),0,size-1);
+     const row=THREE.MathUtils.clamp(Math.floor(uv[index][1]*size),0,size-1);
+     const offset=(row*size+col)*albedo.info.channels;
+     const [red,green,blue]=albedo.data.subarray(offset,offset+3);
+     warmth.push(red-blue);
+     lightness.push(.2126*red+.7152*green+.0722*blue);
+    }
+    assert(warmth.length>=25 && MedianOil(warmth)>18,`${name} retains brown walnut pigment on both flanks`);
+    woodSideLightness.push(MedianOil(lightness));
+   }
+  }
  }
- const uv=Read(primitive.attributes.TEXCOORD_0);
  assert(uv.every(pair=>pair.every(component=>component>=-1e-5&&component<=1+1e-5)),'wood uses its own bounded atlas');
  const normalTexture=doc.textures[material.normalTexture.index];
  const normalImage=doc.images[normalTexture.extensions?.EXT_texture_webp?.source??normalTexture.source];
@@ -200,6 +219,7 @@ for(const name of D.wood){
  assert(stats.channels[0].stdev>2&&stats.channels[1].stdev>2,'wood fibres retain a two-direction normal response');
 }
 assert.equal(woodBases.size,3,'three unique timber base maps');
+assert(Math.max(...woodSideLightness)<1.5*Math.min(...woodSideLightness),'walnut albedo stays in the same value range across the three pieces');
 const lacquered=doc.materials.filter(material=>material.extensions?.KHR_materials_clearcoat);
 assert.equal(lacquered.length,2);
 const stockMaterialEntry=lacquered.find(material=>material.name.includes('MainWood_'));

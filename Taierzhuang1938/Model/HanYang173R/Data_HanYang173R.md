@@ -414,6 +414,10 @@ The lower forewood has a strip of worn varnish across the shoulder. The remainin
 
 The wrist patch carries a slightly stronger satin reflection. The comparison includes both fixed grazing lights and the panel placed using the reflection geometry of the photograph. [Stock photograph](https://armsofchina.com/wp-content/uploads/2026/04/145.jpg)
 
+### R68 walnut albedo
+
+The stock and both handguards use the brown pigment and grain from the source bake. Exposed walnut fibres contribute a small colour variation at worn marks. Surface relief, oil sheen and contact occlusion come from their respective maps. The inspection tool shows both flanks in Albedo and under the standard light. [Stock photograph](https://armsofchina.com/wp-content/uploads/2026/04/145.jpg) · [Side photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg)
+
 ### Rebuild and inspect
 
 The archived R40 review opens on `Review_StockFlank` with the packed materials, studio world and scene lights enabled. Use `Review_Band` to inspect the front band. Use `Review_Receiver` for the wood-to-steel junction, `Review_ForeWood` and `Review_UnderWood` for the feedback regions, or `Review_Side` for the full silhouette. `gameAssetSha256` identifies the inspected GLB. The band relief and broken finish are an interpretation of visible wear, not a recovered serial number. The Te Papa close-up is the material reference; the [National Museum of China catalogue photograph](https://www.chnmuseum.cn/zp/zpml/gmww/202104/t20210402_249522.shtml) is an additional specimen, not a colour standard or a template for its wear marks.

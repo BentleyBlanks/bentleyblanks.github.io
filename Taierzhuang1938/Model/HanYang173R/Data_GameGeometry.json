@@ -1,6 +1,6 @@
 {
   "sourceSha256": "3f380317c1930c7c141f6f0c0abb415a336354e25b78f24cc7bb9aa8c650a38c",
-  "gameSha256": "5f43f337d5b9e303fecbd29e2e607cf3504661d301b81669b8129c35e98293a8",
+  "gameSha256": "2c7de53b3b3f5de8cfff8447b139d5e2ec3c98afd33458158d5586508b7ba9c3",
   "triangles": 79896,
   "repairedTangents": 45491,
   "parts": [
@@ -885,8 +885,8 @@
     {
       "name": "FrontWood_ContinuousOval_BaseColor",
       "mimeType": "image/webp",
-      "sha256": "5d6e108eaff4683d2b692e203c8bd3f689407ca64afce7e40575a2b6ee5f3592",
-      "sourceSha256": "c0053f967f4d891fcdbc434542887e81523b65dbbbb9c4af3e56a3e9b5260cce",
+      "sha256": "ca8e93d34955c69b5fe67607821af112529e27ce7465b40a0f38bfa6131b84cd",
+      "sourceSha256": "fe0546bc844cbb2eabdee85bd401acd06b5c270ad57909da215bc7ad8ec1cbba",
       "islandCoverage": 0.261859,
       "rebake": true
     },
@@ -917,8 +917,8 @@
     {
       "name": "MainWood_ContinuousLowerShoulder_BaseColor",
       "mimeType": "image/webp",
-      "sha256": "55cd2d307d9e40a9950350ef05236cf6a7e68df24f8fb6d0d8a7e53ebb91a04d",
-      "sourceSha256": "1cca5f49fdb7fa7d27cef478b556e683b221ba8f0b8299c34f36cf6ab6d61bfe",
+      "sha256": "58632d8c5130e3e6a3acaaa5a38925f9b8ebb2c72dcba902264f04c3a6516a0c",
+      "sourceSha256": "1c8bde7e42bdc17875aa737c981a90ba672504bece018211b394ca4467141256",
       "islandCoverage": 0.175897,
       "rebake": true
     },
@@ -973,8 +973,8 @@
     {
       "name": "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront_BaseColor",
       "mimeType": "image/webp",
-      "sha256": "9282bc6537a56e8e3c7f7c79eec79625f3d810640279b0ed642856915ca7af63",
-      "sourceSha256": "8979c75f34a64e9b6090a56b66a72f500fab70ab5829c9fb3a45b554ba733472",
+      "sha256": "a368a3a57cf32af5b82a4eb08d7d8225983ab8fd73739f0a648c4ffc57f088c6",
+      "sourceSha256": "eb34049c8b7c722186ab9d59669b62041b738f40276c3c4fa6f6095dc64a4afa",
       "islandCoverage": 0.32717,
       "rebake": true
     },
@@ -996,7 +996,7 @@
     }
   ],
   "textureFill": "Closest occupied atlas texel, independently per part, using the rasterized UV mask; lossless WebP. sourceSha256 hashes the final decoded RGB.",
-  "rebake": "R67 worn timber varnish and front-band oxide",
+  "rebake": "R68 authored walnut albedo",
   "surfaceRepair": {
     "band": {
       "maximumDisplacementMm": 8.83437220917257,
@@ -1264,7 +1264,7 @@
     ]
   },
   "materialMatch": {
-    "version": "173R-20261129R67",
+    "version": "173R-20261129R68",
     "woodParts": [
       "FrontWood_ContinuousOval",
       "MainWood_ContinuousLowerShoulder",
@@ -1471,7 +1471,7 @@
   },
   "runtimeLosslessPacking": "Per-image WebP lossless; round-trip RGB equality checked.",
   "exteriorFinish": {
-    "version": "173R-20261129R67",
+    "version": "173R-20261129R68",
     "baseline": "6f302b5dd315a7cec8b5bcebfcf0421302740de45609b2768afcdde4133c068d",
     "newCharts": [
       "ButtCap_LimitedProfileBlend",
@@ -2887,8 +2887,7 @@
         "MainWood_ContinuousLowerShoulder_BaseColor",
         "MainWood_ContinuousLowerShoulder_Normal",
         "MainWood_ContinuousLowerShoulder_ORM",
-        "MainWood_ContinuousLowerShoulder_OilFilm",
-        "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront_BaseColor"
+        "MainWood_ContinuousLowerShoulder_OilFilm"
       ],
       "handguardProfile": {
         "part": "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront",
