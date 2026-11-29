@@ -186,9 +186,15 @@
 
 检查台在近照方向和另一个侧向机位复核了脚颈。固定枪位的接管、瞄准和退出通过。炮击场实景连续加载了新版模型和三张贴图，落地通过复查。炮击和反应场景的封面均已重拍，11 张封面通过完整性检查。
 
+按实拍重做近侧脚掌的连续弧边。沿原有四层斜边重建可编辑周缘，脚掌部分由 100 增至 412 三角面，整支资产为 36,160 三角面。脚掌最低点和横向外限与上一版相同，脚颈和紧固件接合及四个端口的 1,104 条射线检查均通过。其余 169 件部件的几何和 UV 图块逐件一致，脚掌新增面沿原 UV 边插值。三张成品贴图共 440,554 字节。
+
+在原馆藏配套脚架照的固定机位，近侧脚掌取样区域的轮廓叠合由 93.48% 升至 94.08%，辅助机位由 93.43% 升至 94.23%。整架固定投影由 93.37% 升至 93.43%。另一件脚架的补充近照在近似配准后的独立脚掌区域仍有明显差异，其叠合由 55.99% 升至 56.62%。
+
+已在检查台的多个机位复核脚掌弧边。固定枪位接管、瞄准和退出通过，炮击场的实景布设加载了同版模型和三张贴图。炮击场及反应场封面均已重拍，11 张测试场封面通过完整性检查。
+
 ## 本机重建
 
-可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/NearFootNeckFinish/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
+可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/NearFootPadFinish/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
 
 ```powershell
 node scripts/Script_BlenderMcp.mjs start --task Type92HmgExterior
@@ -198,6 +204,6 @@ python Taierzhuang1938/_import/Script_PackageType92HmgExterior.py
 node scripts/Script_BlenderMcp.mjs stop
 ```
 
-第一条 `exec` 从已登记哈希的原 TZM 重建编辑工程。使用手工编辑过的工程时直接运行第二条 `exec` 导出。手工编辑材质后，先从同一 UV 重烘 PNG，再打包RGB 贴图。1K 基色为 sRGB，1K 切线法线与 512 ORM 走线性采样。ORM 依次保存 AO、粗糙度、金属度。
+第一条 `exec` 从已登记哈希的原 TZM 重建编辑工程。用本版工程复烘并沿用已验收的 UV 时，在 `Bake` 中将本版工程路径传给 `uvSource`。使用手工编辑过的工程时直接运行第二条 `exec` 导出。手工编辑材质后，先从同一 UV 重烘 PNG，再打包RGB 贴图。1K 基色为 sRGB，1K 切线法线与 512 ORM 走线性采样。ORM 依次保存 AO、粗糙度、金属度。
 
 本机枪械检查台入口为 `/Taierzhuang1938/AdvancedTools/Tool_WeaponInspection.html`。版权说明见 [资产来源与许可](../_import/Data_SourceLicenses.md)。

@@ -1028,6 +1028,39 @@ def RefineRearPlatePerimeter(rings, centerZ):
     KeepRearSoleExtent(rings, centerZ)
 
 
+def RoundNearFootPerimeter(rings):
+    # The cast sole has a continuous rim. Shape each bevel ring without lifting it.
+    points = [point for ring in rings for point in ring]
+    center = sum(points, Vector((0, 0, 0))) / len(points)
+    outerEdge = min(point.x for point in points)
+    rounded = []
+    for ring in rings:
+        columns = len(ring)
+        perimeter = []
+        for index, start in enumerate(ring):
+            prior = ring[index - 1]
+            end = ring[(index + 1) % columns]
+            following = ring[(index + 2) % columns]
+            for t in (0, .25, .50, .75):
+                chord = start.lerp(end, t)
+                arc = .5 * (2 * start + (end - prior) * t
+                            + (2 * prior - 5 * start + 4 * end - following) * t ** 2
+                            + (-prior + 3 * start - 3 * end + following) * t ** 3)
+                point = chord.lerp(arc, .68452575)
+                point.y = chord.y
+                depth = point.z - center.z
+                point.x -= .000677095 * abs(depth) / .045
+                point.z = center.z + depth * (.93449297 if depth > 0 else 1.02878417) + .00309402
+                perimeter.append(point)
+        rounded.append(perimeter)
+
+    widthScale = (outerEdge - center.x) / (min(point.x for ring in rounded for point in ring) - center.x)
+    for ring in rounded:
+        for point in ring:
+            point.x = center.x + (point.x - center.x) * widthScale
+    return rounded
+
+
 def FootPad(exterior, name, x, z, rx, rz, outline, profile, adjustment=None, rearPerimeter=None,
             outlineRefit=None):
     # The photograph shows three different presented soles. Fit each outline
@@ -1092,6 +1125,8 @@ def FootPad(exterior, name, x, z, rx, rz, outline, profile, adjustment=None, rea
         RefineRearPlatePerimeter(worldRings, z)
     if outlineRefit is not None:
         TuneFarFootOutline(worldRings, x, z, rx, layers[0][0], outlineRefit)
+    if name == "NearFlatFoot":
+        worldRings = RoundNearFootPerimeter(worldRings)
     AddRings(exterior, name, "FootPlateSteel", worldRings)
 
 
