@@ -112,13 +112,15 @@
 
 进一步按补充近照重做后脚掌。梯形脚板抬至下凸支点上方，支点底面与两个前脚掌共面。后部铸件补出后侧凹口、顶部凸件和支管接入处的独立套筒。前脚套补出可见的厚边与内凹端口。两组投影下后脚掌外轮廓仍有差异，单张配套照片无法确定脚掌在拍摄时的三维朝向。重建过的网格通过闭合、接合和原游戏边界检查。全模型重新展开和烘焙，成品图集共 457,138 字节。
 
+远侧脚套外端在游戏展开姿态中邻近脚颈，收浅凹口后，两个脚套四处端口沿各自轴向的 384 条取样射线均先命中脚套表面。新版保留相同的 UV 布局、面数和外轮廓，成品图集共 456,566 字节。
+
 ## 本机重建
 
-可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodFootCast/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
+可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodFootCastFinish/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
 
 ```powershell
 node scripts/Script_BlenderMcp.mjs start --task Type92HmgExterior
-node scripts/Script_BlenderMcp.mjs exec --code "import runpy; runpy.run_path('Taierzhuang1938/_blender/Script_Type92HmgExteriorBake.py')['Bake']()"
+node scripts/Script_BlenderMcp.mjs exec --code "import runpy; from pathlib import Path; runpy.run_path('Taierzhuang1938/_blender/Script_Type92HmgExteriorBake.py')['Bake'](uvSource=Path.home()/'OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodFootCast/Model_Type92HmgExterior.blend')"
 node scripts/Script_BlenderMcp.mjs exec --code "import runpy, sys; sys.argv=['BuildAll.py','--','--only','Type92Hmg']; runpy.run_path('Taierzhuang1938/_blender/BuildAll.py',run_name='__main__')"
 python Taierzhuang1938/_import/Script_PackageType92HmgExterior.py
 node scripts/Script_BlenderMcp.mjs stop

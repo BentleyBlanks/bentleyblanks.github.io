@@ -94,7 +94,7 @@ def Housing(exterior, name, surface, stations, *, refine=None):
 
 
 def AlongAxis(exterior, name, surface, start, end, profile, *, sides=22, flatten=1, roll=0,
-              upperSweep=None, sectionAdjustments=None, recessEnds=False):
+              upperSweep=None, sectionAdjustments=None, recessDepths=None):
     start, end = Vector(start), Vector(end)
     axis = (end - start).normalized()
     wide = axis.cross(Vector((0, 1, 0)))
@@ -125,16 +125,16 @@ def AlongAxis(exterior, name, surface, start, end, profile, *, sides=22, flatten
                 ringUp += wide * heightAcross
         rings.append([center + radius * (math.cos(math.tau * i / sides) * ringSide
                       + math.sin(math.tau * i / sides) * ringUp * flatten) for i in range(sides)])
-    if recessEnds:
+    if recessDepths is not None:
         # Shallow closed backs give each visible steel rim an interior in close shots.
         def Inset(ring, inward):
             center = sum(ring, Vector((0, 0, 0))) / len(ring)
             mouth = [center.lerp(point, .83) for point in ring]
-            back = [center.lerp(point, .68) + inward * .014 for point in ring]
+            back = [center.lerp(point, .68) + inward for point in ring]
             return mouth, back
 
-        startMouth, startBack = Inset(rings[0], axis)
-        endMouth, endBack = Inset(rings[-1], -axis)
+        startMouth, startBack = Inset(rings[0], axis * recessDepths[0])
+        endMouth, endBack = Inset(rings[-1], -axis * recessDepths[1])
         rings = [startBack, startMouth, *rings, endMouth, endBack]
     return AddRings(exterior, name, surface, rings)
 
@@ -723,9 +723,12 @@ def StandCuff(exterior, name, foot, contact):
     middle = contact + Vector(adjustment["centerOffset"])
     ends = (middle - extent * adjustment["ends"][0], middle + extent * adjustment["ends"][1])
     finish = "NearCuffSteel" if name == "Near" else "TripodSteel"
+    # The far neck sits close behind its outer lip in the assembled game pose.
+    # End that recess ahead of the neck so the exterior does not show through.
+    outerRecess = .014 if name == "Near" else .0034
     AlongAxis(exterior, name + "FootCuff", finish, *ends, adjustment["sleeve"],
               sides=22, flatten=.91, roll=math.radians(roll), sectionAdjustments=adjustment.get("sleeveSections"),
-              recessEnds=True)
+              recessDepths=(.014, outerRecess))
     neckStart = foot + Vector((0,.001,0) if name == "Near" else (-.00232,.001,.00136))
     neckSides = 22
     neck = AlongAxis(exterior, name + "FootNeck", "TripodSteel", neckStart, contact, adjustment["neck"],
