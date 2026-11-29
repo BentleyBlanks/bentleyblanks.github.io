@@ -1,14 +1,20 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v70
+## 当前交付版 v71
 
-游戏使用 `511-band-patina-70`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-front-hood-71`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 前端护耳外形与钢色过渡 · v71
+
+以实物第 4 张左斜视和第 63 张右侧照核对护耳外部轮廓。沿原轮廓修正两侧护耳的投影比例，顶部样区宽度与底座宽度的比值由 0.747 调到 0.807。重烘左侧暖棕氧化、右侧冷灰钢和底座交界的缎光过渡，用近轴及侧掠光复核。可用 `Script_Type38FrontHood.py --input <v70 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [护耳外观重建](../../_blender/Script_Type38FrontHood.py)
+
+开镜专项检查在同一环境下对比 v70 和 v71。两版的前方遮挡项均通过，后方照门缺口偏差读数一致，均触发缺口居中断言失败。
 
 ## 前箍、中箍的氧化和邻接木漆 · v70
 
