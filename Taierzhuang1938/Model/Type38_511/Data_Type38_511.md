@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v55
+## 当前交付版 v56
 
-游戏使用 `511-stock-underside-55`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-stock-finish-56`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 顺纹遮蔽与右侧木色 · v56
+
+对照第 58 张底视照，用 55,513 个表面取样重烘托尾木面 AO。由现行顺纹法线提取细凹痕，环座周围用装配网格计算接触阴影。提高环座圆肩处的局部粗糙度，收柔连续的亮带。按第 61、67 张照片校正右侧中段木色，以整枪和木槽近照核对积漆与琥珀色木面的过渡。可用 `Script_Type38StockFinish.py --input <v55 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [木材与钢面重建](../../_blender/Script_Type38StockFinish.py)
 
 ## 托尾顺纹与环座圆肩 · v55
 
