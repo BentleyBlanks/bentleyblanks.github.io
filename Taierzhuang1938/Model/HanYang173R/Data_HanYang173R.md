@@ -5,7 +5,7 @@ The HanYang first-person, carried and dropped world model uses only Dots' 173R d
 ## Asset identity and provenance
 
 - Original delivery: `Hanyang173R_final.glb`, 295,470 triangles. SHA256 `3f380317c1930c7c141f6f0c0abb415a336354e25b78f24cc7bb9aa8c650a38c`.
-- Game geometry: **79,513 triangles of an 80,000 triangle cap**, 44 named parts, 13 render meshes and 41 embedded maps, including two linear oil-film masks. In `Data_GameGeometry.json`, `gameSha256` identifies the finished GLB and `exteriorFinish.surfaceComparisons` records local-space distances to both Dots and R2. The two exterior ring display poses are recorded separately. Earlier `surfaceRepair` and `mechanismRepair` entries describe their respective revisions.
+- Game geometry: **79,896 triangles of an 80,000 triangle cap**, 44 named parts, 13 render meshes and 41 embedded maps, including two linear oil-film masks. In `Data_GameGeometry.json`, `gameSha256` identifies the finished GLB and `exteriorFinish.surfaceComparisons` records local-space distances to both Dots and R2. The two exterior ring display poses are recorded separately. Earlier `surfaceRepair` and `mechanismRepair` entries describe their respective revisions.
 - R3 uses a unique atlas for each of the three wood pieces and keeps the grain lengthwise on the sides and samples the caps in the same object-space coordinates. Base colour, roughness/metalness and tangent-space normals are baked from a continuous object-space finish into the final UVs. The steel is darker in protected regions; age and wear vary across its surface rather than following the mesh triangles.
 - The exterior revisions shape the wood shoulder and nose, the two band profiles and the rounded rear outline. The surface-distance record compares digital meshes. The historical photographs supply visual references.
 - A 4.5 mm notch is cut into the previously solid rear sight crosspiece so the front blade is visible. This is a gameplay adaptation. The actual front blade and rear crown define ADS pitch and position.
@@ -425,6 +425,10 @@ The front band has a darker oxidized face and cooler satin returns. The polish o
 ### R70 walnut and steel review
 
 The stock and both handguards show the authored walnut pigment in the inspection bench Albedo view. The clearcoat in the grip catches light across a smaller area. The front-band face and lower rim follow the contrast in the registered side photograph. Small variations in pigment and roughness bring out wear along the rounded sight edges. [Stock photograph](https://armsofchina.com/wp-content/uploads/2026/04/145.jpg) · [Side photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg) · [Sight photograph](https://armsofchina.com/wp-content/uploads/2026/04/142.jpg)
+
+### R71 worn walnut finish
+
+The grip has a smaller, brighter varnish highlight surrounded by finer fibre relief. The forewood reflection tapers as it approaches the front band. The normal and local AO follow the fibre wear, with the existing walnut pigment used in the Albedo view. [Stock photograph](https://armsofchina.com/wp-content/uploads/2026/04/145.jpg) · [Side photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg)
 
 ### Rebuild and inspect
 

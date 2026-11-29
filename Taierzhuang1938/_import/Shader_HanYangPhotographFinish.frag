@@ -10,6 +10,7 @@ layout(location=3) out vec4 woodTreatment;
 layout(location=4) out vec3 finishRegions;
 layout(location=5) out vec4 varnishRegions;
 layout(location=6) out float filmAbrasion;
+layout(location=7) out vec3 varnishSurface;
 
 float Hash(vec2 p) {
     vec3 v=fract(p.xyx*vec3(.1031,.11369,.13787));
@@ -49,6 +50,28 @@ float FibrePatina(vec2 p) {
     float crosswise=Noise(warped*vec2(173.,69.)-11.8);
     float torn=Noise(warped*vec2(251.,414.)+8.);
     return .46*lengthwise+.36*crosswise+.18*torn;
+}
+
+float VarnishGrain(vec2 p) {
+    float curl=Noise(p*vec2(151.,265.)+3.2)-.5;
+    vec2 bent=p+vec2(.00028,.00067)*curl;
+    float fibres=Noise(bent*vec2(435.,1125.)+27.);
+    float torn=Noise(bent*vec2(770.,1465.)-5.);
+    float clusters=Noise(bent*vec2(151.,417.)+11.);
+    return smoothstep(.19,.81,.53*fibres+.28*torn+.19*clusters);
+}
+
+float WristVarnish(float length, float across, float facing) {
+    return Band(length,.653,.684,.779,.819)*Band(across,.344,.390,.576,.655)
+           *smoothstep(.65,.91,facing);
+}
+
+float ForewoodFlank(vec3 q, vec3 n) {
+    return smoothstep(.695,.882,q.x)*smoothstep(.42,.82,abs(n.x));
+}
+
+float ForewoodVarnish(float length, float height, float flank) {
+    return Band(length,.098,.195,.924,.985)*Band(height,.174,.256,.726,.825)*flank;
 }
 
 float WalnutMarks(vec2 p) {
@@ -231,14 +254,19 @@ float Relief(vec3 p,vec3 n) {
         vec2 grain=vec2(StockLength(p.z),q.x);
         float fibres=GrainFibres(grain)-.5;
         float fine=FibrePatina(grain)-.5;
-        return -.000169*wood.w+(.000048*fibres+.000032*fine)*wood.x;
+        float micro=WristVarnish(grain.x,grain.y,n.y)
+                   *(VarnishGrain(vec2(p.z,p.x))-.5);
+        return -.000169*wood.w+(.000048*fibres+.000032*fine)*wood.x+.000032*micro;
     }
     if(surface==1) {
         vec4 wood=Forewood(p,q,n);
         vec2 grain=vec2(q.z,q.y+.12*q.x);
         float fibres=GrainFibres(grain)-.5;
         float fine=FibrePatina(grain)-.5;
-        return -.000101*wood.w*(.43+.57*wood.z)+(.000033*fibres+.000024*fine)*wood.x;
+        float micro=ForewoodVarnish(1.-q.z,q.y,ForewoodFlank(q,n))
+                   *(VarnishGrain(vec2(p.z,p.y+.31*p.x))-.5);
+        return -.000101*wood.w*(.43+.57*wood.z)+(.000033*fibres+.000024*fine)*wood.x
+               +.000034*micro;
     }
     if(surface==2) {
         float rail=RailForm(q);
@@ -311,6 +339,7 @@ void main() {
     finishRegions=vec3(0.);
     varnishRegions=vec4(0.);
     filmAbrasion=0.;
+    varnishSurface=vec3(0.);
     if(surface==0) {
         float length=StockLength(point.z);
         patina=FibrePatina(vec2(length,q.x));
@@ -339,6 +368,9 @@ void main() {
         float wornHalo=Band(length,.722,.734,.751,.763)*Band(q.x,.474,.496,.539,.571);
         float wornStart=Band(length,.687,.697,.706,.716)*Band(q.x,.411,.433,.484,.515);
         filmAbrasion=max(wornHalo,.60*wornStart)*smoothstep(.75,.91,n.y);
+        float handled=WristVarnish(length,q.x,n.y);
+        float wristFringe=handled*(1.-smoothstep(.08,.54,varnishRegions.w));
+        varnishSurface=vec3(handled,VarnishGrain(vec2(point.z,point.x)),wristFringe);
         float polished=Band(length,.029,.170,.433,.520);
         float dry=Band(length,.471,.533,.630,.694);
         float remnant=Band(length,.674,.711,.752,.804);
@@ -369,7 +401,7 @@ void main() {
         float matteShoulder=Band(q.y,.238,.307,.422,.521)
                            *Band(length,.083,.179,.881,.977)*smoothstep(.68,.925,q.x);
         finishRegions=vec3(lowerRim,upperRim,matteShoulder);
-        float visibleFlank=smoothstep(.695,.882,q.x)*smoothstep(.42,.82,abs(n.x));
+        float visibleFlank=ForewoodFlank(q,n);
         float uneven=.76+.24*rubbedFlakes;
         float wornLower=Band(length,.392,.540,.737,.865)*Band(q.y,.105,.181,.359,.487);
         float wornFlank=Band(length,.744,.779,.842,.887)*Band(q.y,.301,.422,.678,.799);
@@ -382,6 +414,10 @@ void main() {
                          *visibleFlank*uneven;
         filmAbrasion=Band(length,.429,.527,.678,.832)*Band(q.y,.205,.232,.293,.323)
                      *visibleFlank*(.86+.14*patina);
+        float varnishedFlank=ForewoodVarnish(length,q.y,visibleFlank);
+        float rubbedFinish=Band(length,.770,.838,.937,.973)*Band(q.y,.265,.355,.602,.695)
+                            *visibleFlank*(.80+.20*rubbedFlakes);
+        varnishSurface=vec3(varnishedFlank,VarnishGrain(vec2(point.z,point.y+.31*point.x)),rubbedFinish);
         finishOrLane=128./255.+(.234*shoulder+.429*wornPolish+.167*rubbedEnd)*fields.x;
     } else if(surface==2) {
         vec2 face=vec2(point.z,point.x+.62*point.y);

@@ -1,6 +1,6 @@
 {
   "sourceSha256": "3f380317c1930c7c141f6f0c0abb415a336354e25b78f24cc7bb9aa8c650a38c",
-  "gameSha256": "e8fc32e3d9a29d6a343936aaa7503796cc3ae756257ecf17ddd2ad0827757bd5",
+  "gameSha256": "28a2e87f289428590e865d6071b5ae6d54b9745a461a4939dec2d623c3c7621d",
   "triangles": 79896,
   "repairedTangents": 45491,
   "parts": [
@@ -893,24 +893,24 @@
     {
       "name": "FrontWood_ContinuousOval_ORM",
       "mimeType": "image/webp",
-      "sha256": "bf278a824ea66ccf94f28e0840aa5dffb041f594985a0b5a8e7aa7b28b360439",
-      "sourceSha256": "459a3ddfe25c176d086a1ddebea1a40f63ddaa6aa0be97315da05dadcb008d61",
+      "sha256": "0c4cc0e6d56287d46625f1e213126e656e2bc8a890a280ad81ecc873c38b769c",
+      "sourceSha256": "fc009ec942314744cf32ed546610ac14255d4558d54711ab7596e9d927178dda",
       "islandCoverage": 0.261859,
       "rebake": true
     },
     {
       "name": "FrontWood_ContinuousOval_Normal",
       "mimeType": "image/webp",
-      "sha256": "a0fa702be278eb10bc0dcc57fb1894b78690322371fe90faebd69063e0847661",
-      "sourceSha256": "a8a9e23bc2526139320361e2dc85a38d9a7c2085304b809eed4a5794f3c1c8a6",
+      "sha256": "d3a1698b30e198553ec51164abc4f96974de20bf343918805cc234985bd85568",
+      "sourceSha256": "6cee5563f146aa531b5fc046b242fe1637d16a7077869d05e4f4c6af49a7c658",
       "islandCoverage": 0.261859,
       "rebake": true
     },
     {
       "name": "FrontWood_ContinuousOval_OilFilm",
       "mimeType": "image/webp",
-      "sha256": "80dde68279ff179c7265483dead302bdb3ab58f05c48ad8b2ce451ea3b9a0868",
-      "sourceSha256": "0d5e9bc1d46014fda23a93818a26e158889264f05fa6d1514ddc556da55505f7",
+      "sha256": "5dff07ee6cb53c8ccdcb6d253974be67ea5e46a7ed04597ee6ab2b0704311f91",
+      "sourceSha256": "81b3920f9f426d0ea8d85c9197a12a6a820ad5f0603c6d0ed11e3eb13de78ced",
       "islandCoverage": 0.261859,
       "rebake": true
     },
@@ -925,24 +925,24 @@
     {
       "name": "MainWood_ContinuousLowerShoulder_ORM",
       "mimeType": "image/webp",
-      "sha256": "451e2d80435b7de9eaaff209f3bdb4a9f8a92b488477943628e57f6096a6f9e9",
-      "sourceSha256": "6404f6fb121ab2c0e4bab371ab78bce764b7f4b5db32167927692a5d134483b3",
+      "sha256": "6163bbe4a6429a5d9e1fd87d37a03f91d082eb7c15b030613acef72950456726",
+      "sourceSha256": "74196728e2c6f7b6568b9f349bc6e0c0def632c9cf6af9476ba7fbf7807c0c1c",
       "islandCoverage": 0.175897,
       "rebake": true
     },
     {
       "name": "MainWood_ContinuousLowerShoulder_Normal",
       "mimeType": "image/webp",
-      "sha256": "c1f13fd279c039b360daef74ca139430e38a22f8fd60abe6d0e2542ffdfc6f79",
-      "sourceSha256": "ade5eb0876cdab8b14626c016861d5471665cbd73e6bd6649d1dacb64d3ac759",
+      "sha256": "bacd76d1e29b3790708a957bc2f1b8d55f5b93db7a406f4abe1606add16231fd",
+      "sourceSha256": "ab5febf34a77cbebdf5aa2c03d3b52a0b2a13e123633d5a86d5f15f5d06f638b",
       "islandCoverage": 0.175897,
       "rebake": true
     },
     {
       "name": "MainWood_ContinuousLowerShoulder_OilFilm",
       "mimeType": "image/webp",
-      "sha256": "8b177f7cbffe998f9eab53fb2867cdaeee63f1b134961d4706282378271bcc79",
-      "sourceSha256": "f5b3f966751fd2b6b4d244d7f3a1c056fc11ab88c44804b249534c1ba27640d8",
+      "sha256": "d1d4b1a64257b7864f0b0a311de197d43dd45a445f5865b164c1c4a38900b0e6",
+      "sourceSha256": "1980e3760a7f9139e09676daf6b89f8530429b38f3f8655bcdc13b71d4a8d3fe",
       "islandCoverage": 0.175897,
       "rebake": true
     },
@@ -996,7 +996,7 @@
     }
   ],
   "textureFill": "Closest occupied atlas texel, independently per part, using the rasterized UV mask; lossless WebP. sourceSha256 hashes the final decoded RGB.",
-  "rebake": "R70 registered front-band finish, fine rail wear and wrist polish",
+  "rebake": "R71 wrist varnish and forewood fibre wear",
   "surfaceRepair": {
     "band": {
       "maximumDisplacementMm": 8.83437220917257,
@@ -1264,7 +1264,7 @@
     ]
   },
   "materialMatch": {
-    "version": "173R-20261129R70",
+    "version": "173R-20261129R71",
     "woodParts": [
       "FrontWood_ContinuousOval",
       "MainWood_ContinuousLowerShoulder",
@@ -1471,7 +1471,7 @@
   },
   "runtimeLosslessPacking": "Per-image WebP lossless; round-trip RGB equality checked.",
   "exteriorFinish": {
-    "version": "173R-20261129R70",
+    "version": "173R-20261129R71",
     "baseline": "6f302b5dd315a7cec8b5bcebfcf0421302740de45609b2768afcdde4133c068d",
     "newCharts": [
       "ButtCap_LimitedProfileBlend",
