@@ -215,14 +215,15 @@ def PhotographedSideRelief(exterior, name, surface, outline, back, face):
     """Shallow, closed relief on the photographed side of the game shell."""
     winding = sum(u * nextV - v * nextU for (u, v), (nextU, nextV)
                   in zip(outline, outline[1:] + outline[:1]))
-    if winding > 0:
+    outward = math.copysign(1, face - back)
+    if winding * outward > 0:
         outline = outline[::-1]
     centerU = sum(u for u, _ in outline) / len(outline)
     centerV = sum(v for _, v in outline) / len(outline)
     rings = [
         [Vector((depth, Up(centerV + (v - centerV) * scale),
                  Along(centerU + (u - centerU) * scale))) for u, v in outline]
-        for depth, scale in ((back, 1), (face - .0011, 1), (face, .975))
+        for depth, scale in ((back, 1), (face - outward * .0011, 1), (face, .975))
     ]
     AddRings(exterior, name, surface, rings)
 
@@ -276,6 +277,27 @@ def RebuildPhotographedReceiverRelief(exterior):
         (212.6,75.4),(212.2,78.1),(208.2,79.5),(202.7,79.8),(198.4,79.2),
         (192.7,79.9),(187.4,79.8),(184.8,79.1),
     ), .0458, .05145)
+
+
+def RebuildArchiveNearReceiverRelief(exterior):
+    # AWM 026540 shows a stepped top ledge, a short shelf below the front
+    # shoulder and a long lower ledge. The profile is rectified to the game shell.
+    PhotographedSideRelief(exterior, "NearUpperCastingLedge", "RailSteel", (
+        (153.3,57.1),(145.9,55.2),(130.2,56.0),(116.5,56.8),(110.1,57.9),
+        (109.1,56.8),(107.7,58.9),(108.2,61.8),(96.7,63.1),(87.4,62.6),
+        (77.9,63.2),(68.6,63.8),(67.5,66.3),(68.7,69.8),(76.0,69.1),
+        (86.8,69.2),(95.5,68.2),(106.7,67.7),(111.5,67.3),(114.5,64.6),
+        (126.8,64.2),(140.6,64.3),(152.2,63.2),
+    ), -.033, -.0472)
+    PhotographedSideRelief(exterior, "NearShoulderShelf", "RailSteel", (
+        (151.7,70.0),(145.4,70.6),(138.6,71.7),(137.0,73.6),
+        (138.3,77.5),(144.4,76.4),(150.1,76.2),
+    ), -.033, -.0456)
+    PhotographedSideRelief(exterior, "NearLowerCastingLedge", "ContactSteel", (
+        (119.7,94.7),(118.4,92.3),(113.3,91.7),(102.8,92.1),
+        (92.2,92.9),(82.3,93.3),(72.8,94.2),(70.8,95.4),(72.3,99.3),
+        (74.7,98.3),(82.6,97.8),(93.2,96.7),(102.9,96.2),(113.3,95.2),(118.7,97.8),
+    ), -.033, -.0459)
 
 
 def WoodHandleEndpoints(side):
@@ -435,9 +457,7 @@ def RebuildBody(exterior):
         if side > 0:
             RebuildPhotographedReceiverRelief(exterior)
         else:
-            for n, (top, bottom) in enumerate(((55, 60), (66, 69), (78, 81), (91, 95))):
-                PhotoBox(exterior, f"NearLongExteriorBead{n}", "RailSteel", 69, 156,
-                         top, bottom, .0068, .0019, -.0401)
+            RebuildArchiveNearReceiverRelief(exterior)
             PhotoBox(exterior, "NearVerticalBridge", "ContactSteel", 150, 160, 53, 101, .010, .0022, -.041)
             PhotoBox(exterior, "NearDarkExteriorInset", "RecessSteel", 167, 225, 61, 88, .0075, .003, -.049)
             PhotoBox(exterior, "NearInsetUpperLip", "RailSteel", 166, 226, 57, 63, .009, .0027, -.049)

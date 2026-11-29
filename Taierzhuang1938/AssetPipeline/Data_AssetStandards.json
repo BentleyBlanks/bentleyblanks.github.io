@@ -109,7 +109,7 @@
     "Type92Hmg": {
       "name": "九二式重机枪",
       "group": "firearm",
-      "sourceTriangles": 32660,
+      "sourceTriangles": 32486,
       "specialTargetIsCeiling": true,
       "sourceTexture": "馆藏照片用于外观对照，Blender 烘焙游戏材质",
       "runtimeTexture": "1K 基色及切线法线、512px ORM",
