@@ -617,6 +617,18 @@ STAND_FOOT_PROFILES = {
 }
 
 
+def OffsetExposedRingEdge(obj, sides, sectionWeights, direction, depth, falloff):
+    direction = Vector(direction).normalized()
+    for ring, influence in sectionWeights:
+        vertices = obj.data.vertices[ring * sides:(ring + 1) * sides]
+        center = sum((vertex.co for vertex in vertices), Vector((0, 0, 0))) / sides
+        exposed = [max(0, (vertex.co - center).dot(direction)) for vertex in vertices]
+        outer = max(exposed)
+        for vertex, amount in zip(vertices, exposed, strict=True):
+            vertex.co += direction * (depth * influence * (amount / outer) ** falloff)
+    obj.data.update()
+
+
 def StandCuff(exterior, name, foot, contact):
     foot, contact = Vector(foot), Vector(contact)
     # The far sleeve projects narrower and steeper than the near sleeve
@@ -633,8 +645,13 @@ def StandCuff(exterior, name, foot, contact):
     AlongAxis(exterior, name + "FootCuff", finish, *ends, adjustment["sleeve"],
               sides=22, flatten=.91, roll=math.radians(roll), sectionAdjustments=adjustment.get("sleeveSections"))
     neckStart = foot + Vector((0,.001,0) if name == "Near" else (-.00232,.001,.00136))
-    AlongAxis(exterior, name + "FootNeck", "TripodSteel", neckStart, contact, adjustment["neck"],
-              sides=22, flatten=.87, sectionAdjustments=adjustment["neckSections"])
+    neckSides = 22
+    neck = AlongAxis(exterior, name + "FootNeck", "TripodSteel", neckStart, contact, adjustment["neck"],
+                     sides=neckSides, flatten=.87, sectionAdjustments=adjustment["neckSections"])
+    if name == "Far":
+        # The exposed curve tucks inward above the far sole in the detached view.
+        OffsetExposedRingEdge(neck, neckSides, ((1, .77), (2, 1), (3, .61)),
+                              (-.707729, .691336, -.145516), -.000434, 1.22)
 
 
 FORE_FOOT_OUTLINE = (
@@ -701,6 +718,25 @@ def TuneFarFootOutline(rings, x, z, radiusX, ground, profile):
             point.x = x + (point.x - x) * extent
 
 
+def FitFootArc(point, centerX, centerZ, azimuth, amplitude, shoulder):
+    offsetX = point.x - centerX
+    offsetZ = point.z - centerZ
+    relative = math.atan2(offsetZ / .038, offsetX / .032) - azimuth
+    arc = max(0, math.cos(relative))
+    flank = max(0, math.cos(relative + .50))
+    scale = 1 + amplitude * arc ** 4 + shoulder * flank ** 5
+    point.x = centerX + offsetX * scale
+    point.z = centerZ + offsetZ * scale
+
+
+def KeepRearSoleExtent(rings, centerZ):
+    extent = (.255 - centerZ) / max(point.z - centerZ for ring in rings for point in ring)
+    for ring in rings:
+        for point in ring:
+            if point.z > centerZ:
+                point.z = centerZ + (point.z - centerZ) * extent
+
+
 def FootPad(exterior, name, x, z, rx, rz, outline, profile, adjustment=None, rearPerimeter=None,
             outlineRefit=None):
     # The photograph shows three different presented soles. Fit each outline
@@ -743,11 +779,11 @@ def FootPad(exterior, name, x, z, rx, rz, outline, profile, adjustment=None, rea
                 scale = (1 - blend) * rearPerimeter[index] + blend * rearPerimeter[(index + 1) % len(rearPerimeter)]
                 point.x *= scale
                 point.z = z + (point.z - z) * scale
-        extent = (.255 - z) / max(point.z - z for ring in worldRings for point in ring)
+        KeepRearSoleExtent(worldRings, z)
         for ring in worldRings:
             for point in ring:
-                if point.z > z:
-                    point.z = z + (point.z - z) * extent
+                FitFootArc(point, 0, z, 2.655117, -.011030, -.055119)
+        KeepRearSoleExtent(worldRings, z)
     if outlineRefit is not None:
         TuneFarFootOutline(worldRings, x, z, rx, layers[0][0], outlineRefit)
     AddRings(exterior, name, "TripodSteel", worldRings)
@@ -781,6 +817,10 @@ def RearFootHousing(exterior):
             point.z += 0.001295 * crown + 0.000060 * waist
             roofWeight = min(1, max(0, (point.y + .424) / .045))
             point.z += roofWeight * .029 * (point.z - .204)
+            tubeFlank = min(1, max(0, (.207 - point.z) / .020))
+            faceHeight = min(1, max(0, (point.y + .421) / .033))
+            point.y -= .001292 * tubeFlank * faceHeight
+            FitFootArc(point, -.010, .205, 1.789733, -.077646, .059853)
     AddRings(exterior, "RearFootUpperShoe", "RearShoeSteel", rings)
 
 
@@ -1012,8 +1052,12 @@ def RebuildTripod(exterior):
         (0.000034, -0.001155, -0.000245, 0.518169, 0.932921, -0.007260, -0.004485),
         (0.000000, 0.000000, 0.000000, 0.990993, 0.983084, -0.000000, -0.000000),
     )
-    AlongAxis(exterior, "LongRearSupport", "TripodSteel", (-.0102,-.2386,-.2125), foot,
-              rearSupportProfile, sides=30, sectionAdjustments=rearSupportSections)
+    rearSides = 30
+    rearSupport = AlongAxis(exterior, "LongRearSupport", "TripodSteel", (-.0102,-.2386,-.2125), foot,
+                           rearSupportProfile, sides=rearSides, sectionAdjustments=rearSupportSections)
+    # Extend the exposed underside toward the outline in the detached-stand photograph.
+    OffsetExposedRingEdge(rearSupport, rearSides, ((4, .17), (5, 1.0)),
+                          (-.986470, .044833, -.157693), .000797, .86)
     rearRim = (-2.970314, 0.815887, 0.921466, 1.048324, -0.192168, 1.004469, 1, 1, 1, 1)
     rearPerimeter = (1.015252, .917096, 1.060393, .831749, 1.174179, 1.016225, 1.034219, .995948)
     FootPad(exterior, "RearFootPlate", 0, .218, .035, .036, REAR_FOOT_OUTLINE, (27.806, .8417, .7503, .0242),

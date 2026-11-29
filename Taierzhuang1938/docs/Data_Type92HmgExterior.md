@@ -89,13 +89,17 @@
 
 新增截面后重新生成图集。1K 基色采用 WebP 质量 83，三图共 474,856 字节，在 464 KiB 额度内。1K 切线法线和 512 ORM 均采用无损编码。重新编码基色前后，这两张成品 WebP 的哈希相同。同一表面取样确认铸件暖褐斑保留，附近钢面红减蓝通道中位数比上一版低 2。
 
+按配套三脚架照收整后脚掌外弧和后支管接入处，复校远侧脚颈的外露弧边。沿用同一主投影，以照片每像素 3 × 3 个样本估算覆盖，整架叠合由 93.53% 升至 93.60%，后脚掌外缘区域由 88.99% 升至 89.72%，后支管接入处由 92.28% 升至 92.48%，远侧脚颈由 93.93% 升至 94.21%。备用投影整架由 88.10% 升至 88.15%。用主投影每像素 8 × 8 个样本复测时，后支管接入处由 91.90% 降至 91.86%，整架由 93.30% 升至 93.35%。四件外壳闭合性、各脚套接合及三脚落地平面通过复核。
+
+本次重新烘焙沿用上一版 `ReceiverRearRim` 的 UV。烘焙脚本逐件核对面与角点的顺序，保存后对比 162 件网格的 UV 布局。三图以原尺寸和编码设置打包，共 474,992 字节，在 464 KiB 额度内。
+
 ## 本机重建
 
-可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/ReceiverRearRim/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
+可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodFootContour/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
 
 ```powershell
 node scripts/Script_BlenderMcp.mjs start --task Type92HmgExterior
-node scripts/Script_BlenderMcp.mjs exec --code "import runpy; runpy.run_path('Taierzhuang1938/_blender/Script_Type92HmgExteriorBake.py')['Bake']()"
+node scripts/Script_BlenderMcp.mjs exec --code "import runpy; from pathlib import Path; runpy.run_path('Taierzhuang1938/_blender/Script_Type92HmgExteriorBake.py')['Bake'](uvSource=Path.home()/'OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/ReceiverRearRim/Model_Type92HmgExterior.blend')"
 node scripts/Script_BlenderMcp.mjs exec --code "import runpy, sys; sys.argv=['BuildAll.py','--','--only','Type92Hmg']; runpy.run_path('Taierzhuang1938/_blender/BuildAll.py',run_name='__main__')"
 python Taierzhuang1938/_import/Script_PackageType92HmgExterior.py
 node scripts/Script_BlenderMcp.mjs stop

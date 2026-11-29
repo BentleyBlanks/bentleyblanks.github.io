@@ -38,7 +38,20 @@ SURFACES["RearShoeSteel"] = SURFACES["TripodSteel"]
 SURFACES["FrontCastingSteel"] = SURFACES["ReceiverSteel"]
 
 
-def AssignAtlasUvs(objects):
+def ReadAtlasLayout(source):
+    """Read the editable model's per-corner UV layout before rebuilding the scene."""
+    bpy.ops.wm.open_mainfile(filepath=str(source))
+    model = bpy.data.collections[REST_POSE]
+    return {
+        obj.name: (
+            tuple(tuple(face.vertices) for face in obj.data.polygons),
+            [tuple(value.vector) for value in obj.data.uv_layers[ATLAS_UV].uv],
+        )
+        for obj in model.objects
+    }
+
+
+def AssignAtlasUvs(objects, referenceLayout=None):
     """A single unwrap across every visible piece keeps charts from overlapping."""
     allPoints, allFaces, allMaterials, shading = [], [], [], []
     for obj in objects:
@@ -64,15 +77,28 @@ def AssignAtlasUvs(objects):
         other.select_set(False)
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
-    mesh.uv_layers.new(name=ATLAS_UV)
-    with bpy.context.temp_override(object=obj, active_object=obj, selected_objects=[obj],
-                                   selected_editable_objects=[obj], edit_object=obj):
-        bpy.ops.object.mode_set(mode="EDIT")
-        bpy.ops.mesh.select_all(action="SELECT")
-        bpy.ops.uv.smart_project(angle_limit=math.radians(69), island_margin=.0035,
-                                margin_method="FRACTION", area_weight=.25, scale_to_bounds=True)
-        bpy.ops.object.mode_set(mode="OBJECT")
-    coords = [tuple(value.vector) for value in mesh.uv_layers.active.uv]
+    layer = mesh.uv_layers.new(name=ATLAS_UV)
+    if referenceLayout is None:
+        with bpy.context.temp_override(object=obj, active_object=obj, selected_objects=[obj],
+                                       selected_editable_objects=[obj], edit_object=obj):
+            bpy.ops.object.mode_set(mode="EDIT")
+            bpy.ops.mesh.select_all(action="SELECT")
+            bpy.ops.uv.smart_project(angle_limit=math.radians(69), island_margin=.0035,
+                                    margin_method="FRACTION", area_weight=.25, scale_to_bounds=True)
+            bpy.ops.object.mode_set(mode="OBJECT")
+        coords = [tuple(value.vector) for value in mesh.uv_layers.active.uv]
+    else:
+        if referenceLayout.keys() != {item.name for item in objects}:
+            raise RuntimeError("UV reference must contain the same model pieces")
+        coords = []
+        for item in objects:
+            faces, corners = referenceLayout[item.name]
+            current = tuple(tuple(face.vertices) for face in item.data.polygons)
+            if current != faces or len(corners) != len(item.data.loops):
+                raise RuntimeError(f"{item.name}: UV reference topology differs")
+            coords.extend(corners)
+        for destination, value in zip(layer.uv, coords, strict=True):
+            destination.vector = value
     offset = 0
     for item in objects:
         layer = item.data.uv_layers.new(name=ATLAS_UV)
@@ -351,12 +377,13 @@ def PreviewRig():
     scene.cycles.samples = 28
 
 
-def Bake(*, size=1024):
+def Bake(*, size=1024, uvSource=None):
     path = SourcePath()
     path.parent.mkdir(parents=True, exist_ok=True)
     maps = path.parent / "Bakes"
     maps.mkdir(exist_ok=True)
     baseline = ReadBaseline()
+    referenceLayout = ReadAtlasLayout(uvSource) if uvSource is not None else None
     bpy.ops.wm.read_homefile(use_factory_startup=True, use_empty=True)
     scene = bpy.context.scene
     scene["BlenderMcpTask"] = "Type92HmgExterior20261128"
@@ -373,7 +400,7 @@ def Bake(*, size=1024):
     for item in objects:
         item.data.materials.append(bpy.data.materials[item["FinishSurface"]])
     bpy.context.view_layer.update()
-    atlas = AssignAtlasUvs(objects)
+    atlas = AssignAtlasUvs(objects, referenceLayout)
     # The atlas proxy provides both shading and occlusion during baking.
     # Hide the corresponding editable objects so surfaces do not occlude themselves.
     for item in objects:
