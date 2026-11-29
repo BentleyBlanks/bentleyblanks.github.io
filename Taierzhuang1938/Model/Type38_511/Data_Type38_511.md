@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v79
+## 当前交付版 v80
 
-游戏使用 `511-wrist-profile-79`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-forewood-profile-80`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 两箍之间的前托轮廓与木色 · v80
+
+按第 6、65 张实物近照，以前箍和中箍间距为同一比例复核侧影。抬起两箍间的前托下沿，随新轮廓更新法线和切线，参照第 7、66 张近照检查箍口衔接。左侧前端加深积色，右侧琥珀色重心向中前段移动，清漆粗糙度随木色渐变。可用 `Script_Type38ForewoodProfile.py --input <v79 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [前托轮廓重建](../../_blender/Script_Type38ForewoodProfile.py)
 
 ## 木托握颈和后肩的过渡 · v79
 
