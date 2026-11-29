@@ -1,0 +1,43 @@
+{
+  "schema": "tengxian-encounter-architecture-baseline/1",
+  "version": 1,
+  "about": "遭遇设计架构防回退基线（只减不增，由 Script_EncounterArchitectureTest.mjs 守门；清理旧账后用 --shrink 收紧，禁止上调或新增）。",
+  "legacyTimelineV1": [
+    "Timeline/FirstLevelOpening.timeline.json"
+  ],
+  "runtimeBeatDebt": {
+    "Script_EncounterPlay.mjs": {
+      "09a": 2,
+      "09b": 9,
+      "13e": 1
+    },
+    "Script_EncounterPlayPlan.mjs": {
+      "06g": 1,
+      "06i": 1
+    },
+    "Script_EncounterTankRuntime.mjs": {
+      "06a": 1,
+      "06h": 1,
+      "08c": 1,
+      "08d": 1,
+      "09a": 2,
+      "11a": 2
+    },
+    "Script_EncounterVariants.mjs": {
+      "03h": 1,
+      "11c": 1,
+      "12a": 1,
+      "13e": 1
+    },
+    "Script_VillageStealthPlay.mjs": {
+      "09a": 1
+    }
+  },
+  "sceneScriptBeatDebt": {
+    "Scenes/FirstLevelEncounter/Script_LevelFlowBeishahe.mjs": 148,
+    "Scenes/FirstLevelEncounter/Script_LevelFlowEncounter.mjs": 65,
+    "Scenes/FirstLevelEncounter/Script_LevelFlowModel.mjs": 193,
+    "Scenes/FirstLevelEncounter/Script_LevelFlowVillage.mjs": 12,
+    "Scenes/FirstLevelMerged/Script_LevelFlowMerged.mjs": 233
+  }
+}

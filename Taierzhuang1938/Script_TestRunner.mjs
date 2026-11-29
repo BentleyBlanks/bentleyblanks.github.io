@@ -226,6 +226,7 @@ export const testDefs = {
   DebugApiTest: {file:'Script_DebugApiTest.mjs',desc:'调试口 window.Tengxian：名字与登记表一致、三组系统声明不重名、只从工具箱取主文件的东西（纯 Node，秒级）'},
   DataSourcesTest: {file:'Script_DataSourcesTest.mjs',desc:'数据来源表：每份数据文件登记了源头 / 生成的 / 退役，生成器在、退役的不在（纯 Node，秒级）'},
   DataJsonTest: {file:'Script_DataJsonTest.mjs',desc:'数据模块只放数据：导出值都能原样写成 JSON，旧账只减不增，新 JSON 带版本号（纯 Node，秒级）'},
+  EncounterArchitectureTest: {file:'Script_EncounterArchitectureTest.mjs',desc:'遭遇架构防回退门禁：遭遇/场景数据 100% 纯 JSON（零旧账）、Timeline v2 校验、运行时零节拍硬编码棘轮与场景脚本零引擎耦合（纯 Node，毫秒级）'},
   DataRefsTest: {file:'Script_DataRefsTest.mjs',desc:'数据引用：手势 / 时间轴 / 口型挂的台词编号都在且说话人对得上，说话人在选角表，文本键都在（纯 Node，秒级）'},
   FirstLevelMidTest: {file:'Script_FirstLevelMidTest.mjs',desc:'第一关 08–14（Mid 包）：担架停进遮挡、连屋近战先手、内院放行计数、两处威胁与装载联动、上车/停车/卸人时序、空袭目标与扑沟'},
   FirstLevelVoiceTest: {file:'Script_FirstLevelVoiceTest.mjs',desc:'第一关台词表：01–02 对 09.23 新稿逐字、契约 cue/句数、日语假名与中文字幕、对白导演表、多声部播放器（重叠/截断/等事件/侧链）、缺录音兜底（纯 Node）'},
@@ -938,6 +939,7 @@ export const tier0Fast = [
   "DebugApiTest",
   "DataSourcesTest",
   "DataJsonTest",
+  "EncounterArchitectureTest",
   "DataRefsTest",
   "FirstLevelFrontCounterattackTest",
   "FirstLevelFrontPacingTest",
@@ -986,7 +988,7 @@ export const domains = {
   singleBlanket: { label: "Rigged thin cotton sheet", tests: ["SingleBlanketAssetTest", "BlanketClothTest", "EditorBlockoutBlanketClothBrowserTest", "TextureStandardsTest", "AssetStandardsTest"] },
   clothRange: { label: "独立布料测试场与双面吸血", tests: ["ClothRangeTest", "ClothBloodTest", "ClothBloodAsyncTest", "ClothRangeBrowserTest", "ClothBloodBrowserTest", "BlanketClothTest", "ModelFacingTest", "AssetStandardsTest", "MotionVectorContractTest", "ModuleGraphTest", "TextTest"] },
   historyCodex: {label:"Historical codex",tests:["HistoryCodexBrowserTest","HistoryLedgerCheck","MenuStartupTest","ModuleGraphTest","TextTest","TextureStandardsTest"]},
-  levelFlow: { label: "第一关遭遇编排与试玩", tests: ["EncounterPlayTest", "EncounterTankTest", "EncounterVariantsTest", "EncounterLibraryTest", "EncounterLibraryBrowserTest", "EncounterPlayBrowserTest", "EncounterWeaponStallBrowserTest", "EncounterInputBrowserTest", "EncounterWeaponPickupBrowserTest", "TimelineDirectorTest", "TimelineDirectorBrowserTest", "VillageStealthPlayTest", "VillageStealthPlayBrowserTest", "LevelFlowTest", "LevelFlowVillageTest", "LevelFlowBeishaheBrowserTest", "LevelFlowAmbushTest", "LevelFlowFrontDefenseTest", "LevelFlowCodexTest", "LevelFlowChatBrowserTest", "LevelFlowBrowserTest", "LevelFlowDebugBrowserTest", "LevelFlowTouchBrowserTest", "ModuleGraphTest"] },
+  levelFlow: { label: "第一关遭遇编排与试玩", tests: ["EncounterArchitectureTest", "EncounterPlayTest", "EncounterTankTest", "EncounterVariantsTest", "EncounterLibraryTest", "EncounterLibraryBrowserTest", "EncounterPlayBrowserTest", "EncounterWeaponStallBrowserTest", "EncounterInputBrowserTest", "EncounterWeaponPickupBrowserTest", "TimelineDirectorTest", "TimelineDirectorBrowserTest", "VillageStealthPlayTest", "VillageStealthPlayBrowserTest", "LevelFlowTest", "LevelFlowVillageTest", "LevelFlowBeishaheBrowserTest", "LevelFlowAmbushTest", "LevelFlowFrontDefenseTest", "LevelFlowCodexTest", "LevelFlowChatBrowserTest", "LevelFlowBrowserTest", "LevelFlowDebugBrowserTest", "LevelFlowTouchBrowserTest", "ModuleGraphTest"] },
   advancedTools: { label: "高级工具拆分：控制中心 / 独立工具宿主 / 拆分边界 / 线上剔除", tests: ["CameraProfileTest", "EnvironmentProfileTest", "AdvancedToolsTest", "AdvancedToolsBrowserTest", "PropLibraryBrowserTest", "AssetStandardsTest", "AssetStandardsSaveTest", "AssetStandardsBrowserTest", "DevToolsIsolationTest", "ToolsHomeTest", "ModuleGraphTest", "TextTest"], tier2Tests: ["ToolStudioParityBrowserTest"] },  graphicsProfile: { label: "画质档与白盒材质", tests: ["CameraProfileTest", "EnvironmentProfileTest", "GraphicsProfileTest", "WhiteboxMaterialTest", "WhiteboxShaderWarmTest", "SamplerBudgetTest"] },
   allyGait: {label:"First-level crouch and carry locomotion",tests:["AllyGaitTest","AllyGaitBrowserTest","ActorLocomotionTest","FirstLevelP012ActorTest","FirstLevelMissionTest","AllyGaitMissionTest","ModuleGraphTest"]},
   breakableTrees: {label:"Destructible tree scenery",tests:["BreakableTreesTest","BreakableTreesBrowserTest","ModelFacingTest","AssetStandardsTest"]},
@@ -1112,7 +1114,7 @@ export const domains = {
   },
   dataRules: {
     label: "数据规矩：来源表、数据模块只放数据、数据引用",
-    tests: ["DataSourcesTest", "DataJsonTest", "DataRefsTest"],
+    tests: ["DataSourcesTest", "DataJsonTest", "EncounterArchitectureTest", "DataRefsTest"],
   },
   infra: {
     label: "测试入口/本地服务基础设施",
@@ -1325,7 +1327,7 @@ const changedDomainRules = [
   { domain: "ai", pattern: /Data_AiBrainGraph|Script_AiProbeScene/i },
   { domain: "ai", pattern: /SoldierComponents|Script_SoldierFields|Script_SoldierView|SoldierArchetypes|SoldierForeignWrites/i },
   { domain: "sandboxRanges", pattern: /SandboxRanges|Script_SandboxPlugin|Script_TestSceneField|Script_SceneAssetLoader|Script_GameClock|Data_StartupRouting|Script_RangeTargets|Script_MeleeLab/ },
-  { domain: "dataRules", pattern: /Data_DataSources|Script_Data(Sources|Json|Refs)Test/ },
+  { domain: "dataRules", pattern: /Data_DataSources|Data_EncounterArchitectureBaseline|Script_Data(Sources|Json|Refs)Test|Script_EncounterArchitectureTest/ },
   // 数据模块的配套函数（2026-11-02 从 Data_X 搬到 Script_X）：领域跟着原来的数据模块走。
   { domain: "render", pattern: /Script_(CharacterSelection|Tengxian|Tuning_Gtao).mjs$/ },
   { domain: "terrain", pattern: /Script_Tengxian.mjs$/ },

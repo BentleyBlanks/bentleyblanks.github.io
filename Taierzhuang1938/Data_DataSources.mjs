@@ -56,6 +56,7 @@ export const DATA_SOURCE_RULES = Object.freeze([
   // --- 根目录 ----------------------------------------------------------------------------------------------
   RULE("Data_DebugApiKeys.json", "generated", ["Script_DebugApiTest.mjs"], "调试口名字登记（--write）"),
   RULE("Data_SoldierForeignWrites.json", "generated", ["Script_SoldierComponentsTest.mjs"], "士兵字段主人以外的直接写入旧账（--write）"),
+  RULE("Data_EncounterArchitectureBaseline.json", "generated", ["Script_EncounterArchitectureTest.mjs"], "遭遇运行时与场景过程脚本节拍硬编码旧账基线（--shrink，只减不增）"),
   RULE("Data_FirstLevelSpaceSouthFingerprint.json", "generated", ["Script_FirstLevelSpaceTest.mjs"], "第一关南段空间指纹"),
   RULE("Data_HistoryLedgerSync.json", "generated", ["Script_HistoryLedgerAudit.mjs"], "资料馆史实对照的同步记录"),
   RULE("Data_TextureImportSettings.json", "source", ["Script_TextureImportServer.mjs"], "贴图导入设置：贴图管理页里逐张定"),

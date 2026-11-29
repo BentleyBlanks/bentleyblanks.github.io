@@ -119,6 +119,7 @@ LocalPreview 打开遭遇编辑器时开始监听当前工作树的源文件与 
 
 ## 验收
 
+- `node Taierzhuang1938/Script_EncounterArchitectureTest.mjs`：遭遇/场景数据 100% 纯 JSON（零旧账）、Timeline v2 契约校验、通用运行时零节拍硬编码只减不增棘轮（基线 `Data_EncounterArchitectureBaseline.json`，清理后 `--shrink` 收紧）与场景脚本零引擎耦合。
 - `node Taierzhuang1938/Script_EncounterPlayTest.mjs`：镜头段禁用、全部可玩关键帧无纯计时过关、真实到达／死亡／交互结果、增援、草稿隔离和地形优化逐点等价。
 - `node Taierzhuang1938/Script_EncounterPlayBrowserTest.mjs`：到可操作画面的加载计时、资源复用、三态按钮、暂停冻结、真实死亡／进区／爆炸推进底部时间线、右侧提示、单／双视口与停止恢复；截图 1280×720，音频静音。
 - `node Taierzhuang1938/Script_EncounterInputBrowserTest.mjs`：真实键盘事件、暂停后继续的玩家位移、布局切换、外层 Esc 脱离与继续、持续运行一分钟的焦点保持；可通过 `ENCOUNTER_TEST_BASE` 指定本任务的 LocalPreview 服务。
