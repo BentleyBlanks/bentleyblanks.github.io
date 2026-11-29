@@ -1,6 +1,6 @@
 # 九二式重机枪外观复原
 
-游戏内资产为 `Type92Hmg`。枪体依据澳大利亚战争纪念馆侧照重建，配套三脚架照片用于脚架部件形态，后斜档案照用于机匣体积、木柄和使用姿态。CadNav.com 的原游戏资产保留为对照和挂点基准。游戏模型总长 1.156 m，32,532 个三角面，单材质批次。九二式专用上限为 60,000 三角面。沿用原七个节点的数据、横向占地和脚架落地高度。
+游戏内资产为 `Type92Hmg`。枪体依据澳大利亚战争纪念馆侧照重建，配套三脚架照片用于脚架部件形态，后斜档案照用于机匣体积、木柄和使用姿态。CadNav.com 的原游戏资产保留为对照和挂点基准。游戏模型总长 1.156 m，32,660 个三角面，单材质批次。九二式专用上限为 60,000 三角面。沿用原七个节点的数据、横向占地和脚架落地高度。
 
 | 资料 | 可对照的外观 |
 | --- | --- |
@@ -114,15 +114,19 @@
 
 远侧脚套外端在游戏展开姿态中邻近脚颈，收浅凹口后，两个脚套四处端口沿各自轴向的 384 条取样射线均先命中脚套表面。新版保留相同的 UV 布局、面数和外轮廓，成品图集共 456,566 字节。
 
-最新版已在枪械检查台、炮击测试场实景布设及白盒固定枪位夹具复测。固定枪位可通过 F 接管与退出，右键瞄准时照门位于屏幕中央。三个入口均加载专用贴图，浏览器记录无页面错误。外观仍待同件后脚掌和脚架展开姿态的照片复核。
+沿用原固定投影与辅助姿态，按馆藏配套照复校后脚板的外缘、铸件的斜顶和接管套筒的收分。以同一照片前景阈值计算，原固定投影的后脚掌局部叠合由 82.32% 升至 86.07%，整架由 92.67% 升至 93.21%。辅助姿态的后脚掌局部由 79.02% 升至 81.03%。两组投影在另两档亮度阈值下也均有改善。原固定投影中，模型多覆盖的背景由 570 降至 344 像素，未覆盖的照片前景由 228 增至 253 像素，最大两处缺失在脚板尖端和下凸支点。
+
+补充近照可见铸件两侧圆孔，游戏近景以有底的几何凹口表现。将侧壁在凹口边沿的顶点调整至同一平面，再沿用同一 UV 重烘。检查台斜光下，铸件外表面仍有局部折光。两侧射线取样确认凹口深度，后脚板、下凸支点、铸件与套筒的各处连接通过网格复核。三张贴图共 460,108 字节。后脚掌外轮廓及同件展开姿态仍待进一步复核。
+
+本轮模型在枪械检查台、炮击测试场实景布设及白盒固定枪位夹具回导成功。固定枪位可通过 F 接管和退出，右键瞄准时照门与画面中心对齐。三个入口均加载专用贴图，浏览器记录无页面错误。
 
 ## 本机重建
 
-可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodFootCastFinish/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
+可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodRearCasting/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
 
 ```powershell
 node scripts/Script_BlenderMcp.mjs start --task Type92HmgExterior
-node scripts/Script_BlenderMcp.mjs exec --code "import runpy; from pathlib import Path; runpy.run_path('Taierzhuang1938/_blender/Script_Type92HmgExteriorBake.py')['Bake'](uvSource=Path.home()/'OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodFootCast/Model_Type92HmgExterior.blend')"
+node scripts/Script_BlenderMcp.mjs exec --code "import runpy; from pathlib import Path; runpy.run_path('Taierzhuang1938/_blender/Script_Type92HmgExteriorBake.py')['Bake'](uvSource=Path.home()/'OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodRearProfile/Model_Type92HmgExterior.blend')"
 node scripts/Script_BlenderMcp.mjs exec --code "import runpy, sys; sys.argv=['BuildAll.py','--','--only','Type92Hmg']; runpy.run_path('Taierzhuang1938/_blender/BuildAll.py',run_name='__main__')"
 python Taierzhuang1938/_import/Script_PackageType92HmgExterior.py
 node scripts/Script_BlenderMcp.mjs stop

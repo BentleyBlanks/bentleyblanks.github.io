@@ -44,7 +44,40 @@ def PhotoBox(exterior, name, surface, left, right, top, bottom, width, edge, x=0
                   Along(right), Along(left), edge, x, refine=refine)
 
 
-def AddRings(exterior, name, surface, rings, *, caps=True, recessedFace=None):
+def AddRoundCastingRecess(points, faces, face):
+    corners = [points[index] for index in face]
+    center = sum(corners, Vector((0, 0, 0))) / 4
+    normal = ((corners[1] - corners[0]).cross(corners[3] - corners[0])
+              + (corners[3] - corners[2]).cross(corners[1] - corners[2])).normalized()
+    # Keep the metal around the lip on the same plane as the cast flank.
+    corners = [point - normal * (point - center).dot(normal) for point in corners]
+    for index, point in zip(face, corners, strict=True):
+        points[index] = point
+    across = ((corners[1] - corners[0]).length + (corners[2] - corners[3]).length) * .5
+    vertical = ((corners[3] - corners[0]).length + (corners[2] - corners[1]).length) * .5
+    radius = .0053
+    steps = 4
+    count = 4 * steps
+    rim = []
+    for index in range(count):
+        angle = math.tau * index / count - math.pi * .75
+        u = .55 + radius * math.cos(angle) / across
+        v = .38 + radius * math.sin(angle) / vertical
+        rim.append(corners[0].lerp(corners[1], u).lerp(corners[3].lerp(corners[2], u), v))
+    lip = len(points)
+    points.extend(rim)
+    points.extend(point - normal * .0045 for point in rim)
+    for edge, corner in enumerate(face):
+        following = (edge + 1) % 4
+        arc = tuple(lip + k % count for k in range((edge + 1) * steps, edge * steps - 1, -1))
+        faces.append((corner, face[following], *arc))
+    for index in range(count):
+        nextIndex = (index + 1) % count
+        faces.append((lip + index, lip + nextIndex, lip + count + nextIndex, lip + count + index))
+    faces.append(tuple(range(lip + count, lip + 2 * count)))
+
+
+def AddRings(exterior, name, surface, rings, *, caps=True, recessedFace=None, roundRecesses=()):
     count = len(rings[0])
     points = [vertex for ring in rings for vertex in ring]
     faces = []
@@ -53,7 +86,9 @@ def AddRings(exterior, name, surface, rings, *, caps=True, recessedFace=None):
             j = (i + 1) % count
             a, b = n * count, (n + 1) * count
             face = (a + i, a + j, b + j, b + i)
-            if recessedFace is not None and (n, i) == recessedFace:
+            if (n, i) in roundRecesses:
+                AddRoundCastingRecess(points, faces, face)
+            elif recessedFace is not None and (n, i) == recessedFace:
                 vertices = [points[index] for index in face]
                 center = sum(vertices, Vector((0, 0, 0))) / 4
                 mouth = [center.lerp(vertex, .76) for vertex in vertices]
@@ -874,7 +909,10 @@ def FootPad(exterior, name, x, z, rx, rz, outline, profile, adjustment=None, rea
         # original planted height, and the plate keeps its rear extent.
         for ring in worldRings:
             for point in ring:
-                point.y = -.424 + (point.y + .43235) * .67
+                point.x = .767 * point.x + .00793
+                if point.z < z:
+                    point.z = z + (point.z - z) * .827
+                point.y = -.42650 + (point.y + .43235) * .67
     if outlineRefit is not None:
         TuneFarFootOutline(worldRings, x, z, rx, layers[0][0], outlineRefit)
     AddRings(exterior, name, "FootPlateSteel", worldRings)
@@ -891,6 +929,11 @@ def RearFootHousing(exterior):
          for x, z in reversed(outline)]
         for height, width in profile
     ]
+    def FitCasting(point):
+        return Vector((-.008 + .946 * (point.x + .008) - .00030,
+                       -.423 + .901 * (point.y + .423),
+                       .218 + 1.050 * (point.z - .218) + .00150))
+
     # Refine the slope of the roof while retaining its joint with the sole.
     for ring in rings:
         for point in ring:
@@ -912,15 +955,19 @@ def RearFootHousing(exterior):
             faceHeight = min(1, max(0, (point.y + .421) / .033))
             point.y -= .001292 * tubeFlank * faceHeight
             FitFootArc(point, -.010, .205, 1.789733, -.077646, .059853)
-    AddRings(exterior, "RearFootUpperShoe", "RearShoeSteel", rings, recessedFace=(1, 2))
+    rings = [[FitCasting(point) for point in ring] for ring in rings]
+    AddRings(exterior, "RearFootUpperShoe", "RearShoeSteel", rings, recessedFace=(1, 2),
+             roundRecesses=((1, 0), (1, 4)))
     spurOutline = ((-.75,-1),(.75,-1),(1,-.3),(.75,1),(-.75,1),(-1,-.3))
     spurProfile = ((-.43235,.229,.0035,.004),(-.430,.228,.0045,.005),
                    (-.423,.225,.0055,.009),(-.420,.224,.006,.010))
     spur = [[Vector((-.001 + x * width, y, z + depth * along)) for x, depth in reversed(spurOutline)]
             for y, z, width, along in spurProfile]
     AddRings(exterior, "RearFootSpur", "FootPlateSteel", spur)
-    Shaft(exterior, "RearShoeTopButton", "RearShoeSteel", (-.015,-.382,.204), (-.015,-.372,.204), .007, 20)
-    Shaft(exterior, "RearShoeTopTab", "RearShoeSteel", (-.022,-.384,.212), (-.022,-.371,.212), .0038, 16)
+    Shaft(exterior, "RearShoeTopButton", "RearShoeSteel", FitCasting(Vector((-.015,-.382,.204))),
+          FitCasting(Vector((-.015,-.372,.204))), .0067, 20)
+    Shaft(exterior, "RearShoeTopTab", "RearShoeSteel", FitCasting(Vector((-.022,-.384,.212))),
+          FitCasting(Vector((-.022,-.371,.212))), .0036, 16)
 
 
 def ForkEar(exterior, name, x, centerY, centerZ, radiusScale=1, *, halfThickness=.010, steps=20,
@@ -1168,8 +1215,8 @@ def RebuildTripod(exterior):
     OffsetExposedRingEdge(rearSupport, rearSides, ((4, .17), (5, 1.0)),
                           (-.986470, .044833, -.157693), .000797, .86)
     AlongAxis(exterior, "RearFootTubeCollar", "RearShoeSteel",
-              rearStart.lerp(rearEnd, .80), rearStart.lerp(rearEnd, .97),
-              ((0,.0140),(.055,.0165),(.125,.0167),(.80,.0201),(1,.0190)),
+              rearStart.lerp(rearEnd, .820), rearStart.lerp(rearEnd, .97),
+              ((0,.0130),(.055,.0153),(.125,.0155),(.80,.0186),(1,.0176)),
               sides=30, flatten=.91)
     rearRim = (-1.0, .91, .96, 1.08, -.06, 1.0, 1, 1, 1, 1)
     rearPerimeter = (1.00, .98, 1.05, .96, 1.04, 1.00, 1.02, .99)
