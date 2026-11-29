@@ -956,7 +956,7 @@ def FinishSteelAtlas(doc, views, source, load, store):
 def SaveType38Assets(folder, doc, views, manifest, lod, author=False):
     folder.mkdir(exist_ok=True,parents=True)
     digest = WriteGlb(folder/'Model_Type38_511.glb',doc,views)
-    versions = ('edgeHighlights','rearContact','stockSeat','serviceWear','compactTail','albumExterior','photoFinish','specimenDetails','specimenContrast','referenceFit','heelAppearance','heelTransition','rearSurface','materialMatch','foreExterior','middleBandFinish','woodFigure','sideFinish','wristFinish','scaleFinish','plateGlint','steelShoulders','guardFinish','frontPatina','woodColor','bandJunction','stockUnderside','stockFinish','wristContour','tailWear','woodLacquer','heelWear','grooveFinish','coverSeat','woodTone','heelLacquer','coverEdge','handlePolish','wristBlend','seatFinish','seatGlint','bandPatina','frontHood','sightSteel','stockLacquer','stockFigure','receiverProfile','tailFace','coverTimber','sidePlate','wristProfile','forewoodProfile','heelInsetProfile')
+    versions = ('edgeHighlights','rearContact','stockSeat','serviceWear','compactTail','albumExterior','photoFinish','specimenDetails','specimenContrast','referenceFit','heelAppearance','heelTransition','rearSurface','materialMatch','foreExterior','middleBandFinish','woodFigure','sideFinish','wristFinish','scaleFinish','plateGlint','steelShoulders','guardFinish','frontPatina','woodColor','bandJunction','stockUnderside','stockFinish','wristContour','tailWear','woodLacquer','heelWear','grooveFinish','coverSeat','woodTone','heelLacquer','coverEdge','handlePolish','wristBlend','seatFinish','seatGlint','bandPatina','frontHood','sightSteel','stockLacquer','stockFigure','receiverProfile','tailFace','coverTimber','sidePlate','wristProfile','forewoodProfile','heelInsetProfile','heelRim')
     version = 30 + 2 * sum(key in manifest for key in versions) + int(not author)
     manifest.update(version=version,runtimeSha256=digest,renderMeshes=len(doc['meshes']),
                     images=len(doc['images']))
@@ -1023,6 +1023,7 @@ def WriteType38Assets(repo, folder, doc, views, manifest, lod, cache, author=Fal
     from Script_Type38WristProfile import FinishWristProfile
     from Script_Type38ForewoodProfile import FinishForewoodProfile
     from Script_Type38HeelInsetProfile import FinishHeelInsetProfile
+    from Script_Type38HeelRim import FinishHeelRim
 
     manifest['authorImages'] = len(doc['images'])
     if not author:
@@ -1081,6 +1082,7 @@ def WriteType38Assets(repo, folder, doc, views, manifest, lod, cache, author=Fal
     manifest['wristProfile'] = FinishWristProfile(doc, views)
     manifest['forewoodProfile'] = FinishForewoodProfile(doc, views)
     manifest['heelInsetProfile'] = FinishHeelInsetProfile(doc, views)
+    manifest['heelRim'] = FinishHeelRim(doc, views)
     SaveType38Assets(folder, doc, views, manifest, lod, author)
 
 
