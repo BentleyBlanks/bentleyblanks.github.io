@@ -75,9 +75,11 @@
 
 按同一侧照重做机匣底边的收尾、外露凸缘周围的过渡及散热罩下缘。两个局部轮廓叠合从 89.85% 和 84.46% 升至 95.53% 和 96.40%，枪体侧影达到 96.88%。清理重复散热片的圆周分段后，导出为 31,262 三角。三脚架的主机位轮廓叠合为 93.34%。侧照仍有少量轮廓差异，三脚架展开姿态和遮挡面受现有照片限制。
 
+按配套三脚架照收整远侧支腿在进入脚套前的一段截面。固定机位下该区域叠合由 90.90% 升至 94.94%，整架由 93.34% 升至 93.48%。同一区域遮住的明确亮底由 77 降至 16 像素，未覆盖的明确暗部由 3 增至 7 像素。备用机位下该区域叠合由 86.53% 升至 90.36%。上脚套、腿管和脚掌颈的连接以及三只脚掌的落地平面通过复查。
+
 ## 本机重建
 
-可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/LowerProfiles/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
+可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/FarLeg/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
 
 ```powershell
 node scripts/Script_BlenderMcp.mjs start --task Type92HmgExterior
