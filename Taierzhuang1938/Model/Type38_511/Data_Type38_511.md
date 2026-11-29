@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v53
+## 当前交付版 v54
 
-游戏使用 `511-wood-color-53`。近景 79,894 三角，普通 NPC 75,286 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-band-junction-54`。近景 79,894 三角，普通 NPC 75,286 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 中箍圆边与邻接旧漆 · v54
+
+第 7、66 张近照用于核对中箍下缘和两侧的积漆。箍下外角用现有网格收圆，钢面用较暖的灰色和连续的缎光反射。左侧木凹口内补接触遮蔽，分别重烘两侧积漆与磨亮处的底色、漆层和粗糙度。右侧木槽上缘依据第 67 张调整为较深的琥珀棕。用近轴光及侧掠光复核。可用 `Script_Type38BandJunction.py --input <v53 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [中箍外观重建](../../_blender/Script_Type38BandJunction.py)
 
 ## 前托与木托底色 · v53
 
