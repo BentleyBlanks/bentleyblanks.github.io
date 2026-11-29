@@ -1,9 +1,9 @@
 {
   "schema": "Type38_511RuntimeSource",
-  "version": 135,
+  "version": 137,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "8972afb1b0d3bafa4869dda2ea0a68e65f3d435917579a0293c63e5dd7b53202",
+  "runtimeSha256": "d09eca5de22b104bf9e5224b54b6fddf47ae9165fe1dbbffb30c6dafcd7c4e03",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
   "triangles": 79942,
@@ -352,8 +352,8 @@
     {
       "index": 53,
       "name": "Texture_Type38Sample38Surface",
-      "bytes": 2235362,
-      "sha256": "c9b53a45b3128b06f118c71d00628bb8e6ef0a5bdcde8123578c2e23d134cc4a"
+      "bytes": 2235337,
+      "sha256": "c1eaa9f05e3d02edcc10612a02c4bcd45ec22d7f560d0ff4a4ae6f813508eb9f"
     },
     {
       "index": 54,
@@ -364,20 +364,20 @@
     {
       "index": 55,
       "name": "Texture_Type38Sample38Normal",
-      "bytes": 2416407,
-      "sha256": "48950ee4219ea3d97325f48f8c08bc9027182d8ba755ab98a09401592307b3c0"
+      "bytes": 2416711,
+      "sha256": "8bdc788e2b3d71aa076bfa0e46a777ec63b54708bcd9efa74ea38c128b285482"
     },
     {
       "index": 56,
       "name": "Texture_Type38Sample38Base",
-      "bytes": 2426247,
-      "sha256": "b64fedd745e1b402d919a865df612a78c2e63fa7d15a44f83ae89c209b295557"
+      "bytes": 2426157,
+      "sha256": "28879b3760a88d3ec1a5c40c65c5cb2a5ec9aa3fbeeb86d952549fb7371295d5"
     },
     {
       "index": 57,
       "name": "Texture_Type38Sample38Orm",
-      "bytes": 2473877,
-      "sha256": "0a691a67c08a06ebd6a32eb2544a757196d5ed594f9b2863a08282134c9b67a8"
+      "bytes": 2474097,
+      "sha256": "a30a9980ae68e465f130682da570ca40e0b7ad3627af86f1b950380b6e84e5c8"
     },
     {
       "index": 58,
@@ -1805,6 +1805,19 @@
       7,
       65,
       66
+    ]
+  },
+  "heelInsetProfile": {
+    "images": [
+      53,
+      55,
+      56,
+      57
+    ],
+    "registeredSamples": 10026,
+    "referencePhotos": [
+      49,
+      50
     ]
   }
 }
