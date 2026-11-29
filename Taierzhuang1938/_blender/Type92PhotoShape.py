@@ -831,6 +831,40 @@ def RefineFarFootNeck(obj, sides):
             upper = math.exp(-.5 * (((11 * u - 9) / 9.5) ** 2 + (v + 2.8) ** 2))
             lower = math.exp(-.5 * (u ** 2 + v ** 2))
             vertex.co += blend * (upperOffset * upper + lowerOffset * lower)
+    # Shape the three exposed cross-sections between the seated end rings.
+    rings = [obj.data.vertices[i * sides:(i + 1) * sides] for i in range(5)]
+    centers = [sum((vertex.co for vertex in ring), Vector((0, 0, 0))) / sides for ring in rings]
+    axis = (centers[-1] - centers[0]).normalized()
+    across = axis.cross(Vector((0, 0, 1))).normalized()
+    upright = axis.cross(across)
+    sections = (
+        (0.09974104, -0.05939371, -0.00187954, 0.00089206),
+        (0.02424547, -0.11123500, -0.00097944, 0.00308423),
+        (-0.06370122, -0.12807466, 0.00030422, 0.00434783),
+    )
+    for index, (acrossScale, upScale, acrossShift, upShift) in enumerate(sections, start=1):
+        for vertex in rings[index]:
+            radial = vertex.co - centers[index]
+            vertex.co += (acrossShift + acrossScale * radial.dot(across)) * across
+            vertex.co += (upShift + upScale * radial.dot(upright)) * upright
+    obj.data.update()
+
+
+def RefineNearFootCuff(obj):
+    # Continue the two visible curves where the sleeve meets the leg.
+    vertices = obj.data.vertices
+    center = sum((vertex.co for vertex in vertices), Vector((0, 0, 0))) / len(vertices)
+    photoRight = Vector((81.8601, 652.8835, -2.2462))
+    photoDown = Vector((-135.4539, 60.1123, -661.8562))
+    upperOffset = Vector((0, -.00121095, .00214275))
+    lowerOffset = Vector((0, -.00098058, .00075253))
+    for vertex in vertices:
+        delta = vertex.co - center
+        u = 533.16643 + delta.dot(photoRight)
+        v = 331.36295 + delta.dot(photoDown)
+        upper = math.exp(-.5 * (((u - 502) / 5.3) ** 2 + ((v - 315) / 7.1) ** 2))
+        lower = math.exp(-.5 * (((u - 502) / 7.4) ** 2 + ((v - 346) / 4.4) ** 2))
+        vertex.co += upper * upperOffset + lower * lowerOffset
     obj.data.update()
 
 
@@ -850,9 +884,11 @@ def StandCuff(exterior, name, foot, contact):
     # The far neck sits close behind its outer lip in the assembled game pose.
     # End that recess ahead of the neck so the exterior does not show through.
     outerRecess = .014 if name == "Near" else .0034
-    AlongAxis(exterior, name + "FootCuff", finish, *ends, adjustment["sleeve"],
-              sides=22, flatten=.91, roll=math.radians(roll), sectionAdjustments=adjustment.get("sleeveSections"),
-              recessDepths=(.014, outerRecess))
+    cuff = AlongAxis(exterior, name + "FootCuff", finish, *ends, adjustment["sleeve"],
+                     sides=22, flatten=.91, roll=math.radians(roll),
+                     sectionAdjustments=adjustment.get("sleeveSections"), recessDepths=(.014, outerRecess))
+    if name == "Near":
+        RefineNearFootCuff(cuff)
     neckStart = foot + Vector((0,.001,0) if name == "Near" else (-.00232,.001,.00136))
     neckSides = 22
     neck = AlongAxis(exterior, name + "FootNeck", "TripodSteel", neckStart, contact, adjustment["neck"],
