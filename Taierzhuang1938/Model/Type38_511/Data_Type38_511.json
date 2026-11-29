@@ -1,12 +1,12 @@
 {
   "schema": "Type38_511RuntimeSource",
-  "version": 149,
+  "version": 151,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "81eb7597913a2ac8b4ee80837fe1225cca8929a8c990d881a8f653eb18266fad",
+  "runtimeSha256": "a617d2868cb29c4879ea3a5fa39fd5d5f4c4897cbf99178358f05c99a269d1c8",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
-  "triangles": 79942,
+  "triangles": 79984,
   "parts": 45,
   "images": 68,
   "adaptation": {
@@ -370,8 +370,8 @@
     {
       "index": 56,
       "name": "Texture_Type38Sample38Base",
-      "bytes": 2419898,
-      "sha256": "c6853719ab8dae80a02cde37f22e6cae85977c411a9036858c16448fae3c87e6"
+      "bytes": 2420006,
+      "sha256": "20c0adbd07b446c0f190ae55a1e7ba4b5db4fe2ffcbf2a030edced491c33b54a"
     },
     {
       "index": 57,
@@ -1893,6 +1893,20 @@
     "referencePhotos": [
       21,
       60
+    ]
+  },
+  "stockLowerEdge": {
+    "vertices": 346,
+    "trianglesAdded": 42,
+    "minimumProjectedFaceRatio": 0.20999743807365487,
+    "mountSamples": 27331,
+    "images": [
+      56
+    ],
+    "referencePhotos": [
+      1,
+      60,
+      61
     ]
   }
 }
