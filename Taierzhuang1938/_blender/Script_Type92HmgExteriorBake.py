@@ -14,7 +14,7 @@ if str(HERE) not in sys.path:
 
 from Type92HmgExterior import (ASSET_ID, ATLAS_UV, BASE_REV, GAME_TO_BLEND, REST_POSE, Exterior,
                                ReadBaseline, SourcePath)
-from Type92PhotoShape import Along, BuildPhotoExterior, WoodHandleEndpoints
+from Type92PhotoShape import Along, BuildPhotoExterior, PHOTO_SCALE, Up, WoodHandleEndpoints
 
 WOOD_FINISH = ((.056, .051, .041), (.130, .119, .100), None, .57, .00, .00015)
 
@@ -35,6 +35,7 @@ SURFACES = {
 }
 SURFACES["NearCuffSteel"] = SURFACES["TripodSteel"]
 SURFACES["RearShoeSteel"] = SURFACES["TripodSteel"]
+SURFACES["FrontCastingSteel"] = SURFACES["ReceiverSteel"]
 
 
 def AssignAtlasUvs(objects):
@@ -184,6 +185,22 @@ def Surface(name):
         metallic = Math("ADD", metalness, Math("MULTIPLY", wear, .98 - metalness))
         height = machining
         bump.inputs["Strength"].default_value = .18 if not tripod else .24
+        if name == "FrontCastingSteel":
+            # Match the warm mark on the photographed casting face.
+            axis = nodes.new("ShaderNodeSeparateXYZ")
+            facing = nodes.new("ShaderNodeSeparateXYZ")
+            links.new(position.outputs["Position"], axis.inputs[0])
+            links.new(position.outputs["Normal"], facing.inputs[0])
+            horizontal = Math("MULTIPLY", Math("ADD", axis.outputs["Y"], Along(264.2)), 1 / (3.8 * PHOTO_SCALE))
+            vertical = Math("MULTIPLY", Math("SUBTRACT", axis.outputs["Z"], Up(69)), 1 / (4.2 * PHOTO_SCALE))
+            radius = Math("ADD", Math("MULTIPLY", horizontal, horizontal), Math("MULTIPLY", vertical, vertical))
+            fringe = Math("MULTIPLY", Math("SUBTRACT", Noise(430, 2, (1, 1, 1)), .5), .20)
+            coverage = Range(Math("ADD", radius, fringe), .28, 1.20, .95, 0)
+            tint = nodes.new("ShaderNodeMixRGB")
+            links.new(Math("MULTIPLY", coverage, Range(facing.outputs["X"], .35, .68)), tint.inputs[0])
+            links.new(color, tint.inputs[1])
+            tint.inputs[2].default_value = (.395, .303, .247, 1)
+            color = tint.outputs[0]
         if name == "ShoulderSteel":
             # The side photograph has a dark circumferential boundary between
             # the narrower polished rim and the long satin face.

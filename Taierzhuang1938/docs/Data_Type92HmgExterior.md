@@ -81,9 +81,11 @@
 
 根据馆藏枪体侧照校正宽散热片的片宽和局部间距，并补足细片组轮廓。沿用原机位，以每个原照像素内的 16 × 16 个样本估算网格覆盖。宽片组叠合由 95.27% 升至 95.59%，细片组由 87.85% 升至 91.03%，整个枪体侧影由 95.87% 升至 96.17%。每像素只取一次样时，细片组叠合由 94.91% 降至 92.13%，细片边缘的结果对采样方式敏感。3、6、12 倍覆盖采样也测得两组均有改善。已逐片复核全部片缘与罩体的接合和相邻间隙。
 
+按同一侧照补足下侧铸件末端的轮廓，修整前端的环形过渡与闭合外轮廓。按原照每像素 16 × 16 个样本估算覆盖，下侧铸件取样区由 95.95% 升至 98.13%，前端由 91.25% 升至 94.37%，枪体侧影由 96.17% 升至 96.41%。在同一主阈值下，单点、3 倍和 8 倍采样也测得这三个区域有改善。铸件、前端外壳及其接合通过复核。铸件照中可见的暖褐色斑按局部照片色差复原，烘入该侧基色。检查台同机位、同光照下，对应位置的红减蓝通道中位数由 −3 升至 8，另一侧对应位置均为 3。
+
 ## 本机重建
 
-可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/CoolingRims/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
+可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/CastingFinish/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
 
 ```powershell
 node scripts/Script_BlenderMcp.mjs start --task Type92HmgExterior
