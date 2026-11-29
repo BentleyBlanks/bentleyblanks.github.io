@@ -598,9 +598,12 @@ STAND_FOOT_PROFILES = {
             (0.710000, 0.019649), (1.000000, 0.012000),
         ),
         "sleeveSections": (
-            (0.000000, -0.000000, -0.000000, 1.000000, 1.000000), (0.000018, -0.000016, -0.000073, 1.000609, 1.000609),
-            (0.000125, -0.000112, -0.000513, 1.004244, 1.004244), (0.000048, -0.000043, -0.000198, 1.001640, 1.001640),
-            (0.000012, -0.000010, -0.000047, 1.000386, 1.000386), (0.000000, -0.000000, -0.000000, 1.000000, 1.000000),
+            (0.000006, 0.000190, -0.000471, 0.976998, 0.976998),
+            (0.000022, 0.000113, -0.000393, 0.984958, 0.984958),
+            (0.000125, -0.000112, -0.000513, 1.004244, 1.004244),
+            (0.000050, 0.000032, -0.000384, 1.005258, 1.005258),
+            (0.000017, 0.000151, -0.000444, 1.008094, 1.008094),
+            (0.000008, 0.000251, -0.000621, 1.012039, 1.012039),
         ),
         "neckSections": (
             (0.000000, 0.000000, 0.000000, 1.000000, 1.000000), (0.000000, -0.000279, 0.000173, 1.000000, 1.000000),
@@ -663,6 +666,25 @@ def RefineCentralTripodEnd(obj, sides):
     obj.data.update()
 
 
+def RefineFarFootNeck(obj, sides):
+    # Fit the two exposed arcs in the detached tripod photograph.
+    center = Vector((.25339, .391858, -.431420))
+    horizontal = Vector((22.147851, 83.572711, 10.998686))
+    vertical = Vector((-73.831045, 37.955108, -94.729216))
+    upperOffset = Vector((.00001153, -.00006295, .00002525))
+    lowerOffset = Vector((.00020025, -.00010294, .00025693))
+    for ring, blend in ((1, .78), (2, 1), (3, .64)):
+        vertices = obj.data.vertices[ring * sides:(ring + 1) * sides]
+        for vertex in vertices:
+            delta = vertex.co + obj.location - center
+            u = delta.dot(horizontal)
+            v = delta.dot(vertical)
+            upper = math.exp(-.5 * (((11 * u - 9) / 9.5) ** 2 + (v + 2.8) ** 2))
+            lower = math.exp(-.5 * (u ** 2 + v ** 2))
+            vertex.co += blend * (upperOffset * upper + lowerOffset * lower)
+    obj.data.update()
+
+
 def StandCuff(exterior, name, foot, contact):
     foot, contact = Vector(foot), Vector(contact)
     # The far sleeve projects narrower and steeper than the near sleeve
@@ -686,6 +708,7 @@ def StandCuff(exterior, name, foot, contact):
         # The exposed curve tucks inward above the far sole in the detached view.
         OffsetExposedRingEdge(neck, neckSides, ((1, .77), (2, 1), (3, .61)),
                               (-.707729, .691336, -.145516), -.000434, 1.22)
+        RefineFarFootNeck(neck, neckSides)
 
 
 FORE_FOOT_OUTLINE = (
