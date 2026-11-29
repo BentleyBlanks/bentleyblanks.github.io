@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v69
+## 当前交付版 v70
 
-游戏使用 `511-seat-glint-69`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-band-patina-70`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 前箍、中箍的氧化和邻接木漆 · v70
+
+以第 5、7、64、66 张实物照片分侧复核前箍和中箍。钢面重烘冷灰与暖灰氧化过渡、细小蚀斑和粗糙度，沿外缘保留窄磨光。压低前箍右侧邻接木面的红亮，补足左侧露木及中箍后方的暖棕，并复看掠光下的边缘。可用 `Script_Type38BandPatina.py --input <v69 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [钢箍和木漆重建](../../_blender/Script_Type38BandPatina.py)
 
 ## 环座局部磨光 · v69
 
