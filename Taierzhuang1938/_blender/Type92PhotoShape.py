@@ -5,14 +5,20 @@ from mathutils import Vector
 
 from TzmCore import Box, Transform
 
+PHOTO_SCALE = 1.099 / 570
+
 
 def Along(pixel):
     # Match separation in the side photograph to the game envelope.
-    return .198 - (pixel - 50) * (1.099 / 570)
+    return .198 - (pixel - 50) * PHOTO_SCALE
 
 
 def Up(pixel):
-    return .035 + (70 - pixel) * (1.099 / 570)
+    return .035 + (70 - pixel) * PHOTO_SCALE
+
+
+def PhotographPosition(point):
+    return 50 + (.198 - point.z) / PHOTO_SCALE, 70 + (.035 - point.y) / PHOTO_SCALE
 
 
 def AddBox(exterior, name, surface, width, top, bottom, fore, aft, edge, x=0, *, refine=None):
@@ -32,9 +38,9 @@ def AddBox(exterior, name, surface, width, top, bottom, fore, aft, edge, x=0, *,
     return result
 
 
-def PhotoBox(exterior, name, surface, left, right, top, bottom, width, edge, x=0):
+def PhotoBox(exterior, name, surface, left, right, top, bottom, width, edge, x=0, *, refine=None):
     return AddBox(exterior, name, surface, width, Up(top), Up(bottom),
-                  Along(right), Along(left), edge, x)
+                  Along(right), Along(left), edge, x, refine=refine)
 
 
 def AddRings(exterior, name, surface, rings, *, caps=True):
@@ -61,10 +67,14 @@ def RoundedRectangle(halfWidth, bottom, top, radius, z):
             for corner, (x, y) in enumerate(centers) for i in range(6)]
 
 
-def Housing(exterior, name, surface, stations):
+def Housing(exterior, name, surface, stations, *, refine=None):
     """A visible, capped casting with continuous corner reflections."""
     rings = [RoundedRectangle(width, Up(bottom), Up(top), rounding, Along(pixel))
              for pixel, top, bottom, width, rounding in reversed(stations)]
+    if refine is not None:
+        for ring in rings:
+            for point in ring:
+                refine(point)
     return AddRings(exterior, name, surface, rings)
 
 
@@ -218,11 +228,17 @@ def RebuildBody(exterior):
         (184, 51, 102, .043, .007), (221, 53, 101, .040, .007),
         (236, 58, 99, .035, .008), (245, 62, 96, .031, .009),
     ))
+    def RaiseCoverShoulder(point):
+        u, v = PhotographPosition(point)
+        forward = min(1, max(0, (u - 209) / 22))
+        roof = min(1, max(0, (67 - v) / 18))
+        point.y += PHOTO_SCALE * 2.295699 * forward * roof
+
     Housing(exterior, "RoundedUpperCover", "CollarSteel", (
         (155, 54, 76, .038, .006), (162, 48, 82, .046, .012),
         (171, 47, 84, .049, .016), (218, 48, 84, .049, .017),
         (226, 50, 82, .047, .015), (235, 56, 77, .038, .011),
-    ))
+    ), refine=RaiseCoverShoulder)
     # The heel of the cover rounds into a shallow skirt along the receiver.
     Housing(exterior, "RoundedRearPlate", "ContactSteel", (
         (49, 53, 110, .026, .010), (51, 48, 116, .031, .012),
@@ -231,7 +247,14 @@ def RebuildBody(exterior):
         (77.5, 51.1, 107, .027, .007), (84, 51.4, 106.7, .025, .006),
         (87, 54, 103.2, .021, .0045),
     ))
-    PhotoBox(exterior, "BottomContinuousRail", "RailSteel", 76, 231, 94.55, 102, .080, .004)
+    def LiftRailEnd(point):
+        u, v = PhotographPosition(point)
+        end = min(1, max(0, (u - 196) / 32))
+        lowerEdge = min(1, max(0, (v - 92) / 10))
+        point.y += PHOTO_SCALE * .339554 * end * lowerEdge
+
+    PhotoBox(exterior, "BottomContinuousRail", "RailSteel", 76, 231, 94.55, 102, .080, .004,
+             refine=LiftRailEnd)
     railDrop = 1.12
     PhotoBox(exterior, "DarkTopInset", "RecessSteel", 67, 156, 50.8 + railDrop, 55.0 + railDrop, .048, .002)
     PhotoBox(exterior, "TopInsetShoulder", "ContactSteel", 142, 156, 49.9 + railDrop, 54.9 + railDrop, .057, .002)
@@ -241,8 +264,15 @@ def RebuildBody(exterior):
                  .015, .0025, side * .027)
         PhotoBox(exterior, label + "RoundedTopRailEnd", "PolishedSteel", 64, 72, 49.3 + railDrop, 54.6 + railDrop,
                  .017, .002, side * .027)
-    PhotoBox(exterior, "LowerRearLug", "ContactSteel", 85, 97, 100, 118, .033, .004)
-    PhotoBox(exterior, "LowerShoulderLug", "ContactSteel", 190, 202, 98, 115, .038, .005)
+    def ShapeRearLug(point):
+        _, v = PhotographPosition(point)
+        bottom = min(1, max(0, (v - 102) / 12))
+        centerZ = Along(91)
+        point.z = centerZ + (point.z - centerZ) * 1.120285
+        point.y -= PHOTO_SCALE * .762604 * bottom
+
+    PhotoBox(exterior, "LowerRearLug", "ContactSteel", 85, 97, 100, 118, .033, .004, refine=ShapeRearLug)
+    PhotoBox(exterior, "LowerShoulderLug", "ContactSteel", 189.532821, 201.532821, 98, 115, .038, .005)
     Shaft(exterior,"RoundedTopCoverMark","ContactSteel",(-.010,Up(49.8),Along(201)),
           (-.010,Up(44.3),Along(201)),.012,28)
     PhotoBox(exterior, "RearSilhouetteCrest", "ContactSteel", 54, 65, 43.5, 52, .025, .0036, -.012)

@@ -61,9 +61,11 @@
 
 按同一张配套脚架照片修远侧斜撑外露末端。在上缘取样窗内，主机位未覆盖的明确暗部由 56 减至 25 个像素，局部轮廓叠合由 85.80% 升至 86.82%，整架由 93.26% 升至 93.34%。备用机位在同一取样窗内的缺失暗部由 23 减至 15 个像素，局部叠合由 70.86% 降至 70.59%。两处开口的取样像素及斜撑三处已有接触均已复核。
 
+按枪体馆藏侧照修整机匣盖前缘、下沿和两处外露凸缘。以同一机位和取样阈值比较，盖前缘区域叠合由 97.21% 升至 97.41%，下缘由 93.57% 升至 95.32%，整支枪体侧面由 95.49% 升至 95.79%。盖前缘取样窗中网格多出的明确亮底像素由 84 增至 88。外壳闭合、凸缘连接、脚架接合和原七个游戏节点均通过复查。
+
 ## 本机重建
 
-可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/UpperFork/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
+可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/ReceiverEdges/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
 
 ```powershell
 node scripts/Script_BlenderMcp.mjs start --task Type92HmgExterior
