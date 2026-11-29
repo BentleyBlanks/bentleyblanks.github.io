@@ -1,9 +1,9 @@
 {
   "schema": "Type38_511RuntimeSource",
-  "version": 131,
+  "version": 133,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "217b7c108ddf2b911710672ec223e305f847deb99772ce70f0f7b39bbc2ceb62",
+  "runtimeSha256": "f7280a09d6d49e88b581c8443dd8dbd960ee7dbcb3435519d9faa90aa6087681",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
   "triangles": 79942,
@@ -376,8 +376,8 @@
     {
       "index": 57,
       "name": "Texture_Type38Sample38Orm",
-      "bytes": 2472881,
-      "sha256": "0fa20bae20067cb74bc2bcb7b49f1ae4208e7858f2be0939fbb8027ca470e082"
+      "bytes": 2473877,
+      "sha256": "0a691a67c08a06ebd6a32eb2544a757196d5ed594f9b2863a08282134c9b67a8"
     },
     {
       "index": 58,
@@ -1777,6 +1777,19 @@
     "referencePhotos": [
       10,
       18
+    ]
+  },
+  "wristProfile": {
+    "vertices": 990,
+    "gripRelativeThickness": 0.8599912518018764,
+    "rearRelativeThickness": 0.8342755327182207,
+    "images": [
+      57
+    ],
+    "aoSamples": 33617,
+    "referencePhotos": [
+      1,
+      61
     ]
   }
 }

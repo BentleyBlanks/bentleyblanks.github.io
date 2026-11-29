@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v78
+## 当前交付版 v79
 
-游戏使用 `511-side-plate-78`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-wrist-profile-79`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 木托握颈和后肩的过渡 · v79
+
+对照第 1、61 张全侧照，收薄握颈、收顺后肩上沿，并抬高下沿接入木托的过渡。随曲面重拟法线和切线，重烘下方木面的 AO。第一人称右手围绕原食指位置微转，配合收薄后的木托。用腰射、瞄准和击发姿态复核右掌及食指读数。可用 `Script_Type38WristProfile.py --input <v78 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [握颈轮廓重建](../../_blender/Script_Type38WristProfile.py)
 
 ## 左钢侧板下缘和旧磨光 · v78
 
