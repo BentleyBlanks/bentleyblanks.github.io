@@ -358,8 +358,9 @@ for(let index=0;index<rearShell.attributes.position.count;index++){
 assert.equal(rearShell.index.count/3,3168);
 const sidewallToFace=(shellBox.max.z-shellBox.min.z)/(2*shellRadius);
 assert(sidewallToFace>.35&&sidewallToFace<.40,'the rear disk needs the sidewall depth visible in the overhead reference');
-assert(Math.abs(compactTail.sidewallToFace-sidewallToFace)<1e-5);
-assert(Math.abs(photo.sidewallToFace-sidewallToFace)<1e-5);
+assert(Math.abs(contract.receiverProfile.sidewallToFace-sidewallToFace)<1e-5);
+assert(Math.abs(compactTail.sidewallToFace-contract.receiverProfile.previousSidewallToFace)<1e-5);
+assert(Math.abs(photo.sidewallToFace-contract.receiverProfile.previousSidewallToFace)<1e-5);
 assert(rearBaseRadius>.88&&rearBaseRadius<.96,'the rear disk needs a broad shoulder with a slight taper');
 function FaceIndexAt(u,v){
  const uv=rearShell.attributes.uv;

@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v74
+## 当前交付版 v75
 
-游戏使用 `511-stock-figure-74`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-receiver-profile-75`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 机匣后段和尾盘侧视 · v75
+
+以第 1、61 张全侧照和第 10、69、72 张近照核对机匣后段。收低尾盘凸出覆壳的上缘，收短露在侧面的颈段，并圆顺前后两道起伏。尾盘厚度沿用原外形。左侧板、颈段和尾盘侧壁重新校正旧钢底色及反光，保持边缘窄亮带。沿用原 AO 和游戏动画接口。可用 `Script_Type38ReceiverProfile.py --input <v74 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [机匣后段重建](../../_blender/Script_Type38ReceiverProfile.py)
 
 ## 左托拼接木料的弧纹 · v74
 
