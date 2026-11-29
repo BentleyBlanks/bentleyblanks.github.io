@@ -26,6 +26,7 @@ export const PUBLISH_EXCLUDE = Object.freeze([
     keep: Object.freeze([
       "Taierzhuang1938/Script_DebugApiTest.mjs",
       "Taierzhuang1938/Script_SoldierComponentsTest.mjs",
+      "Taierzhuang1938/Script_EncounterArchitectureTest.mjs",
       "Taierzhuang1938/Script_FirstLevelSpaceTest.mjs",
       "Taierzhuang1938/Script_EditorBlockoutFirstLevel0105PrevizTest.mjs",
       "Taierzhuang1938/Script_EditorBlockoutFirstLevel0107PrevizTest.mjs",
