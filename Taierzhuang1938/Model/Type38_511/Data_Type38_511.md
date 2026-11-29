@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v62
+## 当前交付版 v63
 
-游戏使用 `511-cover-seat-62`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-wood-tone-63`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 木托与护木底色 · v63
+
+按第 6、8、10、20、49、61、67 张实物照分区校色。压深右木槽下沿和上护木的偏黄木面，将前托与覆壳下方的偏红木色收回琥珀棕，并分别复核托尾的两侧与顶面。两张底色图保留现有顺纹磨痕、凹坑和漆面高光。以前后版本的同机位近轴光与漫射光复核。可用 `Script_Type38WoodTone.py --input <v62 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [木色重建](../../_blender/Script_Type38WoodTone.py)
 
 ## 钢壳前缘与木面贴合 · v62
 
