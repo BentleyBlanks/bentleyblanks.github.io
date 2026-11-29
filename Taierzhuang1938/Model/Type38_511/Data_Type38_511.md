@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v54
+## 当前交付版 v55
 
-游戏使用 `511-band-junction-54`。近景 79,894 三角，普通 NPC 75,286 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-stock-underside-55`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 托尾顺纹与环座圆肩 · v55
+
+以第 58 张底视和第 20 张侧照复核托尾。沿木料长轴重投影扫描木纹，同坐标重烘底色、微法线和漆层粗糙度。露出环座两端的圆肩，用 48 个三角面补齐连接木面的薄侧壁。游戏姿态下的环身沿用原网格和位置。用 19,167 个表面采样重烘木钢接触遮蔽，圆端的旧螺丝痕写入材质。用游戏的垂挂姿态和接近照片的折伏姿态分别复核。可用 `Script_Type38StockUnderside.py --input <v54 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [托尾底面重建](../../_blender/Script_Type38StockUnderside.py)
 
 ## 中箍圆边与邻接旧漆 · v54
 
