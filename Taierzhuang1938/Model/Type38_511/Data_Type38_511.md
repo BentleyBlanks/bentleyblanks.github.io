@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v82
+## 当前交付版 v83
 
-游戏使用 `511-heel-rim-82`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-tail-satin-83`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 第一人称栓尾圆边和旧钢 · v83
+
+用第 39、40、44 张照片核对外圈转折、端面及柄头的缎光。圆盘外沿用网格收圆，重烘端面、圆边和柄头的底色与粗糙度。在同一第一人称机位比较新旧资产，并用两处近景光位检查暗色端面和断续磨亮的圆边。用 `Script_Type38TailSatin.py --input <v82 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [栓尾外观重建](../../_blender/Script_Type38TailSatin.py)
 
 ## 托尾底板的圆边与缎面旧钢 · v82
 

@@ -1,9 +1,9 @@
 {
   "schema": "Type38_511RuntimeSource",
-  "version": 139,
+  "version": 141,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "18656a94eba131029fab7ff2dbeaf2a57a1625ec207fd8c864cbde05c0480bd0",
+  "runtimeSha256": "a865ca74b9761a3eb909dc4491157cf2adb1a77ad4d3e429ff0d1d139c0cc74b",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
   "triangles": 79942,
@@ -100,14 +100,14 @@
     {
       "index": 11,
       "name": "Texture_Type38Sample04Base",
-      "bytes": 294927,
-      "sha256": "b114b9bd9d791bec0e617522e8b02519a3fb792fa26083ee4490270072650cc3"
+      "bytes": 294986,
+      "sha256": "ec6be50df5ca508e6e4a3c1ecc086e87f5f2c16bc4d1af2ec3ad1328b0c8038d"
     },
     {
       "index": 12,
       "name": "Texture_Type38Sample04Orm",
-      "bytes": 346300,
-      "sha256": "b627ef27a2007db5ae3643188bbd194be813fdf605251696aa3587fe7665d9f8"
+      "bytes": 328204,
+      "sha256": "91dcef3349ac2c5d605d0dfce2b7c29a3b866f3e56737ac1f4e312cdfe4fbf8f"
     },
     {
       "index": 13,
@@ -340,14 +340,14 @@
     {
       "index": 51,
       "name": "Texture_Type38Sample37Base",
-      "bytes": 164696,
-      "sha256": "a2c75e520beec2660db0a29701012b685e92848606e69e69cf6fea492d944623"
+      "bytes": 159694,
+      "sha256": "1492e1f2a80c6f5be1c4b434ab0072bc15df81efa1c55c8d3036a2c33d3ed45c"
     },
     {
       "index": 52,
       "name": "Texture_Type38Sample37Orm",
-      "bytes": 241638,
-      "sha256": "54d4ab87327a1bbdcf8e6d02212c8c32613db77cd1c5111e14235114aa0aaa3e"
+      "bytes": 234238,
+      "sha256": "cd0614601738544fa90753ad29946760f879dfb3912d54aee45df9ca70e4f17c"
     },
     {
       "index": 53,
@@ -1828,6 +1828,21 @@
     "roundedVertices": 690,
     "referencePhotos": [
       21
+    ]
+  },
+  "tailSatin": {
+    "images": [
+      11,
+      12,
+      51,
+      52
+    ],
+    "roundedVertices": 803,
+    "clearanceSamples": 87146,
+    "referencePhotos": [
+      39,
+      40,
+      44
     ]
   }
 }
