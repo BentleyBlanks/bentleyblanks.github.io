@@ -411,10 +411,12 @@ export function FoldOrmMaps(material) {
  * 老调用点只传 `{ map, resolution, strength }` 也能编 —— 缺的那几项按"没有
  * SSIL、AO 靶与主靶同尺寸"退化。
  */
+export const AO_PATCH_KEY = "gtao1";
+
 export function MakeAmbientOcclusionPatch(ssao) {
   if (!ssao) return null;
   return MakePatch({
-    key: "gtao1",
+    key: AO_PATCH_KEY,
     uniforms: (uniforms) => {
       uniforms.uSsaoMap = ssao.map;
       uniforms.uSsaoResolution = ssao.resolution;
@@ -533,6 +535,33 @@ export function MakeAmbientOcclusionPatch(ssao) {
 
 /** 旧名字（2026-09 之前叫 SSAO 补丁）。外部调用点只有 IndirectLightingPatches。 */
 export const MakeSsaoPatch = MakeAmbientOcclusionPatch;
+
+/**
+ * 第一人称前景视模用的轻量屏幕输入补丁（替代 `MakeAmbientOcclusionPatch` 的 `gtao1`）。
+ *
+ * 视模在预通道写入常数近景深度标签 `FOREGROUND_VIEW_DEPTH = 1.0 m`（非真实视深），
+ * 屏幕空间 GTAO 会把沿 -Z 伸出的枪身掠射面误判为被平墙遮挡、将弯曲法线掰向相机，
+ * 导致 GTSO 把 60°–80° 金属间接镜面压到 48%→4%→0%（靠壕沟壁时 45° 即归零）。
+ * 视模的遮蔽由烘焙 `aoMap` 与 `FirstPersonSelfShadow` 承担；这里只保留 `CSM_CONTACT`
+ * 与簇光依赖的 `uSsilMap` / `uSsaoResolution`（`uScreenResolution`），同时省下 1 个
+ * `uSsaoMap` 片元采样器槽。
+ */
+export function MakeForegroundContactPatch(ssao) {
+  if (!ssao) return null;
+  return MakePatch({
+    key: "gtaoFg1",
+    uniforms: (uniforms) => {
+      uniforms.uSsaoResolution = ssao.resolution;
+      uniforms.uSsilMap = ssao.ssilMap ?? { value: null };
+    },
+    fragment: [
+      ["#include <common>", /* glsl */`
+        uniform vec2 uSsaoResolution;
+        uniform sampler2D uSsilMap;
+        #define uScreenResolution uSsaoResolution`],
+    ],
+  });
+}
 
 /**
  * 探针体 GI。**编译期三态**（key 每次编译现读 `gi.sampling`）：

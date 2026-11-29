@@ -20,8 +20,11 @@
 // 参数在 Data_Tuning_FirstPersonLighting.sun。
 
 import * as THREE from "three";
-// 视模那一份材质要重挂一次间接光补丁（去掉 SSR，见 CloneOwnedMaterial 的账）。
-import { ApplyPatches, CloneMaterialBase, IndirectLightingPatches, PatchesOf, SSR_PATCH_KEY } from "./Script_MaterialPatches.mjs";
+// 视模那一份材质要重挂一次间接光补丁（去掉 SSR，并把假常数深度 GTAO/GTSO 换成轻量前景输入，见 CloneOwnedMaterial）。
+import {
+  AO_PATCH_KEY, ApplyPatches, CloneMaterialBase, IndirectLightingPatches,
+  MakeForegroundContactPatch, PatchesOf, SSR_PATCH_KEY,
+} from "./Script_MaterialPatches.mjs";
 import { OverrideVariants } from "./Script_OverrideVariants.mjs";
 import { FIRST_PERSON_LIGHTING } from "./Data_Tuning_FirstPersonLighting.mjs";
 
@@ -29,12 +32,17 @@ export const FIRST_PERSON_SHADOW_LAYER = 29;
 
 // 级联阴影 chunk（Script_Csm.CsmDirectionalGlsl）里那一行太阳可见度。视模这份材质把整个
 // lights_fragment_begin 就地展开、只换这一行；找不到（low 档没装级联、三方改了写法）就不换，退回原样。
-const WEAPON_LIGHT_GLSL = /* glsl */`
+// 武器环境光缩放放在 <lights_fragment_end>（<aomap_fragment> 之前），与烘焙 aoMap 按物理顺序叠加。
+const WEAPON_ENV_SCALE_GLSL = /* glsl */`
 // 枪的环境光倍数：天空、本地反射图、环境探针、GI 给枪的那份间接光整体乘它（AO 之前）。
 // 黄昏天边很亮，枪上大片面映着它，背光也亮成一片，压一点才读得出逆光；别的时段 1 = 不动。
 float wlEnv = mix( 1.0, uWeaponEnv, uWeaponLightOn );
 reflectedLight.indirectDiffuse *= wlEnv;
-reflectedLight.indirectSpecular *= wlEnv;
+reflectedLight.indirectSpecular *= wlEnv;`;
+
+// 相机轴向武器补光（漫反射 + 宽柔高光）排在 <aomap_fragment> 之后、加总 totalDiffuse/totalSpecular 之前：
+// 它来自镜头前上方（非全向环境光），不应被全向烘焙 aoMap 的 computeSpecularOcclusion 二次压暗。
+const WEAPON_LIGHT_ADD_GLSL = /* glsl */`
 if ( uWeaponLightOn * ( uWeaponLight.x + uWeaponLight.y ) > 0.0 ) {
   // 当地环境亮度：视模此刻映的那张图（本地反射图，关掉时是天空 IBL）在「朝上」与「朝镜头」两个方向的
   // 平均辐亮度。洞里、夜里它就小，补光跟着变弱；不读回 CPU，不加采样器。
@@ -59,6 +67,8 @@ if ( uWeaponLightOn * ( uWeaponLight.x + uWeaponLight.y ) > 0.0 ) {
   reflectedLight.indirectSpecular += uWeaponLightColor * ( uWeaponLight.y * PI * wlLevel * saturate( wlNdl ) )
     * BRDF_GGX( uWeaponLightDir, geometryViewDir, normal, wlMaterial );
 }`;
+
+const TOTAL_DIFFUSE_LINE = "vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;";
 
 const CSM_SUN_LINE = "gCsmSunVisibility = CsmSunVisibility();";
 // 枪受的阳光（武器补光组件 sun）乘在可见度上：只动太阳这一盏，枪口焰、簇状点光照旧
@@ -209,24 +219,37 @@ function CloneOwnedMaterial(material) {
   clone.onBeforeCompile = material.onBeforeCompile;
   clone.customProgramCacheKey = material.customProgramCacheKey;
   clone.userData = { ...(material.userData || {}) };
-  // 装过注册表的材质：照抄它的补丁表、只拿掉 SSR。旧写法按间接光那一套重建整张表，
-  // 顺手把材质着色与国军军装换色/布纹补丁也丢了 —— 高画质下第一人称袖子一直是
-  // GLB 里的土黄纯色，与低头看见的灰蓝军装两个颜色（2026-09-27 查到）。
+  // 装过注册表的材质：照抄它的补丁表，摘掉 SSR 并把前景假深度 GTAO/GTSO 换成轻量接触输入。
+  // 旧写法按间接光那一套重建整张表，顺手把材质着色与国军军装换色/布纹补丁也丢了（2026-09-27 查到）。
+  const ssaoUniforms = clone.userData.ssaoUniforms || null;
   const sourcePatches = PatchesOf(material);
   if (sourcePatches) {
     clone.userData.ssrUniforms = null;
-    ApplyPatches(clone, sourcePatches.filter((patch) => patch.key !== SSR_PATCH_KEY));
+    const nextPatches = [];
+    for (const patch of sourcePatches) {
+      if (patch.key === SSR_PATCH_KEY) continue;
+      if (patch.key === AO_PATCH_KEY && ssaoUniforms) {
+        const fgPatch = MakeForegroundContactPatch(ssaoUniforms);
+        if (fgPatch) nextPatches.push(fgPatch);
+        continue;
+      }
+      nextPatches.push(patch);
+    }
+    ApplyPatches(clone, nextPatches);
   } else if (clone.userData.indirectLightingInjected && clone.userData.ssrUniforms) {
     clone.userData.ssrUniforms = null;
-    ApplyPatches(clone, IndirectLightingPatches({
+    const basePatches = IndirectLightingPatches({
       // ORM 三合一的描述子是纯 JSON，material.clone() 的 userData 深拷能原样带过来；
       // 这里必须一并传，否则视模那份材质会丢掉金属度与材质自带遮蔽（它的
       // metalnessMap / aoMap 已经在底材上被摘掉了，补丁是唯一的读取路径）。
       orm: clone.userData.ormUniforms || null,
-      ssao: clone.userData.ssaoUniforms || null,
+      ssao: ssaoUniforms,
       gi: clone.userData.giUniforms || null,
       ssr: null,
-    }));
+    });
+    ApplyPatches(clone, basePatches.map((patch) => (
+      patch.key === AO_PATCH_KEY && ssaoUniforms ? MakeForegroundContactPatch(ssaoUniforms) : patch
+    )));
   }
   return clone;
 }
@@ -464,21 +487,26 @@ export class FirstPersonSelfShadow {
           vFirstPersonShadowCoord = uFirstPersonShadowMatrix * firstPersonShadowWorld;
         }`);
       const packing = shader.fragmentShader.includes("#include <packing>") ? "" : "#include <packing>";
+      const hasTotalDiffuse = shader.fragmentShader.includes(TOTAL_DIFFUSE_LINE);
       shader.fragmentShader = shader.fragmentShader
         .replace("#include <common>", `#include <common>
 ${packing}
 ${SHADOW_FRAGMENT_GLSL}`)
         .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
-${WEAPON_LIGHT_GLSL}`)
+${WEAPON_ENV_SCALE_GLSL}${hasTotalDiffuse ? "" : `\n${WEAPON_LIGHT_ADD_GLSL}`}`)
         .replace("#include <aomap_fragment>", `#include <aomap_fragment>
         {
           float firstPersonShadow = FirstPersonSelfShadow();
           reflectedLight.directDiffuse *= firstPersonShadow;
           reflectedLight.directSpecular *= firstPersonShadow;
         }`);
+      if (hasTotalDiffuse) {
+        shader.fragmentShader = shader.fragmentShader.replace(TOTAL_DIFFUSE_LINE,
+          `${WEAPON_LIGHT_ADD_GLSL}\n${TOTAL_DIFFUSE_LINE}`);
+      }
     };
     material.customProgramCacheKey = function FirstPersonShadowCacheKey() {
-      return `${previousKey.call(this)}|firstPersonSelfShadow5`;
+      return `${previousKey.call(this)}|firstPersonSelfShadow6`;
     };
     material.userData.firstPersonSelfShadow = true;
     // **不要在这里动 allowOverride**。预通道归属由 Script_Post.MarkForegroundPrepass
