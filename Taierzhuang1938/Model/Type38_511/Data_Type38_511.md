@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v64
+## 当前交付版 v65
 
-游戏使用 `511-heel-lacquer-64`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-cover-edge-65`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 左覆壳下沿过渡 · v65
+
+对照用户标注的底色截图和实物第 18 张照片，沿左覆壳下沿取 299 个截面，收顺下侧钢面的台阶。在相邻钢面重烘窄带底色、粗糙度和微法线，保留细接缝。投影取样中，截面台阶的深度跳变中位数降低约 81%，接缝两侧绿色通道的均方根差降低约 74%。用同机位底色、法线及综合光照复核。可用 `Script_Type38CoverEdge.py --input <v64 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?p=17&n=1) · [覆壳交界重建](../../_blender/Script_Type38CoverEdge.py)
 
 ## 托尾清漆与钢片圆边 · v64
 
