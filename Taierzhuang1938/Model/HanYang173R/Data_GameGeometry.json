@@ -1,6 +1,6 @@
 {
   "sourceSha256": "3f380317c1930c7c141f6f0c0abb415a336354e25b78f24cc7bb9aa8c650a38c",
-  "gameSha256": "256c14f15f1b84199f40d73e90631a2635d1caa022e754016cdf81651319aaf7",
+  "gameSha256": "b6d1b09c45b01af67c2148c1d228ace83cd28ed434e987c2a38b46b626d51016",
   "triangles": 79896,
   "repairedTangents": 45491,
   "parts": [
@@ -868,8 +868,8 @@
     },
     {
       "name": "HanYang173R_rearSight_Atlas9_ORM",
-      "sha256": "3978d0bdcfed947efd5328d0cea2b6093ac3087c2557b6d018a6acda2c7225c5",
-      "sourceSha256": "fd7c1b8c9bde0c5c564ac0f11df0c73d80b0351e3ebd71544462e27403306f44",
+      "sha256": "4946fb91f832319a01205e9be23decc5f879f66738a7727cc7c822ceec915220",
+      "sourceSha256": "31181f8a9309f6aabfec18c43775fdceb19706379835dbba3faedf350e669dc8",
       "mimeType": "image/webp",
       "islandCoverage": 0.404926,
       "rebake": true
@@ -917,16 +917,16 @@
     {
       "name": "MainWood_ContinuousLowerShoulder_BaseColor",
       "mimeType": "image/webp",
-      "sha256": "8da85ea9438834b08102b4c9caad3202ea01a70749b1aaf636cb92adfeee5bab",
-      "sourceSha256": "783603f10eecf6757f754175adb21caff08a79ea11249884b4437f5d88e07b08",
+      "sha256": "55cd2d307d9e40a9950350ef05236cf6a7e68df24f8fb6d0d8a7e53ebb91a04d",
+      "sourceSha256": "1cca5f49fdb7fa7d27cef478b556e683b221ba8f0b8299c34f36cf6ab6d61bfe",
       "islandCoverage": 0.175897,
       "rebake": true
     },
     {
       "name": "MainWood_ContinuousLowerShoulder_ORM",
       "mimeType": "image/webp",
-      "sha256": "354f83481878ed51793805a1bacd22f71b4bd1f498cd691a879bb890416631f6",
-      "sourceSha256": "1eb62eba67a33199f1b1b299a76017ee432c7949056cf5bbef305b766d571769",
+      "sha256": "451e2d80435b7de9eaaff209f3bdb4a9f8a92b488477943628e57f6096a6f9e9",
+      "sourceSha256": "6404f6fb121ab2c0e4bab371ab78bce764b7f4b5db32167927692a5d134483b3",
       "islandCoverage": 0.175897,
       "rebake": true
     },
@@ -941,8 +941,8 @@
     {
       "name": "MainWood_ContinuousLowerShoulder_OilFilm",
       "mimeType": "image/webp",
-      "sha256": "0dca6e91af2e8903e59c154735a4f21d9b1f886db8091d34bb5e636e6f44fa5c",
-      "sourceSha256": "a434fae1d6659dd23031a7c5f03be02d8a3f9f577a6631f6fd256d28b7bb8e81",
+      "sha256": "b3370ee7aa7c6fa5d13c5f6a8c820b633b9950e175c17f1f5514c547fb01f407",
+      "sourceSha256": "c4e0776104e5cc07dd6fc022fad19780256227a3f36393a2ae072a4741347903",
       "islandCoverage": 0.175897,
       "rebake": true
     },
@@ -996,7 +996,7 @@
     }
   ],
   "textureFill": "Closest occupied atlas texel, independently per part, using the rasterized UV mask; lossless WebP. sourceSha256 hashes the final decoded RGB.",
-  "rebake": "R64 mottled satin wear on the two sight rails",
+  "rebake": "R65 stock varnish wear and exposed sight-seat occlusion",
   "surfaceRepair": {
     "band": {
       "maximumDisplacementMm": 8.83437220917257,
@@ -1264,7 +1264,7 @@
     ]
   },
   "materialMatch": {
-    "version": "173R-20261129R64",
+    "version": "173R-20261129R65",
     "woodParts": [
       "FrontWood_ContinuousOval",
       "MainWood_ContinuousLowerShoulder",
@@ -1471,7 +1471,7 @@
   },
   "runtimeLosslessPacking": "Per-image WebP lossless; round-trip RGB equality checked.",
   "exteriorFinish": {
-    "version": "173R-20261129R64",
+    "version": "173R-20261129R65",
     "baseline": "6f302b5dd315a7cec8b5bcebfcf0421302740de45609b2768afcdde4133c068d",
     "newCharts": [
       "ButtCap_LimitedProfileBlend",

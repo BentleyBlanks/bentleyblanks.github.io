@@ -370,6 +370,12 @@ void main() {
         woodTreatment.y=Band(q.x,.793,.846,.937,.979)*railFace;
     } else if(surface>=3 && surface<=5) {
         patina=OxideFlecks(vec2(point.z,point.x+.62*point.y));
+        if(surface==3) {
+            float openShoulder=Band(1.-q.z,.453,.547,.827,.888)
+                              *smoothstep(.958,.988,q.y)*smoothstep(.72,.94,n.y);
+            woodTreatment.x=Band(q.x,.125,.142,.162,.184)*openShoulder;
+            woodTreatment.y=Band(q.x,.822,.841,.870,.891)*openShoulder;
+        }
         if(surface==5) {
             float broadFace=Band(q.y,.529,.602,.678,.782)*smoothstep(.45,.92,abs(n.x));
             float exposedLength=Band(1.-q.z,.474,.557,.907,.979);

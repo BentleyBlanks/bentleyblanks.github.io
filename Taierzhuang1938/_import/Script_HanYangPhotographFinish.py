@@ -20,7 +20,7 @@ from Script_HanYangUsageWear import Byte, Linear, Srgb
 from Script_HanYangWearAndEdges import AtlasImage, Bake, ConvexTurns, MODEL, PartStreams, ReadAsset, REPORT, Smoothstep
 
 BASE = '173R-20261128R42'
-VERSION = '173R-20261129R64'
+VERSION = '173R-20261129R65'
 TARGETS = {STOCK:0, FOREWOOD:1, LEAF:2, SEAT:3, CROSS:4, TUBE:5, REAR_BAND:6, FORE_BAND:8, HANDGUARD:7, FRONT_RETURN:9}
 FILMS = {STOCK: (.99,.32), FOREWOOD: (.99,.29)}
 COAT_NORMAL_RELIEF = {STOCK: .36, FOREWOOD: .49}
@@ -180,6 +180,39 @@ def RefineStockHandledSide(orm, oil, brush, roughnessFactor):
     orm[:,:,1]=Byte(surface)
 
 
+def RefineStockCrownWear(base, orm, oil, masks, detail, treatment):
+    facing=masks[:,:,0].astype(np.float32)/255.
+    impressions=Smoothstep(.048,.37,masks[:,:,3].astype(np.float32)/255.)
+    finish=detail[:,:,1].astype(np.float32)/128.
+    handled=treatment[:,:,6].astype(np.float32)/255.
+    waist=facing*(1.-handled)*Smoothstep(.023,.339,1.-finish)
+    intact=facing*(1.-.79*impressions)
+    remnant=facing*(1.-impressions)*Smoothstep(.006,.035,finish-1.)
+    remnant*=treatment[:,:,5].astype(np.float32)/255.
+
+    rgb=Linear(base)
+    rgb*=1.+intact[:,:,None]*np.array([.074,-.019,-.090],np.float32)
+    rgb*=(1.-.081*intact*handled)[:,:,None]
+    base[:]=Byte(Srgb(rgb))
+    surface=orm[:,:,1].astype(np.float32)/255.
+    surface+=.56*waist*np.maximum(.800-surface,0.)
+    orm[:,:,1]=Byte(surface)
+
+    weightFactor,roughnessFactor=FILMS[STOCK]
+    shape=oil.shape[1::-1]
+    wornFilm=ResizeMask(Byte(waist),shape)
+    survivingFilm=ResizeMask(Byte(remnant),shape)
+    coverage=oil[:,:,0].astype(np.float32)*weightFactor/255.
+    coverage*=1.-.80*wornFilm
+    coverage+=.105*survivingFilm*(weightFactor-coverage)
+    roughness=oil[:,:,1].astype(np.float32)*roughnessFactor/255.
+    wornCoat=wornFilm*Smoothstep(.22,.48,coverage)
+    roughness+=.91*wornCoat*np.maximum(.306-roughness,0.)
+    roughness+=(.165-roughness)*.48*survivingFilm
+    oil[:,:,0]=Byte(coverage/weightFactor)
+    oil[:,:,1]=Byte(roughness/roughnessFactor)
+
+
 def DressWood(name, base, orm, normal, oil, masks, slopes, detail, woodTreatment, beforeWeight):
     zone,polish,matte,scuff=(masks.astype(np.float32)/255.).transpose(2,0,1)
     active=zone>=1./255.
@@ -301,6 +334,7 @@ def DressWood(name, base, orm, normal, oil, masks, slopes, detail, woodTreatment
         RefineStockPigment(base,masks,woodTreatment)
         RefineStockSatin(oil,woodTreatment,FILMS[name][1],newWeight)
         RefineStockHandledSide(orm,oil,woodTreatment[:,:,7],FILMS[name][1])
+        RefineStockCrownWear(base,orm,oil,masks,detail,woodTreatment)
     elif name==FOREWOOD:
         RefineForewoodShoulders(base,oil,masks,woodTreatment)
 
@@ -344,6 +378,14 @@ def RefineSightRailWear(base, orm, masks, detail, treatment):
     rough=orm[:,:,1].astype(np.float32)/255.
     rough+=(np.minimum(.243,rough)-rough)*.70*lowerPolish
     orm[:,:,1]=Byte(np.clip(rough,.16,.85))
+
+
+def RefineSightSeatOcclusion(orm, treatment):
+    """Restore the sampled ambient visibility along the exposed shoulders."""
+    left,right=treatment[:,:,:2].astype(np.float32).transpose(2,0,1)/255.
+    ambient=orm[:,:,0].astype(np.float32)/255.
+    ambient+=left*np.maximum(.597-ambient,0.)+right*np.maximum(.625-ambient,0.)
+    orm[:,:,0]=Byte(ambient)
 
 
 def RefineFrontSteel(name, base, orm, masks, detail, exposedEnd, treatment):
@@ -777,6 +819,10 @@ def Main(source, output):
                     ao[area]=orm[area][:,:,0]
                 elif name not in FLANK_DENSITY:
                     DressSteel(name,base[area],orm[area],normal[area],masks,slopes,detail,flank,woodTreatment)
+                    if name==SEAT:
+                        RefineSightSeatOcclusion(orm[area],woodTreatment)
+                        assert np.all(orm[area][:,:,0]>=ao[area])
+                        ao[area]=orm[area][:,:,0]
                 stats={'tile':list(tile),'coverageMeans':np.round(masks[covered].mean(axis=0)/255.,5).tolist()}
                 if name in FLANK_DENSITY:
                     stats['flankCoverageMean']=round(float(flank[covered].mean())/255.,5)
@@ -796,7 +842,7 @@ def Main(source, output):
     changedViews={i for i,(a,b) in enumerate(zip(original,blocks)) if a!=b}
     assert changedViews-fittedViews=={i for i,name in imageViews.items() if name in changed}
     assert fittedViews<=changedViews
-    description='R64 mottled satin wear on the two sight rails'
+    description='R65 stock varnish wear and exposed sight-seat occlusion'
     exterior=report['exteriorFinish']
     exterior['deviationScope']+=' The surfaceComparisons entries document the exterior bake before the R45 crown and R52 forewood refinements.'
     exterior.update(version=VERSION, photographSurfaceFinish={

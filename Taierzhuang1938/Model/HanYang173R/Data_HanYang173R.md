@@ -396,6 +396,12 @@ A shallow recessed seam separates the dull upper step from the worn lower lip. T
 
 Weathered patches soften the upper rail's reflection. The lower rail catches light in shorter polished stretches. The bake registers the albedo and roughness variation to each rounded steel surface. [Sight photograph](https://armsofchina.com/wp-content/uploads/2026/04/142.jpg)
 
+### R65 stock varnish wear and sight-seat occlusion
+
+Worn varnish interrupts the highlight across the middle of the stock. The surrounding walnut remains warm, and small patches of surviving varnish still catch light at the wrist. The two grazing-light views use the same cameras and lights for each bake. [Stock photograph](https://armsofchina.com/wp-content/uploads/2026/04/145.jpg)
+
+Ambient visibility on the exposed sight-seat shoulders follows the median of the Blender ray samples. The adjustment tapers toward the contact seam under the steel edges. [Sight photograph](https://armsofchina.com/wp-content/uploads/2026/04/142.jpg)
+
 ### Rebuild and inspect
 
 The archived R40 review opens on `Review_StockFlank` with the packed materials, studio world and scene lights enabled. Use `Review_Band` to inspect the front band. Use `Review_Receiver` for the wood-to-steel junction, `Review_ForeWood` and `Review_UnderWood` for the feedback regions, or `Review_Side` for the full silhouette. `gameAssetSha256` identifies the inspected GLB. The band relief and broken finish are an interpretation of visible wear, not a recovered serial number. The Te Papa close-up is the material reference; the [National Museum of China catalogue photograph](https://www.chnmuseum.cn/zp/zpml/gmww/202104/t20210402_249522.shtml) is an additional specimen, not a colour standard or a template for its wear marks.
