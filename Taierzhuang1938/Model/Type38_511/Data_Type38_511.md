@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v88
+## 当前交付版 v89
 
-游戏使用 `511-stock-lower-88`。近景 79,984 三角，普通 NPC 75,376 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-stock-underside-lacquer-89`。近景 79,984 三角，普通 NPC 75,376 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 托尾底面的清漆反光 · v89
+
+以第 60 张底视照复核亮带和较暗的琥珀棕木色。局部减弱清漆和木材表层的宽反光，按木纹细微调整清漆粗糙度。用固定机位在近轴光和漫射光下复核。用 `Script_Type38StockUndersideLacquer.py --input <v88 资产目录> --output <输出目录>` 重建。 [第 60 张实物照](https://photos.imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508/huge/DSC04277%20_Medium_.JPG) · [清漆重建](../../_blender/Script_Type38StockUndersideLacquer.py)
 
 ## 挂环后方的下沿与底面木色 · v88
 
