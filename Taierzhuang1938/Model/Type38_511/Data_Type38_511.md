@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v76
+## 当前交付版 v77
 
-游戏使用 `511-tail-face-76`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-cover-timber-77`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 机匣下方木色与漆面 · v77
+
+对照第 10 张左侧近照，把机匣后段下方的木色收向深红棕。按第 69 张右侧近照补足中段的琥珀色，再顺着木纹过渡到较暗的前段。降低平面上细纹的对比，重烘清漆粗糙度以收敛细长的亮带，边缘圆转和已有凹痕沿用原烘焙。用同机位近轴光与漫射光复核。可用 `Script_Type38CoverTimber.py --input <v76 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [机匣下方木色重建](../../_blender/Script_Type38CoverTimber.py)
 
 ## 尾盘俯视宽度和端面旧钢 · v76
 
