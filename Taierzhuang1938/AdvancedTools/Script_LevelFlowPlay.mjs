@@ -27,9 +27,21 @@ export class LevelFlowPlay {
     // Keyboard events do not cross iframe boundaries. Keep an escape route
     // when a toolbar/sidebar control owns focus while the game is running.
     document.addEventListener("keydown",event=>{
-      if(event.repeat||!this.active||!this.state?.ready||this.launching)return;
+      if(!this.active||!this.state?.ready||this.launching)return;
+      if(event.code==="AltLeft"||event.code==="AltRight"){event.preventDefault();return;}
+      if(event.repeat)return;
       if(event.code==="KeyR"&&this.state.failed){event.preventDefault();this.Retry();}
       if(event.key==="Escape"){event.preventDefault();this.Pause(!this.paused);}
+    });
+    document.addEventListener("keyup",event=>{
+      if(!this.active||!this.state?.ready||this.launching)return;
+      if(event.code!=="AltLeft"&&event.code!=="AltRight")return;
+      event.preventDefault();
+      if(!document.hasFocus()||this.paused||this.state.failed||this.state.opening)return;
+      if(document.activeElement?.matches?.("input, textarea"))return;
+      if(document.activeElement&&document.activeElement!==this.frame)document.activeElement.blur?.();
+      this.RefocusGame();
+      this.frame?.contentWindow?.postMessage({type:"encounter-play-alt-release",token:this.token},location.origin);
     });
     window.addEventListener("message",e=>{
       if(!this.active||e.source!==this.frame?.contentWindow||e.origin!==location.origin||e.data?.token!==this.token)return;

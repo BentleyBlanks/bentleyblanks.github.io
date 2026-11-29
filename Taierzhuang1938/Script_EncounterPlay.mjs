@@ -314,6 +314,7 @@ export class EncounterPlay {
       this.onMessage=e=>{
         if(e.source!==window.parent||e.origin!==location.origin||e.data?.token!==this.token)return;
         if(e.data.type==="encounter-play-layout")this.view.SetLayout(e.data.count);
+        if(e.data.type==="encounter-play-alt-release")this.host.ctx.ReturnFromAlt?.();
         if(e.data.type==="encounter-play-stop")this.Dispose();
       };
       window.addEventListener("message",this.onMessage);

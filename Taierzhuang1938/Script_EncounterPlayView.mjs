@@ -35,8 +35,9 @@ export class EncounterPlayView {
     this.canvas.title="O 切换玩家／观察 · 右键旋转 · WASD 移动 · Q/E 升降 · 中键平移 · 滚轮缩放";
     this.canvas.addEventListener("focus",()=>{this.focused=true;});
     this.canvas.addEventListener("blur",()=>{this.focused=false;this.keys.clear();this.drag=null;});
-    this.canvas.addEventListener("keydown",e=>{if(["KeyW","KeyA","KeyS","KeyD","KeyQ","KeyE","ShiftLeft"].includes(e.code)){e.stopPropagation();e.preventDefault();this.keys.add(e.code);this.mode="free";}});
-    this.canvas.addEventListener("keyup",e=>{this.keys.delete(e.code);e.stopPropagation();});
+    const observerMoveKeys=new Set(["KeyW","KeyA","KeyS","KeyD","KeyQ","KeyE","ShiftLeft"]);
+    this.canvas.addEventListener("keydown",e=>{if(observerMoveKeys.has(e.code)){e.stopPropagation();e.preventDefault();this.keys.add(e.code);this.mode="free";}});
+    this.canvas.addEventListener("keyup",e=>{if(this.keys.delete(e.code)||observerMoveKeys.has(e.code))e.stopPropagation();});
     this.canvas.addEventListener("pointerdown",e=>{e.stopPropagation();this.canvas.focus();this.drag={x:e.clientX,y:e.clientY,button:e.button};this.canvas.setPointerCapture(e.pointerId);});
     this.canvas.addEventListener("pointerup",()=>{this.drag=null;});
     this.canvas.addEventListener("pointercancel",()=>{this.drag=null;});

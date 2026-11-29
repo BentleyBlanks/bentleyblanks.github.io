@@ -46,6 +46,34 @@ try {
   await page.locator("#viewportLayout").selectOption("2");
   const layout=await Probe("layout change");
   assert.ok(layout.after.events>layout.before.events,"Layout control must return keyboard focus");
+  // Alt press/release inside iframe releases pointer lock and returns to game.
+  await page.keyboard.down("AltLeft");
+  const altHeld=await frame.evaluate(()=>Tengxian.Debug.PointerLock());
+  assert.equal(altHeld.mouseFree,true,"Holding Alt inside game must free mouse");
+  assert.equal(altHeld.locked,false,"Holding Alt inside game must release pointer lock");
+  await page.keyboard.up("AltLeft");
+  const altUp=await frame.evaluate(()=>Tengxian.Debug.PointerLock());
+  assert.equal(altUp.mouseFree,false,"Releasing Alt must clear mouseFree");
+  assert.equal(altUp.locked,true,"Releasing Alt must relock pointer");
+  // Holding Alt, clicking an outer editor tab, then releasing Alt on parent must return focus & lock to game.
+  await page.keyboard.down("AltLeft");
+  await page.locator('[data-play-tab="dialogue"]').click();
+  await page.keyboard.up("AltLeft");
+  await page.waitForTimeout(100);
+  const altOuterUp=await frame.evaluate(()=>Tengxian.Debug.PointerLock());
+  assert.equal(altOuterUp.mouseFree,false,"Releasing Alt on outer editor must clear mouseFree");
+  assert.equal(altOuterUp.locked,true,"Releasing Alt on outer editor must return pointer lock to game");
+  const afterOuterAlt=await Probe("outer Alt release");
+  assert.ok(afterOuterAlt.after.events>afterOuterAlt.before.events,"Outer Alt release must return keyboard focus to game");
+  // In dual-viewport mode, pressing & releasing Alt while observer canvas is focused must not leave mouseFree stuck.
+  await frame.locator(".encounterObserver canvas").click();
+  await page.keyboard.down("AltLeft");
+  await page.keyboard.up("AltLeft");
+  const obsAlt=await frame.evaluate(()=>Tengxian.Debug.PointerLock());
+  assert.equal(obsAlt.mouseFree,false,"Observer canvas must not swallow Alt keyup");
+  await frame.locator("canvas").first().click();
+  const mainRelock=await frame.evaluate(()=>Tengxian.Debug.PointerLock());
+  assert.equal(mainRelock.locked,true,"Clicking main canvas after observer Alt must relock pointer");
   // Reproduce a misplaced keyboard focus without changing the running game.
   await page.locator("#pauseGame").focus();await page.keyboard.press("Escape");
   assert.equal(await page.locator("#pauseGame").getAttribute("aria-pressed"),"true","Outer document Escape must pause Play");

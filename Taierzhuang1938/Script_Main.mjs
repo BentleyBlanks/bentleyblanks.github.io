@@ -1066,6 +1066,7 @@ const ctx = {
   Reload,
   RenderScene,
   RequestPointerLock,
+  ReturnFromAlt,
   RespawnPlayer,
   ActivateSlot,
   SeedSoldiers,
@@ -5903,6 +5904,8 @@ let fakeLocked = false;
 // Timeline / 序章审片：Alt 按住期间鼠标归用户，导演自由视线也暂停吃 movement。
 // 单纯 exitPointerLock 不够，真实浏览器里先前 pending 的 request 仍可能稍后成功。
 let altMouseFree = false;
+// 松开 Alt 时若浏览器因缺少用户激活拒绝自动回锁，记一笔：下一次非修饰键按下顺手把锁补上。
+let relockAfterAlt = false;
 // 自己主动交还指针锁（过场、菜单、失焦）不等于玩家按 Esc。
 // 真浏览器会吞掉锁内的 Esc 键，只留下 pointerlockchange，所以必须记住解锁来源。
 let intentionalPointerUnlock = false;
@@ -5988,7 +5991,7 @@ let rawInputActive = false;
  * 抓不到就提示玩家点一下，别让人对着不转的镜头猜。
  * fromClick：这次是玩家在画面上点击发起的（只有这种被「root document」拒才退成右键拖动，见上）。
  */
-function RequestPointerLock({ fromClick = false } = {}) {
+function RequestPointerLock({ fromClick = false, onReject = null } = {}) {
   if (SANDBOX_RANGE?.ownsFrame || SHOT || altMouseFree || UiCapturing() || BlockoutMouseCaptured()) return;
   if (escapeHeld) { lockAfterEscape = true; return; }
   if (FAKE_POINTER_LOCK) {
@@ -5996,6 +5999,7 @@ function RequestPointerLock({ fromClick = false } = {}) {
     return;
   }
   const nudge = (error) => {
+    onReject?.(error);
     if (fromClick && LockRefusedForGood(error)) EnterDragLook();
     // 已经在右键拖动里：点击顺手要的锁被拒是常态，别每下都弹「点一下画面」
     else if (!lockUnavailable) hud?.Hint(T("hud.hint.pointerLock"), 3.0);
@@ -6081,6 +6085,7 @@ function ResetLookSpikeHistory() {
 function ReleasePointerLock() {
   // 等着 Esc 松开再抢的那一下也作废：松开之前又暂停 / 进过场了。
   lockAfterEscape = false;
+  relockAfterAlt = false;
   clearTimeout(lockEchoRetry);
   if (FAKE_POINTER_LOCK) {
     if (fakeLocked) {
@@ -6106,6 +6111,7 @@ function OnPointerLockChange() {
     // 下一次 Esc 被浏览器拿去解锁、页面收不到按键，玩家要按两次才能继续。
     if (menu && menu.open) { ReleasePointerLock(); return; }
     intentionalPointerUnlock = false;
+    relockAfterAlt = false;
     // 要到锁了：这个窗口锁得住，之前的右键拖动是误判（见 lockUnavailable 的注释）
     lockUnavailable = false; dragLooking = false;
     lockGrantedAt = performance.now();
@@ -6796,17 +6802,39 @@ const router = new InputRouter({
 });
 router.Bind(document);
 
+function CanRelockAfterAlt() {
+  return state.running && !state.menu && !state.cutscene && !sandbox?.runtime?.openingActive && !UiCapturing()
+    && !(sandbox?.runtime?.view?.count === 2 && sandbox?.runtime?.view?.focused);
+}
+function ReturnFromAlt() {
+  altMouseFree = false;
+  relockAfterAlt = false;
+  // Timeline 里松 Alt 后仍要能点面板；观察视口占着焦点时也不抢锁；普通玩法则恢复锁定。
+  if (!CanRelockAfterAlt()) return;
+  if (FAKE_POINTER_LOCK) { RequestPointerLock(); return; }
+  RequestPointerLock({
+    onReject: () => {
+      if (!altMouseFree && CanRelockAfterAlt() && !PointerLocked()) relockAfterAlt = true;
+    },
+  });
+}
+
 document.addEventListener("keydown", (event) => {
-  if (event.code !== "AltLeft" && event.code !== "AltRight") return;
-  altMouseFree = true;
-  ReleasePointerLock();
-  event.preventDefault();
+  if (event.code === "AltLeft" || event.code === "AltRight") {
+    altMouseFree = true;
+    ReleasePointerLock();
+    event.preventDefault();
+    return;
+  }
+  if (relockAfterAlt && !altMouseFree && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey
+      && !["Escape", "ShiftLeft", "ShiftRight", "ControlLeft", "ControlRight", "MetaLeft", "MetaRight"].includes(event.code)) {
+    relockAfterAlt = false;
+    if (CanRelockAfterAlt() && !PointerLocked()) RequestPointerLock();
+  }
 });
 document.addEventListener("keyup", (event) => {
   if (event.code !== "AltLeft" && event.code !== "AltRight") return;
-  altMouseFree = false;
-  // Timeline 里松 Alt 后仍要能点面板；普通玩法则恢复原来的锁定手感。
-  if (state.running && !state.menu && !state.cutscene && !sandbox?.runtime?.openingActive && !UiCapturing()) RequestPointerLock();
+  ReturnFromAlt();
   event.preventDefault();
 });
 
@@ -9154,6 +9182,7 @@ function StepFrames(count = 1, dt = 1 / 60, render = true) {
 document.addEventListener("pointerlockchange", OnPointerLockChange);
 window.addEventListener("blur", () => {
   altMouseFree = false;
+  relockAfterAlt = false;
   escapeHeld = false;   // 失焦时按着的 Esc 收不到 keyup
   interact?.CancelHold("blur");
   ReleasePointerLock();
