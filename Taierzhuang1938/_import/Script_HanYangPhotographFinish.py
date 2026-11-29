@@ -20,7 +20,7 @@ from Script_HanYangUsageWear import Byte, Linear, Srgb
 from Script_HanYangWearAndEdges import AtlasImage, Bake, ConvexTurns, MODEL, PartStreams, ReadAsset, REPORT, Smoothstep
 
 BASE = '173R-20261128R42'
-VERSION = '173R-20261129R65'
+VERSION = '173R-20261129R66'
 TARGETS = {STOCK:0, FOREWOOD:1, LEAF:2, SEAT:3, CROSS:4, TUBE:5, REAR_BAND:6, FORE_BAND:8, HANDGUARD:7, FRONT_RETURN:9}
 FILMS = {STOCK: (.99,.32), FOREWOOD: (.99,.29)}
 COAT_NORMAL_RELIEF = {STOCK: .36, FOREWOOD: .49}
@@ -64,9 +64,7 @@ def Raster(context, program, name, streams, indices, tile, atlas):
     draw={'uv':uv,'position':p,'normal':n,'tangent':streams['TANGENT'],'edge':edge}
     sizes=(4,2,4,4)
     if name in FILMS:
-        sizes+=(3,)
-    if name==STOCK:
-        sizes+=(1,)
+        sizes+=(3,4)
     masks,slopes,hit,woodTreatment,*finishRegions=Bake(context,program,(w,h),sizes,[(draw,indices)])
     if finishRegions:
         woodTreatment=np.concatenate((woodTreatment,*finishRegions),axis=2)
@@ -165,6 +163,35 @@ def RefineForewoodShoulders(base, oil, masks, fields):
     oil[:,:,0]=Byte(coverage)
 
 
+def RefineForewoodVarnish(base, orm, oil, masks, fields):
+    """Follow the changing width of the surviving varnish along the forewood."""
+    wear,end,heel,crown=fields[:,:,7:11].astype(np.float32).transpose(2,0,1)/255.
+    dents=Smoothstep(.06,.44,masks[:,:,3].astype(np.float32)/255.)
+    intact=1.-.76*dents
+    temper=np.maximum(wear,.72*end)*intact
+    rgb=Linear(base)
+    rgb*=1.+temper[:,:,None]*np.array([-.079,.001,.065],np.float32)
+    base[:]=Byte(Srgb(rgb))
+    surface=orm[:,:,1].astype(np.float32)/255.
+    surface+=.53*wear*np.maximum(.79-surface,0.)
+    orm[:,:,1]=Byte(surface)
+
+    weightFactor,roughnessFactor=FILMS[FOREWOOD]
+    shape=oil.shape[1::-1]
+    wornFilm,nearBand,earlyFilm,upperFilm=(ResizeMask(Byte(v*intact),shape) for v in (wear,end,heel,crown))
+    coverage=oil[:,:,0].astype(np.float32)*weightFactor/255.
+    remainingFilm=Smoothstep(.035,.086,coverage)
+    coverage*=1.-.67*wornFilm*Smoothstep(.127,.411,coverage)
+    surviving=np.maximum.reduce((.43*nearBand,.155*earlyFilm,.135*upperFilm))
+    coverage+=surviving*remainingFilm*(weightFactor-coverage)
+    roughness=oil[:,:,1].astype(np.float32)*roughnessFactor/255.
+    wornCoat=wornFilm*Smoothstep(.14,.48,coverage)
+    roughness+=.76*wornCoat*np.maximum(.278-roughness,0.)
+    roughness+=(.227-roughness)*np.maximum(.68*nearBand,.39*earlyFilm)*remainingFilm
+    oil[:,:,0]=Byte(coverage/weightFactor)
+    oil[:,:,1]=Byte(roughness/roughnessFactor)
+
+
 def RefineStockHandledSide(orm, oil, brush, roughnessFactor):
     """Soften the worn side of the wrist while the remaining varnish catches light."""
     handled=ResizeMask(brush,oil.shape[1::-1])
@@ -209,6 +236,19 @@ def RefineStockCrownWear(base, orm, oil, masks, detail, treatment):
     wornCoat=wornFilm*Smoothstep(.22,.48,coverage)
     roughness+=.91*wornCoat*np.maximum(.306-roughness,0.)
     roughness+=(.165-roughness)*.48*survivingFilm
+    oil[:,:,0]=Byte(coverage/weightFactor)
+    oil[:,:,1]=Byte(roughness/roughnessFactor)
+
+
+def RefineWristPolish(oil, masks, fields):
+    impressions=Smoothstep(.06,.45,masks[:,:,3].astype(np.float32)/255.)
+    crest=fields[:,:,8].astype(np.float32)/255.
+    retained=ResizeMask(Byte(crest*(1.-impressions)),oil.shape[1::-1])
+    weightFactor,roughnessFactor=FILMS[STOCK]
+    coverage=oil[:,:,0].astype(np.float32)*weightFactor/255.
+    coverage+=.52*retained*(weightFactor-coverage)
+    roughness=oil[:,:,1].astype(np.float32)*roughnessFactor/255.
+    roughness+=(.293-roughness)*.92*retained
     oil[:,:,0]=Byte(coverage/weightFactor)
     oil[:,:,1]=Byte(roughness/roughnessFactor)
 
@@ -335,8 +375,10 @@ def DressWood(name, base, orm, normal, oil, masks, slopes, detail, woodTreatment
         RefineStockSatin(oil,woodTreatment,FILMS[name][1],newWeight)
         RefineStockHandledSide(orm,oil,woodTreatment[:,:,7],FILMS[name][1])
         RefineStockCrownWear(base,orm,oil,masks,detail,woodTreatment)
+        RefineWristPolish(oil,masks,woodTreatment)
     elif name==FOREWOOD:
         RefineForewoodShoulders(base,oil,masks,woodTreatment)
+        RefineForewoodVarnish(base,orm,oil,masks,woodTreatment)
 
 
 def WeightedBlur(values, coverage, sigma):
@@ -648,7 +690,7 @@ def FitReflectiveForewood(streams):
         reference=np.polyval(centre,along)-.009
         flank=reference+.046*height-.147*height**2
         transverse=Smoothstep(.153,.311,y)*(1.-Smoothstep(.855,.928,y))
-        axial=Smoothstep(.126,.232,along)*(1.-Smoothstep(.822,.929,along))
+        axial=Smoothstep(.126,.232,along)*(1.-Smoothstep(.852,.976,along))
         side=Smoothstep(.719,.872,x)
         adjusted=points.copy()
         adjusted[:,0]+=extent[0]*.83*(flank-x)*transverse*axial*side
@@ -842,7 +884,7 @@ def Main(source, output):
     changedViews={i for i,(a,b) in enumerate(zip(original,blocks)) if a!=b}
     assert changedViews-fittedViews=={i for i,name in imageViews.items() if name in changed}
     assert fittedViews<=changedViews
-    description='R65 stock varnish wear and exposed sight-seat occlusion'
+    description='R66 localized forewood satin wear and wrist polish'
     exterior=report['exteriorFinish']
     exterior['deviationScope']+=' The surfaceComparisons entries document the exterior bake before the R45 crown and R52 forewood refinements.'
     exterior.update(version=VERSION, photographSurfaceFinish={

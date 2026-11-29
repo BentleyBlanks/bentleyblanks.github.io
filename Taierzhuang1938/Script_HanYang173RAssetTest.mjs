@@ -396,7 +396,7 @@ for(const node of doc.nodes.filter(node=>node.mesh!==undefined)){
  }
 
 }
-assert.equal(baselineSurface.digest('hex'),'bd2b39aaa685d72b5ba5eb66bd32e338445ddde236490f98ce00692ec0f449a3','the mesh streams match the approved exterior fit');
+assert.equal(baselineSurface.digest('hex'),'de3485c4ed459b9e1438080e4aa3c5bf483f8b5afb7724f7c41d67056753a230','the mesh streams match the approved exterior fit');
 assert.deepEqual(new Set(Object.keys(report.exteriorFinish.inspectionBevels)),bevelParts);
 for(const [name,{before,after,roundedFaces}] of Object.entries(report.exteriorFinish.inspectionBevels)){
  assert(after!==before&&report.parts.find(part=>part.part===name).gameTriangles===after,name+' exports the rounded edges');

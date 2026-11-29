@@ -8,7 +8,7 @@ layout(location=1) out vec2 tangentSlope;
 layout(location=2) out vec4 coverage;
 layout(location=3) out vec4 woodTreatment;
 layout(location=4) out vec3 finishRegions;
-layout(location=5) out float handledSide;
+layout(location=5) out vec4 varnishRegions;
 
 float Hash(vec2 p) {
     vec3 v=fract(p.xyx*vec3(.1031,.11369,.13787));
@@ -308,7 +308,7 @@ void main() {
     float finishOrLane=0.;
     woodTreatment=vec4(0.);
     finishRegions=vec3(0.);
-    handledSide=0.;
+    varnishRegions=vec4(0.);
     if(surface==0) {
         float length=StockLength(point.z);
         patina=FibrePatina(vec2(length,q.x));
@@ -324,8 +324,10 @@ void main() {
         float heel=Band(length,.033,.075,.218,.281)*smoothstep(.47,.84,n.y);
         float wrist=Band(length,.627,.702,.846,.920)*smoothstep(.58,.89,n.y);
         finishRegions=vec3(heel,wrist,smoothstep(.550,.745,length));
-        handledSide=Band(q.x,.538,.574,.674,.722)*Band(length,.625,.665,.813,.869)
-                   *smoothstep(.44,.83,n.y);
+        varnishRegions.x=Band(q.x,.538,.574,.674,.722)*Band(length,.625,.665,.813,.869)
+                        *smoothstep(.44,.83,n.y);
+        varnishRegions.y=Band(length,.676,.708,.743,.781)*Band(q.x,.381,.444,.503,.561)
+                        *smoothstep(.67,.87,n.y)*(.87+.13*patina);
         float polished=Band(length,.029,.170,.433,.520);
         float dry=Band(length,.471,.533,.630,.694);
         float remnant=Band(length,.674,.711,.752,.804);
@@ -356,6 +358,17 @@ void main() {
         float matteShoulder=Band(q.y,.238,.307,.422,.521)
                            *Band(length,.083,.179,.881,.977)*smoothstep(.68,.925,q.x);
         finishRegions=vec3(lowerRim,upperRim,matteShoulder);
+        float visibleFlank=smoothstep(.695,.882,q.x)*smoothstep(.42,.82,abs(n.x));
+        float uneven=.76+.24*rubbedFlakes;
+        float wornLower=Band(length,.392,.540,.737,.865)*Band(q.y,.105,.181,.359,.487);
+        float wornFlank=Band(length,.744,.779,.842,.887)*Band(q.y,.301,.422,.678,.799);
+        varnishRegions.x=max(wornLower,.59*wornFlank)*visibleFlank*uneven;
+        varnishRegions.y=Band(length,.851,.895,.952,.983)*Band(q.y,.277,.414,.757,.900)
+                         *visibleFlank*uneven;
+        varnishRegions.z=Band(length,.050,.136,.353,.493)*Band(q.y,.136,.239,.409,.501)
+                         *visibleFlank*uneven;
+        varnishRegions.w=Band(length,.235,.409,.530,.679)*Band(q.y,.637,.758,.867,.943)
+                         *visibleFlank*uneven;
         finishOrLane=128./255.+(.234*shoulder+.429*wornPolish+.167*rubbedEnd)*fields.x;
     } else if(surface==2) {
         vec2 face=vec2(point.z,point.x+.62*point.y);
