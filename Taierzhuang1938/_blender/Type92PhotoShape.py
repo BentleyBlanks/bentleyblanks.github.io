@@ -431,6 +431,65 @@ def RebuildFront(exterior):
     ),sides=32)
 
 
+def RefineCoolingLower(exterior):
+    # Match the small break in the lower outline without retopologizing the upper sleeve.
+    profile = ((298.8, 0), (300, 1.5), (319.4, 1.7), (320.5, 0))
+    sleeve = ((278, 95.68), (300, 96.62), (353, 97.46))
+
+    def HeightAt(u, stations):
+        for (left, lo), (right, hi) in zip(stations, stations[1:]):
+            if u <= right:
+                return lo + (hi - lo) * (u - left) / (right - left)
+        return stations[-1][1]
+
+    def PhotoRow(point):
+        return 70 + (.035 - point.z) / PHOTO_SCALE
+
+    obj = exterior.collection.objects["CoolingSleeveCore"]
+    origin = obj.location.copy()
+    mesh = bmesh.new()
+    mesh.from_mesh(obj.data)
+    for pixel in (298.8, 319.4, 320.5):
+        planeY = -Along(pixel)
+        faces = []
+        for face in mesh.faces:
+            points = [vertex.co + origin for vertex in face.verts]
+            depths = [point.y for point in points]
+            if min(depths) < planeY < max(depths) and sum(PhotoRow(point) for point in points) / len(points) > 91:
+                faces.append(face)
+        vertices = {vertex for face in faces for vertex in face.verts}
+        edges = {edge for face in faces for edge in face.edges}
+        bmesh.ops.bisect_plane(mesh, geom=list(vertices) + list(edges) + faces,
+                              plane_co=Vector((0, planeY, 0)) - origin,
+                              plane_no=Vector((0, 1, 0)), dist=.000002)
+
+    for vertex in mesh.verts:
+        point = vertex.co + origin
+        u = 50 + (.198 + point.y) / PHOTO_SCALE
+        if profile[0][0] - .00001 <= u <= profile[-1][0] + .00001:
+            rise = HeightAt(u, profile)
+            bottom = HeightAt(u, sleeve)
+            weight = min(1, max(0, (PhotoRow(point) - 90) / (bottom - 90)))
+            vertex.co.z += PHOTO_SCALE * rise * weight
+    mesh.normal_update()
+    mesh.to_mesh(obj.data)
+    mesh.free()
+    for polygon in obj.data.polygons:
+        polygon.use_smooth = True
+    obj.data.set_sharp_from_angle(angle=math.radians(47))
+
+    for index, rise in ((8, 1.36), (9, 1.52), (10, 1.42), (11, .60)):
+        obj = exterior.collection.objects[f"MainCoolingLip{index:02d}"]
+        vertices = obj.data.vertices
+        bottom = min(vertex.co.z for vertex in vertices)
+        center = (bottom + max(vertex.co.z for vertex in vertices)) * .5
+        for vertex in vertices:
+            weight = max(0, (center - vertex.co.z) / (center - bottom))
+            vertex.co.z += PHOTO_SCALE * rise * weight
+        obj.data.update()
+        obj.data.set_sharp_from_angle(angle=math.radians(47))
+
+
 def PhotoEnvelope(exterior, name, surface, stations, *, sides, verticalBias=.58):
     rings=[]
     for pixel, top, bottom in reversed(stations):
@@ -943,4 +1002,5 @@ def BuildPhotoExterior(exterior):
     RebuildBody(exterior)
     RefineReceiverStep(exterior)
     RebuildFront(exterior)
+    RefineCoolingLower(exterior)
     RebuildTripod(exterior)
