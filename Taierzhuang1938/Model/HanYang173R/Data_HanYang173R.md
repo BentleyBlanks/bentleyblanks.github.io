@@ -442,6 +442,10 @@ Fine abrasion along the sight edge and front-band rim appears in tangent-space n
 
 The wrist and forewood have less continuous polish across their wider worn patches. The varnish retouch follows occupied UV islands and the exposed fibres carry fine directional relief. The photographs are compared with the same varnish materials in the game inspection bench. [Stock photograph](https://armsofchina.com/wp-content/uploads/2026/04/145.jpg) · [Side photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg)
 
+### R75 shaped varnish wear
+
+The rubbed shoulder carries a thinner oil film. The surviving polish follows the crest at the far end of the wrist highlight. The film on the forewood thins near the front band. The review records highlight coverage in the stock photograph and the forewood under two raking lights. [Stock photograph](https://armsofchina.com/wp-content/uploads/2026/04/145.jpg) · [Side photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg)
+
 ### Rebuild and inspect
 
 The archived R40 review opens on `Review_StockFlank` with the packed materials, studio world and scene lights enabled. Use `Review_Band` to inspect the front band. Use `Review_Receiver` for the wood-to-steel junction, `Review_ForeWood` and `Review_UnderWood` for the feedback regions, or `Review_Side` for the full silhouette. `gameAssetSha256` identifies the inspected GLB. The band relief and broken finish are an interpretation of visible wear, not a recovered serial number. The Te Papa close-up is the material reference; the [National Museum of China catalogue photograph](https://www.chnmuseum.cn/zp/zpml/gmww/202104/t20210402_249522.shtml) is an additional specimen, not a colour standard or a template for its wear marks.

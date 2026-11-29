@@ -20,7 +20,7 @@ from Script_HanYangUsageWear import Byte, Linear, Srgb
 from Script_HanYangWearAndEdges import AtlasImage, Bake, ConvexTurns, MODEL, PartStreams, ReadAsset, REPORT, Smoothstep
 
 BASE = '173R-20261128R42'
-VERSION = '173R-20261129R74'
+VERSION = '173R-20261129R75'
 TARGETS = {STOCK:0, FOREWOOD:1, LEAF:2, SEAT:3, CROSS:4, TUBE:5, REAR_BAND:6, FORE_BAND:8, HANDGUARD:7, FRONT_RETURN:9}
 FILMS = {STOCK: (.99,.32), FOREWOOD: (.99,.29)}
 COAT_NORMAL_RELIEF = {STOCK: .36, FOREWOOD: .49}
@@ -436,6 +436,34 @@ def BalanceVarnishDetail(name, oil, masks, fields, covered):
         polished=Smoothstep(.64,.92,core)*Smoothstep(.58,.84,original[:,:,0])
         result[:,:,0]+=.56*polished*np.maximum(weightFactor-result[:,:,0],0.)
     oil[:,:,:2]=Byte(result/(scales*255.))
+
+
+def RetouchVarnish(context, program, name, streams, indices, oil, masks, fields):
+    """Place the surviving polish on the wrist crest and exposed forewood."""
+    points,normals=streams['POSITION'],streams['NORMAL']
+    program['surface']=TARGETS[name]
+    program['lower']=tuple(points.min(axis=0))
+    program['upper']=tuple(points.max(axis=0))
+    draw={'uv':streams['TEXCOORD_0'],'position':points,'normal':normals}
+    shape=oil.shape[1::-1]
+    patches,=Bake(context,program,shape,(3,),[(draw,indices)])
+    covered=patches[:,:,2]==255
+    assert covered.any(),name
+    if not covered.all():
+        nearest=distance_transform_edt(~covered,return_distances=False,return_indices=True)
+        patches=patches[nearest[0],nearest[1]]
+    burnished,worn=patches[:,:,:2].astype(np.float32).transpose(2,0,1)/255.
+    factor=FILMS[name][0]
+    coverage=oil[:,:,0].astype(np.float32)*factor/255.
+    if name==STOCK:
+        scars=Smoothstep(.058,.44,ResizeMask(masks[:,:,3],shape))
+        grain=ResizeMask(fields[:,:,13],shape)
+        retained=.560+.084*(grain-.5)
+        coverage+=.88*burnished*(1.-scars)*np.maximum(retained-coverage,0.)
+        coverage*=1.-.57*worn
+    else:
+        coverage-=.84*worn*np.maximum(coverage-.14,0.)
+    oil[:,:,0]=Byte(coverage/factor)
 
 
 def RefineLeafPatina(base, orm, masks):
@@ -990,6 +1018,8 @@ def Main(source, output):
     shader=Path(__file__).with_name('Shader_HanYangPhotographFinish.frag').read_text(encoding='utf-8-sig')
     program=context.program(vertex_shader=VERTEX,fragment_shader='#version 330\n'+shader)
     varnishProgram=context.program(vertex_shader=VERTEX,fragment_shader='#version 330\n#define VARNISH_MICRODETAIL\n'+shader)
+    retouchShader=Path(__file__).with_name('Shader_HanYangVarnishRetouch.frag').read_text(encoding='utf-8-sig')
+    retouchProgram=context.program(vertex_shader=VERTEX,fragment_shader='#version 330\n'+retouchShader)
     films={}
     try:
         for slot,parts in groups.items():
@@ -1013,6 +1043,7 @@ def Main(source, output):
                     film=AtlasImage(doc,coat['clearcoatTexture'])
                     oil=Pixels(film)
                     DressWood(name,orm[area],normal[area],oil,masks,slopes,detail,woodTreatment,coat['clearcoatFactor'],covered)
+                    RetouchVarnish(context,retouchProgram,name,streams,indices,oil,masks,woodTreatment)
                     strength,roughness=FILMS[name]
                     coatNormal=dict(material['normalTexture'])
                     coatNormal['scale']=coatNormal.get('scale',1.)*COAT_NORMAL_RELIEF[name]
@@ -1044,6 +1075,7 @@ def Main(source, output):
             for image,data in zip(images,(base,orm,normal)):
                 Store(image,data)
     finally:
+        retouchProgram.release()
         varnishProgram.release()
         program.release()
         context.release()
@@ -1052,7 +1084,7 @@ def Main(source, output):
     changedViews={i for i,(a,b) in enumerate(zip(original,blocks)) if a!=b}
     assert changedViews-fittedViews=={i for i,name in imageViews.items() if name in changed}
     assert fittedViews<=changedViews
-    description='R74 balanced timber varnish and fibre detail'
+    description='R75 shaped varnish wear at the wrist and front band'
     exterior=report['exteriorFinish']
     exterior['deviationScope']+=' The surfaceComparisons entries document the exterior bake before the R45 crown and R52 forewood refinements.'
     exterior.update(version=VERSION, photographSurfaceFinish={

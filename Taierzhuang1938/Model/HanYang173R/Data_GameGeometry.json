@@ -1,6 +1,6 @@
 {
   "sourceSha256": "3f380317c1930c7c141f6f0c0abb415a336354e25b78f24cc7bb9aa8c650a38c",
-  "gameSha256": "b6ef09900051703cd930149cb68aeaf1f6e1916b07823fdc64012e80d2423591",
+  "gameSha256": "cef4e16541ec365bea87657bd8e7b8bd0327df5b56d8582a6cf7ae2639fbd056",
   "triangles": 79896,
   "repairedTangents": 45491,
   "parts": [
@@ -909,8 +909,8 @@
     {
       "name": "FrontWood_ContinuousOval_OilFilm",
       "mimeType": "image/webp",
-      "sha256": "0b4c60d046c9e6b6c3ca98c8727531ee927a41c0fa483390cde5783aee4e8808",
-      "sourceSha256": "c8ae11c4a7caeba27084a043ef6688651b1570f5649de0703d50fdb784328419",
+      "sha256": "23253d2599d294c714ff44740a8931af20e598f81292d33803e7fd9945d8f3e2",
+      "sourceSha256": "1e8235e4620f41be2119327140891c41eed54c7e222d992d712b2b8a88535771",
       "islandCoverage": 0.261859,
       "rebake": true
     },
@@ -941,8 +941,8 @@
     {
       "name": "MainWood_ContinuousLowerShoulder_OilFilm",
       "mimeType": "image/webp",
-      "sha256": "d339ee5f5c0067bf2a29de5de1424c5795c8acf6047270c8515816c86c4f8506",
-      "sourceSha256": "0f88f34f7699d745d0f86a30905c684bc8337d92275196e5c440fb60691b4453",
+      "sha256": "8172ef232ecb7bdacf7fa8b26f16e17f5e8ee1f116fad0d532aecbc988dff7a9",
+      "sourceSha256": "1a5e04c2cce22caf196643d0768de645af3e32f71dacea60746ce0eeb68f40d4",
       "islandCoverage": 0.175897,
       "rebake": true
     },
@@ -996,7 +996,7 @@
     }
   ],
   "textureFill": "Closest occupied atlas texel, independently per part, using the rasterized UV mask; lossless WebP. sourceSha256 hashes the final decoded RGB.",
-  "rebake": "R74 balanced timber varnish and fibre detail",
+  "rebake": "R75 shaped varnish wear at the wrist and front band",
   "surfaceRepair": {
     "band": {
       "maximumDisplacementMm": 8.83437220917257,
@@ -1264,7 +1264,7 @@
     ]
   },
   "materialMatch": {
-    "version": "173R-20261129R74",
+    "version": "173R-20261129R75",
     "woodParts": [
       "FrontWood_ContinuousOval",
       "MainWood_ContinuousLowerShoulder",
@@ -1471,7 +1471,7 @@
   },
   "runtimeLosslessPacking": "Per-image WebP lossless; round-trip RGB equality checked.",
   "exteriorFinish": {
-    "version": "173R-20261129R74",
+    "version": "173R-20261129R75",
     "baseline": "6f302b5dd315a7cec8b5bcebfcf0421302740de45609b2768afcdde4133c068d",
     "newCharts": [
       "ButtCap_LimitedProfileBlend",
