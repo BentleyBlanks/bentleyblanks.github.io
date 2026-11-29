@@ -1,9 +1,9 @@
 {
   "schema": "Type38_511RuntimeSource",
-  "version": 143,
+  "version": 145,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "1b9dede8c5d006f56db3a66eecf172c19fb3349df3a66d42fc63fd94551d0d41",
+  "runtimeSha256": "c727ae69292284142ccf3a843c08c15f8a0e8687eb17e3c817f9a12d7c3a43a0",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
   "triangles": 79942,
@@ -34,20 +34,20 @@
     {
       "index": 0,
       "name": "Texture_Type38_BodyBatch01_normalTexture",
-      "bytes": 2349934,
-      "sha256": "248f1bbc93700e19d6c0f17c36797e96680a924b63862a066b7de1168673bffa"
+      "bytes": 2356046,
+      "sha256": "9cca4a631a9780aad8347457d45b3ffdec4e461467a63347b058a5168b6e5732"
     },
     {
       "index": 1,
       "name": "Texture_Type38_BodyBatch01_baseColorTexture",
-      "bytes": 2619047,
-      "sha256": "50d2133dd47fe065b37e7a215b270e8439b886e4c33b7c0baeccbe2ad0302b52"
+      "bytes": 2619899,
+      "sha256": "3053de09128fc2642893f8ac9b55cb2ec6d98313607451a77a6e2f437b6f0b71"
     },
     {
       "index": 2,
       "name": "Texture_Type38_BodyBatch01_metallicRoughnessTexture",
-      "bytes": 2468358,
-      "sha256": "4312a905add29a2835a451a376e5816365c9d812015b8d40ca42bcada32fe05a"
+      "bytes": 2477152,
+      "sha256": "43c2372cd85185587c2a082c0d5861672695fef1f76f144d2ce9c66993c44f4a"
     },
     {
       "index": 3,
@@ -1854,6 +1854,16 @@
     "referencePhotos": [
       20,
       69
+    ]
+  },
+  "sideSteel": {
+    "images": [
+      0,
+      1,
+      2
+    ],
+    "referencePhotos": [
+      18
     ]
   }
 }
