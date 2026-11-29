@@ -20,7 +20,7 @@ from Script_Type38Surface import Ramp, SaveType38Assets, SurfaceAtlas, WoodUseDe
 from Script_Type38TailProfile import Track
 
 
-def RebakeWoodCavities(doc, views):
+def RebakeWoodCavities(doc, views, window=None):
     primitive, material, span = Surface(doc, STOCK)
     index, orm = Texture(doc, views, material['occlusionTexture'])
     _, normal = Texture(doc, views, material['normalTexture'])
@@ -31,6 +31,9 @@ def RebakeWoodCavities(doc, views):
                                         indexSpan=span, faceDirections=True)
     side, up, length, nx, ny, _, _ = np.moveaxis(field[:, :, :7], -1, 0)
     lengthRange = Ramp(-.045, -.007, length) * (1 - Ramp(.163, .211, length))
+    if window is not None:
+        start, full, fade, end = window
+        lengthRange *= Ramp(start, full, length) * (1 - Ramp(fade, end, length))
     underside = padded * lengthRange * Ramp(.24, .80, -ny)
     active = valid & (underside > .004)
     wood, (woodPositions, _, _) = Track(doc, views, STOCK)

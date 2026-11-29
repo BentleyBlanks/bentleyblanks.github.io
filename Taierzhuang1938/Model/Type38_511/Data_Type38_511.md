@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v56
+## 当前交付版 v57
 
-游戏使用 `511-stock-finish-56`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-wrist-contour-57`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 握颈下缘与接触遮蔽 · v57
+
+按第 61 张实物侧照收顺握颈下缘，用馆藏的无遮挡侧照辅助判断圆转。沿模型取 241 个截面拟合下缘，由实际游戏掌面检查约束前段下缘的收圆幅度。三种姿态下掌面最近距离与 v56 一致。用 25,109 个表面样点重烘改形处的接触和木孔 AO。可用 `Script_Type38WristContour.py --input <v56 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [馆藏侧照](https://collection.nam.ac.uk/detail.php?acc=1993-04-55-1) · [握颈外形重建](../../_blender/Script_Type38WristContour.py)
 
 ## 顺纹遮蔽与右侧木色 · v56
 
