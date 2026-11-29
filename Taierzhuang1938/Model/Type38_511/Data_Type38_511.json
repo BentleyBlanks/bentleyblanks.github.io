@@ -1,9 +1,9 @@
 {
   "schema": "Type38_511RuntimeSource",
-  "version": 77,
+  "version": 79,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "f5ee75b63812a2c4ee005cbe8944fa7426a7310a8f0c8fad78c850e733355948",
+  "runtimeSha256": "b548671114790c13ba450b378a51b6bc176a26b91dac62b6f2d8537c24ffcb9a",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
   "triangles": 79894,
@@ -52,14 +52,14 @@
     {
       "index": 3,
       "name": "Texture_Type38_BodyBatch02_baseColorTexture",
-      "bytes": 2679750,
-      "sha256": "3e6f6d71241e37a2ff8ebe702ceb4cedb12fb8b0e0d4557ad320a9586aca000b"
+      "bytes": 2679290,
+      "sha256": "2a644e36b6a4115e1001a2b57df40af2fa384af206cc979e86b9318d3369e3ac"
     },
     {
       "index": 4,
       "name": "Texture_Type38_BodyBatch02_metallicRoughnessTexture",
-      "bytes": 2349989,
-      "sha256": "f665879b71cab936416e7e91678e7f03a4245a51fea96f4c32da8b52e9b0ee2d"
+      "bytes": 2340432,
+      "sha256": "ebcdbbfc0334a16fd96dc8d746ac8c8dab43d14ec4be82609c1dded01bc84e8b"
     },
     {
       "index": 5,
@@ -214,14 +214,14 @@
     {
       "index": 30,
       "name": "Texture_Type38_FrontSightBatch11_baseColorTexture",
-      "bytes": 662931,
-      "sha256": "3c0587ac3a37c512e1b3b4ed35b1616c0ffd1d94a351cbd2f45ce20a614ca601"
+      "bytes": 650061,
+      "sha256": "3e266dffb215b3ad1f7603c885294b5fd4d12bfbbd264c920c83ee779acde85d"
     },
     {
       "index": 31,
       "name": "Texture_Type38_FrontSightBatch11_metallicRoughnessTexture",
-      "bytes": 663272,
-      "sha256": "a1c2658ea7c5ec502b6f1aa0353c763beae8b292705361bcb677df2e7df9eebf"
+      "bytes": 652206,
+      "sha256": "2e8bfb4fc211fa6e55489dc5dbc77ee22aea6d1cb3edf0e1ea097a4b1ca051e6"
     },
     {
       "index": 32,
@@ -1438,6 +1438,14 @@
       19,
       20,
       21
+    ]
+  },
+  "frontPatina": {
+    "images": [
+      3,
+      4,
+      30,
+      31
     ]
   }
 }
