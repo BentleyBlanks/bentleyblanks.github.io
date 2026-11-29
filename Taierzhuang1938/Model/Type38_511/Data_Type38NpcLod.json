@@ -2,7 +2,7 @@
   "schema": "Type38NpcSightLod",
   "version": 1,
   "generator": "_blender/Script_Type38NpcLod.py",
-  "sourceSha256": "b1c0f7508a6fbdc054273431e149f17f60bb77890568a6b544cafa765cb64c75",
+  "sourceSha256": "f5ee75b63812a2c4ee005cbe8944fa7426a7310a8f0c8fad78c850e733355948",
   "sha256": "a2bc96ecb436b06d1f3bcc6843d0be8ac77d7c5bd9d931abd54b7cc7d6245809",
   "part": "Exterior_FoldedFrame12",
   "before": 5760,
