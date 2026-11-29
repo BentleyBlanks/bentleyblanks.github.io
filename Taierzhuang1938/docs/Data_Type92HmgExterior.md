@@ -69,9 +69,11 @@
 
 按同一侧照复校较宽散热套筒与前肩接圈之间的下缘，以及下方凸缘末端。局部取样叠合由 96.58% 升至 97.50%，多出的明确背景覆盖由 17 减至 11 个像素，未覆盖的明确暗部由 11 减至 8 个像素。枪体侧影达到 96.09%，导出面数为 31,566。闭合外壳、导回材质、枪身接合及脚架落地已复核。
 
+根据枪尾馆藏侧照收窄顶端的小隆起，局部轮廓叠合由 94.29% 升至 98.51%，遮住明确背景的像素由 33 减至 5，明确暗部缺失保持为 3 个像素。后盖底缘补足一小段弧度，取样窗叠合由 96.02% 升至 96.31%。枪体侧影达到 96.25%，面数为 31,566。后盖、机匣、木柄和脚架原有接合及落地平面均已复核。
+
 ## 本机重建
 
-可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/ForwardJoin/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
+可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/RearCrest/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
 
 ```powershell
 node scripts/Script_BlenderMcp.mjs start --task Type92HmgExterior

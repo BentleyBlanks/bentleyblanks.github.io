@@ -16,7 +16,7 @@ from TzmCore import AUTHORED_NORMAL_LAYER, Node
 PROJECT = Path(__file__).resolve().parents[1]
 ASSET_ID = "Type92Hmg"
 SOURCE_ROOT = Path(os.environ.get("TZ1938_TYPE92_HMG_SOURCE") or
-                   Path.home() / "OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/ForwardJoin")
+                   Path.home() / "OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/RearCrest")
 REST_POSE = "Type92HmgExterior"
 ATLAS_UV = "FinishAtlas"
 GAME_TO_BLEND = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))

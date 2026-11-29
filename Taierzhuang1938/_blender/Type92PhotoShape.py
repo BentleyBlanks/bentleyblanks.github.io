@@ -300,13 +300,19 @@ def RebuildBody(exterior):
         (226, 50, 82, .047, .015), (235, 56, 77, .038, .011),
     ), refine=RaiseCoverShoulder)
     # The heel of the cover rounds into a shallow skirt along the receiver.
+    def ShapeHeelBottom(point):
+        u, v = PhotographPosition(point)
+        heel = max(0, min((u - 58) / 8, (75 - u) / 9))
+        lowerEdge = min(1, max(0, (v - 106) / 11))
+        point.y -= PHOTO_SCALE * .5 * heel * lowerEdge
+
     Housing(exterior, "RoundedRearPlate", "ContactSteel", (
         (49, 53, 110, .026, .010), (51, 48, 116, .031, .012),
         (58, 47, 116.8, .036, .011), (66, 48.7, 115.8, .036, .011),
         (70, 50.8, 114.8, .034, .010), (75, 50.5, 110.6, .030, .008),
         (77.5, 51.1, 107, .027, .007), (84, 51.4, 106.7, .025, .006),
         (87, 54, 103.2, .021, .0045),
-    ))
+    ), refine=ShapeHeelBottom)
     def LiftRailEnd(point):
         u, v = PhotographPosition(point)
         end = min(1, max(0, (u - 196) / 32))
@@ -335,7 +341,15 @@ def RebuildBody(exterior):
     PhotoBox(exterior, "LowerShoulderLug", "ContactSteel", 189.532821, 201.532821, 98, 115, .038, .005)
     Shaft(exterior,"RoundedTopCoverMark","ContactSteel",(-.010,Up(49.8),Along(201)),
           (-.010,Up(44.3),Along(201)),.012,28)
-    PhotoBox(exterior, "RearSilhouetteCrest", "ContactSteel", 54, 65, 43.5, 52, .025, .0036, -.012)
+
+    def NarrowRearCrest(point):
+        u, v = PhotographPosition(point)
+        shoulder = min(1, max(0, (52 - v) / 8.5)) ** .821509
+        point.z -= PHOTO_SCALE * shoulder * (3.154624 - .851114 * (u - 59.5))
+        point.y -= PHOTO_SCALE * shoulder * 1.000055
+
+    PhotoBox(exterior, "RearSilhouetteCrest", "ContactSteel", 54, 65, 43.5, 52, .025, .0036, -.012,
+             refine=NarrowRearCrest)
     for side in (-1, 1):
         sideName = "Near" if side < 0 else "Far"
         if side > 0:
