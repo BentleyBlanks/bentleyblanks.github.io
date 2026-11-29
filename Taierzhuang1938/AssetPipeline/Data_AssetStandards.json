@@ -210,7 +210,7 @@
       "name": "汉阳造173R（当前手持与世界模型）",
       "pack": "HanYang173R/Model_HanYang173R.glb",
       "sourceTriangles": 295470,
-      "actualTriangles": 79513,
+      "actualTriangles": 79896,
       "targetTriangles": 80000,
       "policy": "target",
       "sourceTexture": "用户提供的Dots 173R几何；Poly Haven的CC0黑胡桃木、旧木表面及钢板独立颜色、粗糙度、法线与钢板金属遮罩；归档逐图校验",

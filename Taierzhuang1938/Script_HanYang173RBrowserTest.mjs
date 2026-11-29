@@ -21,6 +21,13 @@ try{
   g.interact.hooks.TakeWeapon('HanYang',5);g.Debug.WeaponRange.GoTo('firing');
   g.player.health=100;g.player.spawnGrace=999;g.player.pitch=0;g.player.aimPitch=0;g.StepFrames(90);
   const meshes=[];vm.rig.group.traverse(o=>{if(o.userData.hanYang173RPart)meshes.push(o);});
+  const gl=g.renderer.getContext();
+  function SharesCoatSampler(material,sourceSampler,removedSampler,coefficient){
+    const program=g.renderer.properties.get(material).currentProgram?.program;
+    return !!program && gl.getUniformLocation(program,sourceSampler)!==null
+      && gl.getUniformLocation(program,coefficient)!==null
+      && gl.getUniformLocation(program,removedSampler)===null;
+  }
   const world=g.actorFactory.ModelInstance('HanYang');
   const result={version:vm.rig.assetVersion,triangles:meshes.reduce((n,m)=>n+(m.geometry.index?.count||m.geometry.attributes.position.count)/3,0),
    parts:meshes.reduce((sum,mesh)=>sum+(mesh.userData.hanYangPartRanges?.length||1),0),
@@ -29,14 +36,17 @@ try{
     regions:m.userData.hanYangPartRanges?.map(region=>region.name)||[m.userData.hanYang173RPart],role:m.userData.weaponPart,authored:m.material.userData.preserveAuthoredPbr,materialClass:m.material.userData.externalMaterialClass,skin:m.material.userData.materialShadingSurface?.skin,baseFilter:m.material.map?.anisotropy,coatFilter:m.material.clearcoatMap?.anisotropy,base:m.material.map?.colorSpace,normal:m.material.normalMap?.colorSpace,
     orm:m.material.roughnessMap?.colorSpace,folded:!m.material.metalnessMap,patches:PatchesOf(m.material).map(p=>p.key),
     color:m.material.color.toArray(),metalness:m.material.metalness,roughness:m.material.roughness,specular:m.material.specularIntensity??1,
-    coat:m.material.clearcoat??0,coatRough:m.material.clearcoatRoughness??0,filmMap:!!m.material.clearcoatMap,filmSpace:m.material.clearcoatMap?.colorSpace}))};
+    coat:m.material.clearcoat??0,coatRough:m.material.clearcoatRoughness??0,filmMap:!!m.material.clearcoatMap,
+    filmSpace:m.material.clearcoatMap?.colorSpace,
+    coatSharesNormal:SharesCoatSampler(m.material,'normalMap','clearcoatNormalMap','clearcoatNormalScale'),
+    coatSharesRoughness:SharesCoatSampler(m.material,'clearcoatMap','clearcoatRoughnessMap','clearcoatRoughness')}))};
   for(const m of world.meshes)m.geometry.dispose();
   const roof=new THREE.Mesh(new THREE.BoxGeometry(12,.2,12),new THREE.MeshStandardMaterial({color:0x666666,roughness:1}));
   roof.name='HanYangLightingShadowFixture';roof.position.copy(g.player.position);roof.position.y+=4;roof.castShadow=true;roof.visible=false;g.scene.add(roof);window.__hyRoof=roof;
   return result;
  });
- assert.equal(evidence.identity.version,'173R-20261128R43');assert.equal(evidence.identity.triangles,79513);
- assert.equal(evidence.identity.worldTriangles,79513);assert.equal(evidence.identity.parts,44);assert(evidence.identity.privateGeometry);
+ assert.equal(evidence.identity.version,'173R-20261129R64');assert.equal(evidence.identity.triangles,79896);
+ assert.equal(evidence.identity.worldTriangles,79896);assert.equal(evidence.identity.parts,44);assert(evidence.identity.privateGeometry);
  assert.equal(evidence.identity.drawMeshes,13);
  assert.equal(evidence.identity.worldDrawMeshes,13);
  assert(evidence.identity.materials.some(m=>m.role==='body'&&m.regions.includes('RearOuterCover_RoundedSideReturn')),
@@ -48,9 +58,13 @@ try{
   assert(Math.abs(material.specular-expected)<1e-5,material.part+' preserves its authored specular response after calibration');
  }
  const oil=timber.find(material=>material.part.startsWith('MainWood_'));
- assert(oil.filmMap&&Math.abs(oil.coat-.55)<1e-5&&Math.abs(oil.coatRough-.145)<1e-5&&['','srgb-linear'].includes(oil.filmSpace),'the game binds the linear crest-finish mask and both physical factors');
+ assert(oil.filmMap&&Math.abs(oil.coat-.99)<1e-5&&Math.abs(oil.coatRough-.32)<1e-5&&['','srgb-linear'].includes(oil.filmSpace),'the game binds the linear crest-finish mask and both physical factors');
  const foreOil=timber.find(material=>material.part.startsWith('FrontWood_'));
- assert(foreOil.filmMap&&Math.abs(foreOil.coat-.62)<1e-5&&Math.abs(foreOil.coatRough-.216)<1e-5&&['','srgb-linear'].includes(foreOil.filmSpace),'front film has its own linear wear mask and broad reflection');
+ assert(foreOil.filmMap&&Math.abs(foreOil.coat-.99)<1e-5&&Math.abs(foreOil.coatRough-.29)<1e-5&&['','srgb-linear'].includes(foreOil.filmSpace),'front film has its own linear wear mask and broad reflection');
+ assert([oil,foreOil].every(material=>material.coatSharesNormal&&material.patches.includes('sharedCoatNormal1')),
+   'both worn oil layers use the base normal sampler in the linked game shaders');
+ assert([oil,foreOil].every(material=>material.coatSharesRoughness&&material.patches.includes('sharedClearcoat1')),
+   'both varnished parts use the green channel of their oil sampler for satin roughness');
  assert(timber.filter(material=>material!==oil&&material!==foreOil).every(material=>!material.filmMap&&material.coat===0));
  for(const m of evidence.identity.materials){
   const isWood=/^(MainWood_|FrontWood_|UpperWood_)/.test(m.part);

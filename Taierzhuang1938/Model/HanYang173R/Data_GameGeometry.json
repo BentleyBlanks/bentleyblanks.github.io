@@ -1,7 +1,7 @@
 {
   "sourceSha256": "3f380317c1930c7c141f6f0c0abb415a336354e25b78f24cc7bb9aa8c650a38c",
-  "gameSha256": "4a2fdd2c886f52169b53977710e038ed16de03d5bdeedb0f9c14e6e1c12c4795",
-  "triangles": 79513,
+  "gameSha256": "256c14f15f1b84199f40d73e90631a2635d1caa022e754016cdf81651319aaf7",
+  "triangles": 79896,
   "repairedTangents": 45491,
   "parts": [
     {
@@ -52,7 +52,7 @@
     {
       "part": "FrontSideBoss_LowRoundedExterior",
       "sourceTriangles": 716,
-      "gameTriangles": 489,
+      "gameTriangles": 872,
       "gameToSourceMaxM": 9.102296462515369e-05,
       "sourceToGameMaxM": 0.0001797493314370513,
       "gameplayAdaptation": null,
@@ -668,24 +668,24 @@
   "texturePayloads": [
     {
       "name": "HanYang173R_body_Atlas1_BaseColor",
-      "sha256": "7db895bf1d5eb4d06ec632d4f704ea704807276a0286223f20e2e8e8409720e1",
-      "sourceSha256": "ec831df7bbb8e093ece341525a2a9d54f29a7468f590ce9ead92d0dba0932556",
+      "sha256": "ece03fe8527177fd929a47d19bd70c8bb5a0135f2d85b91db12b846cc657a8b2",
+      "sourceSha256": "9c4cb020b70de1cb5f40241edb0a831690f3637afc94be15a742d952b96a0bd2",
       "mimeType": "image/webp",
       "islandCoverage": 0.407206,
       "rebake": true
     },
     {
       "name": "HanYang173R_body_Atlas1_ORM",
-      "sha256": "50d8a50c94846177960d41b65fa13f7ed9f32df24fb771c8b3c7ef97d2ea573d",
-      "sourceSha256": "596949f5bb8b93f02f8365f812b5c0f62a449159c958b18c7e6fea1b493c1571",
+      "sha256": "a112eedc317697d2e18310e084966fd9f684b98ac46b67ef8bb85e359b3f43aa",
+      "sourceSha256": "09fa4c83d49b7cd22f6ea31a79dcaa2662eb525bc59fe5d69c76bf832d4707ce",
       "mimeType": "image/webp",
       "islandCoverage": 0.407206,
       "rebake": true
     },
     {
       "name": "HanYang173R_body_Atlas1_Normal",
-      "sha256": "688fc723b3c250af0307c80328b0433ff911ee93047970a50dc2d846b4ecd76a",
-      "sourceSha256": "ba2356fe9368eb1468d114cc318e5db8d760c15eab548bb9837d79ee36ef5e98",
+      "sha256": "bb694dbad465c98f9e62970e00f6754c017040c3790d22fafd7b79fab8ba5138",
+      "sourceSha256": "7123bc9f7d0aefe7757d84586e6ffa1ef9384fb8e8884db70b8f682a98d7af53",
       "mimeType": "image/webp",
       "islandCoverage": 0.407206,
       "rebake": true
@@ -716,16 +716,16 @@
     },
     {
       "name": "HanYang173R_body_Atlas3_BaseColor",
-      "sha256": "51ea8f839e5028cb4422443507dc6a05f4626d4ff3976dfc356fd3bb8bb13cef",
-      "sourceSha256": "9e4519464eb9abc65a7824d1db71251ea8f03baf27884d3b3c31c584d9dd6d23",
+      "sha256": "141f712e31172c8bbcf78357e542aa439f89f283820bfcc35058012c3eae5e54",
+      "sourceSha256": "8744a9c454cbe998db6146a72032f6199c238e15fe50187048f8d701d450e679",
       "mimeType": "image/webp",
       "islandCoverage": 0.688503,
       "rebake": true
     },
     {
       "name": "HanYang173R_body_Atlas3_ORM",
-      "sha256": "53669fc986eced50c4fc97f4eaeb22852b399b71fa0014da8c0c4bce0a299958",
-      "sourceSha256": "959d3e25e60fb092458e55871104de82bf06c8e416c2933ea60e900239833617",
+      "sha256": "da811db4684469b80b73eafb6e11622ad1f4901cfd9405eace9302b82c247565",
+      "sourceSha256": "4ce71659b33588c85a5a2ab1fe0aa5cf69f0e38eb884c21d4be702d6cfc32159",
       "mimeType": "image/webp",
       "islandCoverage": 0.688503,
       "rebake": true
@@ -764,24 +764,24 @@
     },
     {
       "name": "HanYang173R_body_Atlas5_BaseColor",
-      "sha256": "8945af88b9784c88fa4a0b3cdacbfdde81d4c7559a897a77fbafbda461230d2c",
-      "sourceSha256": "3ee9b7f89c01a3891351e9e5187a176a9e4adcf849ccf8769580fa15c4731679",
+      "sha256": "e183183f96d24f846b9d143ada5b49eec17281f4c92b31dec38c4ef9ad07838f",
+      "sourceSha256": "ac0c97465f7705bf071f8ac62806d4b14c1ca8cf666a790bd2b04df506296217",
       "mimeType": "image/webp",
       "islandCoverage": 0.294369,
       "rebake": true
     },
     {
       "name": "HanYang173R_body_Atlas5_ORM",
-      "sha256": "5631cfa220af2cc768d7fc521317e5ed3c9ca2a57b662291120c8ba510337a36",
-      "sourceSha256": "ebec689c274b2f82561db9300e0de0e8e8806846eb546a96465fcf67de8427b9",
+      "sha256": "604ebcbb046c3294fed8ae58bb7dbe50c493a9c2b34dfd74fbbb6bffcdd3d0ee",
+      "sourceSha256": "bb7be8d8ad1aab8dc79efcdd369efe52595f7c2ff4e76f64323a5808ecbb0562",
       "mimeType": "image/webp",
       "islandCoverage": 0.294369,
       "rebake": true
     },
     {
       "name": "HanYang173R_body_Atlas5_Normal",
-      "sha256": "4b5535d597ccf248de02150b8dca50d801b4e1bd4b3c06ba1d165ea18387f255",
-      "sourceSha256": "22566edbc48709939076e2c87b2632adb1944211491bfbbe84458f13819ac86c",
+      "sha256": "add38e6318ff10eed4d4c0e5b4c3b726c500d8b57700e8a87e441b4631a21b97",
+      "sourceSha256": "b7bf6c22a7fcd43e78a868e8626289b00600f61fc1bdd1d0d64e8b479e4f5aef",
       "mimeType": "image/webp",
       "islandCoverage": 0.294369,
       "rebake": true
@@ -860,24 +860,24 @@
     },
     {
       "name": "HanYang173R_rearSight_Atlas9_BaseColor",
-      "sha256": "d103336e84b7752569a83a1918703eb426f2665e10bf541544d139ab190e3f30",
-      "sourceSha256": "15d9ed338ed265a9a9553d6adfcd8ccc849756e1dcf6e61de111fefd121bdced",
+      "sha256": "c9d7a4179e1889f65c4aabf423b2a4cfad8ea465867e8ef2048ed94a7a59a5f4",
+      "sourceSha256": "ebe909aa0a728273835e0e975eb23d6abfb67f0a0f34119760826f001afc41c1",
       "mimeType": "image/webp",
       "islandCoverage": 0.404926,
       "rebake": true
     },
     {
       "name": "HanYang173R_rearSight_Atlas9_ORM",
-      "sha256": "51b4ae1127e99bcfffaa63d9e55490335f1b1b329a75bf803382476fb6e64da5",
-      "sourceSha256": "d9a226e39aca87fdaafd76a44a70343b54df6ccdb1d996de70d2043e67c0f3f8",
+      "sha256": "3978d0bdcfed947efd5328d0cea2b6093ac3087c2557b6d018a6acda2c7225c5",
+      "sourceSha256": "fd7c1b8c9bde0c5c564ac0f11df0c73d80b0351e3ebd71544462e27403306f44",
       "mimeType": "image/webp",
       "islandCoverage": 0.404926,
       "rebake": true
     },
     {
       "name": "HanYang173R_rearSight_Atlas9_Normal",
-      "sha256": "8120dd7b9db8f9aa74919a34da0b3e9a7fc77cd06b02687ea47f8dae6185e6ef",
-      "sourceSha256": "f227d955840f4fd87302971e393b04c250cf8961605795998da4df212549375f",
+      "sha256": "25394dec47111aa079e8b65f9f8cfdc62e47fea2aa782072adc7afbfa642abca",
+      "sourceSha256": "cfc8af71eb9caaf906cfa690d0a5521c5cb61f2f824c37a09164e31db87fca16",
       "mimeType": "image/webp",
       "islandCoverage": 0.404926,
       "rebake": true
@@ -885,64 +885,64 @@
     {
       "name": "FrontWood_ContinuousOval_BaseColor",
       "mimeType": "image/webp",
-      "sha256": "d6358f50c26ed98cee2e21fb6d2ce6303a7fb2311377c61a279523b029e4e03f",
-      "sourceSha256": "f3dd93bcfbf7fc29025e00b25a370d768b5567990aecd3616602108307ddb5ce",
+      "sha256": "8eb0f720ee5a211fa61be80c6a75282037f80e9997cb025589928f74008710a8",
+      "sourceSha256": "6db7f58e6c65a02d35195baf4c88fc32474d4d2c75967209dda018bf10885268",
       "islandCoverage": 0.261859,
       "rebake": true
     },
     {
       "name": "FrontWood_ContinuousOval_ORM",
       "mimeType": "image/webp",
-      "sha256": "4f72d53f4271b7d7733466fd93b69396f93116fb0e2991f702b49292fa334059",
-      "sourceSha256": "120f33edcfbcb9f3d056f187998a44535820abd4057b43bc6a0a8171564ddb7f",
+      "sha256": "500ee6de0b4bb6aa8aea928f524be8a13d11e54ccd07c7db45aba1b3e37d0499",
+      "sourceSha256": "dd7c9c95cb36717319bb236b1a7e80312556793ce07eb99b0cd7827b8e29142b",
       "islandCoverage": 0.261859,
       "rebake": true
     },
     {
       "name": "FrontWood_ContinuousOval_Normal",
       "mimeType": "image/webp",
-      "sha256": "f109ac7c8ecb789cf2a1b862325825bd448a3ede3167b6c64d1a7aac5c3f7499",
-      "sourceSha256": "e4ef58730adbda38766356613f43dabac1b87bd6adea0200a0d83086219612dc",
+      "sha256": "a0fa702be278eb10bc0dcc57fb1894b78690322371fe90faebd69063e0847661",
+      "sourceSha256": "a8a9e23bc2526139320361e2dc85a38d9a7c2085304b809eed4a5794f3c1c8a6",
       "islandCoverage": 0.261859,
       "rebake": true
     },
     {
       "name": "FrontWood_ContinuousOval_OilFilm",
       "mimeType": "image/webp",
-      "sha256": "ed0af2334487aaaa34fdd51a4a13fb6d490903bd81ec5a5c685754fd8480eec1",
-      "sourceSha256": "eb78f4a3ab9ff5766c20c9f05244fe72da72b6ff6ca3ad4a645db0dc96485067",
+      "sha256": "47a7e0f6494b1146941a8f3dd5cb3ff9dff03997cf3d4ef8067359bfc9703dc4",
+      "sourceSha256": "9863dabde75369dbe31965bef565b9229f50f2e611554992b92163fc6a508c12",
       "islandCoverage": 0.261859,
       "rebake": true
     },
     {
       "name": "MainWood_ContinuousLowerShoulder_BaseColor",
       "mimeType": "image/webp",
-      "sha256": "da83f6f99a5a467e2763510ea73a4b817130594aa4c068a6d4100f4d91eca988",
-      "sourceSha256": "abbf5766e755aec5528d8c17df6f8a6f3bf81e8f1c0b650bef84bb1498c995e9",
+      "sha256": "8da85ea9438834b08102b4c9caad3202ea01a70749b1aaf636cb92adfeee5bab",
+      "sourceSha256": "783603f10eecf6757f754175adb21caff08a79ea11249884b4437f5d88e07b08",
       "islandCoverage": 0.175897,
       "rebake": true
     },
     {
       "name": "MainWood_ContinuousLowerShoulder_ORM",
       "mimeType": "image/webp",
-      "sha256": "69f890d78c45f5a346bd214944859afd59061235890f7d4594e1e9378a4049b2",
-      "sourceSha256": "57e6d0c57b74d5182d3af5347e6acba000cb80e872f3c7c9924acd724ce2e4a5",
+      "sha256": "354f83481878ed51793805a1bacd22f71b4bd1f498cd691a879bb890416631f6",
+      "sourceSha256": "1eb62eba67a33199f1b1b299a76017ee432c7949056cf5bbef305b766d571769",
       "islandCoverage": 0.175897,
       "rebake": true
     },
     {
       "name": "MainWood_ContinuousLowerShoulder_Normal",
       "mimeType": "image/webp",
-      "sha256": "2bd5286fbd6e72b320d8167791984d0bbb67c3fc0c1e617a6117ab89cf18e563",
-      "sourceSha256": "e99b79a6e0222002d44aef035443feaa6298d3140b6723d04edd06de3ecfdeb9",
+      "sha256": "c1f13fd279c039b360daef74ca139430e38a22f8fd60abe6d0e2542ffdfc6f79",
+      "sourceSha256": "ade5eb0876cdab8b14626c016861d5471665cbd73e6bd6649d1dacb64d3ac759",
       "islandCoverage": 0.175897,
       "rebake": true
     },
     {
       "name": "MainWood_ContinuousLowerShoulder_OilFilm",
       "mimeType": "image/webp",
-      "sha256": "2335624245710823ff4270af4be11ae3c4139aab1514dc318831344ff7f3824f",
-      "sourceSha256": "babe2b1046ed1b52446b52105ae2306429fb4d2547df7a82a2190b8dc5dc8e0e",
+      "sha256": "0dca6e91af2e8903e59c154735a4f21d9b1f886db8091d34bb5e636e6f44fa5c",
+      "sourceSha256": "a434fae1d6659dd23031a7c5f03be02d8a3f9f577a6631f6fd256d28b7bb8e81",
       "islandCoverage": 0.175897,
       "rebake": true
     },
@@ -973,8 +973,8 @@
     {
       "name": "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront_BaseColor",
       "mimeType": "image/webp",
-      "sha256": "a368a3a57cf32af5b82a4eb08d7d8225983ab8fd73739f0a648c4ffc57f088c6",
-      "sourceSha256": "eb34049c8b7c722186ab9d59669b62041b738f40276c3c4fa6f6095dc64a4afa",
+      "sha256": "9282bc6537a56e8e3c7f7c79eec79625f3d810640279b0ed642856915ca7af63",
+      "sourceSha256": "8979c75f34a64e9b6090a56b66a72f500fab70ab5829c9fb3a45b554ba733472",
       "islandCoverage": 0.32717,
       "rebake": true
     },
@@ -996,7 +996,7 @@
     }
   ],
   "textureFill": "Closest occupied atlas texel, independently per part, using the rasterized UV mask; lossless WebP. sourceSha256 hashes the final decoded RGB.",
-  "rebake": "R43: broken oil and pale fibres, rubbed sight rails and localized fore-end wear.",
+  "rebake": "R64 mottled satin wear on the two sight rails",
   "surfaceRepair": {
     "band": {
       "maximumDisplacementMm": 8.83437220917257,
@@ -1264,7 +1264,7 @@
     ]
   },
   "materialMatch": {
-    "version": "173R-20261128R43",
+    "version": "173R-20261129R64",
     "woodParts": [
       "FrontWood_ContinuousOval",
       "MainWood_ContinuousLowerShoulder",
@@ -1471,7 +1471,7 @@
   },
   "runtimeLosslessPacking": "Per-image WebP lossless; round-trip RGB equality checked.",
   "exteriorFinish": {
-    "version": "173R-20261128R43",
+    "version": "173R-20261129R64",
     "baseline": "6f302b5dd315a7cec8b5bcebfcf0421302740de45609b2768afcdde4133c068d",
     "newCharts": [
       "ButtCap_LimitedProfileBlend",
@@ -1781,7 +1781,7 @@
         "fromR2M": 0.005104948007110724
       }
     },
-    "deviationScope": "Bidirectional maximum vertex-to-mesh distances against Dots and R2 in part-local metres. No museum geometry measurement is implied. surfaceRepair and mechanismRepair are historical baselines.",
+    "deviationScope": "Bidirectional maximum vertex-to-mesh distances against Dots and R2 in part-local metres. No museum geometry measurement is implied. surfaceRepair and mechanismRepair are historical baselines. The surfaceComparisons entries document the exterior bake before the R45 crown and R52 forewood refinements.",
     "inspectionBevels": {
       "FrontBandSideStrip": {
         "before": 156,
@@ -2531,11 +2531,11 @@
         }
       },
       "woodFilms": {
-        "stockClearcoatFactor": 0.55,
-        "stockFilmRoughness": 0.145,
+        "stockClearcoatFactor": 0.99,
+        "stockFilmRoughness": 0.32,
         "handguardSpecularFactor": 0.29,
-        "forewoodClearcoatFactor": 0.62,
-        "forewoodFilmRoughness": 0.216
+        "forewoodClearcoatFactor": 0.99,
+        "forewoodFilmRoughness": 0.29
       },
       "sightRelief": "Visible outer witness rails and the dark circular witness use the normal, finish and local cavity maps.",
       "changedMaps": [
@@ -2737,6 +2737,20 @@
             0.49798
           ]
         },
+        "FrontSideBoss_LowRoundedExterior": {
+          "tile": [
+            1652,
+            568,
+            556,
+            576
+          ],
+          "coverageMeans": [
+            0.52311,
+            0.09837,
+            0.39068,
+            0.50039
+          ]
+        },
         "FrontWood_ContinuousOval": {
           "tile": [
             0,
@@ -2745,11 +2759,12 @@
             2048
           ],
           "coverageMeans": [
-            0.28638,
-            0.14552,
-            0.50195,
-            0.06538
-          ]
+            0.29581,
+            0.1791,
+            0.50904,
+            0.03714
+          ],
+          "flankCoverageMean": 0.46342
         },
         "LongOuterSteel_TrueRound": {
           "tile": [
@@ -2759,8 +2774,8 @@
             2088
           ],
           "coverageMeans": [
-            0.23165,
-            0.01084,
+            0.2224,
+            0.0647,
             0.50071,
             0.50135
           ]
@@ -2773,11 +2788,12 @@
             4096
           ],
           "coverageMeans": [
-            0.03488,
-            0.01617,
-            0.01566,
-            0.00024
-          ]
+            0.04341,
+            0.02614,
+            0.02093,
+            0.00301
+          ],
+          "flankCoverageMean": 0.46977
         },
         "Sight_LowContinuousLeaf_NoUnknownNumbers": {
           "tile": [
@@ -2788,9 +2804,9 @@
           ],
           "coverageMeans": [
             0.44412,
-            0.07558,
-            0.35179,
-            0.50302
+            0.08063,
+            0.18733,
+            0.37072
           ]
         },
         "Sight_LowCrossPiece": {
@@ -2815,23 +2831,40 @@
             576
           ],
           "coverageMeans": [
-            0.24207,
-            0.21642,
+            0.49962,
+            0.18042,
             0.37154,
             0.49665
           ]
+        },
+        "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront": {
+          "tile": [
+            0,
+            0,
+            2048,
+            2048
+          ],
+          "coverageMeans": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "flankCoverageMean": 0.47175
         }
       },
       "films": {
         "FrontWood_ContinuousOval": {
-          "weight": 0.62,
-          "roughness": 0.216,
-          "map": "FrontWood_ContinuousOval_OilFilm"
+          "weight": 0.99,
+          "roughness": 0.29,
+          "map": "FrontWood_ContinuousOval_OilFilm",
+          "normalScale": 0.49
         },
         "MainWood_ContinuousLowerShoulder": {
-          "weight": 0.55,
-          "roughness": 0.145,
-          "map": "MainWood_ContinuousLowerShoulder_OilFilm"
+          "weight": 0.99,
+          "roughness": 0.32,
+          "map": "MainWood_ContinuousLowerShoulder_OilFilm",
+          "normalScale": 0.36
         }
       },
       "changedMaps": [
@@ -2845,14 +2878,44 @@
         "HanYang173R_body_Atlas3_BaseColor",
         "HanYang173R_body_Atlas3_Normal",
         "HanYang173R_body_Atlas3_ORM",
+        "HanYang173R_body_Atlas5_BaseColor",
+        "HanYang173R_body_Atlas5_Normal",
+        "HanYang173R_body_Atlas5_ORM",
         "HanYang173R_rearSight_Atlas9_BaseColor",
         "HanYang173R_rearSight_Atlas9_Normal",
         "HanYang173R_rearSight_Atlas9_ORM",
         "MainWood_ContinuousLowerShoulder_BaseColor",
         "MainWood_ContinuousLowerShoulder_Normal",
         "MainWood_ContinuousLowerShoulder_ORM",
-        "MainWood_ContinuousLowerShoulder_OilFilm"
-      ]
+        "MainWood_ContinuousLowerShoulder_OilFilm",
+        "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront_BaseColor"
+      ],
+      "handguardProfile": {
+        "part": "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront",
+        "vertices": 2336,
+        "peakCrownReductionFraction": 0.14385
+      },
+      "forewoodProfile": {
+        "part": "FrontWood_ContinuousOval",
+        "vertices": 89,
+        "maximumFlankReductionFraction": 0.06003,
+        "roundShoulder": {
+          "part": "FrontWood_ContinuousOval",
+          "vertices": 228,
+          "maximumShoulderTravelFraction": 0.042432
+        }
+      },
+      "stockProfile": {
+        "part": "MainWood_ContinuousLowerShoulder",
+        "vertices": 420,
+        "maximumShoulderReductionFraction": 0.00423
+      },
+      "frontReturn": {
+        "part": "FrontSideBoss_LowRoundedExterior",
+        "before": 489,
+        "after": 872,
+        "movedVertices": 394
+      }
     }
   },
   "batching": {

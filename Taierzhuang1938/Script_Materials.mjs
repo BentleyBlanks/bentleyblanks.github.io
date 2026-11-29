@@ -188,7 +188,16 @@ export function InjectIndirectLighting(material,
     fragment: [["#include <clearcoat_pars_fragment>",
       "#define clearcoatRoughnessMap clearcoatMap"]],
   }) : null;
-  ApplyPatches(material, [clearcoatPatch, ...IndirectLightingPatches({
+  // A varnish layer can use the same normal atlas as the wood underneath.
+  // Three retains the coat UVs and normal scale while GLSL shares the sample unit.
+  const sharedCoatNormal = material.userData.preserveAuthoredPbr
+    && material.normalMap && material.normalMap === material.clearcoatNormalMap;
+  const coatNormalPatch = sharedCoatNormal ? MakePatch({
+    key: "sharedCoatNormal1",
+    fragment: [["#include <clearcoat_pars_fragment>",
+      "#define clearcoatNormalMap normalMap"]],
+  }) : null;
+  ApplyPatches(material, [clearcoatPatch, coatNormalPatch, ...IndirectLightingPatches({
     orm, ssao, gi, ssr: ssrUniforms, shading, surface,
   })]);
   // 布尔标记只给运行时取证与幂等接入用。不要把 uniforms 包塞进新标记：

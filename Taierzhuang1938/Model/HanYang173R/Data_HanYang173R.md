@@ -282,7 +282,119 @@ Run `python Taierzhuang1938/_import/Script_HanYangPhotographDetails.py <R41-dire
 
 The stock crown uses a sharper oil reflection with fine interruptions near the heel. Local intact areas of the forewood carry a cool, narrow sheen over rubbed grey-brown fibres. The sight leaf has two raised-looking rails in its tangent normal map. Exposed steel follows the rails in intermittent patches, and the central face has darker, rougher oxidation. Small directional glints and bluing variations follow the bands and exterior steel. The Te Papa band close-up and the Collectors Weekly stock images show wear at the wood and steel interfaces. [Te Papa band photograph](https://media.tepapa.govt.nz/collection/131438/preview) · [Collectors Weekly photographs](https://www.collectorsweekly.com/stories/117164-chinese-hanyang-88-rifle)
 
-Run `python Taierzhuang1938/_import/Script_HanYangPhotographFinish.py <R42-directory> <staged-output>`. The pass records the atlas tiles and finish factors against the source model hash. Compare the crown and fore-end under their reference softboxes and inspect the rails in the top and oblique views.
+The R43 import recipe is available in the R43 delivery commit. [R43 source](https://github.com/BentleyBlanks/bentleyblanks.github.io/tree/5cebdd1a5bad27b26d27a5831c1246807c46d681/Taierzhuang1938/_import)
+
+### R44 walnut finish and weathered steel
+
+The visible flanks of the three timber parts share an aged walnut tint. The stock flank transitions into the warmer handled wrist. Torn fibres in the stock crest and fore-end affect the normal, roughness, oil coverage and shallow cavity shadow together. Retained patches of finish catch narrow reflections. [Stock](https://armsofchina.com/wp-content/uploads/2026/04/145.jpg) · [Long rifle profile](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg)
+
+Fine pits and irregular oxide patches give the dark upper steel a mottled finish. Rounded tangent-normal returns catch light along the exposed worn strips. Review them with the comparison camera and light from both sides. [Upper steel](https://armsofchina.com/wp-content/uploads/2026/04/142.jpg)
+
+The R44 import recipe is recorded in revision `ff0d5a109`.
+
+### R45 abrasion, varnish and handguard profile
+
+The stock and fore-end use shallow grain and tapered scores to vary base colour, normal, AO, roughness and the remaining oil film. The coat reads the timber relief atlas at its own normal strength. In the renderer both lookups use the same normal sampler. Streaks of fine wear interrupt the reflections on the stock and fore-end. [Stock photograph](https://armsofchina.com/wp-content/uploads/2026/04/145.jpg) · [Long rifle profile](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg)
+
+The middle of the visible upper handguard is flatter, with a gradual transition into its end profiles. The fit regenerates the local tangent frames for the existing atlas. The upper steel uses fine pitting and variation in the dark patina beneath the rounded worn edges. [Upper steel photograph](https://armsofchina.com/wp-content/uploads/2026/04/142.jpg)
+
+The R45 import recipe is recorded in revision `579243fe4`.
+
+### R46 worn varnish and fine patina
+
+The stock and forewood use an interrupted varnish film over worn fibres. The side finish of the forewood concentrates the reflection into intact patches over a darker matte field. Fine colour and normal variations follow the fibre direction, and the small abrasion pockets darken their local material AO. The comparison review pairs the photographed crops with R45 and R46 renders made under the same fixed lights. [Stock photograph](https://armsofchina.com/wp-content/uploads/2026/04/145.jpg) · [Forewood photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg)
+
+The upper steel uses finer oxide tones and shallower pits. A soft shallow band in the surface relief shapes the matte field between the polished edges. The separate steel comparison samples the plain portion of the photographed rounded end. [Steel photograph](https://armsofchina.com/wp-content/uploads/2026/04/142.jpg)
+
+Run `python Taierzhuang1938/_import/Script_HanYangPhotographFinish.py <R42-directory> <staged-output>`. The import records the source hash, derived finish settings and the affected atlases. The Blender review provides the stock crown, upper steel and side-profile cameras.
+
+### R47 localized satin varnish and abrasion
+
+The stock crown combines a satin sheen on the wider worn band, a matte interruption through the middle and a smaller polished patch near the wrist. Short tapered scratches alter the timber relief, roughness and local AO. The forewood picks up interrupted highlights on rubbed fibres. The exposed steel return has a lighter wear patch with fine oxide variation. [Stock photograph](https://armsofchina.com/wp-content/uploads/2026/04/145.jpg) · [Forewood photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg) · [Steel photograph](https://armsofchina.com/wp-content/uploads/2026/04/142.jpg)
+
+The main stock stores clearcoat coverage in red and clearcoat roughness in green of its linear oil-film texture. The game shader uses one sampler for both values. The oil-film normal uses the timber normal atlas with its own strength. Rebuild with the R46 command and inspect the main-stock clearcoat in the first-person renderer and the weapon inspection tool.
+
+### R48 abraded walnut and rounded steel highlights
+
+The stock crown has finer cross-grain scuffs and a broader satin sheen on its polished shoulder. The forewood uses a weaker film over abraded timber and higher coverage in its surviving patches. Each varnished timber part packs coverage and roughness into the red and green channels of its existing linear film atlas. The shader shares a sampler for those channels. Each coat reads the timber normal atlas at its own normal strength. [Stock photograph](https://armsofchina.com/wp-content/uploads/2026/04/145.jpg) · [Forewood photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg)
+
+Fine oxide variation and small pits shade the steel face and rounded return. The broader steel carrier has a worn dark finish. The polished shoulders retain a soft falloff into that surface. Use the fixed primary and opposite-side lights to inspect both returns. [Steel photograph](https://armsofchina.com/wp-content/uploads/2026/04/142.jpg)
+
+### R49 side-profile wood and exposed steel
+
+The exposed walnut flank shifts from the warmer wrist into a muted grey-brown middle. The handled face carries a deeper walnut stain. The upper timber has a darker stain. Localized retained varnish broadens the reflection on the forward wood flank. The same mask softens across its curved shoulder and fades around abrasion. [Side photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg)
+
+The front steel shoulder has a wider satin transition across the rounded surface. Fine pits and longitudinal scuffs vary its reflectance. The worn stock crest retains its broader oil reflection. The plain end of the top steel plate shows lighter exposed patches against the oxide. [Stock photograph](https://armsofchina.com/wp-content/uploads/2026/04/145.jpg) · [Steel photograph](https://armsofchina.com/wp-content/uploads/2026/04/142.jpg)
+
+### R50 broken varnish and weathered steel
+
+A wider satin reflection follows the shoulders of the worn stock. Localized surviving varnish interrupts across scuffs on the forewood flank. Coat roughness shares the existing film atlas. [Stock photograph](https://armsofchina.com/wp-content/uploads/2026/04/145.jpg) · [Side photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg)
+
+Oxidized steel softens the long front reflection. Small irregular variations in colour and roughness break up the plate face between the rounded polished returns. [Steel photograph](https://armsofchina.com/wp-content/uploads/2026/04/142.jpg)
+
+### R51 polish on surviving varnish
+
+The polished stripe catches a brighter reflection within the stock's satin shoulder. The forewood combines sharper glints on surviving varnish with softer adjacent weathered finish. A narrower rectangular softbox isolates the reflection in the wood and the response of the nearby rounded steel. [Stock photograph](https://armsofchina.com/wp-content/uploads/2026/04/145.jpg) · [Side photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg)
+
+Fine abrasion and roughness variations add depth to the oxidized plate. Blackened steel softens the reflection on the lower turn of the front surface. The adjacent rounded shoulders catch light across the curved surface. [Steel photograph](https://armsofchina.com/wp-content/uploads/2026/04/142.jpg)
+
+### R52 forewood contour and front bluing
+
+The photographed side of the front wood has a wider central flank. The surface curves into the rounded shoulders and the band seats. The deformation is lateral and the wear follows the existing UVs. [Side photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg)
+
+A darker band of bluing softens the lower reflection on the front steel. Local oxidation carries onto the outer face of the front fitting. The worn stock shows a sharper reflection along the intact part of its rounded crest. [Stock photograph](https://armsofchina.com/wp-content/uploads/2026/04/145.jpg) · [Steel photograph](https://armsofchina.com/wp-content/uploads/2026/04/142.jpg)
+
+### R53 graduated varnish and satin steel
+
+The intact varnish on the stock has smoother microrelief and a sharper reflection. Fine broken fibres and dents interrupt the polish. The side of the forewood has a broader satin shoulder between intact and abraded areas. [Stock photograph](https://armsofchina.com/wp-content/uploads/2026/04/145.jpg) · [Side photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg)
+
+The front steel spreads the reflection across a wider range of angles. The rounded returns and worn plate are checked under reciprocal lights. [Steel photograph](https://armsofchina.com/wp-content/uploads/2026/04/142.jpg)
+
+### R54 stock and forewood rounding
+
+A shallow change to the stock crown broadens the strip of reflected light. The forewood flank has a more gradual transition into its satin band. Wear, relief and ambient occlusion remain registered to the photographed surface through the original UVs. [Stock photograph](https://armsofchina.com/wp-content/uploads/2026/04/145.jpg) · [Forewood photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg)
+
+Paint3all's photograph album shows a 1942 example from multiple exterior angles, with close views of the forewood, bands and stock. The stock also shows a distinct later repair. [Photograph album](https://imgur.com/a/aNB16Tq) · [Photographer's notes](https://www.reddit.com/r/guns/comments/hhz6y1/the_wuhan_rifle_a_chinese_hanyang_88/)
+
+### R55 satin varnish on the rounded forewood
+
+The larger shoulder radius spreads the specular response along the visible flank. A patchy satin layer builds on surviving varnish between the scuff beds. The film, relief and ambient occlusion meet at the same abrasion marks, and the fitted ends preserve their seating against the steel. The low and high review lights verify the wider reflection. [Forewood photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg)
+
+### R56 dark steel patina and satin front band
+
+The upper steel face carries finer warm oxide marks. The polished curves keep their grazing highlights as the light moves across the face. The exposed forward steel brings out the cool blue patina, and the satin band broadens its reflected stripe across the rolled shoulder. [Upper steel photograph](https://armsofchina.com/wp-content/uploads/2026/04/142.jpg) · [Front steel photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg)
+
+### R57 local stock polish and forewood shoulder
+
+The polished strip follows the rounded stock crest and fades into the adjacent satin finish. Its roughness is packed with the original oil coverage. The upper forewood curve carries the reflection farther around the shoulder, and the surviving oil follows the new curve through the registered UVs. [Stock photograph](https://armsofchina.com/wp-content/uploads/2026/04/145.jpg) · [Forewood photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg)
+
+### R58 balanced walnut varnish and finer steel patina
+
+The ridgeline carries the narrow polished stripe. Satin wear softens the reflection at the heel and wrist. The warmer walnut fades into a darker tone at the handled wrist. On the top steel face, finer oxide breaks up the surface between the bright rounded edges. [Stock photograph](https://armsofchina.com/wp-content/uploads/2026/04/145.jpg) · [Upper steel photograph](https://armsofchina.com/wp-content/uploads/2026/04/142.jpg)
+
+### R59 cool front band and blued-steel shoulder
+
+The exposed steel has a darker satin reflection across its broad shoulder and finer bluing variation on the lower face. A cooler patina follows the front fitting with a brighter reflection along its worn return. Narrow, wide and elevated light strips show the contrast across the rounded metal and neighbouring walnut. [Forward photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg)
+
+### R60 worn forewood shoulders and satin film
+
+The exposed walnut fibres along the curved shoulders appear lighter and greyer. The lower shoulder carries a softer oil reflection, with brighter remnants of the finish visible between the abrasion marks. The finish rubs away near deep impressions and follows the outer UV charts. [Forewood photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg)
+
+### R61 front band polish
+
+The middle of the front band has a narrow polished stripe over the blue-grey finish. The worn centre separates from the darker rolled shoulders under narrow and broad lighting. [Front band photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg)
+
+### R62 rounded front return and worn wrist
+
+The front band has a rounder lower return formed from the original UV charts. The upper contact surface continues to meet the band. The wrist carries a worn matte patch along the rubbed side, with a localized reflection on the remaining varnish. The current meshes total 79,896 triangles. [Front band photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg) · [Stock photograph](https://armsofchina.com/wp-content/uploads/2026/04/145.jpg)
+
+### R63 layered front return
+
+A shallow recessed seam separates the dull upper step from the worn lower lip. The same mask guides the blue-grey pigment, tangent relief, ambient occlusion and roughness. The bevel and its contact area follow the existing UV charts. [Front band photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg)
+
+### R64 wear along the sight rails
+
+Weathered patches soften the upper rail's reflection. The lower rail catches light in shorter polished stretches. The bake registers the albedo and roughness variation to each rounded steel surface. [Sight photograph](https://armsofchina.com/wp-content/uploads/2026/04/142.jpg)
 
 ### Rebuild and inspect
 

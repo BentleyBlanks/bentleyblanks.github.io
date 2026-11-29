@@ -9,18 +9,29 @@ import sys
 import moderngl
 import numpy as np
 from PIL import Image
-from scipy.ndimage import distance_transform_edt
+from scipy.ndimage import distance_transform_edt, gaussian_filter
 
 from Script_HanYang173RDilateTextures import WriteGlb
+from Script_HanYangFitCleanup import ApplyFit
+from Script_HanYangFrontReturn import PART as FRONT_RETURN, FinishFrontReturn, ReturnAssetCoordinates
 from Script_HanYangPhotographDetails import CROSS, FORE_BAND, REAR_BAND, TUBE, Tile
-from Script_HanYangReferenceFinish import LEAF, SEAT, FOREWOOD, STOCK, ReduceNormal
+from Script_HanYangReferenceFinish import LEAF, SEAT, FOREWOOD, HANDGUARD, STOCK, ReduceNormal, StoreStreams
 from Script_HanYangUsageWear import Byte, Linear, Srgb
 from Script_HanYangWearAndEdges import AtlasImage, Bake, ConvexTurns, MODEL, PartStreams, ReadAsset, REPORT, Smoothstep
 
 BASE = '173R-20261128R42'
-VERSION = '173R-20261128R43'
-TARGETS = {STOCK:0, FOREWOOD:1, LEAF:2, SEAT:3, CROSS:4, TUBE:5, REAR_BAND:6, FORE_BAND:6}
-FILMS = {STOCK: (.55,.145), FOREWOOD: (.62,.216)}
+VERSION = '173R-20261129R64'
+TARGETS = {STOCK:0, FOREWOOD:1, LEAF:2, SEAT:3, CROSS:4, TUBE:5, REAR_BAND:6, FORE_BAND:8, HANDGUARD:7, FRONT_RETURN:9}
+FILMS = {STOCK: (.99,.32), FOREWOOD: (.99,.29)}
+COAT_NORMAL_RELIEF = {STOCK: .36, FOREWOOD: .49}
+FLANK_DENSITY = {STOCK: 1.16, HANDGUARD: .195, FOREWOOD: .96}
+FLANK_TINT = {
+    STOCK: np.array([1.166,1.002,.819],np.float32),
+    HANDGUARD: np.array([1.010,1.018,.912],np.float32),
+    FOREWOOD: np.array([1.133,1.009,.854],np.float32),
+}
+AGED_STOCK_TINT = np.array([1.030,1.016,.947],np.float32)
+LUMA = np.array([.2126,.7152,.0722],np.float32)
 VERTEX = """#version 330
 in vec2 uv;
 in vec3 position, normal;
@@ -46,47 +57,173 @@ def Raster(context, program, name, streams, indices, tile, atlas):
     assert np.all(uv>=0) and np.all(uv<=1),name
     uv=uv.astype(np.float32)
     p,n=streams['POSITION'],streams['NORMAL']
-    edge=np.zeros(len(p),np.float32) if name in FILMS else ConvexTurns(p,n,indices)
+    edge=np.zeros(len(p),np.float32) if name in FLANK_DENSITY else ConvexTurns(p,n,indices)
     program['surface']=TARGETS[name]
     program['lower']=tuple(p.min(axis=0))
     program['upper']=tuple(p.max(axis=0))
     draw={'uv':uv,'position':p,'normal':n,'tangent':streams['TANGENT'],'edge':edge}
-    masks,slopes,hit=Bake(context,program,(w,h),(4,2,1),[(draw,indices)])
+    sizes=(4,2,4,4)
+    if name in FILMS:
+        sizes+=(3,)
+    if name==STOCK:
+        sizes+=(1,)
+    masks,slopes,hit,woodTreatment,*finishRegions=Bake(context,program,(w,h),sizes,[(draw,indices)])
+    if finishRegions:
+        woodTreatment=np.concatenate((woodTreatment,*finishRegions),axis=2)
     covered=hit[:,:,0]==255
+    flank=hit[:,:,1]
+    detail=hit[:,:,2:]
     assert covered.any(),name
     if not covered.all():
         nearest=distance_transform_edt(~covered,return_distances=False,return_indices=True)
         masks=masks[nearest[0],nearest[1]]
         slopes=slopes[nearest[0],nearest[1]]
-    return masks,slopes,covered
+        flank=flank[nearest[0],nearest[1]]
+        detail=detail[nearest[0],nearest[1]]
+        woodTreatment=woodTreatment[nearest[0],nearest[1]]
+    return masks,slopes,covered,flank,detail,woodTreatment
 
 
 def ResizeMask(channel, shape):
     return np.asarray(Image.fromarray(channel).resize(shape,Image.Resampling.BOX),np.float32)/255.
 
 
-def DressWood(name, base, orm, normal, oil, masks, slopes, beforeWeight):
+def BalanceWalnut(name,base,flank,woodTreatment):
+    active=flank>0
+    weight=flank[active].astype(np.float32)/255.
+    rgb=Linear(base[active])
+    tint=FLANK_TINT[name]
+    balance=.86
+    density=FLANK_DENSITY[name]
+    if name==STOCK:
+        age=woodTreatment[:,:,0][active].astype(np.float32)/255.
+        tint=tint+age[:,None]*(AGED_STOCK_TINT-tint)
+        balance=.76+.10*age
+        density=density+(.835-density)*age
+    neutral=(rgb@LUMA)[:,None]*tint
+    rgb+=(neutral-rgb)*(balance*weight)[:,None]
+    rgb*=(1.+(density-1.)*weight)[:,None]
+    base[active]=Byte(Srgb(rgb))
+
+
+def PatinaContrast(values, coverage, scale):
+    centre=np.average(values,weights=coverage+1.e-7)
+    return np.clip(1.+scale*coverage*(values-centre),.41,1.7)
+
+
+def RefineStockPolish(oil, polishing, roughnessFactor, weightFactor):
+    weight=oil[:,:,0].astype(np.float32)*weightFactor/255.
+    rough=oil[:,:,1].astype(np.float32)*roughnessFactor/255.
+    glossy=ResizeMask(polishing,oil.shape[1::-1])*Smoothstep(.74,.99,weight)
+    rough+=(.067-rough)*(.93*glossy)
+    oil[:,:,1]=Byte(rough/roughnessFactor)
+
+
+def RefineStockPigment(base, masks, fields):
+    """Keep one walnut palette across the aged heel and the handled wrist."""
+    coverage=masks[:,:,0].astype(np.float32)/255.
+    handled=fields[:,:,6].astype(np.float32)/255.
+    rgb=Linear(base)
+    warmer=np.array([.154,-.019,-.105],np.float32)
+    handledTint=np.array([-.146,-.187,-.201],np.float32)
+    stain=warmer+handled[:,:,None]*(handledTint-warmer)
+    rgb*=1.+1.10*coverage[:,:,None]*stain
+    base[:]=Byte(Srgb(rgb))
+
+
+def RefineStockSatin(oil, fields, roughnessFactor, weightFactor):
+    shape=oil.shape[1::-1]
+    coverage=oil[:,:,0].astype(np.float32)*weightFactor/255.
+    roughness=oil[:,:,1].astype(np.float32)*roughnessFactor/255.
+    unbroken=Smoothstep(.12,.57,coverage)
+    heel=ResizeMask(fields[:,:,4],shape)*unbroken
+    wrist=ResizeMask(fields[:,:,5],shape)*unbroken
+    roughness+=np.maximum(.293-roughness,0.)*.86*heel
+    roughness+=np.maximum(.215-roughness,0.)*.82*wrist
+    coverage*=1.-.31*heel-.324*wrist
+    oil[:,:,0]=Byte(coverage/weightFactor)
+    oil[:,:,1]=Byte(roughness/roughnessFactor)
+
+
+def RefineForewoodShoulders(base, oil, masks, fields):
+    """Bring out the abraded wood around the varnished face."""
+    lower,upper=(fields[:,:,i].astype(np.float32)/255. for i in (4,5))
+    impressions=masks[:,:,3].astype(np.float32)/255.
+    unbroken=1.-.61*Smoothstep(.23,.71,impressions)
+    rgb=Linear(base)
+    diffuse=rgb@LUMA
+    muted=np.maximum(lower,upper)*unbroken
+    neutral=np.array([1.006,1.,1.016],np.float32)
+    rgb+=(diffuse[:,:,None]*neutral-rgb)*(.59*muted)[:,:,None]
+    rgb+=(lower*unbroken)[:,:,None]*np.array([.0130,.0121,.0129],np.float32)
+    rgb+=(upper*unbroken)[:,:,None]*.0280*np.array([.87,1.,1.07],np.float32)
+    base[:]=Byte(Srgb(rgb))
+    coverage=oil[:,:,0].astype(np.float32)/255.
+    shoulder=ResizeMask(fields[:,:,6],oil.shape[1::-1])
+    surviving=1.-.52*Smoothstep(.66,.96,coverage)
+    coverage*=1.-.50*shoulder*surviving
+    oil[:,:,0]=Byte(coverage)
+
+
+def RefineStockHandledSide(orm, oil, brush, roughnessFactor):
+    """Soften the worn side of the wrist while the remaining varnish catches light."""
+    handled=ResizeMask(brush,oil.shape[1::-1])
+    coverage=oil[:,:,0].astype(np.float32)/255.
+    roughness=oil[:,:,1].astype(np.float32)*roughnessFactor/255.
+    coverage*=1.-.983*handled
+    roughness+=(np.maximum(.310,roughness)-roughness)*.82*handled
+    oil[:,:,0]=Byte(coverage)
+    oil[:,:,1]=Byte(roughness/roughnessFactor)
+    body=brush.astype(np.float32)/255.
+    surface=orm[:,:,1].astype(np.float32)/255.
+    surface+=(np.maximum(.826,surface)-surface)*.90*body
+    orm[:,:,1]=Byte(surface)
+
+
+def DressWood(name, base, orm, normal, oil, masks, slopes, detail, woodTreatment, beforeWeight):
     zone,polish,matte,scuff=(masks.astype(np.float32)/255.).transpose(2,0,1)
     active=zone>=1./255.
     marks,outside=scuff[active],zone[active]
     rgb=Linear(base[active])
     oldAo=orm[:,:,0][active].astype(np.float32)/255.
     rough=orm[:,:,1][active].astype(np.float32)/255.
+    relief=(slopes[active].astype(np.float32)-128.)/380.
+    patina=detail[:,:,0][active].astype(np.float32)/255.
     if name==STOCK:
-        rgb+=.0085*marks[:,None]*np.array([1.,.83,.66],np.float32)
-        rough+=.064*matte[active]+.095*marks-.033*polish[active]
-        dents=(slopes[active].astype(np.float32)-128.)/380.
-        normal[active]=ReduceNormal(normal[active],np.ones(len(dents),np.float32),dents)
+        patches=matte[active]
+        finishProfile=detail[:,:,1][active].astype(np.float32)/128.
+        dry=Smoothstep(.19,.77,1.-finishProfile)
+        burnish=Smoothstep(.03,.49,finishProfile-1.)*(1.-Smoothstep(.07,.48,marks))
+        rgb*=(1.-.103*outside-.286*patches)[:,None]
+        rgb*=(1.-.41*dry)[:,None]
+        rgb*=1.+outside[:,None]*np.array([.053,.005,-.083],np.float32)
+        rgb*=PatinaContrast(patina,outside,4.28)[:,None]
+        fibres=.031*marks*(.67+.33*patina)
+        rgb+=fibres[:,None]*np.array([1.,.81,.67],np.float32)
+        rough+=.118*patches+.221*marks-.054*polish[active]+.102*outside*(.5-patina)+.241*dry
+        rough-=.151*burnish
+        grainAo=.065*outside*Smoothstep(.04,.35,.5-patina)
+        ao=oldAo*(1.-np.maximum(grainAo,.20*Smoothstep(.045,.54,marks)))
+        polished=woodTreatment[:,:,2][active].astype(np.float32)/255.
+        polished*=(1.-Smoothstep(.044,.279,marks))*(1.-.62*dry)
+        normal[active]=ReduceNormal(normal[active],1.-.91*polished,
+                                    relief*(1.-.76*polished)[:,None])
     else:
-        # Weathered fibres shift towards a subdued grey-brown in the rubbed areas.
-        weather=outside*(.23+.47*matte[active]+.30*marks)
+        weather=outside*(.24+.40*matte[active]+.36*marks)
         depth=Smoothstep(.13,.61,1.-oldAo)
-        luma=rgb@np.array([.2126,.7152,.0722],np.float32)
-        rgb+=(luma[:,None]-rgb)*(.54*weather)[:,None]
-        rgb*=(1.-.145*outside*(.43+.57*weather))[:,None]
-        rgb+=(.0045*weather+.021*outside*depth)[:,None]*np.array([1.,.88,.76],np.float32)
-        rough+=.083*marks-.075*polish[active]
-        normal[active]=ReduceNormal(normal[active],1.-.29*outside*depth)
+        luma=rgb@LUMA
+        rgb+=(luma[:,None]-rgb)*(.59*weather)[:,None]
+        rgb*=(1.-outside*(.652+.185*marks))[:,None]
+        rgb*=1.-outside[:,None]*np.array([.091,.101,.026],np.float32)
+        rgb+=(.0032*weather+.020*outside*depth+.010*marks)[:,None]*np.array([1.,.91,.85],np.float32)
+        swept=woodTreatment[:,:,1][active].astype(np.float32)/255.
+        rgb*=(1.-.095*swept)[:,None]
+        rgb*=PatinaContrast(patina,outside,2.58)[:,None]
+        rough+=.164*marks+.093*matte[active]-.082*polish[active]+.070*outside*(.5-patina)
+        grainAo=.039*outside*Smoothstep(.07,.37,.5-patina)
+        ao=oldAo*(1.-np.maximum(grainAo,.108*Smoothstep(.14,.68,marks)))
+        normal[active]=ReduceNormal(normal[active],1.-.31*outside*depth,relief)
+    orm[:,:,0][active]=Byte(ao)
     base[active]=Byte(Srgb(rgb))
     orm[:,:,1][active]=Byte(np.clip(rough,.16,.86))
 
@@ -98,46 +235,443 @@ def DressWood(name, base, orm, normal, oil, masks, slopes, beforeWeight):
     newWeight=FILMS[name][0]
     if name==STOCK:
         matteFilm=ResizeMask(masks[:,:,2],shape)
-        hold=1.-.24*side*(1.-shine)
-        strength=(beforeWeight*hold+(newWeight-beforeWeight)*shine)*(1.-.14*matteFilm)
-        absorbed=.49
+        hold=1.-.27*side*(1.-shine)
+        strength=(beforeWeight*hold+(.96-beforeWeight)*shine)*(1.-.39*matteFilm*matteFilm)
+        absorbed=.91
     else:
-        islands=Smoothstep(.28,.78,shine)*side
-        strength=beforeWeight+(newWeight-beforeWeight)*islands
-        absorbed=.17
-    oil[:,:,0]=Byte(old*strength*(1.-absorbed*breaks)/newWeight)
+        islands=Smoothstep(.28,.70,shine)*side
+        retained=beforeWeight*(1.-.47*side*(1.-islands))
+        strength=retained+(newWeight-beforeWeight)*islands
+        absorbed=.62
+    # Retune the coverage of the original oil mask before packing the layer.
+    coat=old*strength*(1.-absorbed*breaks)
+    if name==STOCK:
+        contrast=1.17+1.17*Smoothstep(.255,.55,coat)
+    else:
+        contrast=.36+1.99*Smoothstep(.42,.74,coat)
+    weight=1.+Smoothstep(.06,.58,side)*(contrast-1.)
+    finishMap=ResizeMask(detail[:,:,1],shape)*(255./128.)
+    intact=1.-Smoothstep(.16,.57,breaks)
+    gain=np.maximum(finishMap-1.,0.)*intact
+    coat*=weight*(np.minimum(finishMap,1.)+gain)
+    if name==STOCK:
+        # Intact varnish widens the satin lobe around the crown's rubbed shoulder.
+        satin=Smoothstep(.035,.38,gain)
+        coat+=.095*satin*side*shine*intact
+        roundedShoulder=ResizeMask(woodTreatment[:,:,1],shape)
+        coatRoughness=.109+.116*satin+.093*roundedShoulder*intact
+        polishedCrest=ResizeMask(woodTreatment[:,:,2],shape)*intact*Smoothstep(.61,.91,coat)
+        coatRoughness+=(.104-coatRoughness)*(.96*Smoothstep(.231,.763,polishedCrest))
+    else:
+        satin=Smoothstep(.035,.52,gain)
+        coat+=.37*gain*side*(.34+.66*islands)*Smoothstep(.08,.58,old)
+        rubbedFlank=ResizeMask(woodTreatment[:,:,0],shape)
+        retained=rubbedFlank*(1.-Smoothstep(.055,.36,breaks))*Smoothstep(.105,.44,coat)
+        coat+=.158*retained*(.66+.34*islands)
+        coat*=.69+.31*Smoothstep(.16,.41,coat)
+        sweep=ResizeMask(woodTreatment[:,:,1],shape)
+        unbroken=(1.-Smoothstep(.032,.235,breaks))*Smoothstep(.176,.44,old)
+        sheen=sweep*unbroken
+        coat+=.335*sheen*(1.-coat)
+        burnished=Smoothstep(.135,.665,sheen)*Smoothstep(.115,.415,coat)
+        coat+=.123*burnished*(1.-coat)
+        shoulder=Smoothstep(.15,.63,retained)*(1.-Smoothstep(.29,.72,sheen))
+        coatRoughness=.136+.058*np.maximum.reduce((satin,.74*retained,.87*sheen))
+        coatRoughness+=.024*shoulder-.077*burnished
+        survivingFilm=ResizeMask(woodTreatment[:,:,2],shape)
+        survivingFilm*=Smoothstep(.177,.435,old)*(1.-Smoothstep(.032,.211,breaks))
+        satinShoulder=Smoothstep(.304,.765,survivingFilm)*(1.-.73*burnished)
+        coat=np.maximum(coat,.458*survivingFilm+.049*satinShoulder)
+        satinReturn=Smoothstep(.174,.596,survivingFilm)*(1.-.73*burnished)
+        coatRoughness+=(.272-coatRoughness)*(.94*satinReturn)
+        thinFilm=1.-Smoothstep(.153,.337,coat)
+        coat*=1.-.219*thinFilm
+        lacquerShoulder=ResizeMask(woodTreatment[:,:,3],shape)
+        unbrokenWood=1.-Smoothstep(.042,.211,breaks)
+        oldFilm=Smoothstep(.05,.31,old)
+        residual=1.06*lacquerShoulder*unbrokenWood*(.66+.34*oldFilm)
+        residual*=Smoothstep(.032,.073,coat)
+        retainedShoulder=Smoothstep(.14,.62,residual)
+        coat=np.maximum(coat,residual)
+        coatRoughness+=(.248-coatRoughness)*.87*retainedShoulder
+    oil[:,:,0]=Byte(np.clip(coat/newWeight,0.,1.))
+    oil[:,:,1]=Byte(coatRoughness/FILMS[name][1])
+    if name==STOCK:
+        RefineStockPolish(oil,woodTreatment[:,:,3],FILMS[name][1],newWeight)
+        RefineStockPigment(base,masks,woodTreatment)
+        RefineStockSatin(oil,woodTreatment,FILMS[name][1],newWeight)
+        RefineStockHandledSide(orm,oil,woodTreatment[:,:,7],FILMS[name][1])
+    elif name==FOREWOOD:
+        RefineForewoodShoulders(base,oil,masks,woodTreatment)
 
 
-def DressSteel(name, base, orm, normal, masks, slopes):
+def WeightedBlur(values, coverage, sigma):
+    weights=gaussian_filter(coverage,sigma)
+    return gaussian_filter(values*coverage,sigma)/np.maximum(weights,1.e-6)
+
+
+def RefineLeafPatina(base, orm, masks):
+    """Set the scale of the visible patina on the face, with the rounded rails masked out."""
+    zone,edge=masks[:,:,:2].astype(np.float32).transpose(2,0,1)/255.
+    face=Smoothstep(.30,.89,zone*(1.-Smoothstep(.073,.68,edge)))
+    rgb=Linear(base)
+    luminance=rgb@LUMA
+    small=WeightedBlur(luminance,face,1.76)
+    broad=WeightedBlur(luminance,face,10.0)
+    grain=luminance-small
+    broadVariation=broad-WeightedBlur(luminance,face,19.5)
+    levels=luminance+face*(1.63*grain-.975*(small-broad)+.48*broadVariation)
+    rgb*=(np.maximum(.0001,levels)/np.maximum(.0001,luminance))[:,:,None]
+    rgb*=1.+face[:,:,None]*np.array([.059,-.136,-.096],np.float32)
+    base[:]=Byte(Srgb(rgb))
+    rough=orm[:,:,1].astype(np.float32)/255.
+    variation=WeightedBlur(rough,face,1.26)-WeightedBlur(rough,face,5.8)
+    rough-=variation*.76*face
+    orm[:,:,1]=Byte(np.clip(rough,.16,.85))
+
+
+def RefineSightRailWear(base, orm, masks, detail, treatment):
+    upper,lower=treatment[:,:,:2].astype(np.float32).transpose(2,0,1)/255.
+    edge=masks[:,:,1].astype(np.float32)/255.
+    lowerPolish=lower*(.46+.54*Smoothstep(.159,.666,edge))
+    mottling=detail[:,:,0].astype(np.float32)/255.
+    rgb=Linear(base)
+    rgb*=(1.-.169*upper+.348*lowerPolish+.31*lower*(mottling-.5))[:,:,None]
+    rgb*=PatinaContrast(mottling,upper,.65)[:,:,None]
+    rgb*=1.+upper[:,:,None]*np.array([.045,-.013,-.029],np.float32)
+    rgb*=1.+lowerPolish[:,:,None]*np.array([.103,.001,-.049],np.float32)
+    base[:]=Byte(Srgb(rgb))
+    rough=orm[:,:,1].astype(np.float32)/255.
+    rough+=(np.minimum(.243,rough)-rough)*.70*lowerPolish
+    orm[:,:,1]=Byte(np.clip(rough,.16,.85))
+
+
+def RefineFrontSteel(name, base, orm, masks, detail, exposedEnd, treatment):
+    zone,polish=masks[:,:,:2].astype(np.float32).transpose(2,0,1)/255.
+    rgb=Linear(base)
+    rough=orm[:,:,1].astype(np.float32)/255.
+    if name==TUBE:
+        intact=Smoothstep(.163,.814,exposedEnd.astype(np.float32)/255.)
+        shoulder=Smoothstep(.161,.60,treatment[:,:,0].astype(np.float32)/255.)
+        saturation=intact[:,:,None]*np.array([.029,.006,-.064],np.float32)
+        rgb*=(1.-(.33*intact+.09*shoulder))[:,:,None]*(1.-saturation)
+        rough+=.022*intact
+    else:
+        blue=Smoothstep(.092,.59,detail[:,:,1].astype(np.float32)/255.)
+        face=blue*zone
+        exposed=face*(1.-.47*Smoothstep(.23,.71,polish))
+        rgb*=(1.+.175*exposed)[:,:,None]
+        rgb*=1.+zone[:,:,None]*np.array([-.041,.006,.042],np.float32)
+        rough+=np.maximum(.665-rough,0.)*(.84*face)
+    base[:]=Byte(Srgb(rgb))
+    orm[:,:,1]=Byte(np.clip(rough,.16,.85))
+
+
+def RefineFrontPatina(name, base, orm, masks, detail, exposedEnd, treatment):
+    """Balance old bluing across the rounded exposed shoulder and the worn band."""
+    zone,polish=masks[:,:,:2].astype(np.float32).transpose(2,0,1)/255.
+    rgb=Linear(base)
+    rough=orm[:,:,1].astype(np.float32)/255.
+    if name==TUBE:
+        shade,returning=(treatment[:,:,i].astype(np.float32)/255. for i in (1,2))
+        oxides=detail[:,:,0].astype(np.float32)/255.
+        face=Smoothstep(.09,.62,exposedEnd.astype(np.float32)/255.)
+        grain=oxides-np.average(oxides,weights=face+1.e-6)
+        rgb*=(1.+(-.195*shade+.168*returning+1.4*face*grain))[:,:,None]
+        rough+=.021*shade
+    else:
+        body=Smoothstep(.10,.62,detail[:,:,1].astype(np.float32)/255.)*zone
+        coating=body*(1.-.67*Smoothstep(.23,.69,polish))
+        rough+=np.maximum(.722-rough,0.)*(.49*coating)
+        rgb*=(1.-.062*coating)[:,:,None]
+        rgb*=1.+body[:,:,None]*np.array([-.167,.028,.121],np.float32)
+    base[:]=Byte(Srgb(rgb))
+    orm[:,:,1]=Byte(np.clip(rough,.16,.85))
+
+
+def RefineBandPolish(base, orm, detail, treatment):
+    """Follow the polished stripe across the curved front band."""
+    rubbed,peak=(treatment[:,:,i].astype(np.float32)/255. for i in (0,1))
+    fine=detail[:,:,0].astype(np.float32)/255.
+    color=Linear(base)
+    color*=(1.+.192*rubbed*(.88+.12*fine))[:,:,None]
+    color*=1.+rubbed[:,:,None]*np.array([-.148,.002,.182],np.float32)
+    color*=(1.+.552*peak)[:,:,None]
+    base[:]=Byte(Srgb(color))
+    roughness=orm[:,:,1].astype(np.float32)/255.
+    roughness+=(np.minimum(.465,roughness)-roughness)*.91*rubbed
+    roughness+=(np.minimum(.238,roughness)-roughness)*.79*peak
+    orm[:,:,1]=Byte(roughness)
+
+
+def ReturnFinishStreams(streams):
+    frame=streams.copy()
+    for kind in ("POSITION","NORMAL"):
+        frame[kind]=ReturnAssetCoordinates(streams[kind])
+    frame["TANGENT"]=streams["TANGENT"].copy()
+    frame["TANGENT"][:,:3]=ReturnAssetCoordinates(streams["TANGENT"][:,:3])
+    return frame
+
+
+def RefineReturnFinish(base, orm, normal, slopes, treatment):
+    """Give the recessed seam a soft shadow and let the worn rim reflect light."""
+    groove,body,upper,lip=(treatment[:,:,i].astype(np.float32)/255. for i in (0,1,2,3))
+    rgb=Linear(base)
+    rgb*=(1.-.161*body-.668*groove-.235*upper-.132*lip)[:,:,None]
+    rgb*=1.+groove[:,:,None]*np.array([-.058,.009,.087],np.float32)
+    base[:]=Byte(Srgb(rgb))
+    roughness=orm[:,:,1].astype(np.float32)/255.
+    roughness+=(np.maximum(.767,roughness)-roughness)*.91*groove
+    roughness+=(np.maximum(.633,roughness)-roughness)*.35*upper
+    orm[:,:,1]=Byte(roughness)
+    visibility=orm[:,:,0].astype(np.float32)/255.
+    orm[:,:,0]=Byte(visibility*(1.-.081*Smoothstep(.43,.91,groove)))
+    relief=(slopes.astype(np.float32)-128.)/380.
+    raised=np.any(relief!=0.,axis=2)
+    normal[raised]=ReduceNormal(normal[raised],np.ones(int(raised.sum()),np.float32),relief[raised])
+
+
+def DressSteel(name, base, orm, normal, masks, slopes, detail, exposedEnd, treatment):
     zone,polish,oxide,grain=(masks.astype(np.float32)/255.).transpose(2,0,1)
     rgb=Linear(base)
     rough,metal=orm[:,:,1:].astype(np.float32).transpose(2,0,1)/255.
     if name==LEAF:
         exposed=Smoothstep(.075,.70,polish)
         panel=zone*(1.-exposed)
-        rgb*=(1.-.76*panel)[:,:,None]
-        abrasion=(grain-.5)*(.52+.48*oxide)
-        rgb*=(1.+.58*panel*abrasion)[:,:,None]
-        add=.156*polish+.003*panel*grain
-        rough+=(.72+.07*oxide-rough)*(.62*panel)
+        rgb*=(1.-.85*panel)[:,:,None]
+        abrasion=(grain-.508)*(.64+.36*oxide)
+        grainCentre=np.average(grain,weights=panel*(rgb@LUMA)+1.e-8)
+        patina=2.45*abrasion+1.38*(grain-grainCentre)
+        rgb*=np.maximum(.25,1.+panel*patina)[:,:,None]
+        fine=detail[:,:,0].astype(np.float32)/255.
+        lane=detail[:,:,1].astype(np.float32)/255.
+        rgb*=PatinaContrast(fine,panel,10.2)[:,:,None]
+        end=exposedEnd.astype(np.float32)/255.*panel
+        rgb*=PatinaContrast(fine,end,2.51)[:,:,None]
+        rgb*=(1.+.442*end-.135*lane)[:,:,None]
+        rgb*=1.+panel[:,:,None]*np.array([.059,.006,-.071],np.float32)
+        rust=.0047*panel*oxide*(.31+.69*grain)
+        rgb+=rust[:,:,None]*np.array([1.,.62,.43],np.float32)
+        add=.172*polish+.002*panel*grain+.0043*end*(1.-.49*oxide)
+        rough+=(.71+.098*oxide+.074*(grain-.5)-rough)*(.63*panel)+.214*panel*(.5-fine)+.052*lane
     elif name in (SEAT,CROSS):
-        rgb*=(1.-.20*zone*(1.-.66*polish))[:,:,None]
-        add=.043*polish+.005*zone*grain
+        body=zone*(1.-Smoothstep(.08,.76,polish))
+        flecks=detail[:,:,0].astype(np.float32)/255.
+        rgb*=(1.-.52*body)[:,:,None]
+        rgb*=PatinaContrast(flecks,body,3.05)[:,:,None]
+        rgb+=(.0083*body*oxide*grain)[:,:,None]*np.array([1.,.61,.39],np.float32)
+        rough+=(.51+.089*oxide-rough)*(.59*body)+.091*body*(.5-flecks)
+        add=.053*polish+.003*zone*grain
+    elif name==TUBE:
+        oxideFlecks=detail[:,:,0].astype(np.float32)/255.
+        exposed=zone*(.44+.56*polish)
+        rgb*=PatinaContrast(oxideFlecks,zone,2.24)[:,:,None]
+        rgb*=(1.+.44*exposed-.22*zone*oxide*(1.-polish))[:,:,None]
+        add=.121*polish+.0165*zone*(.38+.62*grain)*(1.-.44*oxide)
+        blueing=detail[:,:,1].astype(np.float32)/255.
+        rgb*=(1.-.43*blueing)[:,:,None]
+        add*=1.-.58*blueing
+        rough+=(.479+.098*oxide+.051*(.5-oxideFlecks)-rough)*(.73*zone)
+        rough+=.129*blueing
+        intactBlueing=exposedEnd.astype(np.float32)/255.
+        rgb*=(1.-.881*intactBlueing)[:,:,None]
+        add*=1.-.929*intactBlueing
+        rough+=.118*intactBlueing
+        metal+=(.981-metal)*(.46*exposed)
+        metal+=(.994-metal)*(.78*intactBlueing)
     else:
-        rgb*=(1.-.135*zone*oxide*(1.-.77*polish))[:,:,None]
+        rgb*=(1.-.155*zone*oxide*(1.-.77*polish))[:,:,None]
         add=.045*polish+.004*zone*grain*(1.-oxide)
+    if name==FORE_BAND:
+        bandBlueing=detail[:,:,1].astype(np.float32)/255.
+        rgb*=(1.-.52*bandBlueing)[:,:,None]
+        add*=1.-.61*bandBlueing
+        rough+=.112*bandBlueing*(1.-.48*polish)
     tone=np.array([.97,1.005,1.032] if name in (TUBE,REAR_BAND,FORE_BAND)
                   else [1.,.975,.943],np.float32)
     rgb+=add[:,:,None]*tone
     base[:]=Byte(Srgb(rgb))
     rough+=(.014 if name==LEAF else .06)*zone*oxide*(1.-polish)
-    polishedRoughness=.187 if name==LEAF else .224
+    polishedRoughness={LEAF:.169,TUBE:.373}.get(name,.217)
     rough+=(polishedRoughness+.052*oxide-rough)*(.82*polish)
+    if name==TUBE:
+        satinSteel=.733+.031*oxideFlecks
+        roundedSide=treatment[:,:,0].astype(np.float32)/255.
+        scattering=np.maximum(Smoothstep(.158,.685,intactBlueing),
+                              .92*Smoothstep(.128,.664,roundedSide))
+        rough+=np.maximum(satinSteel-rough,0.)*scattering
     metal+=(.993-metal)*(.61*polish)
     orm[:,:,1]=Byte(np.clip(rough,.16,.85))
     orm[:,:,2]=Byte(metal)
     d=(slopes.reshape(-1,2).astype(np.float32)-128.)/380.
     normal[:]=ReduceNormal(normal.reshape(-1,3),(1.-.30*polish).ravel(),d).reshape(normal.shape)
+    if name==LEAF:
+        RefineLeafPatina(base,orm,masks)
+        RefineSightRailWear(base,orm,masks,detail,treatment)
+    elif name in (TUBE,FORE_BAND):
+        RefineFrontSteel(name,base,orm,masks,detail,exposedEnd,treatment)
+        RefineFrontPatina(name,base,orm,masks,detail,exposedEnd,treatment)
+        if name==FORE_BAND:
+            RefineBandPolish(base,orm,detail,treatment)
+
+
+def FitHandguardCrown(streams):
+    points=streams['POSITION'].astype(np.float64)
+    low,high=points.min(axis=0),points.max(axis=0)
+    size=high-low
+
+    def Profile(points):
+        height=(points[:,1]-low[1])/size[1]
+        length=(high[2]-points[:,2])/size[2]
+        crest=Smoothstep(.50,.96,height)
+        middle=Smoothstep(0.38,0.53,length)*(1.-Smoothstep(0.65,0.85,length))
+        result=points.copy()
+        result[:,1]-=0.145*size[1]*crest*middle
+        return result
+
+    fitted,changed=ApplyFit(streams,Profile)
+    assert changed.any()
+    assert np.array_equal(fitted['POSITION'][:,[0,2]],streams['POSITION'][:,[0,2]])
+    return fitted, {
+        'part':HANDGUARD,
+        'vertices':int(changed.sum()),
+        'peakCrownReductionFraction':round(float(((points[:,1]-fitted['POSITION'][:,1])/size[1]).max()),5),
+    }
+
+
+def FitForewoodFlank(streams, inset, limit, rolloff):
+    points=streams['POSITION'].astype(np.float64)
+    low,high=points.min(axis=0),points.max(axis=0)
+    extent=high-low
+    q=(points-low)/extent
+    length=1.-q[:,2]
+    flank=(q[:,0]>.82)&(q[:,1]>.36)&(q[:,1]<.62)
+    samples=[]
+    for start in np.arange(0.,1.,.1):
+        band=flank&(length>=start)&(length<start+.1)
+        if band.sum()>=4:
+            samples.append((np.median(length[band]),np.percentile(q[band,0],82)))
+    assert len(samples)>=6
+    stations,widths=np.array(samples).T
+    envelope=np.polyfit(stations,widths,2)
+
+    def Profile(points):
+        normalized=(points-low)/extent
+        x,y,z=normalized.T
+        length=1.-z
+        crown=np.polyval(envelope,length)
+        protrusion=np.maximum(x-(crown-inset),0.)
+        reduction=protrusion+.0065*np.expm1(-protrusion/.0065)
+        overshoot=np.maximum(reduction-limit,0.)
+        reduction=np.minimum(reduction,limit)-rolloff*np.expm1(-overshoot/rolloff)
+        central=Smoothstep(.144,.24,length)*(1.-Smoothstep(.759,.866,length))
+        rounded=Smoothstep(.183,.294,y)*(1.-Smoothstep(.713,.826,y))
+        adjusted=points.copy()
+        adjusted[:,0]-=.84*extent[0]*reduction*central*rounded
+        return adjusted
+
+    fitted,changed=ApplyFit(streams,Profile)
+    assert changed.any()
+    assert np.array_equal(fitted['POSITION'][:,1:],streams['POSITION'][:,1:])
+    travel=(points[:,0]-fitted['POSITION'][:,0])/extent[0]
+    assert travel.max()<.065
+    return fitted,{
+        'part':FOREWOOD,
+        'vertices':int(changed.sum()),
+        'maximumFlankReductionFraction':round(float(travel.max()),5),
+    }
+
+
+def FitReflectiveForewood(streams):
+    """Fit a continuous shallow curve within the two rounded transitions of the walnut flank."""
+    points=streams["POSITION"].astype(np.float64)
+    low,high=points.min(axis=0),points.max(axis=0)
+    extent=high-low
+    x,y,z=((points-low)/extent).T
+    length=1.-z
+    crest=(x>.79)&(y>.39)&(y<.64)
+    samples=[]
+    for start in np.arange(0.,1.,.1):
+        station=crest&(length>=start)&(length<start+.1)
+        if station.sum()>=4:
+            samples.append((np.median(length[station]),np.median(x[station])))
+    assert len(samples)>=7
+    station,width=np.array(samples).T
+    centre=np.polyfit(station,width,3)
+
+    def Reshape(points):
+        x,y,z=((points-low)/extent).T
+        along=1.-z
+        height=y-.51
+        reference=np.polyval(centre,along)-.009
+        flank=reference+.046*height-.147*height**2
+        transverse=Smoothstep(.153,.311,y)*(1.-Smoothstep(.855,.928,y))
+        axial=Smoothstep(.126,.232,along)*(1.-Smoothstep(.822,.929,along))
+        side=Smoothstep(.719,.872,x)
+        adjusted=points.copy()
+        adjusted[:,0]+=extent[0]*.83*(flank-x)*transverse*axial*side
+        return adjusted
+
+    fitted,changed=ApplyFit(streams,Reshape)
+    assert np.array_equal(fitted["POSITION"][:,1:],streams["POSITION"][:,1:])
+    travel=np.abs(fitted["POSITION"][:,0]-points[:,0])/extent[0]
+    assert changed.any() and travel.max()<.075
+    return fitted,{
+        'part':FOREWOOD,
+        'vertices':int(changed.sum()),
+        'maximumShoulderTravelFraction':round(float(travel.max()),6),
+    }
+
+
+def FitStockShoulder(streams):
+    """Broaden the satin reflection where the photographed walnut crown rounds over."""
+    points=streams['POSITION'].astype(np.float64)
+    normals=streams['NORMAL']
+    low,high=points.min(axis=0),points.max(axis=0)
+    extent=high-low
+    x,y,_=((points-low)/extent).T
+    length=(.258-points[:,2])/(.258+.087)
+    shoulder=(normals[:,1]>.824)&(normals[:,0]>.055)&(normals[:,0]<.424)
+    samples=[]
+    for start in np.arange(.088,.515,.061):
+        indices=np.flatnonzero(shoulder&(length>=start)&(length<start+.061))
+        if len(indices)<3:
+            continue
+        slopes=normals[indices,0]/normals[indices,1]
+        nearest=np.argsort(np.abs(slopes-.188))[:4]
+        selected=indices[nearest]
+        samples.append((np.median(length[selected]),np.median(x[selected]),
+                        np.median(y[selected]),np.median(slopes[nearest])*extent[0]/extent[1]))
+    assert len(samples)>=5
+    stations,positions,heights,slopes=np.array(samples).T
+    centre=np.polyfit(stations,positions,2)
+    crest=np.polyfit(stations,heights,2)
+    tangent=np.polyfit(stations,slopes,2)
+
+    def Profile(points):
+        x,y,_=((points-low)/extent).T
+        length=(.258-points[:,2])/(.258+.087)
+        distance=x-np.polyval(centre,length)
+        plane=np.polyval(crest,length)-np.polyval(tangent,length)*distance-.0062
+        protrusion=np.maximum(y-plane,0.)
+        reduction=protrusion+.0018*np.expm1(-protrusion/.0018)
+        overshoot=np.maximum(reduction-.0092,0.)
+        reduction=np.minimum(reduction,.0092)-.006*np.expm1(-overshoot/.006)
+        span=Smoothstep(.105,.187,length)*(1.-Smoothstep(.426,.514,length))
+        crossfall=1.-Smoothstep(.079,.161,np.abs(distance))
+        adjusted=points.copy()
+        adjusted[:,1]-=.85*extent[1]*reduction*span*crossfall
+        return adjusted
+
+    fitted,changed=ApplyFit(streams,Profile)
+    assert changed.any() and np.array_equal(fitted['POSITION'][:,[0,2]],streams['POSITION'][:,[0,2]])
+    travel=(points[:,1]-fitted['POSITION'][:,1])/extent[1]
+    assert travel.max()<.025
+    return fitted,{
+        'part':STOCK,
+        'vertices':int(changed.sum()),
+        'maximumShoulderReductionFraction':round(float(travel.max()),5),
+    }
 
 
 def Main(source, output):
@@ -151,8 +685,33 @@ def Main(source, output):
     original=blocks.copy()
     nodes=[n for n in doc['nodes'] if n['name'] in TARGETS]
     groups={}
+    profileFit=None
+    forewoodFit=None
+    stockFit=None
+    frontReturn,fittedViews=FinishFrontReturn(doc,blocks)
     for node,slot,streams,indices in PartStreams(doc,blocks,nodes):
-        groups.setdefault(slot,[]).append((node['name'],streams,indices))
+        fitted=None
+        finishStreams=streams
+        if node['name']==HANDGUARD:
+            fitted,profileFit=FitHandguardCrown(streams)
+            finishStreams=fitted
+        elif node['name']==FOREWOOD:
+            fitted,forewoodFit=FitForewoodFlank(streams,.071,.059,.015)
+            fitted,forewoodShoulder=FitReflectiveForewood(fitted)
+            forewoodFit['roundShoulder']=forewoodShoulder
+            finishStreams,_=FitForewoodFlank(streams,.039,.037,.013)
+        elif node['name']==STOCK:
+            fitted,stockFit=FitStockShoulder(streams)
+        elif node['name']==FRONT_RETURN:
+            finishStreams=ReturnFinishStreams(streams)
+        if fitted is not None:
+            StoreStreams(doc,blocks,node,fitted,indices,streams)
+            primitive,=doc['meshes'][node['mesh']]['primitives']
+            fittedViews.update(doc['accessors'][primitive['attributes'][key]]['bufferView']
+                               for key in ('POSITION','NORMAL','TANGENT'))
+        # Keep wear and AO registered to the surface used to map the photographs.
+        groups.setdefault(slot,[]).append((node['name'],finishStreams,indices))
+    assert all(fit is not None for fit in (profileFit,forewoodFit,stockFit))
     assert {part for items in groups.values() for part,_,_ in items}==TARGETS.keys()
 
     records={row['name']:row for row in report['texturePayloads']}
@@ -194,23 +753,39 @@ def Main(source, output):
                 tile=Tile(report,name,base.shape)
                 x,y,w,h=tile
                 area=np.s_[y:y+h,x:x+w]
-                masks,slopes,covered=Raster(context,program,name,streams,indices,tile,base.shape)
+                masks,slopes,covered,flank,detail,woodTreatment=Raster(context,program,name,streams,indices,tile,base.shape)
+                if name in FLANK_DENSITY:
+                    BalanceWalnut(name,base[area],flank,woodTreatment)
                 if name in FILMS:
                     assert len(parts)==1 and not orm[:,:,2].any()
                     coat=material['extensions']['KHR_materials_clearcoat']
                     film=AtlasImage(doc,coat['clearcoatTexture'])
                     oil=Pixels(film)
-                    DressWood(name,base[area],orm[area],normal[area],oil,masks,slopes,coat['clearcoatFactor'])
+                    DressWood(name,base[area],orm[area],normal[area],oil,masks,slopes,detail,woodTreatment,coat['clearcoatFactor'])
                     strength,roughness=FILMS[name]
-                    coat.update(clearcoatFactor=strength,clearcoatRoughnessFactor=roughness)
-                    films[name]={'weight':strength,'roughness':roughness,'map':film['name']}
+                    coatNormal=dict(material['normalTexture'])
+                    coatNormal['scale']=coatNormal.get('scale',1.)*COAT_NORMAL_RELIEF[name]
+                    coat.update(clearcoatFactor=strength,clearcoatRoughnessFactor=roughness,
+                                clearcoatNormalTexture=coatNormal)
+                    coat['clearcoatRoughnessTexture']=dict(coat['clearcoatTexture'])
+                    films[name]={'weight':strength,'roughness':roughness,'map':film['name'],
+                                 'normalScale':coatNormal['scale']}
                     Store(film,oil)
-                else:
-                    DressSteel(name,base[area],orm[area],normal[area],masks,slopes)
+                elif name==FRONT_RETURN:
+                    RefineReturnFinish(base[area],orm[area],normal[area],slopes,woodTreatment)
+                    assert np.all(orm[area][:,:,0]<=ao[area])
+                    ao[area]=orm[area][:,:,0]
+                elif name not in FLANK_DENSITY:
+                    DressSteel(name,base[area],orm[area],normal[area],masks,slopes,detail,flank,woodTreatment)
                 stats={'tile':list(tile),'coverageMeans':np.round(masks[covered].mean(axis=0)/255.,5).tolist()}
+                if name in FLANK_DENSITY:
+                    stats['flankCoverageMean']=round(float(flank[covered].mean())/255.,5)
                 statistics[name]=stats
                 print(name,stats['coverageMeans'],flush=True)
-            assert np.array_equal(ao,orm[:,:,0]),material['name']
+            if any(name in FILMS for name,_,_ in parts):
+                assert np.all(orm[:,:,0]<=ao),material['name']
+            else:
+                assert np.array_equal(ao,orm[:,:,0]),material['name']
             for image,data in zip(images,(base,orm,normal)):
                 Store(image,data)
     finally:
@@ -218,23 +793,32 @@ def Main(source, output):
         context.release()
 
     imageViews={i['bufferView']:i['name'] for i in doc['images']}
-    assert {imageViews[i] for i,(a,b) in enumerate(zip(original,blocks)) if a!=b}==changed
-    description='R43: broken oil and pale fibres, rubbed sight rails and localized fore-end wear.'
+    changedViews={i for i,(a,b) in enumerate(zip(original,blocks)) if a!=b}
+    assert changedViews-fittedViews=={i for i,name in imageViews.items() if name in changed}
+    assert fittedViews<=changedViews
+    description='R64 mottled satin wear on the two sight rails'
     exterior=report['exteriorFinish']
+    exterior['deviationScope']+=' The surfaceComparisons entries document the exterior bake before the R45 crown and R52 forewood refinements.'
     exterior.update(version=VERSION, photographSurfaceFinish={
         'previousSha256':baseline,'parts':statistics,'films':films,'changedMaps':sorted(changed),
+        'handguardProfile':profileFit,'forewoodProfile':forewoodFit,'stockProfile':stockFit,
+        'frontReturn':frontReturn,
     })
     exterior['referenceFinish']['woodFilms'].update(stockClearcoatFactor=FILMS[STOCK][0],
         stockFilmRoughness=FILMS[STOCK][1],forewoodClearcoatFactor=FILMS[FOREWOOD][0],
         forewoodFilmRoughness=FILMS[FOREWOOD][1])
     report['materialMatch']['version']=VERSION
     report['rebake']=description
+    report['triangles']+=frontReturn['after']-frontReturn['before']
+    assert report['triangles']<=exterior['triangleLimit']
+    next(p for p in report['parts'] if p['part']==frontReturn['part'])['gameTriangles']=frontReturn['after']
+    doc['asset']['extras']['gameTriangles']=report['triangles']
     doc['asset']['extras'].update(materialMatch=VERSION,rebake=description)
     output.mkdir(parents=True,exist_ok=True)
     target=output/MODEL
     WriteGlb(target,doc,blocks)
     report['gameSha256']=sha256(target.read_bytes()).hexdigest()
-    (output/REPORT).write_text(json.dumps(report,indent=2)+'\n',encoding='utf8')
+    (output/REPORT).write_text(json.dumps(report,indent=2)+'\n',encoding='utf8',newline='\n')
     print(VERSION,len(changed),'image payloads',report['gameSha256'])
 
 
