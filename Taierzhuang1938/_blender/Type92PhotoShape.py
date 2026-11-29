@@ -178,9 +178,13 @@ def AlongAxis(exterior, name, surface, start, end, profile, *, sides=22, flatten
             back = [center.lerp(point, .68) + inward for point in ring]
             return mouth, back
 
-        startMouth, startBack = Inset(rings[0], axis * recessDepths[0])
-        endMouth, endBack = Inset(rings[-1], -axis * recessDepths[1])
-        rings = [startBack, startMouth, *rings, endMouth, endBack]
+        startDepth, endDepth = recessDepths
+        if startDepth is not None:
+            mouth, back = Inset(rings[0], axis * startDepth)
+            rings[:0] = [back, mouth]
+        if endDepth is not None:
+            mouth, back = Inset(rings[-1], -axis * endDepth)
+            rings.extend((mouth, back))
     return AddRings(exterior, name, surface, rings)
 
 
@@ -1249,6 +1253,12 @@ def RebuildTripod(exterior):
 
     AddBox(exterior, "TripodSaddleLower", "TripodSteel", 0.058675, -0.04938,
            -0.08138, -0.25340, -0.19625, .009, refine=OpenSaddleShoulder)
+    # The archive and oblique stand photo show a stepped outer rim and a dark, closed recess.
+    AlongAxis(exterior, "NearSaddleSideShell", "TripodSteel",
+              (-.022, -.081, -.219), (-.074, -.084, -.222),
+              ((0, .0145), (.10, .0182), (.19, .0182), (.25, .0198),
+               (.35, .0198), (.40, .0216), (.69, .0222), (.91, .0230),
+               (.97, .0230), (1, .0220)), sides=36, recessDepths=(None, .014))
     crossCastingSections = (
         (0.000527, -0.004310, 0.008100, 1.258744, 1.005005), (0.000527, -0.004310, 0.008100, 1.258744, 1.005005),
         (-0.000087, -0.000021, 0.000272, 0.996423, 1.000915), (-0.000087, -0.000021, 0.000272, 0.996423, 1.000915),
