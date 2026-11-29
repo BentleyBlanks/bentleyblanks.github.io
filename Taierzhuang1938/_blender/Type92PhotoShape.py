@@ -118,10 +118,19 @@ def RoundedRectangle(halfWidth, bottom, top, radius, z):
             for corner, (x, y) in enumerate(centers) for i in range(6)]
 
 
-def Housing(exterior, name, surface, stations, *, refine=None):
+def Housing(exterior, name, surface, stations, *, refine=None, roofInset=None):
     """A visible, capped casting with continuous corner reflections."""
-    rings = [RoundedRectangle(width, Up(bottom), Up(top), rounding, Along(pixel))
-             for pixel, top, bottom, width, rounding in reversed(stations)]
+    rings = []
+    for pixel, top, bottom, width, rounding in reversed(stations):
+        roof = Up(top)
+        z = Along(pixel)
+        ring = RoundedRectangle(width, Up(bottom), roof, rounding, z)
+        if roofInset is not None:
+            span = ring[5].x
+            depth = roofInset(pixel)
+            ring[6:6] = [Vector((fraction * span, roof - dip, z))
+                         for fraction, dip in ((.79, 0), (.67, depth), (-.67, depth), (-.79, 0))]
+        rings.append(ring)
     if refine is not None:
         for ring in rings:
             for point in ring:
@@ -364,13 +373,19 @@ def RefineReceiverStep(exterior):
 
 
 def RebuildBody(exterior):
+    def ExteriorRoofInset(pixel):
+        fade = max(0, min(1, (pixel - 63) / 10, (156 - pixel) / 10))
+        return .0037 * fade
+
     Housing(exterior, "LongReceiverCasting", "ReceiverSteel", (
         (54, 54, 103, .030, .006), (58, 51, 104, .042, .006),
+        (63, 51, 104, .042, .006), (73, 51, 104, .042, .006),
         (79, 51, 104, .042, .006), (86, 51, 101, .038, .006),
         (146, 51, 101, .038, .006), (154, 53, 100, .040, .006),
+        (156, 52.866667, 100.133333, .0402, .006066667),
         (184, 51, 102, .043, .007), (221, 53, 101, .040, .007),
         (236, 58, 99, .035, .008), (245, 62, 96, .031, .009),
-    ))
+    ), roofInset=ExteriorRoofInset)
     def RaiseCoverShoulder(point):
         u, v = PhotographPosition(point)
         forward = min(1, max(0, (u - 209) / 22))
@@ -419,7 +434,7 @@ def RebuildBody(exterior):
         (229, 95.0, 98.6, .038, .0026),
     ))
     railDrop = 1.12
-    PhotoBox(exterior, "DarkTopInset", "RecessSteel", 67, 156, 50.8 + railDrop, 55.0 + railDrop, .048, .002)
+    PhotoBox(exterior, "DarkTopInset", "RecessSteel", 67, 156, 52.7, 55.0 + railDrop, .038, .0015)
     PhotoBox(exterior, "TopInsetShoulder", "ContactSteel", 142, 156, 49.9 + railDrop, 54.9 + railDrop, .057, .002)
     for side in (-1, 1):
         label = "Near" if side < 0 else "Far"
@@ -439,10 +454,15 @@ def RebuildBody(exterior):
     crestZ = Along(201.449)
     crestWidth = .715
     crestRadius = .012 * crestWidth
+    # The oblique photograph separates the cap from its lower rim. Keep the
+    # longitudinal envelope taken from the paired gun's side photograph.
+    capProfile = ((0,.80),(.10,1),(.40,1),(.47,1),(.53,1),(.66,1),(.90,1),(1,.80))
+    capWidths = (.88,1,1,.99,.74,1,1,.96)
     AlongAxis(exterior, "RoundedTopCoverMark", "ContactSteel", (-.010,Up(49.794),crestZ),
               (-.010,Up(44.124),crestZ),
-              ((0,.80*crestRadius),(.10,crestRadius),(.90,crestRadius),(1,.80*crestRadius)),
-              sides=28, flatten=1 / crestWidth)
+              tuple((height, width * crestRadius) for height, width in capProfile),
+              sides=28, flatten=1 / crestWidth,
+              sectionAdjustments=tuple((0, 0, 0, 1, width) for width in capWidths))
 
     def NarrowRearCrest(point):
         u, v = PhotographPosition(point)

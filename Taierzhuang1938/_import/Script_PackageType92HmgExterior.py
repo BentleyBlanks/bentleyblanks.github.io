@@ -11,7 +11,7 @@ from Script_BakePbrTexture import Audit, ParseArgs
 
 PROJECT = Path(__file__).resolve().parents[1]
 DEFAULT_SOURCE = Path(os.environ.get("TZ1938_TYPE92_HMG_SOURCE") or
-                      Path.home() / "OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/NearReceiverRails")
+                      Path.home() / "OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/ReceiverRoofFinish")
 
 
 def Sha(path):
@@ -34,8 +34,9 @@ def Package(source):
                 # independent, including the metalness transitions at chart edges.
                 rgb = rgb.resize((512, 512), Image.Resampling.BOX)
                 occlusion, roughness, metalness = rgb.split()
-                levels = [min(255, 4 * round(value / 4)) for value in range(256)]
-                rgb = Image.merge("RGB", (occlusion.point(levels), roughness.point(levels), metalness))
+                aoLevels = [min(255, 6 * round(value / 6)) for value in range(256)]
+                roughnessLevels = [min(255, 4 * round(value / 4)) for value in range(256)]
+                rgb = Image.merge("RGB", (occlusion.point(aoLevels), roughness.point(roughnessLevels), metalness))
             rgb.save(target, format="WEBP", quality=encodeQuality[channel], method=6, lossless=channel != "Base")
         outputs[channel] = Sha(baked)
     Audit(ParseArgs(["--audit", "--name", setName]))
