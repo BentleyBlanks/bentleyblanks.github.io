@@ -3,7 +3,7 @@
   "version": 97,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "d29badeac5f0a86d634e858baba42941115f4ffb194bed3cd8fa3150a8af71e8",
+  "runtimeSha256": "18eab4e646f6b166ca6db1823afd11252877db994f40d75a62868268685e1855",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
   "triangles": 79942,
@@ -64,14 +64,14 @@
     {
       "index": 5,
       "name": "Texture_Type38_BodyBatch03_baseColorTexture",
-      "bytes": 1459937,
-      "sha256": "db60234b29f618241819ad93443480811e80899013569ad8a836431fd73622f5"
+      "bytes": 1460360,
+      "sha256": "93d926ed36b5b0dec301b76dac026db8432daf380fa94427f7a49c59c7a95165"
     },
     {
       "index": 6,
       "name": "Texture_Type38_BodyBatch03_metallicRoughnessTexture",
-      "bytes": 1520576,
-      "sha256": "77318a6c49b68b22059eea39f6c530021bc552b6f533e78927147088f1d4af7e"
+      "bytes": 1520818,
+      "sha256": "7b3a830a5d03e419dd0a7e4edb185279406a756f3e06e441f18c716b73d14f38"
     },
     {
       "index": 7,
@@ -352,8 +352,8 @@
     {
       "index": 53,
       "name": "Texture_Type38Sample38Surface",
-      "bytes": 2242769,
-      "sha256": "9317e86484a8da33a3d6eda5d3fe8dff9390c9541eb5cb666cd183f9a163f425"
+      "bytes": 2243408,
+      "sha256": "a649daff69e709f281c59bf2a0986e462d827bfc3df2cd1a794bc3f74e7ebe2b"
     },
     {
       "index": 54,
@@ -370,14 +370,14 @@
     {
       "index": 56,
       "name": "Texture_Type38Sample38Base",
-      "bytes": 2439474,
-      "sha256": "af161d4823ac4016aa88ab18f42a3ec9e9bc873c9716607e875ad449637c1267"
+      "bytes": 2439942,
+      "sha256": "f30fc75eb3d3455fd1f773e7c87c81d31a230e22472314aa1100aec1f60e148c"
     },
     {
       "index": 57,
       "name": "Texture_Type38Sample38Orm",
-      "bytes": 2472966,
-      "sha256": "d08e28505d3438ace2066f12f3a806719791d76a9ff090a5b43c523dc6df26b9"
+      "bytes": 2473492,
+      "sha256": "bc6434109275520b2f4fd99211ea453191d27b74b016eef8cf1f88c493d225c0"
     },
     {
       "index": 58,
@@ -1543,6 +1543,18 @@
       17,
       53,
       55,
+      56,
+      57
+    ]
+  },
+  "coverSeat": {
+    "vertices": 65,
+    "woodSamples": 1223,
+    "steelSamples": 22758,
+    "images": [
+      5,
+      6,
+      53,
       56,
       57
     ]

@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v61
+## 当前交付版 v62
 
-游戏使用 `511-groove-finish-61`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-cover-seat-62`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 钢壳前缘与木面贴合 · v62
+
+对照第 71 张实物照回收遮住钢缘的内侧亮木面。在木面和露出的钢面重烘局部遮蔽，分别匹配接缝内的旧木漆与钢缘缎光。同机位射线确认五处亮木取样里有四处恢复由钢缘遮挡。三种游戏姿态的支撑手取样与 v61 一致。可用 `Script_Type38CoverSeat.py --input <v61 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [木钢接合重建](../../_blender/Script_Type38CoverSeat.py)
 
 ## 右木槽圆端与护木旧漆 · v61
 
