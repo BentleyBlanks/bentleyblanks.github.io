@@ -271,7 +271,10 @@ export class TimelineActionRegistry {
 
     this.Register("timeline.pauseForGate", (p, ctx) => {
       if (!p.gateId) return;
-      ctx.pauseForGate?.(p.gateId, p.promptKey || null);
+      ctx.pauseForGate?.(p.gateId, p.promptKey || null, {
+        promptText: p.promptText || null,
+        autoReleaseS: Number.isFinite(p.autoReleaseS) ? p.autoReleaseS : null,
+      });
     });
 
     this.Register("timeline.start", (p, ctx) => {

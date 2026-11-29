@@ -136,9 +136,12 @@ export class EncounterPlay {
     const skipOpening=!!(options.skipOpening||search.get("skipOpening")==="1");
     const startPlan=this.isCampaign
       ?ResolveEncounterStageStart(this.variant,options.startStage,{skipOpening})
-      :{time:payload?.time||0,opening:false};
-    this.pendingOpening=!!(this.isCampaign&&startPlan.opening);
+      :{time:payload?.time||0,opening:!!payload?.opening,openingSegment:payload?.openingSegment||"01-1"};
+    this.pendingOpening=!!startPlan.opening;
+    this.openingStartSegment=startPlan.openingSegment||"01-1";
     this._openingActive=false;
+    this.openingStateSentAt=0;
+    this.officerDuel=null;
     this.endingPlaying=false;
     this.timelineSignals=new Map();
     this.combatStarted=!this.pendingOpening;
@@ -207,10 +210,8 @@ export class EncounterPlay {
         }
       },
     });
-    this.opening=this.isCampaign
-      ?new FirstLevelOpeningTimeline({host,puppets:this.puppets,groundAt,resolver:this.timelineResolver,
-          prefabs:this.timelines.prefabs,actions:this.timelines.actions,onComplete:()=>this.OnOpeningComplete()})
-      :null;
+    this.opening=new FirstLevelOpeningTimeline({host,puppets:this.puppets,groundAt,resolver:this.timelineResolver,
+      prefabs:this.timelines.prefabs,actions:this.timelines.actions,onComplete:()=>this.OnOpeningComplete()});
     this.BuildUi();
     this.api={State:()=>this.State(),MissionState:()=>this.MissionState(),Stages:()=>this.Stages(),
       SetLayout:n=>this.view.SetLayout(n),Interact:()=>this.Interact(),
@@ -304,7 +305,7 @@ export class EncounterPlay {
   }
   BuildUi() {
     document.body.classList.add(this.isCampaign?"encounterCampaign":"encounterGame");
-    this.style=document.createElement("link");this.style.rel="stylesheet";this.style.href=new URL("./Style_EncounterPlay.css?v=20261126HudActions",import.meta.url).href;document.head.append(this.style);
+    this.style=document.createElement("link");this.style.rel="stylesheet";this.style.href=new URL("./Style_EncounterPlay.css?v=20261129OpeningCutscene",import.meta.url).href;document.head.append(this.style);
     this.speech=new EncounterPlayDialogue(this.host,this.view,id=>{
       const position=this.Position(id),soldier=this.entries.get(id)?.soldier;
       return position?{position,pose:soldier?.stance}:null;
@@ -321,6 +322,166 @@ export class EncounterPlay {
     this.failureCard.setAttribute("role","alert");this.failureCard.hidden=true;
     this.failureCard.append(document.createElement("strong"),document.createElement("p"));
     document.body.append(this.failureCard);
+    this.adrenalineEl=document.createElement("div");this.adrenalineEl.className="encounterAdrenaline";
+    this.adrenalineEl.setAttribute("aria-hidden","true");
+    this.adrenalineHint=document.createElement("div");this.adrenalineHint.className="encounterAdrenalineHint";
+    this.adrenalineHint.setAttribute("role","status");this.adrenalineHint.setAttribute("aria-live","polite");
+    this.adrenalineHint.hidden=true;
+    document.body.append(this.adrenalineEl,this.adrenalineHint);
+  }
+  ShowAdrenalineUi(vignette,hintText="") {
+    if(this.adrenalineEl)this.adrenalineEl.classList.toggle("on",!!vignette);
+    if(this.adrenalineHint){
+      const text=String(hintText||"");
+      if(this.adrenalineHint.textContent!==text)this.adrenalineHint.textContent=text;
+      this.adrenalineHint.hidden=!text;
+    }
+  }
+  ClearOfficerDuel() {
+    this.host.ctx.clock?.Remove?.("openingAdrenaline");
+    this.host.ctx.clock?.Remove?.("openingHitstop");
+    this.host.interact?.Clear?.("opening02g");
+    this.ShowAdrenalineUi(false,"");
+    this.officerDuel=null;
+  }
+  InitOfficerDuel() {
+    this.ClearOfficerDuel();
+    if(this.plan.beat.id!=="02g")return;
+    const officerEntry=this.entries.get("openingOfficer");
+    if(!officerEntry?.soldier?.alive)return;
+    this.officerDuel={
+      phase:"pickupBlade",elapsed:0,slowmoActive:false,slowmoTriggered:false,slowmoRealElapsed:0,
+      hitstopLeft:0,bladeEquipped:false,riflePicked:false,rifleElapsed:0,officerShouted:false,
+      lungeFailSafeT:0,speechLine:null,speechUntil:0,nextSpeech:null,
+    };
+    if(this.host.state?.slots)this.host.state.slots.melee="Dadao";
+    this.host.interact?.Register?.({
+      id:"opening_pickup_dadao",kind:"interact",gesture:"tap",label:"抄起川军大刀",
+      Anchor:()=>this.host.player.position,reachM:4,facingDot:null,priority:95,once:true,tag:"opening02g",
+      Enabled:()=>!!this.officerDuel&&!this.officerDuel.bladeEquipped&&this.plan.beat.id==="02g",
+      OnComplete:()=>{this.EquipOpeningDadao();return true;},
+    });
+    this.ShowAdrenalineUi(false,"按 [F] 抄起川军大刀 — 劈死扑来的日军军官");
+  }
+  EquipOpeningDadao() {
+    const duel=this.officerDuel;
+    if(!duel||duel.bladeEquipped)return;
+    duel.bladeEquipped=true;
+    duel.phase="duel";
+    this.host.interact?.Clear?.("opening02g");
+    if(this.host.state?.slots)this.host.state.slots.melee="Dadao";
+    if(this.host.state?.activeSlot!=="melee")this.host.ctx.ActivateSlot?.("melee");
+    this.ShowAdrenalineUi(false,"[左键 / V] 大刀劈死扑来的军官！");
+  }
+  OnOfficerSlain() {
+    const duel=this.officerDuel;
+    if(!duel||duel.phase==="pickupRifle"||duel.phase==="done")return;
+    duel.slowmoActive=false;
+    this.host.ctx.clock?.Remove?.("openingAdrenaline");
+    duel.phase="pickupRifle";
+    duel.rifleElapsed=0;
+    duel.speechLine={id:"02g_shunzi_kill",actorId:"player",name:"顺子",text:"狗日的小日本！老子砍死你妈卖批——！！"};
+    duel.speechUntil=duel.elapsed+2.4;
+    duel.nextSpeech={
+      at:duel.elapsed+1.4,until:duel.elapsed+5.2,
+      line:{id:"02g_luo_gun",actorId:"luo",name:"罗班长",text:"枪拿起！岔口那几个龟儿跑去喊人了，先压住——何有田，拿被子兜冬瓜！"},
+    };
+    this.host.interact?.Clear?.("opening02g");
+    this.host.interact?.Register?.({
+      id:"opening_pickup_rifle",kind:"interact",gesture:"tap",label:"抄起汉阳造",
+      Anchor:()=>this.host.player.position,reachM:4,facingDot:null,priority:95,once:true,tag:"opening02g",
+      Enabled:()=>!!this.officerDuel&&this.officerDuel.phase==="pickupRifle"&&this.plan.beat.id==="02g",
+      OnComplete:()=>{this.EquipOpeningRifle();return true;},
+    });
+    this.ShowAdrenalineUi(false,"按 [F] 抄起汉阳造，打掉岔口日军");
+  }
+  EquipOpeningRifle() {
+    const duel=this.officerDuel;
+    if(!duel||duel.riflePicked)return;
+    duel.riflePicked=true;
+    duel.phase="done";
+    this.host.interact?.Clear?.("opening02g");
+    if(this.host.state?.activeSlot!=="primary")this.host.ctx.ActivateSlot?.("primary");
+    this.ShowAdrenalineUi(false,"");
+  }
+  UpdateOfficerDuel(dt) {
+    const duel=this.officerDuel;
+    if(!duel)return;
+    if(this.plan.beat.id!=="02g"){this.ClearOfficerDuel();return;}
+    const realDt=Math.min(0.1,Math.max(1/240,this.host.ctx.clock?.realDt||dt||1/60));
+    if(duel.hitstopLeft>0){
+      duel.hitstopLeft-=realDt;
+      if(duel.hitstopLeft<=0)this.host.ctx.clock?.Remove?.("openingHitstop");
+    }
+    duel.elapsed+=realDt;
+    const officerEntry=this.entries.get("openingOfficer");
+    const officer=officerEntry?.soldier||null;
+    if(officer?.alive){
+      const p=this.host.player.position;
+      const dx=p.x-officer.position.x,dz=p.z-officer.position.z,dist=Math.hypot(dx,dz);
+      const faceYaw=Math.atan2(-dx,-dz);
+      this.host.ai.DirectActor(officer,{
+        x:p.x,z:p.z,yaw:faceYaw,forceYaw:true,
+        stance:0,combat:false,moving:dist>1.25,speed:3.1,
+        arrivalRadius:0.9,allowCover:false,coverSlackM:0,suppressible:false,
+        tacticalRadiusM:0,fixBayonet:false,
+      });
+      if(!duel.officerShouted&&duel.elapsed>=0.25){
+        duel.officerShouted=true;
+        duel.speechLine={id:"02g_officer_rage",actorId:"openingOfficer",name:"日军少尉",text:"支那の豚め！！（支那猪！！）"};
+        duel.speechUntil=duel.elapsed+2.2;
+      }
+      if(!duel.bladeEquipped&&(duel.elapsed>=1.5||dist<=2.5||this.host.state?.activeSlot==="melee")){
+        this.EquipOpeningDadao();
+      }
+      if(duel.bladeEquipped&&!duel.slowmoTriggered&&dist<=2.35){
+        duel.slowmoTriggered=true;
+        duel.slowmoActive=true;
+        duel.slowmoRealElapsed=0;
+        this.host.ctx.clock?.Add?.("openingAdrenaline",d=>d*0.45,15);
+        this.ShowAdrenalineUi(true,"[左键 / V] 一刀劈死军官！");
+      }
+      const fighter=this.host.ctx.meleeCombat?.Fighter?.(this.host.player);
+      const swinging=fighter?.state==="attack"||(this.host.state?.activeSlot==="melee"&&!!this.host.ctx.input?.fire);
+      if(duel.slowmoActive){
+        duel.slowmoRealElapsed+=realDt;
+        if(swinging||duel.slowmoRealElapsed>=0.8){
+          duel.slowmoActive=false;
+          this.host.ctx.clock?.Remove?.("openingAdrenaline");
+          this.ShowAdrenalineUi(false,"[左键 / V] 大刀劈砍！");
+        }
+      }
+      if(duel.bladeEquipped&&swinging&&dist<=3.0){
+        const away=new THREE.Vector3(officer.position.x-p.x,0.18,officer.position.z-p.z).normalize();
+        officer.Kill(away);
+        this.plan.Kill("openingOfficer");
+        this.host.ctx.clock?.Add?.("openingHitstop",d=>d*0.05,14);
+        duel.hitstopLeft=0.06;
+        this.host.vfx?.Blood?.(new THREE.Vector3(officer.position.x,officer.position.y+1.25,officer.position.z),away,1.3);
+        this.host.hud?.MeleeKillBlood?.();
+        this.OnOfficerSlain();
+        return;
+      }
+      if(duel.slowmoTriggered&&!duel.slowmoActive){
+        duel.lungeFailSafeT+=realDt;
+        if(duel.lungeFailSafeT>=2.8){
+          const away=new THREE.Vector3(officer.position.x-p.x,0.15,officer.position.z-p.z).normalize();
+          officer.Kill(away);
+          this.plan.Kill("openingOfficer");
+          this.OnOfficerSlain();
+        }
+      }
+      return;
+    }
+    if(duel.phase!=="pickupRifle"&&duel.phase!=="done"){
+      this.OnOfficerSlain();
+    }
+    if(duel.phase==="pickupRifle"){
+      duel.rifleElapsed+=realDt;
+      if(this.host.state?.activeSlot==="primary"||duel.rifleElapsed>=2.2){
+        this.EquipOpeningRifle();
+      }
+    }
   }
   // A failed or finished run freezes the world, but the collapse itself must
   // finish first; otherwise death looks like a hung frame with no feedback.
@@ -417,7 +578,7 @@ export class EncounterPlay {
       this.combatStarted=false;
       const frame=this.variant.evaluate(this.plan.time,this.plan.document);
       this.SyncEnvironment(frame,true);
-      await this.opening.Stage("01-1");
+      await this.opening.Stage(this.openingStartSegment||"01-1");
       this.initialized=true;this.ready=true;
       this.puppets.Settle(10,.05,this.host.camera.position);
       this.Send("ready");
@@ -429,6 +590,7 @@ export class EncounterPlay {
     this.host.player.Spawn(...p.p,EncounterPlayerYaw(this.plan.beat));
     this.SyncEnvironment(frame,true);
     for(const actor of this.plan.initial)if(this.IsSoldier(actor))this.Spawn(actor,true);
+    this.InitOfficerDuel();
     this.initialized=true;this.ready=true;this.preparingPuppets=true;this.Update(0);
     this.puppets.Settle(40,.05,this.host.player.position);this.preparingPuppets=false;this.SetPlayerPuppetVisible(false);
     this.Send("ready");
@@ -443,12 +605,14 @@ export class EncounterPlay {
     this.host.ctx.ApplyDebugOptions({reload:true});
   }
   OnStartRun() {
-    if(!this.isCampaign||!this.ready||this.disposed)return;
+    if(!this.ready||this.disposed)return;
     if(this.pendingOpening&&this.opening?.loaded){
       this.pendingOpening=false;
       this.openingActive=true;
       this.combatStarted=false;
-      this.opening.Start("01-1");
+      this.openingStateSentAt=0;
+      this.opening.Start(this.openingStartSegment||"01-1");
+      this.Send("state",{state:this.State()});
     }
   }
   OnOpeningComplete() {
@@ -456,6 +620,7 @@ export class EncounterPlay {
     this.openingActive=false;
     this.pendingOpening=false;
     this.ActivateCombat();
+    this.Send("state",{state:this.State()});
   }
   SkipOpening() {
     if(!this.openingActive&&!this.pendingOpening)return false;
@@ -486,13 +651,14 @@ export class EncounterPlay {
     this.areaGuard.Reset();this.areaFailure=null;this.host.hud.SetMissionArea?.(null);
     this.artillery?.Reset();
     for(const actor of this.plan.initial)if(this.IsSoldier(actor))this.Spawn(actor,true);
-    if(this.isCampaign&&this.host.ctx.hudRoot&&!this.host.state.menu)this.host.ctx.hudRoot.style.display="";
+    this.InitOfficerDuel();
+    if(this.host.ctx.hudRoot&&!this.host.state.menu)this.host.ctx.hudRoot.style.display="";
     if(this.host.viewmodel)this.host.viewmodel.root.visible=true;
     this.preparingPuppets=true;this.Update(0);
     this.puppets.Settle(20,.05,this.host.player.position);this.preparingPuppets=false;this.SetPlayerPuppetVisible(false);
     this.SaveCheckpoint();
     this.host.post.NotifyCameraCut();this.view.post?.NotifyCameraCut();
-    if(this.isCampaign&&this.host.state.running&&!this.host.state.menu)this.host.ctx.RequestPointerLock?.();
+    if(this.host.state.running&&!this.host.state.menu)this.host.ctx.RequestPointerLock?.();
   }
   async Begin(payload) {
     if(this.disposed)throw new Error("Play host disposed");
@@ -508,7 +674,9 @@ export class EncounterPlay {
     } else {
       this.artillery?.Reset();
     }
-    this.pendingOpening=!!(this.isCampaign&&payload.opening);
+    this.pendingOpening=!!payload.opening;
+    this.openingStartSegment=payload.openingSegment||"01-1";
+    this.openingStateSentAt=0;
     this.openingActive=false;
     this.combatStarted=!this.pendingOpening;
     this.completedHandled=false;
@@ -553,6 +721,7 @@ export class EncounterPlay {
     this.Send("state",{state:this.State()});return this.paused;
   }
   Suspend() {
+    this.ClearOfficerDuel();
     this.opening?.Stop();
     this.timelines?.Stop();
     this.timelineSignals.clear();
@@ -889,6 +1058,7 @@ export class EncounterPlay {
   Order(entry,frame) {
     const {soldier,group,route}=entry;
     if(!soldier.alive||soldier.HasTag?.("timelineControlled"))return;
+    if(this.officerDuel&&entry.actor.id==="openingOfficer"&&frame.beat.id==="02g")return;
     const cfg=this.plan.config;
     const reachM=this.stealth&&entry.actor.id==="liu"&&["09a","09b"].includes(frame.beat.id)?0.18:cfg.routeReachM;
     const current=frame.actors.find(a=>a.id===entry.actor.id);
@@ -1052,6 +1222,11 @@ export class EncounterPlay {
     if(!this.active||this.paused||!this.ready||this.disposed)return;
     if(this._openingActive){
       this.opening.Update(dt);
+      this.openingStateSentAt+=dt;
+      if(this.openingStateSentAt>=0.2){
+        this.openingStateSentAt=0;
+        this.Send("state",{state:this.State()});
+      }
       return;
     }
     this.timelines?.Update(dt);
@@ -1140,6 +1315,7 @@ export class EncounterPlay {
     this.UpdateEnemyAwareness(frame,dt);
     this.orderClock-=dt;
     if(this.orderClock<=0){for(const entry of this.entries.values())this.Order(entry,frame);this.orderClock=cfg.orderEveryS;}
+    this.UpdateOfficerDuel(dt);
     const tankOverrides=this.tanks.Update(frame,dt,this.entries);
     this.artillery?.Update(dt,frame,{playerPos:player.position,stealthActive:!!(stealth.active||frame.stealth?.active)});
     const units=frame.actors.filter(a=>a.id!=="player"&&!this.entries.has(a.id)&&!this.plan.groups.has(a.groupId)).map(a=>{
@@ -1234,6 +1410,7 @@ export class EncounterPlay {
   OnKey(detail) {
     if(this._openingActive){
       if(detail.code==="Escape")return undefined;
+      if(this.opening?.OnKey?.(detail))return true;
       if(detail.code==="Space"&&detail.down&&!detail.repeat){this.SkipOpening();return true;}
       return true;
     }
@@ -1279,6 +1456,14 @@ export class EncounterPlay {
       this.plan.waiting==="combat"?ui.clear:this.plan.waiting==="event"?ui.event:this.plan.waiting==="escort"?ui.escort:this.plan.waiting==="departure"?ui.departure:distance>reachM?ui.reach+" "+distance.toFixed(0)+" m":"";
     const dialogue=EncounterDialogueLines(this.plan,frame,{failed:this.failed,exit:!!(this.stealth&&this.stealth.exitStartedElapsed!==null),
       interact:this.OwnsInteractKey()});
+    if(this.officerDuel&&!this.failed&&frame.beat.id==="02g"){
+      const duel=this.officerDuel;
+      if(duel.nextSpeech&&duel.elapsed>=duel.nextSpeech.at&&duel.elapsed<=duel.nextSpeech.until){
+        dialogue.unshift(duel.nextSpeech.line);
+      } else if(duel.speechLine&&duel.elapsed<=duel.speechUntil){
+        dialogue.unshift(duel.speechLine);
+      }
+    }
     this.speech.Set(frame,dialogue);
     const actions=this.host.hud.el?.actions?.textContent?.trim()||"";
     const notice=this.host.hud.el?.hint?.classList.contains("on")?this.host.hud.el.hint.textContent.trim():"";
@@ -1339,7 +1524,23 @@ export class EncounterPlay {
       missingCharacters:[...(this.missingCharacters||[])],
     };
   }
-  State(){return {...this.plan.State(),mode:this.mode,hostId:this.hostId,active:this.active,paused:this.paused,starting:this.starting,initialized:this.initialized,ready:this.ready&&!this.starting,opening:this.openingActive,pendingOpening:this.pendingOpening,openingState:this.opening?.State()||null,timelines:this.timelines?.State()||null,hints:this.hudInfo||{},dialogue:this.speech.State(),error:this.error||null,missingCharacters:[...(this.missingCharacters||[])],failed:this.failed,stealth:this.stealth?this.stealth.state:(this.plan.Frame().stealth||null),missionArea:this.areaGuard?.State()??null,layout:this.view.count,view:this.view.State(),music:this.music,alive:this.AliveIds().size,actors:this.Actors(),tanks:this.tanks?.State()||[],artillery:this.artillery?.State()||[],signals:this.sceneSignals||[]};}
+  State(){
+    const openingState=this.opening?.State()||null;
+    const hints=this.openingActive
+      ?{
+        title:"过场预览 · "+(openingState?.keyframe||this.openingStartSegment||"01-1"),
+        task:openingState?.title||"第一关开场与审问过场",
+        hint:openingState?.waitingGate?.promptText||"空格跳过进入 02g · 鼠标环顾四周",
+      }
+      :(this.hudInfo||{});
+    const dialogue=this.openingActive
+      ?{
+        lines:(openingState?.activeDialogue||[]).map(line=>({id:line.id,actorId:line.actorId,name:line.name,text:line.text,order:false})),
+        bubbles:[],
+      }
+      :this.speech.State();
+    return {...this.plan.State(),mode:this.mode,hostId:this.hostId,active:this.active,paused:this.paused,starting:this.starting,initialized:this.initialized,ready:this.ready&&!this.starting,opening:this.openingActive,pendingOpening:this.pendingOpening,openingState,timelines:this.timelines?.State()||null,hints,dialogue,error:this.error||null,missingCharacters:[...(this.missingCharacters||[])],failed:this.failed,stealth:this.stealth?this.stealth.state:(this.plan.Frame().stealth||null),missionArea:this.areaGuard?.State()??null,layout:this.view.count,view:this.view.State(),music:this.music,alive:this.AliveIds().size,actors:this.Actors(),tanks:this.tanks?.State()||[],artillery:this.artillery?.State()||[],signals:this.sceneSignals||[]};
+  }
   CapturesInput() {
     return !this.active || this.paused || this.starting || !this.ready || this.openingActive || !this.combatStarted || this.failed || !!this.stealth?.CapturesInput()
       || (this.stealth?VillageStealthAt(this.plan.time,this.variant.timeline).locked:false)
@@ -1392,6 +1593,7 @@ export class EncounterPlay {
   }
   Retry({force=false}={}) {
     if(!this.active || !this.ready || this.starting || this.disposed || (!this.failed&&!force))return false;
+    this.ClearOfficerDuel();
     if(this._openingActive){this.opening.Stop();this._openingActive=false;this.pendingOpening=false;}
     this.timelines?.Stop();this.timelineSignals.clear();this.endingPlaying=false;
     const plan=new EncounterPlayPlan(this.plan.document,this.checkpointTime??this.plan.beat.start,this.variant);
@@ -1435,6 +1637,7 @@ export class EncounterPlay {
     this.noFireShots=state.playerShots;
     this.noFireGrenades=state.grenades+state.bundles;
     for(const actor of plan.initial)if(this.IsSoldier(actor))this.Spawn(actor,true);
+    this.InitOfficerDuel();
     this.host.post.NotifyCameraCut();this.view.post?.NotifyCameraCut();
     this.Update(0);
     this.host.audio.SetPaused(false);this.host.audio.ctx?.resume().catch(()=>{});
@@ -1444,6 +1647,7 @@ export class EncounterPlay {
   }
   Dispose() {
     if(this.disposed)return;this.disposed=true;this.ready=false;
+    this.ClearOfficerDuel();
     if(this.previousMissionCoverRules!==undefined)this.host.ai.missionCoverRules=this.previousMissionCoverRules;
     if(this.previousMissionReactions!==undefined)this.host.ai.missionReactions=this.previousMissionReactions;
     this.opening?.Dispose();
@@ -1456,7 +1660,7 @@ export class EncounterPlay {
     this.entries.clear();this.puppets.Dispose();if(this.onMessage)window.removeEventListener("message",this.onMessage);
     this.retiredMaterials.Flush();
     this.areaGuard?.Reset();this.areaFailure=null;this.host.hud.SetMissionArea?.(null);
-    this.speech.Dispose();this.failureCard.remove();this.style.remove();
+    this.speech.Dispose();this.failureCard.remove();this.adrenalineEl?.remove();this.adrenalineHint?.remove();this.style.remove();
     document.body.classList.remove("encounterGame","encounterCampaign","encounterOpening");
   }
 }

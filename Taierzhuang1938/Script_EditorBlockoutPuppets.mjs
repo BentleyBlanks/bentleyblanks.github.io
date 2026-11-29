@@ -104,6 +104,7 @@ import { InstantiateExternalProp } from "./Script_ExternalProps.mjs";
 import { TerrainTrailSystem } from "./Script_TerrainTrails.mjs";
 import { WantsWoundTowel, CreateWoundTowel } from "./Script_EditorBlockoutWoundTowel.mjs";
 import { XBotSkins, XBotLook } from "./Script_EditorBlockoutXBot.mjs";
+import { XBOT_PREVIZ_CLIPS } from "./Data_BlockoutXBotClips.mjs";
 import { XBOT_CHARACTERS, XBOT_CAST_CHARACTERS, XBOT_FACTION_CHARACTERS } from "./Data_XBotCharacters.mjs";
 
 /** 不拿枪的定妆角色（开场导演 Spawn 时给 unarmed:true 的那几个）。 */
@@ -817,8 +818,12 @@ export class BlockoutPuppets {
     if (!human.skin && human.body === "rig") human.skin = this.xbot.Attach(human.actor, { faction: human.faction,
       castId: human.castId, unitId: human.slot === "main" ? puppet.unit.id : null, seed: `${puppet.unit.id}:${human.slot}` });
     if (!human.skin) return;
-    const playing = clipState && human.soldier.openingStoryboardPose ? human.clipName : null;
-    const meta = playing ? this.opening?.api?.OpeningClipMeta?.(playing) || {} : {};
+    const playing = clipState?.xbotOnly
+      ? human.clipName
+      : (clipState && human.soldier.openingStoryboardPose ? human.clipName : null);
+    const meta = playing
+      ? (clipState?.xbotOnly ? { duration: clipState.duration, loop: clipState.loop } : (this.opening?.api?.OpeningClipMeta?.(playing) || {}))
+      : {};
     const exact = !!(lieAlong && human.actor.ragdollState) || !!lieClip || !!seat || (puppet.down && litter0(puppet.unit) === false && puppet.moving);
     human.skin.Sync({
       clip: playing, clipSeconds: human.clipSeconds, clipDuration: meta.duration || null, clipLoop: meta.loop,
@@ -1174,15 +1179,33 @@ export class BlockoutPuppets {
     if (!onBack) actor.weaponGroup.visible = true;
   }
 
-  /** 开场动作库的片段（clip / clipSeconds）：第一次要片段时才给这个人装那一层（库没下完前照原生动画）。 */
+  /** 开场动作库的片段（clip / clipSeconds）：优先直放独立 XBot GLB 动作，否则走传统开场动作库层。 */
   _ApplyClip(human, drive, mps, dt = 0) {
     const soldier = human.soldier;
     const clip = PREVIZ_CLIP_REMAP[drive?.clip] ?? drive?.clip ?? null;
+    const xbotEntry = clip ? XBOT_PREVIZ_CLIPS[clip] : null;
+    if (clip && xbotEntry?.file && !xbotEntry.retarget && !xbotEntry.mirror && !this.opening?.api?.OpeningClipMeta?.(clip)) {
+      soldier.openingStoryboardPose = null;
+      soldier.openingStoryboardTravel = null;
+      human.clipName = clip;
+      human.clipSeconds = Math.max(0, drive.clipSeconds || 0);
+      human.clipXBotOnly = true;
+      return {
+        bayonetFixed: !!xbotEntry.bayonetFixed,
+        xbotOnly: true,
+        duration: Number.isFinite(xbotEntry.duration) ? xbotEntry.duration : null,
+        loop: !!xbotEntry.loop,
+      };
+    }
+    human.clipXBotOnly = false;
     if (clip && !human.openingInstalled && this.opening?.library) {
       try { this.opening.api.InstallOpeningStoryboardAnimation(soldier); human.openingInstalled = true; }
       catch (error) { console.warn("[BlockoutPuppets] opening layer install failed", error); human.openingInstalled = "failed"; }
     }
-    if (human.openingInstalled !== true) return null;
+    if (human.openingInstalled !== true) {
+      if (!clip) { human.clipName = null; human.clipSeconds = null; }
+      return null;
+    }
     if (!clip) {
       soldier.openingStoryboardPose = null;
       soldier.openingStoryboardTravel = null;

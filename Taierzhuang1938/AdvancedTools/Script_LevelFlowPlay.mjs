@@ -1,4 +1,4 @@
-import {EncounterCanPlay,EncounterFirstPlayable} from "../Script_EncounterPlayPlan.mjs";
+import {EncounterCanPlay,EncounterCutsceneAt,EncounterFirstPlayable} from "../Script_EncounterPlayPlan.mjs";
 import {ENCOUNTER_DEFAULT_VARIANT_ID} from "../Data_EncounterVariants.mjs";
 import {ENCOUNTER_PLAY_STARTUP} from "../Data_Tuning_EncounterPlayStartup.mjs";
 import {ReadCastLibrary} from "./Script_EncounterCastLibrary.mjs";
@@ -45,9 +45,12 @@ export class LevelFlowPlay {
   SetCursorTime(time){this.cursorTime=time;this.UpdateControls();}
   UpdateControls() {
     const variant=this.ActiveVariant();
-    const allowed=this.menu.value==="beginning"||EncounterCanPlay(this.cursorTime,variant||undefined);
+    const cutscene=this.menu.value==="opening"
+      ?{kind:"opening",segmentId:"01-1",handoffTime:EncounterFirstPlayable(variant||undefined)?.start||0}
+      :this.menu.value==="current"?EncounterCutsceneAt(this.cursorTime,variant||undefined):null;
+    const allowed=this.menu.value==="beginning"||!!cutscene||EncounterCanPlay(this.cursorTime,variant||undefined);
     SetProperty(this.button,"disabled",this.active?!this.paused&&!this.state?.failed:!allowed);
-    SetProperty(this.button,"title",!allowed&&!this.active?"镜头动画段暂不支持 Play":this.state?.failed?"从检查点重新开始":this.paused?"继续 Play":"播放");
+    SetProperty(this.button,"title",!allowed&&!this.active?"该镜头段暂不支持 Play":this.state?.failed?"从检查点重新开始":this.paused?"继续 Play":!this.active&&cutscene?"预览开场过场并衔接实玩":"播放");
     SetAttribute(this.button,"aria-label",this.state?.failed?"重新开始 Play":"Play");
     SetAttribute(this.button,"aria-pressed",String(this.active&&!this.paused));
     SetProperty(this.pauseButton,"disabled",!this.active||!this.state?.ready||this.launching);
@@ -115,10 +118,19 @@ export class LevelFlowPlay {
     if(this.active)return false;
     const variant=this.ActiveVariant();
     this.saved=this.snapshot();
-    const time=mode==="beginning"?EncounterFirstPlayable(variant||undefined).start:this.saved.time;
-    if(!EncounterCanPlay(time,variant||undefined)){this.saved=null;this.toast("镜头动画段暂不支持 Play，请选择战斗关键帧。");return false;}
+    const cutscene=mode==="opening"
+      ?{kind:"opening",segmentId:"01-1",handoffTime:EncounterFirstPlayable(variant||undefined).start}
+      :mode==="current"?EncounterCutsceneAt(this.saved.time,variant||undefined):null;
+    const time=mode==="beginning"?EncounterFirstPlayable(variant||undefined).start:cutscene?cutscene.handoffTime:this.saved.time;
+    if(!cutscene&&!EncounterCanPlay(time,variant||undefined)){this.saved=null;this.toast("该镜头动画段暂不支持 Play，请选择开场过场或战斗关键帧。");return false;}
     clearTimeout(this.cacheTimer);this.pause();this.token=crypto.randomUUID();this.state=null;this.paused=false;this.launching=true;
-    const payload={token:this.token,variantId:variant?.id||ENCOUNTER_DEFAULT_VARIANT_ID,time,document:this.saved.document};
+    const payload={
+      token:this.token,
+      variantId:variant?.id||ENCOUNTER_DEFAULT_VARIANT_ID,
+      time,
+      document:this.saved.document,
+      ...(cutscene?{opening:true,openingSegment:cutscene.segmentId}:{}),
+    };
     try{sessionStorage.setItem("tengxian1938_encounter_play_session_v1",JSON.stringify(payload));}
     catch(error){this.toast("Play 开局数据保存失败："+error.message,true);this.saved=null;return false;}
     this.previewDebug.CloseAll();

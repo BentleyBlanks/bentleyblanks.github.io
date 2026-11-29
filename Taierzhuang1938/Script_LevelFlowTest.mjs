@@ -78,8 +78,11 @@ for (const [id, cues] of Object.entries(FLOW_DIALOGUE)) {
     assert.deepEqual(SampleFlowDialogue(beat,time,frame.actors.map(actor=>({...actor,pose:"dead"}))),[], 'dead speakers stay silent');
   }
 }
-for (const id of ["01a", "01d", "09j", "10c"]) {
+for (const id of ["01c", "02d", "02e", "09j", "10c"]) {
   assert.deepEqual(EvaluateFlow(BeatById(id).start + 1).dialogue, [], 'stage directions and sound effects stay out of speech');
+}
+for (const id of ["01a", "01d", "02b"]) {
+  assert.ok((FLOW_DIALOGUE[id]?.length || 0) > 0, `redesigned opening beat ${id} carries authored dialogue`);
 }
 
 // Compare incremental depth interpolation against the original barycentric
@@ -1677,7 +1680,8 @@ for (let stamp = OPENING_GUNFIRE_TIME; stamp < BeatById("02f").start; stamp += 0
 const aimedGrenades = EvaluateFlow(BeatById("02f").start + 0.5).effects.filter(effect => effect.kind === "grenade");
 assert.equal(aimedGrenades.length, 2);
 assert.deepEqual(aimedGrenades.map(effect => effect.b), FLOW_OPENING.enemyPositions.slice(0, 2), "the later rescue grenades target only the northern gun positions");
-assert.equal(ActorAt("opening0", BeatById("02e").start).firing, false);
+assert.equal(ActorAt("opening0", BeatById("02e").start).firing, true, "north gun keeps firing through 02e with no ceasefire warning before 02f grenades");
+assert.equal(ActorAt("opening0", BeatById("02f").start).firing, false, "north gun is silenced once 02f ambush begins");
 const openingSignalTimes = [75.6683, OPENING_GUNFIRE_TIME - 0.001, OPENING_GUNFIRE_TIME, 90, OPENING_FRIENDLY_CRY_TIME - 0.001, OPENING_FRIENDLY_CRY_TIME, BeatById("02e").start];
 const openingSignalFrames = openingSignalTimes.map(stamp => EvaluateFlow(stamp));
 for (const stamp of [...openingSignalTimes].reverse()) EvaluateFlow(stamp);

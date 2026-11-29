@@ -29,6 +29,7 @@ import { SOLDIER_TAG_BITS, SoldierFieldAccessors } from "./Script_SoldierFields.
 import { BUILTIN_TIMELINE_ACTIONS } from "./Script_TimelineActions.mjs";
 import { IsKnownBuiltinPrefab, BuildPuppetUnitFromPrefab, TimelineSceneBinder, TimelinePrefabRegistry } from "./Script_TimelineBindings.mjs";
 import { TimelineDirector, TimelineManager } from "./Script_TimelineDirector.mjs";
+import { XBOT_PREVIZ_CLIPS } from "./Data_BlockoutXBotClips.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ReadJson = (rel) => JSON.parse(fs.readFileSync(path.join(HERE, rel.replace(/^\.\//, "")), "utf8"));
@@ -67,8 +68,16 @@ for (const entry of TIMELINE_V2_CATALOG) {
   const skipAll = CollectSkipActions(opening, -1);
   Check(skipAll.some((a) => a.action === "world.setSignal" && a.params?.id === "DugoutCollapsed"), "跳过开场时必补发 DugoutCollapsed 信号");
   const deps = CollectTimelineDependencies(opening);
-  Check(deps.castIds.includes("luo") && deps.castIds.includes("comrade") && deps.clips.length > 20 && deps.voices.length > 20,
-    "Opening v2 依赖清单完整包含人物定妆、动作片段与配音");
+  const dialogueClips = opening.tracks.filter((tr) => tr.type === "dialogue").flatMap((tr) => tr.clips || []);
+  Check(deps.castIds.includes("luo") && deps.castIds.includes("comrade") && deps.castIds.includes("taniHisao") && deps.clips.length >= 20 && dialogueClips.length >= 30,
+    "Opening v2 依赖清单完整包含人物定妆（含日军少尉）、独立骨骼动画与字幕对白");
+  const openingClips = deps.clips.filter((c) => c.startsWith("Opening"));
+  Check(openingClips.length >= 18, `Opening v2 引用独立骨骼动画片段 (${openingClips.length} 条)`);
+  for (const clip of openingClips) {
+    const entry = XBOT_PREVIZ_CLIPS[clip];
+    Check(entry?.file && fs.existsSync(path.join(HERE, "Animation/Mixamo", entry.file)),
+      `独立骨骼动画 ${clip} -> Animation/Mixamo/${entry?.file} 已登记且磁盘文件存在`);
+  }
 
   // Deterministic func(t) evaluation parity
   const anchor = (a) => ({ x: a.x ?? 0, y: (a.h ?? 1.6), z: a.z ?? 0 });

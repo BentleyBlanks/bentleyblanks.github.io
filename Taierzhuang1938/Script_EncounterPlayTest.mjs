@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import {EncounterPlayPlan,EncounterCanPlay,EncounterFirstPlayable,EncounterActorSpec,EncounterPuppetYaw,EncounterInitialActorYaw,EncounterOrderYaw,ResolveEncounterStageStart,ResolveEncounterMissionArea,ENCOUNTER_PLAY_CONFIG as C} from "./Script_EncounterPlayPlan.mjs";
+import {EncounterPlayPlan,EncounterCanPlay,EncounterCutsceneAt,EncounterFirstPlayable,EncounterActorSpec,EncounterPuppetYaw,EncounterInitialActorYaw,EncounterOrderYaw,ResolveEncounterStageStart,ResolveEncounterMissionArea,ENCOUNTER_PLAY_CONFIG as C} from "./Script_EncounterPlayPlan.mjs";
 import {MissionAreaGuard,DistanceToArea} from "./Script_MissionAreaGuard.mjs";
 import {MISSION_AREA_GUARD} from "./Data_Tuning_MissionArea.mjs";
 import {FLOW_TIMELINE,DEFAULT_ENCOUNTER_DOCUMENT,BeatById} from "./Scenes/FirstLevelEncounter/Script_LevelFlowModel.mjs";
@@ -101,8 +101,15 @@ for(const beat of FLOW_TIMELINE.filter(b=>EncounterCanPlay(b.start,"L1_Original"
  assert.ok(plan.completed||plan.beat.id!==beat.id,"Declared completion conditions must be satisfiable: "+beat.id);
 }
 {
- const p=new EncounterPlayPlan();p.Step(999,p.beat.p[0],new Set(["opening4"]));assert.equal(p.beat.id,"02g");
+ const p=new EncounterPlayPlan();p.Step(999,p.beat.p[0],new Set(["openingOfficer","opening4"]));assert.equal(p.beat.id,"02g");
+ p.Kill("openingOfficer");p.Step(0,p.beat.p[0],new Set(["opening4"]));assert.equal(p.beat.id,"02g","02g requires killing both the lunging officer and the junction soldier");
  p.Kill("opening4");p.Step(0,p.beat.p[0],new Set());assert.equal(p.beat.id,"02h");
+ for(const [beatId,segId] of [["01a","01-1"],["01b","01-2"],["01d","01-3"],["02a","01-4"],["02b","02-1"],["02f","02-2"]]){
+  const cs=EncounterCutsceneAt(BeatById(beatId).start,"L1_Original");
+  assert.ok(cs&&cs.kind==="opening"&&cs.segmentId===segId,`EncounterCutsceneAt maps ${beatId} to ${segId}`);
+ }
+ assert.equal(EncounterCutsceneAt(BeatById("02g").start,"L1_Original"),null,"Playable 02g is not a cutscene");
+ assert.equal(EncounterCutsceneAt(BeatById("08f").start,"L1_Original"),null,"Mid-level camera beat 08f is not the opening cutscene");
 }
 for(const cue of Object.values(C.music))assert.ok(FIRST_LEVEL_MUSIC_CUES[cue],cue);
 assert.ok(WEAPONS[C.startWeapon]);

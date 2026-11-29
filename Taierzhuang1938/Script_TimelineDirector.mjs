@@ -25,6 +25,7 @@ import { DialoguePlayer } from "./Script_DialoguePlayer.mjs";
 import { LoadFaceTracks, SampleLineFaceTrack } from "./Script_FaceTrack.mjs";
 import { SampleSpeechEnvelope } from "./Script_SpeechEnvelope.mjs";
 import { BLOCKOUT_PREVIZ_CLIP_LIBRARIES, PREVIZ_WEAPON_SLUNG } from "./Data_BlockoutPrevizClips.mjs";
+import { XBOT_PREVIZ_CLIPS } from "./Data_BlockoutXBotClips.mjs";
 import { SOUND_NAMES } from "./Script_Audio.mjs";
 import { T } from "./Script_Text.mjs";
 
@@ -281,11 +282,20 @@ export class TimelineDirector {
       jobs.push(LoadFaceTracks(url).catch(() => 0));
     }
 
-    // 5. Load animation clip libraries if any clips are referenced
+    // 5. Load animation clip libraries & preload standalone XBot GLB clips referenced by this timeline
     if (this.deps.clips.length) {
       jobs.push(EnsureSharedClipLibraries(puppets, { metadataOnly: this.metadataOnly }).then((lib) => {
         this.openingLib = lib;
       }));
+      if (puppets?.xbot?.Clip) {
+        const xbotFiles = [...new Set(this.deps.clips
+          .map((clip) => XBOT_PREVIZ_CLIPS[clip])
+          .filter((entry) => entry?.file && !entry.retarget && !entry.mirror)
+          .map((entry) => entry.file))];
+        if (xbotFiles.length) {
+          jobs.push(Promise.allSettled(xbotFiles.map((file) => puppets.xbot.Clip(file))));
+        }
+      }
     }
 
     await Promise.all(jobs);
@@ -550,8 +560,19 @@ export class TimelineDirector {
     this.StepTimers(dt);
 
     if (this.waitingGate) {
-      // Frozen on GateMarker: keep current frame posed while waiting for player/event signal
+      // Frozen on GateMarker: keep current frame posed while waiting for player/event signal (with optional timeout)
+      if (Number.isFinite(this.waitingGate.remainingS)) {
+        this.waitingGate.remainingS -= dt;
+        if (this.waitingGate.remainingS <= 0) {
+          this.waitingGate = null;
+        }
+      }
+      this.UpdateFreeLook(dt);
       this.Evaluate(this.t, { fire: false, from: this.t, dt });
+      if (this.doc.mode !== "setpiece" && this.resolver.puppets?.Update) {
+        this.host.camera?.getWorldPosition?.(this._cam);
+        this.resolver.puppets.Update(dt * 0.25, this._cam);
+      }
       return;
     }
 
@@ -603,7 +624,8 @@ export class TimelineDirector {
       this.binder.Get(slot)?.SetTransform?.(pose, dt);
     }
     for (const [slot, anim] of ev.animations) {
-      if (anim.clip && this.openingLib && !this.openingLib.api.OpeningClipMeta(anim.clip)) {
+      const knownClip = !anim.clip || !!XBOT_PREVIZ_CLIPS[anim.clip] || !this.openingLib || !!this.openingLib.api.OpeningClipMeta(anim.clip);
+      if (!knownClip) {
         this.missingClips.add(anim.clip);
       }
       if (this.speaking.has(slot)) anim.talking = true;
@@ -709,8 +731,16 @@ export class TimelineDirector {
       triggerShake: (strength, dur) => {
         this.transientShake = { strength, until: this.wallT + dur };
       },
-      pauseForGate: (gateId, promptKey) => {
-        this.waitingGate = { gateId, promptKey, at: this.t };
+      pauseForGate: (gateId, promptKey, extra = {}) => {
+        const autoReleaseS = Number.isFinite(extra?.autoReleaseS) ? extra.autoReleaseS : null;
+        this.waitingGate = {
+          gateId,
+          promptKey,
+          promptText: typeof extra?.promptText === "string" ? extra.promptText : (typeof promptKey === "string" ? promptKey : ""),
+          autoReleaseS,
+          remainingS: autoReleaseS,
+          at: this.t,
+        };
         this.onGatePaused?.(this.waitingGate);
       },
       startTimeline: (idOrUrl, opts) => this.manager?.Play?.(idOrUrl, opts),
@@ -852,6 +882,11 @@ export class TimelineDirector {
   // Camera & Anchors & Free-Look
 
   ClipDuration(clip) {
+    const xbot = XBOT_PREVIZ_CLIPS[clip];
+    if (xbot?.file && !xbot.retarget && !xbot.mirror) {
+      if (xbot.loop === true) return null;
+      if (Number.isFinite(xbot.duration)) return xbot.duration;
+    }
     const meta = this.openingLib?.api?.OpeningClipMeta?.(clip);
     if (!meta || meta.loop === true) return null;
     return meta.duration ?? null;
@@ -917,6 +952,7 @@ export class TimelineDirector {
       if (seg !== fl.segment) { fl.segment = seg; fl.active = false; }
       fl.defaultYaw = pose.yawDeg - pose.shake.yawDeg;
       fl.defaultPitch = pose.pitchDeg - pose.shake.pitchDeg;
+      fl.yawLimitDeg = Number.isFinite(pose.yawLimitDeg) ? pose.yawLimitDeg : null;
       if (fl.active) {
         pose.yawDeg = fl.yawDeg + pose.shake.yawDeg;
         pose.pitchDeg = fl.pitchDeg + pose.shake.pitchDeg;
@@ -978,7 +1014,13 @@ export class TimelineDirector {
     if (!this.FreeLookAvailable()) return false;
     const fl = this.freeLook;
     if (!fl.active) { fl.active = true; fl.yawDeg = fl.defaultYaw; fl.pitchDeg = fl.defaultPitch; }
-    fl.yawDeg = WrapDeg(fl.yawDeg - dx * PREVIZ_FREE_LOOK.degPerPx);
+    let nextYaw = WrapDeg(fl.yawDeg - dx * PREVIZ_FREE_LOOK.degPerPx);
+    if (Number.isFinite(fl.yawLimitDeg) && fl.yawLimitDeg > 0) {
+      const rel = WrapDeg(nextYaw - fl.defaultYaw);
+      const clampedRel = Math.max(-fl.yawLimitDeg, Math.min(fl.yawLimitDeg, rel));
+      nextYaw = WrapDeg(fl.defaultYaw + clampedRel);
+    }
+    fl.yawDeg = nextYaw;
     fl.pitchDeg = Math.max(-PREVIZ_FREE_LOOK.pitchMaxDeg, Math.min(PREVIZ_FREE_LOOK.pitchMaxDeg, fl.pitchDeg - dy * PREVIZ_FREE_LOOK.degPerPx));
     fl.nudges += 1;
     return true;
@@ -1030,13 +1072,17 @@ export class TimelineDirector {
     this.elSubs.className = "boPrevizSubs";
     this.elSubs.hidden = true;
 
+    this.elPrompt = document.createElement("div");
+    this.elPrompt.className = "encounterOpeningPrompt";
+    this.elPrompt.hidden = true;
+
     this.skipButton = document.createElement("button");
     this.skipButton.type = "button";
     this.skipButton.className = "encounterOpeningSkip";
     this.skipButton.textContent = T("hud.opening.skip");
     this.skipButton.onclick = () => this.Skip();
 
-    this.root.append(overlay, this.elCaption, this.elSubs, this.skipButton);
+    this.root.append(overlay, this.elCaption, this.elPrompt, this.elSubs, this.skipButton);
     document.body.append(this.root);
   }
 
@@ -1050,14 +1096,20 @@ export class TimelineDirector {
       this.elCaption.textContent = caption;
       this.elCaption.hidden = !caption;
     }
+    if (this.elPrompt) {
+      const promptText = this.waitingGate?.promptText || "";
+      if (this.elPrompt.textContent !== promptText) this.elPrompt.textContent = promptText;
+      this.elPrompt.hidden = !promptText;
+    }
     const rows = activeLines.map((item) => {
       if (item.line) {
         const row = this.voiceMap.get(item.line);
-        if (row) return { id: row.id, speaker: row.speaker || "", text: row.subtitle ?? row.text ?? "" };
+        if (row) return { id: row.id, speaker: row.speaker || "", actor: item.actor || row.who || "", text: row.subtitle ?? row.text ?? "", start: item.start, end: item.end };
       }
-      if (item.text) return { id: `${item.start}:${item.text}`, speaker: item.speaker || "", text: item.text };
+      if (item.text) return { id: `${item.start}:${item.text}`, speaker: item.speaker || "", actor: item.actor || "", text: item.text, start: item.start, end: item.end };
       return null;
     }).filter(Boolean);
+    this.activeDialogueRows = rows;
     const key = rows.map((r) => r.id).join("|");
     if (key === this.subsKey) return;
     this.subsKey = key;
@@ -1108,6 +1160,7 @@ export class TimelineDirector {
       subtitles: this.domBuilt && !this.elSubs.hidden
         ? [...this.elSubs.querySelectorAll(".boPrevizText")].map((e) => e.textContent)
         : [],
+      activeDialogue: (this.activeDialogueRows || []).map((r) => ({ ...r })),
       freeLook: {
         available: this.FreeLookAvailable(),
         active: this.freeLook.active,

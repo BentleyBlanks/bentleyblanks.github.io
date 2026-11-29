@@ -17,10 +17,36 @@
 
 const M = (name, extra = {}) => Object.freeze({ file: `Animation_Mixamo_${name}.glb`, ...extra });
 const C = (name, extra = {}) => Object.freeze({ file: `Animation_Claude_${name}.glb`, ...extra });
+const O = (name, duration, extra = {}) => Object.freeze({ file: `Animation_Opening_${name}.glb`, duration, standalone: true, ...extra });
 const MIRROR = (name) => M(name, { mirror: true });
 const RETARGET = Object.freeze({ retarget: true });
 
 export const XBOT_PREVIZ_CLIPS = Object.freeze({
+  // —— 第一关开场与日军审问专用独立骨骼动画（BlenderMCP 烘焙，后续可直接用视频转骨骼同名 GLB 替换）——
+  OpeningYaowaCountShells: O("YaowaCountShells", 4.0, { loop: true }),
+  OpeningHeNapGrumble: O("HeNapGrumble", 4.0),
+  OpeningDongguaNudgePack: O("DongguaNudgePack", 3.5),
+  OpeningLiuTossClips: O("LiuTossClips", 3.6),
+  OpeningRunnerBreachReport: O("RunnerBreachReport", 3.2),
+  OpeningLuoCommandRetreat: O("LuoCommandRetreat", 3.4),
+  OpeningDongguaWhisper: O("DongguaWhisper", 5.0, { loop: true }),
+  OpeningDongguaDiveBlast: O("DongguaDiveBlast", 2.4),
+  OpeningWoundedNraBayoneted: O("WoundedNraBayoneted", 3.4),
+  OpeningIjaYiKillWounded: O("IjaYiKillWounded", 3.4, { bayonetFixed: true }),
+  OpeningOfficerOrderInterrogate: O("OfficerOrderInterrogate", 3.6),
+  OpeningInterpreterInterrogateSlap: O("InterpreterInterrogateSlap", 5.6),
+  OpeningDongguaSpitDefiant: O("DongguaSpitDefiant", 5.6),
+  OpeningOfficerSlapRecruit: O("OfficerSlapRecruit", 4.8),
+  OpeningRecruitTremble: O("RecruitTremble", 4.8, { bayonetFixed: true }),
+  OpeningRecruitDoubleStab: O("RecruitDoubleStab", 5.4, { bayonetFixed: true }),
+  OpeningDongguaStabbedCollapse: O("DongguaStabbedCollapse", 5.2),
+  OpeningIjaYiFindSlapPlayer: O("IjaYiFindSlapPlayer", 3.4, { bayonetFixed: true }),
+  OpeningOfficerWipePoint: O("OfficerWipePoint", 3.6),
+  OpeningLuoDadaoSlash: O("LuoDadaoSlash", 2.6),
+  OpeningHeLiftBeamTossDadao: O("HeLiftBeamTossDadao", 3.2),
+  OpeningOfficerWoundedLunge: O("OfficerWoundedLunge", 2.6),
+  OpeningOfficerChoppedDeath: O("OfficerChoppedDeath", 2.6),
+
   // —— Mixamo / 自制有对应 ——
   PvCrouchRestRifle: M("RifleKneelIdle_V1"),
   PvCrouchTalkRifle: M("RifleKneelIdle_V1"),

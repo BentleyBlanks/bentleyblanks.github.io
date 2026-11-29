@@ -1011,16 +1011,24 @@ export class LevelFlowPlayGuide {
     }
 
     const authoredFrame = variant.evaluate(state.time ?? state.timelineTime ?? 0, this.playDocument);
+    const openingCam = state.opening ? state.openingState?.camera?.position : null;
+    const effectivePlayer = openingCam
+      ? { x: openingCam.x, z: openingCam.z, yaw: ((state.openingState?.camera?.yawDeg || 0) * Math.PI) / 180, stance: "crouch", alive: true, fovDeg: 72 }
+      : (live?.player || null);
     const guide = BuildPlayObjectiveGuide({
       variant,
       compiled: this.compiled,
       state,
-      player: live?.player || null,
+      player: effectivePlayer,
       liveActors: live?.liveActors || [],
       soldiersById: live?.soldiersById || null,
       puppets: live?.puppets || [],
       authoredFrame,
     });
+    if (state.opening) {
+      guide.statusBadge = "过场预览";
+      guide.statusKind = "running";
+    }
     this.lastGuide = guide;
 
     // Ingest dialogue lines into editor-side history

@@ -141,6 +141,20 @@ export class FirstLevelOpeningTimeline {
     return this.director.Skip({ force: true });
   }
 
+  SignalGate(gateId = null) {
+    if (!this.active || this.disposed) return false;
+    return this.director.SignalGate(gateId);
+  }
+
+  OnKey(detail) {
+    if (!this.active || this.disposed) return undefined;
+    if (detail.code === "KeyF" && detail.down !== false && this.director.waitingGate) {
+      this.director.SignalGate(this.director.waitingGate.gateId);
+      return true;
+    }
+    return undefined;
+  }
+
   Stop() {
     if (!this.active && !this.director.active) return;
     this.active = false;
@@ -164,6 +178,8 @@ export class FirstLevelOpeningTimeline {
       t: inner?.t ?? 0,
       durationS: inner?.durationS ?? 0,
       subtitles: inner?.subtitles ?? [],
+      activeDialogue: inner?.activeDialogue ?? [],
+      waitingGate: inner?.waitingGate ?? null,
       freeLook: inner?.freeLook ?? null,
       bindings: inner?.bindings ?? [],
     };

@@ -39,3 +39,9 @@
 .encounterOpeningRoot .boPrevizWho::after{content:"·";margin-left:10px;color:#8a8575}
 .encounterOpeningSkip{position:fixed;right:24px;bottom:22px;z-index:32;pointer-events:auto;padding:7px 14px;border:1px solid #cdb77b88;border-radius:3px;background:#101210cc;color:#e8e2d0;font:13px/1.2 system-ui;letter-spacing:0.06em;cursor:pointer}
 .encounterOpeningSkip:hover{border-color:#e0c888;background:#1a1c17e8;color:#fff}
+.encounterOpeningPrompt{position:fixed;left:50%;bottom:214px;transform:translateX(-50%);z-index:31;pointer-events:none;padding:7px 18px;border:1px solid #e0c888cc;border-radius:4px;background:#121410e6;color:#f7f1de;font:600 15px/1.35 system-ui;letter-spacing:0.08em;box-shadow:0 4px 16px #0008}
+.encounterOpeningPrompt[hidden]{display:none}
+.encounterAdrenaline{position:fixed;inset:0;z-index:22;pointer-events:none;opacity:0;transition:opacity 0.14s ease-out;background:radial-gradient(ellipse at center,transparent 48%,rgba(16,8,6,0.58) 100%)}
+.encounterAdrenaline.active,.encounterAdrenaline.on{opacity:1}
+.encounterAdrenalineHint{position:fixed;left:50%;bottom:152px;transform:translateX(-50%);z-index:26;pointer-events:none;padding:7px 18px;border:1px solid #e0a35acc;border-left:3px solid #e0a35a;background:#12100ee6;color:#f7ecda;font:600 15px/1.35 system-ui;letter-spacing:0.06em;border-radius:4px;box-shadow:0 4px 16px #0008;white-space:nowrap}
+.encounterAdrenalineHint[hidden]{display:none}

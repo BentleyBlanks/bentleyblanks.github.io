@@ -12,7 +12,7 @@ export const ENCOUNTER_PLAY = {
   dialogue:{occlusionSlackM:0.12},
   guidance:{
     ...BEISHAHE_GUIDANCE,
-    "02g":{actor:"liu",text:"顺儿，捡枪！班长背后那个，打！"},
+    "02g":{actor:"he",text:"顺儿！抄大刀劈死扑来的日军军官，再拿汉阳造打掉岔口那个丙！"},
     "02h":{actor:"luo",text:"莫追那几个龟儿子！先找冬瓜！"},
     "02i":{actor:"luo",text:"把冬瓜伤口勒住，拿被子来，准备拖！"},
     "03a":{actor:"he",text:"揪住被角，跟老子把冬瓜拖到坡顶！"},
@@ -74,7 +74,7 @@ export const ENCOUNTER_PLAY = {
   environment:{dayHour:12,duskHour:17.5,nightHour:22,steps:32,duskBeat:"11c"},
   gates:{
     ...BEISHAHE_PLAY_GATES,
-    "02g":{kill:["opening4"]},"02h":{action:"findWinter"},"02i":{action:"bandageWinter"},
+    "02g":{kill:["openingOfficer","opening4"]},"02h":{action:"findWinter"},"02i":{action:"bandageWinter"},
     "03a":{area:true},"03b":{clear:["Fork"]},"03c":{area:true},"03d":{action:"returnGrenade",fact:"grenadeReturned"},
     "03e":{clear:["Corner"]},"03f":{area:true},"03g":{clear:["Rim"]},"03h":{area:true},
     "04a":{area:true},"04b":{action:"loadTrunk"},"04c":{area:true,kills:{groups:["GroundWest","GroundEast"],count:2}},"04d":{area:true},
@@ -90,7 +90,7 @@ export const ENCOUNTER_PLAY = {
     "10b":{escort:4,kills:{groups:["EastStreet"],count:2}},"10c":{area:true,escort:8},"10d":{clear:["NorthYard"]},"10e":{escort:12,clear:["EastStreet"]},
     "10f":{action:"confirmWithdrawal"},"10h":{area:true},"10i":{area:true,target:"end"},"10j":{area:true},
   },
-  casts:{player:"shunzi",winter:"comrade",luo:"luo",he:"heyoutian",liu:"liuwencai",yao:"yaowa",geng:"geng",nier:"nier",erya:"erya",tian:"tiansao",interpreter:"interpreter"},
+  casts:{player:"shunzi",winter:"comrade",luo:"luo",he:"heyoutian",liu:"liuwencai",yao:"yaowa",geng:"geng",nier:"nier",erya:"erya",tian:"tiansao",interpreter:"interpreter",openingOfficer:"taniHisao"},
   signals:[{beat:"13e",id:"PlankBridgeRemoved"},{beat:"13f",id:"GuandaoBridgeBlown"},{beat:"14c",id:"AidCartBurned"},{beat:"14c",id:"RaidAftermath"},{beat:"16d",id:"MatHomeCovered"},{beat:"18a",id:"ChargesSet"},{time:40,id:"DugoutCollapsed"},{beat:"04c",id:"L1TrunkLoaded"},{beat:"05a",id:"CartDeparted"},{beat:"06e",id:"L1TrunkTossed"},{beat:"06i",id:"L1SunkenRoadBlocked"},{beat:"09i",id:"SideGateOpen"},{beat:"10a",id:"MgSilenced"},{beat:"10a",id:"EastGateBurst"},{beat:"10d",id:"NorthYardGatesBroken"},{beat:"10g",id:"BarrageHit"},{beat:"10i",id:"LaneWallCollapse"}],
   music:{"01":"firstLevelShellShock","02":"firstLevelTrenchPulse","03":"firstLevelSapTrench","04":"firstLevelFrontLine","05":"firstLevelIronSiege","06":"firstLevelIronSiege","07":"firstLevelDusk","08":"firstLevelWitness","09":"firstLevelCloseQuartersPressure","10":"firstLevelOpenTheWay","11":"firstLevelDusk","12":"firstLevelDusk","13":"firstLevelIronSiege","14":"firstLevelIronSiege","15":"firstLevelDusk","16":"firstLevelDusk","17":"firstLevelSapTrench","18":"firstLevelOpenTheWay"},
 };

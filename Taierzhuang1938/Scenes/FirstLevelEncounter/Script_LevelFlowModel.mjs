@@ -895,14 +895,35 @@ function OpeningActors(time) {
         {groupId:"OpeningSurvivors",firing:!dead&&!moving,fall,born,arrival,
           ...(escPcg ? { marchHeading: escPcg.heading, gazeYaw: escPcg.gazeYaw, gazePitch: escPcg.gazePitch, gazeKind: escPcg.gazeKind, splineProfile: escPcg.splineProfile } : {})});
     }
-    const firing = index === 0 && !defeated && time >= arrival && time >= OPENING_GUNFIRE_TIME && time < BeatById("02e").start;
+    const firing = index === 0 && !defeated && time >= arrival && time >= OPENING_GUNFIRE_TIME && time < BeatById("02f").start;
     const pose = defeated && index < 6 ? "dead" : time < arrival ? "run" : firing ? "shoot" : index < 2 ? "kneel" : "stand";
-    const status = index === 0 && !defeated ? time < arrival ? "静默包抄" : firing ? "向后沟开火" : time < OPENING_GUNFIRE_TIME ? "静默架枪" : "停火" : undefined;
-    return Actor(`opening${index}`, index < 2 ? "北沿机枪组" : index === 4 ? "丙" : "日军", "enemy", "person", p, pose, {
+    const status = index === 0 && !defeated ? time < arrival ? "静默包抄" : firing ? "向后沟扫射（无停火预警）" : "静默架枪" : undefined;
+    return Actor(`opening${index}`, index < 2 ? "北沿机枪组" : index === 3 ? "老兵乙" : index === 4 ? "丙" : index === 5 ? "新兵丁" : "日军", "enemy", "person", p, pose, {
       born, arrival, firing, status,
       ...(pcg && pose !== "dead" && !firing ? { marchHeading: pcg.heading, gazeYaw: pcg.gazeYaw, gazePitch: pcg.gazePitch, gazeKind: pcg.gazeKind, splineProfile: pcg.splineProfile } : {}),
     });
-  }).filter(Boolean);
+  }).filter(Boolean).concat((() => {
+    const extras = [];
+    const t02a = BeatById("02a").start, t02f = BeatById("02f").start, t02g = BeatById("02g").start, t02h = BeatById("02h").start;
+    if (time >= t02a && time < t02h) {
+      const woundedDead = time >= t02a + 19.5;
+      extras.push(Actor("openingWounded", "无名重伤川军", "friend", "person", [58.6, 64.5], woundedDead ? "dead" : "wounded", {
+        status: woundedDead ? "遭老兵乙补刀牺牲" : "泥沟挣扎",
+      }));
+      const interpDead = time >= t02f + 3.2;
+      extras.push(Actor("interpreter", "翻译", "enemy", "person", interpDead ? [54.2, 64.2] : [58.5, 64.4], interpDead ? "dead" : "stand", {
+        status: interpDead ? "逃窜遭追砍倒毙" : "哈腰翻译审问",
+      }));
+      const officerDead = time >= t02g + 4.8;
+      const officerPos = time >= t02g ? [57.8, 65.4] : [57.6, 64.1];
+      extras.push(Actor("openingOfficer", "日军军官", "enemy", "person", officerPos,
+        officerDead ? "dead" : time >= t02g ? "melee" : "stand", {
+          heading: -Math.PI / 2,
+          status: officerDead ? "被顺子大刀劈毙" : time >= t02g ? "负伤举刀扑向顺子" : "冷血审问逼杀新兵",
+        }));
+    }
+    return extras;
+  })());
 }
 
 function Effects(beat, time, progress, actors) {

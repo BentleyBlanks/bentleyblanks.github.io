@@ -636,7 +636,21 @@ export function EvaluateTimelineAt(doc, t, {
   if (cameraClips.length && resolveAnchor) {
     cameraClips.sort((a, b) => a.t - b.t);
     const cuts = (cameraMode || doc.cameraMode) === "cut";
-    const shot = SamplePrevizCamera(cameraClips, clamped, resolveAnchor, { cuts });
+    const resolveAtT = (anchor) => {
+      if (anchor && typeof anchor.actor === "string" && anchor.actor !== "player") {
+        const anim = animations.get(anchor.actor);
+        const tr = transforms.get(anchor.actor);
+        const ax = Finite(anim?.x) ? anim.x : (Finite(tr?.x) ? tr.x : null);
+        const az = Finite(anim?.z) ? anim.z : (Finite(tr?.z) ? tr.z : null);
+        if (ax !== null && az !== null) {
+          const off = anchor.offset || [0, 0, 0];
+          const ay = Finite(tr?.y) ? tr.y : (groundAt ? groundAt(ax, az) : 0);
+          return { x: ax + (off[0] || 0), y: ay + (off[1] || 0), z: az + (off[2] || 0) };
+        }
+      }
+      return resolveAnchor(anchor);
+    };
+    const shot = SamplePrevizCamera(cameraClips, clamped, resolveAtT, { cuts });
     if (shot) {
       const shakeAmt = Math.max(shot.shake || 0, overlays.shake || 0);
       const o = PrevizShakeOffset(shakeAmt, clamped);
@@ -650,6 +664,7 @@ export function EvaluateTimelineAt(doc, t, {
         shotId: srcClip?.id || `${srcClip?._trackId || "cam"}:${shot.index}`,
         eye: shot.eye,
         free: shot.free === true,
+        yawLimitDeg: Finite(srcClip?.eye?.yawLimitDeg) ? srcClip.eye.yawLimitDeg : null,
         shake: o,
       };
     }
