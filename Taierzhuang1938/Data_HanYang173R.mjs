@@ -1,8 +1,8 @@
 // Dots 173R author-space metres, +Y up, muzzle -Z. Values are measured in the
 // delivered GLB; weapon operation remains driven by the existing game timeline.
 export const HANYANG_173R = Object.freeze({
-  version: '173R-20261129R68',
-  url: './Model/HanYang173R/Model_HanYang173R.glb?v=173r-20261129r68',
+  version: '173R-20261129R69',
+  url: './Model/HanYang173R/Model_HanYang173R.glb?v=173r-20261129r69',
   sourceSha256: '3f380317c1930c7c141f6f0c0abb415a336354e25b78f24cc7bb9aa8c650a38c',
   // SideWoodButton is metal in the source ORM despite its object name.
   wood: ['MainWood_ContinuousLowerShoulder', 'FrontWood_ContinuousOval', 'UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront'],
@@ -19,15 +19,11 @@ export const HANYANG_173R = Object.freeze({
   // R24–R26 stores unique per-part atlases baked against the multi-light studio inspection
   // bench, leaving game-space linear luminance very dark (~3.2% walnut wood, ~3.6–4.2% steel,
   // and 0.17 dielectric specular on wood; in meleeLabDay 75–95% of pixels fell below 8/255).
-  // calibratedGain lifts the calibrated atlases into readable dark-walnut (~7.6% luma) and
-  // blued-steel (~10–12% luma) reflectance under game exposure (0.62) without touching GLB bytes.
+  // The calibrated walnut atlas carries its own pigment. Apply the same linear
+  // exposure gain to each channel so daylight retains the authored hue.
   calibratedGain: {
-    wood: [2.2, 2.45, 2.85],
+    wood: [2.4, 2.4, 2.4],
     steel: 2.8,
-    // R41 retains the authored difference between the polished handguard
-    // and the other walnut pieces while lifting all three for game lighting.
-    woodSpecular: 0.45,
-    woodSpecularSource: 0.17,
   },
   // 2026-11-03 底色校准（用户看过候选后定：「确实好很多，改了推吧」）。只调材质球上的底色倍率（material.color），
   // 贴图与 GLB 字节不动；`?gunBase=authored` 可切回旧的单一 exposureGain 对照。

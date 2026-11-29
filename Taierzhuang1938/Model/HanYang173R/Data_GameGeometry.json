@@ -1,6 +1,6 @@
 {
   "sourceSha256": "3f380317c1930c7c141f6f0c0abb415a336354e25b78f24cc7bb9aa8c650a38c",
-  "gameSha256": "2c7de53b3b3f5de8cfff8447b139d5e2ec3c98afd33458158d5586508b7ba9c3",
+  "gameSha256": "62c626e2e2517ac8662511c045e1ac561e65a5c27760438532c9f12a44e01b2d",
   "triangles": 79896,
   "repairedTangents": 45491,
   "parts": [
@@ -716,16 +716,16 @@
     },
     {
       "name": "HanYang173R_body_Atlas3_BaseColor",
-      "sha256": "bd9dc8f4ae9aff5098bce7e79b1b5c52e6bbe2fc3dd305e8c6c8ffb8ae0c0821",
-      "sourceSha256": "76cb6f98b7b098366cdb543b2fd4800ce937eee7f816bedf9a866e4d7fc521e7",
+      "sha256": "cdb3e0907ccc022e6b418455836b5edf4d756b189e0430b32ed40822a76bf4a4",
+      "sourceSha256": "a1349004e56767eecc1eef0f7caf745bdf9b587d97c737461b19df0e2456aec2",
       "mimeType": "image/webp",
       "islandCoverage": 0.688503,
       "rebake": true
     },
     {
       "name": "HanYang173R_body_Atlas3_ORM",
-      "sha256": "76ef99f6e21cfa77e92084625c545cfa154e293969f5956457495b7d71a43d0b",
-      "sourceSha256": "49a1d8c54a03a8ef1409a08e985a3bb6560f2d1b44ad5d0589df1713338995d6",
+      "sha256": "af70421f860684066317942352df4c0330bd4cfc5e07e43a2bb65d3c9b40489f",
+      "sourceSha256": "7d43dce9c1ea2a037154e1c4454936f64e4c3046d0331a0f75cbbcb53051d144",
       "mimeType": "image/webp",
       "islandCoverage": 0.688503,
       "rebake": true
@@ -941,8 +941,8 @@
     {
       "name": "MainWood_ContinuousLowerShoulder_OilFilm",
       "mimeType": "image/webp",
-      "sha256": "4bd9bcf0a5067ce348805a479b96da7b12f4ad65d6b735c544f66291bfb4fced",
-      "sourceSha256": "3115fcc1baab7a12380fbb3dad23f5f2fbf62bc8ddbde7c798e606b397f054c6",
+      "sha256": "3300503c735cb91f841a645cc704c62dc9d40de71ab95751b70db10b61fe39f1",
+      "sourceSha256": "f2ecdf410c24222b06e25ca0417853856471c2abe850fac85fea46be66185681",
       "islandCoverage": 0.175897,
       "rebake": true
     },
@@ -996,7 +996,7 @@
     }
   ],
   "textureFill": "Closest occupied atlas texel, independently per part, using the rasterized UV mask; lossless WebP. sourceSha256 hashes the final decoded RGB.",
-  "rebake": "R68 authored walnut albedo",
+  "rebake": "R69 front-band patina and concentrated wrist polish",
   "surfaceRepair": {
     "band": {
       "maximumDisplacementMm": 8.83437220917257,
@@ -1264,7 +1264,7 @@
     ]
   },
   "materialMatch": {
-    "version": "173R-20261129R68",
+    "version": "173R-20261129R69",
     "woodParts": [
       "FrontWood_ContinuousOval",
       "MainWood_ContinuousLowerShoulder",
@@ -1471,7 +1471,7 @@
   },
   "runtimeLosslessPacking": "Per-image WebP lossless; round-trip RGB equality checked.",
   "exteriorFinish": {
-    "version": "173R-20261129R68",
+    "version": "173R-20261129R69",
     "baseline": "6f302b5dd315a7cec8b5bcebfcf0421302740de45609b2768afcdde4133c068d",
     "newCharts": [
       "ButtCap_LimitedProfileBlend",

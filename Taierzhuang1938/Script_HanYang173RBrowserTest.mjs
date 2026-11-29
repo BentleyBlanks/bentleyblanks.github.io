@@ -45,7 +45,7 @@ try{
   roof.name='HanYangLightingShadowFixture';roof.position.copy(g.player.position);roof.position.y+=4;roof.castShadow=true;roof.visible=false;g.scene.add(roof);window.__hyRoof=roof;
   return result;
  });
- assert.equal(evidence.identity.version,'173R-20261129R68');assert.equal(evidence.identity.triangles,79896);
+ assert.equal(evidence.identity.version,'173R-20261129R69');assert.equal(evidence.identity.triangles,79896);
  assert.equal(evidence.identity.worldTriangles,79896);assert.equal(evidence.identity.parts,44);assert(evidence.identity.privateGeometry);
  assert.equal(evidence.identity.drawMeshes,13);
  assert.equal(evidence.identity.worldDrawMeshes,13);
@@ -54,7 +54,7 @@ try{
  const timber=evidence.identity.materials.filter(material=>/^(MainWood_|FrontWood_|UpperWood_)/.test(material.part));
  assert.equal(timber.length,3);
  for(const material of timber){
-  const expected=material.part.startsWith('UpperWood_')?.57:.45;
+  const expected=material.part.startsWith('UpperWood_')?.29:.17;
   assert(Math.abs(material.specular-expected)<1e-5,material.part+' preserves its authored specular response after calibration');
  }
  const oil=timber.find(material=>material.part.startsWith('MainWood_'));
@@ -69,7 +69,7 @@ try{
  for(const m of evidence.identity.materials){
   const isWood=/^(MainWood_|FrontWood_|UpperWood_)/.test(m.part);
   assert.equal(m.authored,true,m.part);assert.equal(m.materialClass,'authored',m.part);assert.equal(m.skin,false,m.part);
-  assert.deepEqual(m.color,isWood?[2.2,2.45,2.85]:[2.8,2.8,2.8],m.part+' uses the calibrated runtime gain');
+  assert.deepEqual(m.color,isWood?[2.4,2.4,2.4]:[2.8,2.8,2.8],m.part+' uses the calibrated runtime gain');
   if(m.filmMap)assert.equal(m.coatFilter,m.baseFilter,'oil and wood use the same oblique-view filtering');
  }
  for(const m of evidence.identity.materials){assert.equal(m.base,'srgb');assert(['','srgb-linear'].includes(m.normal));assert(['','srgb-linear'].includes(m.orm));assert(m.folded&&m.patches.some(p=>p.includes('orm')),m.part);}

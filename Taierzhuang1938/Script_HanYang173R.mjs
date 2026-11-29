@@ -59,7 +59,6 @@ export function HanYang173RBaseGain(part, mode = HANYANG_BASE_MODE, calibrated =
 export function ConfigureHanYang173R(asset, library, rendererAnisotropy = library?.anisotropy || 1) {
   if (!asset) return;
   const anisotropy = Math.min(D.textureAnisotropy, rendererAnisotropy);
-  const { parser } = asset.gltf;
   const extras = asset.gltf.asset?.extras;
   const calibrated = extras?.calibratedBaseColor === true;
   const atlased = extras?.hanYangBatching === 1;
@@ -81,16 +80,6 @@ export function ConfigureHanYang173R(asset, library, rendererAnisotropy = librar
     mesh.material = material;
     if (!shared || !material.name.startsWith('HanYang173R_')) material.name = partKey;
     material.color.fromArray(HanYang173RBaseGain(mesh.name, HANYANG_BASE_MODE, calibrated));
-    const { woodSpecular, woodSpecularSource } = D.calibratedGain ?? {};
-    if (calibrated && HANYANG_BASE_MODE !== 'authored' && woodSpecular != null
-      && D.wood.includes(mesh.name) && 'specularIntensity' in material) {
-      // Read the original glTF value, so another configure does not apply
-      // the game lift twice and legacy materials retain the standard value.
-      const index = parser?.associations?.get(source)?.materials;
-      const authoredSpecular = parser?.json.materials?.[index]?.extensions?.KHR_materials_specular?.specularFactor;
-      material.specularIntensity = THREE.MathUtils.clamp(
-        woodSpecular + ((authoredSpecular ?? woodSpecularSource) - woodSpecularSource), 0, 1);
-    }
     for (const slot of ['map','normalMap','roughnessMap','metalnessMap','aoMap','clearcoatMap']) {
       const texture = material[slot];
       if (!texture || texture.anisotropy === anisotropy) continue;

@@ -334,6 +334,8 @@ void main() {
         float wornToe=Band(length,.678,.692,.701,.712);
         varnishRegions.z=max(wornTail,.85*wornToe)*Band(q.x,.371,.421,.554,.615)
                         *smoothstep(.74,.897,n.y)*(.87+.13*patina);
+        varnishRegions.w=Band(length,.700,.713,.739,.760)*Band(q.x,.420,.446,.479,.520)
+                        *smoothstep(.76,.91,n.y);
         float polished=Band(length,.029,.170,.433,.520);
         float dry=Band(length,.471,.533,.630,.694);
         float remnant=Band(length,.674,.711,.752,.804);
@@ -430,6 +432,12 @@ void main() {
                          +smoothstep(.377,.728,length)*(1.-.18*smoothstep(.822,.990,length));
         woodTreatment.w=Band(q.y,.332,.395,.548,.618)*visibleFace*oxideExtent
                         *(.75+.25*rubbed);
+        float exposedLower=Band(q.y,.071,.159,.269,.322)*Band(length,.372,.477,.613,.718);
+        float exposedUpper=Band(q.y,.552,.608,.708,.762)*Band(length,.116,.223,.584,.754);
+        float mottledFace=Band(q.y,.363,.394,.550,.630)*Band(length,.591,.711,.847,.932);
+        float darkerFold=Band(q.y,.533,.598,.707,.765)*Band(length,.756,.822,.884,.921);
+        finishRegions=vec3(exposedLower,exposedUpper,min(mottledFace+.55*darkerFold,1.))
+                     *visibleFace*vec3(.88+.12*rubbed,.88+.12*rubbed,.84+.16*patina);
     }
     if(surface==9) {
         float side=ReturnFace(q,n);

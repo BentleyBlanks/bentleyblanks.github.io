@@ -828,6 +828,8 @@ assert(!PatchesOf(mesh.material).some(p=>/hanYang/.test(String(p.key))),'retired
 const handle=new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial());
 handle.name='HandleSphere';const stockMaterial=new THREE.MeshPhysicalMaterial();
 stockMaterial.map=new THREE.Texture();stockMaterial.clearcoatMap=new THREE.Texture();
+const authoredStockSpecular=stockMaterialEntry.extensions.KHR_materials_specular.specularFactor;
+stockMaterial.specularIntensity=authoredStockSpecular;
 const stockMesh=new THREE.Mesh(new THREE.BoxGeometry(),stockMaterial);stockMesh.name='MainWood_ContinuousLowerShoulder';
 const nativeScene=new THREE.Group();nativeScene.add(handle,stockMesh);
 const portable={gltf:{scene:nativeScene,asset:doc.asset},materials:new Map()};
@@ -839,7 +841,8 @@ for(const part of [handle,stockMesh]){
  const oldGain=HanYang173RBaseGain(part.name,'candidate'),legacy=HanYang173RBaseGain(part.name,'authored',true);
  assert(legacy.every((v,i)=>Math.abs(v*oldGain[i]-D.exposureGain)<1e-10));
 }
-assert.equal(stockMesh.material.specularIntensity,D.calibratedGain.woodSpecular);
+assert.equal(stockMesh.material.specularIntensity,authoredStockSpecular);
+assert.deepEqual(stockMesh.material.color.toArray(),[2.4,2.4,2.4],'calibrated walnut receives neutral linear gain');
 assert.equal(stockMesh.material.clearcoatMap.anisotropy,16);
 ConfigureHanYang173R(portable,null,4);
 assert.equal(stockMesh.material.clearcoatMap.anisotropy,4,'inspection paths also filter the oil mask');
