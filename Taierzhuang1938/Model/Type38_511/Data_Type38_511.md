@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v72
+## 当前交付版 v73
 
-游戏使用 `511-sight-steel-72`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-stock-lacquer-73`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 枪托两侧木色和清漆 · v73
+
+按第 20 张照片收敛左侧前段的橙红色，补足后段的暖棕。按第 61 张照片减轻右侧平面偏白的漆面反光，沿圆转保留窄高光。两侧在相同机位下用近轴光和漫射光复核。重烘枪托底色和清漆权重两张贴图，木纹、凹痕和钢件交界的 AO 沿用原烘焙。可用 `Script_Type38StockLacquer.py --input <v72 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [木漆重建](../../_blender/Script_Type38StockLacquer.py)
 
 ## 刻度板旧钢与外侧钢肩 · v72
 
