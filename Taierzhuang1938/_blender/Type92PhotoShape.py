@@ -1092,6 +1092,21 @@ def WheelRim(exterior, center, horizontal, up, scale):
     AddRings(exterior,"TripodContinuousWheel","TripodSteel",rings + rings[:1],caps=False)
 
 
+def WheelSpoke(exterior, name, center, radial, normal, scale):
+    # The reference shows a broad front face and rounded edges into the rim.
+    across = normal.cross(radial).normalized()
+    outline = ((-.76,-1),(.76,-1),(1,-.64),(1,.64),
+               (.76,1),(-.76,1),(-1,.64),(-1,-.64))
+    profile = ((0,.0054,.0023),(.20,.00625,.0027),(.52,.0055,.0023),
+               (.82,.00585,.0021),(.95,.0069,.00235),(1,.00625,.00215))
+    rings = []
+    for fraction, width, thickness in profile:
+        station = center + scale * (-.001 + .0403 * fraction) * radial
+        rings.append([station + scale * (width * u * across + thickness * v * normal)
+                      for u, v in outline])
+    AddRings(exterior, name, "TripodSteel", rings)
+
+
 def RebuildTripod(exterior):
     hub=(0,-.216,-.246)
     # The detached stand shows a long, offset lower casting with a rounded
@@ -1314,11 +1329,15 @@ def RebuildTripod(exterior):
                          ((2.655385, 75.571015, 17.498347), (-47.560437, 20.110595, -70.388728)),
                          (-.000952, -.000569, -.001581))
     WheelRim(exterior, wheel, wheelSide, wheelUp, wheelScale)
+    wheelNormal = wheelUp.cross(wheelSide).normalized()
     for i in range(4):
         phase=math.tau*i/4
-        spoke = math.cos(phase) * wheelUp + math.sin(phase) * wheelSide
-        Shaft(exterior,f"WheelSpoke{i}","TripodSteel",wheel-.001*wheelScale*spoke,
-              wheel+.0393*wheelScale*spoke,.0038*wheelScale,12)
+        spoke = (math.cos(phase) * wheelUp + math.sin(phase) * wheelSide).normalized()
+        WheelSpoke(exterior, f"WheelSpoke{i}", wheel, spoke, wheelNormal, wheelScale)
+    AlongAxis(exterior, "TripodWheelFace", "ContactSteel",
+              wheel + .0044 * wheelNormal, wheel - .0056 * wheelNormal,
+              ((0,.0062),(.15,.0085),(.37,.0085),(.44,.0061),
+               (.59,.0061),(.65,.0072),(.84,.0072),(1,.0057)), sides=28)
     # The short worn grip sits behind the rim at the level of its center in the photograph.
     gripJoint = Vector((0.004687, -0.195127, -0.332938))
     gripEnd = Vector((0.015297, -0.195063, -0.365842))

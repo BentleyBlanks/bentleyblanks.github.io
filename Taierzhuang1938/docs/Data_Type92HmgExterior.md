@@ -1,6 +1,6 @@
 # 九二式重机枪外观复原
 
-游戏内资产为 `Type92Hmg`。枪体依据澳大利亚战争纪念馆侧照重建，配套三脚架照片用于脚架部件形态，后斜档案照用于机匣体积、木柄和使用姿态。CadNav.com 的原游戏资产保留为对照和挂点基准。游戏模型总长 1.156 m，34,014 个三角面，单材质批次。九二式专用上限为 60,000 三角面。沿用原七个节点的数据、横向占地和脚架落地高度。
+游戏内资产为 `Type92Hmg`。枪体依据澳大利亚战争纪念馆侧照重建，配套三脚架照片用于脚架部件形态，后斜档案照用于机匣体积、木柄和使用姿态。CadNav.com 的原游戏资产保留为对照和挂点基准。游戏模型总长 1.156 m，34,458 个三角面，单材质批次。九二式专用上限为 60,000 三角面。沿用原七个节点的数据、横向占地和脚架落地高度。
 
 | 资料 | 可对照的外观 |
 | --- | --- |
@@ -142,13 +142,17 @@
 
 新版已在检查台、固定枪位夹具及炮击测试场实景完成回导。固定枪位的包围盒、落地间隙、接管姿态、瞄准中心和退出状态与上一版逐项比对一致。三个入口均加载实际模型及三张专用贴图，浏览器记录无页面错误。炮击和反应测试场封面已按本候选重拍。
 
+按档案照与补充近照中的轮面，重做四根阶梯边缘的扁辐片与轮心外露的分层圆面。沿用原轮缘、轮心和辐片方向。游戏网格在半径中点的正面辐宽，由轮缘中线半径的 18.49%–18.97% 增至 27.38%。四段辐片与轮缘和轮心圆面的闭合接合已验证。按馆藏配套脚架照的原固定投影复测，脚架轮廓掩码逐像素一致。本次保留的短柄尖端仍与配套照中的位置相合，补充近照的轮缘短柄在同件配套照片中缺少可辨的深度信息。重新展开并烘焙的三张贴图合计 429,580 字节。
+
+已用检查台正面及斜视复核，并通过固定枪位夹具和炮击测试场实景的回导。固定枪位的包围盒、落地间隙、接管姿态和瞄准中心与上一版逐项比对一致。三个入口均加载新版模型和三张贴图，浏览器记录无页面错误。炮击和反应测试场封面已重拍。
+
 ## 本机重建
 
-可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/RearGripJunctionsFinish/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
+可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodHandwheel/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
 
 ```powershell
 node scripts/Script_BlenderMcp.mjs start --task Type92HmgExterior
-node scripts/Script_BlenderMcp.mjs exec --code "import runpy; from pathlib import Path; runpy.run_path('Taierzhuang1938/_blender/Script_Type92HmgExteriorBake.py')['Bake'](uvSource=Path.home()/'OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/RearGripJunctions/Model_Type92HmgExterior.blend')"
+node scripts/Script_BlenderMcp.mjs exec --code "import runpy; runpy.run_path('Taierzhuang1938/_blender/Script_Type92HmgExteriorBake.py')['Bake']()"
 node scripts/Script_BlenderMcp.mjs exec --code "import runpy, sys; sys.argv=['BuildAll.py','--','--only','Type92Hmg']; runpy.run_path('Taierzhuang1938/_blender/BuildAll.py',run_name='__main__')"
 python Taierzhuang1938/_import/Script_PackageType92HmgExterior.py
 node scripts/Script_BlenderMcp.mjs stop
