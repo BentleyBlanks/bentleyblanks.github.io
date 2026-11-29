@@ -629,6 +629,19 @@ def OffsetExposedRingEdge(obj, sides, sectionWeights, direction, depth, falloff)
     obj.data.update()
 
 
+def FitTripodPlateEdge(obj, center, cameraAxes, offset, base, blendHeight):
+    center = Vector(center)
+    horizontal, vertical = map(Vector, cameraAxes)
+    displacement = Vector(offset)
+    for vertex in obj.data.vertices:
+        position = vertex.co + obj.location
+        delta = position - center
+        weight = math.exp(-.5 * (delta.dot(horizontal) ** 2 + delta.dot(vertical) ** 2))
+        aboveBase = min(1, max(0, (position.z - base) / blendHeight))
+        vertex.co += displacement * (weight * aboveBase)
+    obj.data.update()
+
+
 def StandCuff(exterior, name, foot, contact):
     foot, contact = Vector(foot), Vector(contact)
     # The far sleeve projects narrower and steeper than the near sleeve
@@ -902,8 +915,13 @@ def RebuildTripod(exterior):
                 (-0.15460, -0.22210), (-0.17250, -0.21010), (-0.18800, -0.19510),
                 (-0.20270, -0.17700), (-0.21710, -0.15600), (-0.22500, -0.13900),
             )
-        ThinSidePlate(exterior, label + "RisingTripodCheek", "TripodSteel", silhouette, x,
-                      .01875 if side > 0 else .019, edgeBevel=.00115)
+        cheek = ThinSidePlate(exterior, label + "RisingTripodCheek", "TripodSteel", silhouette, x,
+                              .01875 if side > 0 else .019, edgeBevel=.00115)
+        if side > 0:
+            # Ease the photographed ridge inward above its base.
+            FitTripodPlateEdge(cheek, (.029, .137130, -.201956),
+                              ((-1.831177, 54.519254, 16.089363), (-44.342078, 16.690733, -59.606474)),
+                              (0, .004913, .002462), -.216, .025)
         bridge = (
             (-0.268877, -0.153161), (-0.264877, -0.131161), (-0.218738, -0.132571),
             (-0.206968, -0.165948), (-0.201000, -0.215000), (-0.231000, -0.240000),
@@ -1103,9 +1121,16 @@ def RebuildTripod(exterior):
         (-0.22720, -0.11946), (-0.25021, -0.12306), (-0.25452, -0.11525),
         (-0.22349, -0.10271), (-0.20639, -0.09432), (-0.19292, -0.08749),
     )
-    ThinSidePlate(exterior, "TripodRearHandle", "TripodSteel", grip, -.023, 0.00946,
-                  xSlope=-0.09794, anchorY=-.249)
-    Shaft(exterior,"TripodRearHandleShoe","ContactSteel",(-.009,-.273,-.114),(-.023,-.249,-.116),.011,20)
+    handle = ThinSidePlate(exterior, "TripodRearHandle", "TripodSteel", grip, -.023, .00946,
+                           xSlope=-.09794, anchorY=-.249)
+    shoe = Shaft(exterior,"TripodRearHandleShoe","ContactSteel",(-.009,-.273,-.114),(-.023,-.249,-.116),.011,20)
+    # Shape the visible edges above the two seated bases.
+    FitTripodPlateEdge(handle, (-.023, .088960, -.235437),
+                      ((-3.169991, 41.311866, 13.880338), (-46.550920, 17.506038, -66.920316)),
+                      (0, .001592, .000596), -.252, .020)
+    FitTripodPlateEdge(shoe, (-.023, .090129, -.236410),
+                      ((-3.505819, 42.879287, 14.565268), (-46.150003, 20.156342, -70.160895)),
+                      (0, .001168, .000444), -.272, .024)
 
 
 def BuildPhotoExterior(exterior):

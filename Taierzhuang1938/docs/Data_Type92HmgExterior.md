@@ -93,13 +93,17 @@
 
 本次重新烘焙沿用上一版 `ReceiverRearRim` 的 UV。烘焙脚本逐件核对面与角点的顺序，保存后对比 162 件网格的 UV 布局。三图以原尺寸和编码设置打包，共 474,992 字节，在 464 KiB 额度内。
 
+按配套三脚架照收整远侧斜颊外缘和后侧扁柄及柄座。用同一主投影按每像素 3 × 3 个样本估算覆盖，整架轮廓叠合由 93.60% 升至 93.64%，斜颊区域由 89.38% 升至 90.08%，扁柄区域由 93.46% 升至 93.51%。备用投影下斜颊由 74.96% 升至 75.95%，扁柄由 78.08% 升至 79.30%。主投影中斜颊少遮住约 13.22 个等效亮底像素，未覆盖的明确暗部增加约 2.56 个等效像素。三件外壳的闭合性和接合通过复核。
+
+新版沿用 `TripodFootContour` 的 162 件网格 UV 布局。三图以原尺寸和编码设置打包，共 475,002 字节，在 464 KiB 额度内。
+
 ## 本机重建
 
-可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodFootContour/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
+可编辑工程默认在 `OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodCheekContour/Model_Type92HmgExterior.blend`，原始 PNG 在相邻的 `Bakes` 下。`TZ1938_TYPE92_HMG_SOURCE` 可指定该工程所在目录。从仓库根目录执行：
 
 ```powershell
 node scripts/Script_BlenderMcp.mjs start --task Type92HmgExterior
-node scripts/Script_BlenderMcp.mjs exec --code "import runpy; from pathlib import Path; runpy.run_path('Taierzhuang1938/_blender/Script_Type92HmgExteriorBake.py')['Bake'](uvSource=Path.home()/'OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/ReceiverRearRim/Model_Type92HmgExterior.blend')"
+node scripts/Script_BlenderMcp.mjs exec --code "import runpy; from pathlib import Path; runpy.run_path('Taierzhuang1938/_blender/Script_Type92HmgExteriorBake.py')['Bake'](uvSource=Path.home()/'OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodFootContour/Model_Type92HmgExterior.blend')"
 node scripts/Script_BlenderMcp.mjs exec --code "import runpy, sys; sys.argv=['BuildAll.py','--','--only','Type92Hmg']; runpy.run_path('Taierzhuang1938/_blender/BuildAll.py',run_name='__main__')"
 python Taierzhuang1938/_import/Script_PackageType92HmgExterior.py
 node scripts/Script_BlenderMcp.mjs stop

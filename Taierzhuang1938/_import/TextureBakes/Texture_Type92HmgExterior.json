@@ -5,11 +5,11 @@
   "preset": null,
   "source": {
     "provider": "procedural",
-    "blenderFile": "Type92Hmg/PhotoShape_20261128/TripodFootContour/Model_Type92HmgExterior.blend",
+    "blenderFile": "Type92Hmg/PhotoShape_20261128/TripodCheekContour/Model_Type92HmgExterior.blend",
     "rawPngSha256": {
-      "Base": "560e4ce81e1143c0710004672c01407f820e2aa026bb77a7686fd85a8d70f746",
-      "Normal": "3d87bb4512375026647bea79dd1de2d2be2d4db67b9e842714931d579d185675",
-      "Orm": "0598cccc37190a242433785cb687976de9072eb2d4f8a270fd615b10f93b0218"
+      "Base": "1259edc1cbc7512558150078018e3c8a458a53c5d6085a8a72a4648b2cea3dcb",
+      "Normal": "3d27116c5c8adef5446db15e9d4a068937634b733ea451599e149a2b490ebda0",
+      "Orm": "159c5cf944416cb4300b408938726697660eed221bb8b3b3913d3ef45cb0b843"
     },
     "note": "Museum-guided blued steel, polished receiver shoulders and different tripod/wood surfaces. Source photographs are comparison evidence."
   },
@@ -26,26 +26,26 @@
       "width": 1024,
       "height": 1024,
       "bytes": 106776,
-      "sha256": "be7d16d899c5bf842c4f10ce6328be8cc53f0fe46b5c0e6a46b9d15565cb726b"
+      "sha256": "5231ce79333b958cc4dc873a176a2aece877a80321d05ab27592d9caf6cf76f3"
     },
     {
       "channel": "Normal",
       "file": "Texture_Type92HmgExteriorNormal.webp",
       "width": 1024,
       "height": 1024,
-      "bytes": 189190,
-      "sha256": "7777bd2cd0008fee6e083944a06a000dd21b61cc479d8352f37722d52b2fc51e"
+      "bytes": 189210,
+      "sha256": "756da3eacaba0d6d67a2463e1c849d5febcab95a4923a1b03ccbd910c05ec4f7"
     },
     {
       "channel": "Orm",
       "file": "Texture_Type92HmgExteriorOrm.webp",
       "width": 512,
       "height": 512,
-      "bytes": 179026,
-      "sha256": "8aba1648e36294b77662f983f94a0b13701274ef8c1f9f29e21a510df191c1d9"
+      "bytes": 179016,
+      "sha256": "684cc94e24d0f47f796e759280d208288bd3250a6740e13f4a36635546e388c9"
     }
   ],
-  "totalBytes": 474992,
+  "totalBytes": 475002,
   "metrics": {
     "meanSrgb": [
       0.2756,
@@ -53,15 +53,15 @@
       0.2749
     ],
     "luma": 0.2787,
-    "lumaStd": 0.2126,
+    "lumaStd": 0.2127,
     "sat": 0.0373,
     "clipLow": 0.3582,
     "clipHigh": 0.0,
     "lowFreq": 0.1902,
-    "seam": 0.2076,
-    "interior": 0.021,
-    "seamRatio": 9.878,
-    "border": 0.695,
+    "seam": 0.2077,
+    "interior": 0.0212,
+    "seamRatio": 9.818,
+    "border": 0.694,
     "swing": 0.5134,
     "texelsPerMeter": null
   },

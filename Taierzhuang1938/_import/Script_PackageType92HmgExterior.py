@@ -11,7 +11,7 @@ from Script_BakePbrTexture import Audit, ParseArgs
 
 PROJECT = Path(__file__).resolve().parents[1]
 DEFAULT_SOURCE = Path(os.environ.get("TZ1938_TYPE92_HMG_SOURCE") or
-                      Path.home() / "OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodFootContour")
+                      Path.home() / "OneDrive/AI/Models/Blender/Taierzhuang1938/Type92Hmg/PhotoShape_20261128/TripodCheekContour")
 
 
 def Sha(path):
