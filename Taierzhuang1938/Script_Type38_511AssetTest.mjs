@@ -343,12 +343,24 @@ assert.equal(grip.index.count/3,2304);
 const rearShell=inspectionParts.find(mesh=>mesh.userData.type38Part==='T38_440D2_IndependentVisibleRecess').geometry;
 rearShell.computeBoundingBox();
 const shellBox=rearShell.boundingBox,shellRadius=(shellBox.max.y-shellBox.min.y)/2;
-const shellCenterY=(shellBox.max.y+shellBox.min.y)/2,shellCenterX=shellBox.max.x-shellRadius;
+const tailFace=contract.tailFace;
+const shellWidth=shellBox.max.x-shellBox.min.x;
+const coverBox=new THREE.Box3();
+for(const part of crownParts){
+  part.geometry.computeBoundingBox();
+  coverBox.union(part.geometry.boundingBox);
+}
+const widthToCover=shellWidth/(coverBox.max.x-coverBox.min.x);
+assert(widthToCover>.87&&widthToCover<.94,'the disk must be narrower than the cover in the overhead reference');
+assert(Math.abs(tailFace.widthToCover-widthToCover)<1e-5);
+assert(tailFace.clearanceSamples>80_000);
+const transverseRadius=shellRadius*tailFace.widthScale;
+const shellCenterY=(shellBox.max.y+shellBox.min.y)/2,shellCenterX=shellBox.max.x-transverseRadius;
 const surfaceDepth=[],rimDepth=[];
 let rearBaseRadius=0;
 for(let index=0;index<rearShell.attributes.position.count;index++){
  const vertices=rearShell.attributes.position;
- const horizontal=(vertices.getX(index)-shellCenterX)/shellRadius,vertical=(vertices.getY(index)-shellCenterY)/shellRadius;
+ const horizontal=(vertices.getX(index)-shellCenterX)/transverseRadius,vertical=(vertices.getY(index)-shellCenterY)/shellRadius;
  const depth=vertices.getZ(index),radius=Math.hypot(horizontal,vertical);
  if(Math.abs(depth-shellBox.min.z)<1e-6)rearBaseRadius=Math.max(rearBaseRadius,radius);
  if(depth<shellBox.max.z-shellRadius*.20)continue;
@@ -373,7 +385,7 @@ function FaceIndexAt(u,v){
 }
 const rearPosition=rearShell.attributes.position;
 const relief=(rearPosition.getZ(FaceIndexAt(.577,.171))-rearPosition.getZ(FaceIndexAt(.239,.171)))/(shellBox.max.z-shellBox.min.z);
-const lobe=(rearPosition.getX(FaceIndexAt(.408,.48))-shellBox.min.x)/shellRadius;
+const lobe=(rearPosition.getX(FaceIndexAt(.408,.48))-shellBox.min.x)/transverseRadius;
 assert(Math.abs(relief)<.045&&lobe>1.16&&lobe<1.25,
  'the photographed rear disk has a continuous face and a raised edge lobe');
 assert(surfaceDepth.length&&rimDepth.length&&Math.max(...rimDepth)-Math.max(...surfaceDepth)>shellRadius*.023,

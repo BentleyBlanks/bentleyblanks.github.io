@@ -1,9 +1,9 @@
 {
   "schema": "Type38_511RuntimeSource",
-  "version": 125,
+  "version": 127,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "80119dc9932b0bd867f635fafe421e49113cdc65ee14a09f8a7b22d2908e9b0d",
+  "runtimeSha256": "0167bb32ecc7250d5447f6285067347e59047178e03b5ab73e00d1511db2ca0f",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
   "triangles": 79942,
@@ -334,20 +334,20 @@
     {
       "index": 50,
       "name": "Texture_Type38Sample37Normal",
-      "bytes": 243619,
-      "sha256": "cf306c87d0a4fb44aef235847a59e5f0992a3fc70ed56a77a889cc4eda864a31"
+      "bytes": 241770,
+      "sha256": "a309e8725e9ba1482eac8b1cfd5f8f4b2210104a1ad070e5f69b167047306c5f"
     },
     {
       "index": 51,
       "name": "Texture_Type38Sample37Base",
-      "bytes": 188026,
-      "sha256": "7a037261ed1b1ed3e1a6f06db3707d28c57dc0e3243122576c7ef49271bf2aed"
+      "bytes": 164696,
+      "sha256": "a2c75e520beec2660db0a29701012b685e92848606e69e69cf6fea492d944623"
     },
     {
       "index": 52,
       "name": "Texture_Type38Sample37Orm",
-      "bytes": 246237,
-      "sha256": "d57e07a6fc50fb2cac2e8d1d90c17e3a29ce860fa77f766056211a4e87406a33"
+      "bytes": 241638,
+      "sha256": "54d4ab87327a1bbdcf8e6d02212c8c32613db77cd1c5111e14235114aa0aaa3e"
     },
     {
       "index": 53,
@@ -1740,6 +1740,22 @@
       61,
       69,
       72
+    ]
+  },
+  "tailFace": {
+    "images": [
+      50,
+      51,
+      52
+    ],
+    "outlineVertices": 1726,
+    "clearanceSamples": 86885,
+    "widthScale": 0.9099999666213989,
+    "widthToCover": 0.9117797017097473,
+    "referencePhotos": [
+      39,
+      40,
+      44
     ]
   }
 }
