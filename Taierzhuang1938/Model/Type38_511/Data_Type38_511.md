@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v68
+## 当前交付版 v69
 
-游戏使用 `511-seat-finish-68`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-seat-glint-69`。近景 79,942 三角，普通 NPC 75,334 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 环座局部磨光 · v69
+
+对照第 58 张实物底照，固定机位并按环座法线移动光源。用粗糙度把中央磨光收成较小的亮斑，周围钢面回到较哑的缎光，螺钉面减弱大块白光。相同补光下，环座中央样区的显示灰度中位数从约 152 降至 103，第 99 百分位从约 213 升至 240。可用 `Script_Type38SeatGlint.py --input <v68 资产目录> --output <输出目录>` 重建。 [实物底照](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?p=57&n=1) · [粗糙度重建](../../_blender/Script_Type38SeatGlint.py)
 
 ## 托尾底面与环座钢面 · v68
 

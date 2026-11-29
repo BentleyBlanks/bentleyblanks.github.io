@@ -1,9 +1,9 @@
 {
   "schema": "Type38_511RuntimeSource",
-  "version": 111,
+  "version": 113,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "792dbb37868c0ec5c54ca613a61de54cc0a4dd56d5cba897762d9ee2ccaf38fa",
+  "runtimeSha256": "90c66025031748ac52fb930818206b420167d0239b4f6c4f376b07bfb238d083",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
   "triangles": 79942,
@@ -46,8 +46,8 @@
     {
       "index": 2,
       "name": "Texture_Type38_BodyBatch01_metallicRoughnessTexture",
-      "bytes": 2484234,
-      "sha256": "c66004672f7cb84910f4f72d3475e5ce5f2c18990431d5dce808ed49f77cdb11"
+      "bytes": 2485831,
+      "sha256": "4b1b87d3b8ba84c295635d33c67f6a9355bcd0f9f58ef164b649f7d67dd0f0d0"
     },
     {
       "index": 3,
@@ -1637,5 +1637,13 @@
     ],
     "seatVertices": 234,
     "contactSamples": 13500
+  },
+  "seatGlint": {
+    "images": [
+      2
+    ],
+    "referencePhotos": [
+      58
+    ]
   }
 }
