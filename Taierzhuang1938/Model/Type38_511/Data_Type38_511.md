@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v109
+## 当前交付版 v110
 
-游戏使用 `511-stock-and-bands-109`。近景 79,984 三角，普通 NPC 75,376 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-heel-reflectance-110`。近景 79,984 三角，普通 NPC 75,376 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 托顶漆面与嵌片近景 · v110
+
+按实物第 49 张托顶全景和第 50 张近照配准画面，分别核对嵌片、螺钉和邻近木材的反光。托顶局部 UV 在原图集空白区内放大三倍，重新烘焙圆头、槽线、木纹与钢片边界。钢面中心和外缘采用不同粗糙度，木漆保留能随光位移动的窄高光。近景继续使用 79,984 个三角面、23 个渲染子网格。分段重建使用 `Script_Type38HeelReflectance.py --input <v109 资产目录> --output <输出目录>`。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [局部 UV 与材质重建脚本](../../_blender/Script_Type38HeelReflectance.py)
 
 ## 木材染色、清漆与钢箍亮带 · v109
 

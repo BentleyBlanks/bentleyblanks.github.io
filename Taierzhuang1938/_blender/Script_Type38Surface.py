@@ -956,7 +956,7 @@ def FinishSteelAtlas(doc, views, source, load, store):
 def SaveType38Assets(folder, doc, views, manifest, lod, author=False):
     folder.mkdir(exist_ok=True,parents=True)
     digest = WriteGlb(folder/'Model_Type38_511.glb',doc,views)
-    versions = ('edgeHighlights','rearContact','stockSeat','serviceWear','compactTail','albumExterior','photoFinish','specimenDetails','specimenContrast','referenceFit','heelAppearance','heelTransition','rearSurface','materialMatch','foreExterior','middleBandFinish','woodFigure','sideFinish','wristFinish','scaleFinish','plateGlint','steelShoulders','guardFinish','frontPatina','woodColor','bandJunction','stockUnderside','stockFinish','wristContour','tailWear','woodLacquer','heelWear','grooveFinish','coverSeat','woodTone','heelLacquer','coverEdge','handlePolish','wristBlend','seatFinish','seatGlint','bandPatina','frontHood','sightSteel','stockLacquer','stockFigure','receiverProfile','tailFace','coverTimber','sidePlate','wristProfile','forewoodProfile','heelInsetProfile','heelRim','tailSatin','stockGrainSatin','sideSteel','stockHeel','stockToe','stockLowerEdge','stockUndersideLacquer','forewoodLacquer','grooveEdgeLacquer','grooveRoundovers','bandSteelWear','bandLowerFinish','rearTrim','rearShoulder','stockFlankReflection','shoulderPolish','knurlPolish','heelInsetFinish','timberGrade','heelEdgeGloss','coverSatin','rearDisplayShape','rearDisplaySilhouette','rearDisplayShoulder','rearDisplayFairing','rearRimRecess','stockAndBands')
+    versions = ('edgeHighlights','rearContact','stockSeat','serviceWear','compactTail','albumExterior','photoFinish','specimenDetails','specimenContrast','referenceFit','heelAppearance','heelTransition','rearSurface','materialMatch','foreExterior','middleBandFinish','woodFigure','sideFinish','wristFinish','scaleFinish','plateGlint','steelShoulders','guardFinish','frontPatina','woodColor','bandJunction','stockUnderside','stockFinish','wristContour','tailWear','woodLacquer','heelWear','grooveFinish','coverSeat','woodTone','heelLacquer','coverEdge','handlePolish','wristBlend','seatFinish','seatGlint','bandPatina','frontHood','sightSteel','stockLacquer','stockFigure','receiverProfile','tailFace','coverTimber','sidePlate','wristProfile','forewoodProfile','heelInsetProfile','heelRim','tailSatin','stockGrainSatin','sideSteel','stockHeel','stockToe','stockLowerEdge','stockUndersideLacquer','forewoodLacquer','grooveEdgeLacquer','grooveRoundovers','bandSteelWear','bandLowerFinish','rearTrim','rearShoulder','stockFlankReflection','shoulderPolish','knurlPolish','heelInsetFinish','timberGrade','heelEdgeGloss','coverSatin','rearDisplayShape','rearDisplaySilhouette','rearDisplayShoulder','rearDisplayFairing','rearRimRecess','stockAndBands','heelReflectance')
     version = 30 + 2 * sum(key in manifest for key in versions) + int(not author)
     manifest.update(version=version,runtimeSha256=digest,renderMeshes=len(doc['meshes']),
                     images=len(doc['images']))
@@ -1051,6 +1051,7 @@ def WriteType38Assets(repo, folder, doc, views, manifest, lod, cache, author=Fal
     from Script_Type38RearDisplayFairing import FinishRearDisplayFairing
     from Script_Type38RearRimRecess import FinishRearRimRecess
     from Script_Type38StockAndBands import FinishStockAndBands
+    from Script_Type38HeelReflectance import FinishHeelReflectance
 
     manifest['authorImages'] = len(doc['images'])
     if not author:
@@ -1138,6 +1139,7 @@ def WriteType38Assets(repo, folder, doc, views, manifest, lod, cache, author=Fal
     manifest['rearDisplayFairing'] = FinishRearDisplayFairing(doc, views)
     manifest['rearRimRecess'] = FinishRearRimRecess(doc, views)
     manifest['stockAndBands'] = FinishStockAndBands(doc, views)
+    manifest['heelReflectance'] = FinishHeelReflectance(doc, views, cache)
     SaveType38Assets(folder, doc, views, manifest, lod, author)
 
 
