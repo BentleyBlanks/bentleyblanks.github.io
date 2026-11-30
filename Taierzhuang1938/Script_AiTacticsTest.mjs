@@ -624,6 +624,54 @@ console.log("ok  投弹：七条件各一反例 + 正例、班组/个人冷却�
   Check(lone.task.kind === TASK.RETREAT, "撤退判定会盖过对射");
   Check(lone.task.point !== null, "撤退任务带集结点");
   Check(lone.task.point.z > fullGroup.z, "集结点在背敌方向（敌人在 z=0，班在 z=20）");
+
+  // 回归：连续多拍 UpdateSquad 途中必须锁住同一个撤退集结点，不能每秒再往外推 16 m；
+  // 到位后进冷却，且超过 safeDistM 脱离接触后不再继续背敌逃跑。
+  const latchedZ = lone.task.point.z;
+  Check(latchedZ <= RETREAT.safeDistM + 1e-6, "撤退点不超过 safeDistM 安全脱战距离");
+  lone.position.z = fullGroup.z + 5;
+  fullGroup.z = lone.position.z;
+  host2.now = 1;
+  director2.UpdateSquad(fullGroup, null);
+  Check(lone.task.kind === TASK.RETREAT, "未到撤退点前维持 RETREAT 任务");
+  Check(Math.abs(lone.task.point.z - latchedZ) < 1e-6, "撤退途中锁定原集结点，不随当前位置越推越远");
+
+  // 走到撤退点附近 -> 结束撤退并进冷却
+  lone.position.x = lone.task.point.x;
+  lone.position.z = latchedZ - RETREAT.arriveM * 0.5;
+  fullGroup.x = lone.position.x;
+  fullGroup.z = lone.position.z;
+  host2.now = 2;
+  director2.UpdateSquad(fullGroup, null);
+  Check(lone.task.kind !== TASK.RETREAT, "抵达撤退点后退出 RETREAT，转回战斗/掩体");
+
+  // 即使超过冷却期，只要已经达到 safeDistM 以外，也不再触发新一轮背敌逃跑
+  lone.position.z = RETREAT.safeDistM + 2;
+  fullGroup.z = lone.position.z;
+  host2.now = 2 + RETREAT.recycleS + 1;
+  director2.UpdateSquad(fullGroup, null);
+  Check(lone.task.kind !== TASK.RETREAT, "脱离接触（>= safeDistM）后不再继续往外跑");
+
+  // 带 tacticalRadiusM 的守区单位（如 EncounterPlay 敌军）：撤退点须被约束在战区半径内
+  const host3 = MakeHost({ now: 0 });
+  const director3 = new TacticsDirector(host3, MakeCoverRegistry());
+  const boxed = MakeSixManSquad({ squadId: "rt_3" });
+  const boxedGroup = MakeGroup(boxed, { id: "rt_3" });
+  director3.UpdateSquad(boxedGroup, null);
+  for (let i = 1; i < boxed.length; i += 1) boxed[i].alive = false;
+  const lastMan = boxed[0];
+  lastMan.position.x = 0;
+  lastMan.position.z = 20;
+  lastMan.holdZone = { x: 0, z: 16, radius: 5 };
+  lastMan.tacticalRadiusM = 12;
+  const thinBoxed = MakeGroup([lastMan], { id: "rt_3" });
+  director3.Blackboard("rt_3", "ija").Share(lastMan, MakeTrack({ id: 99, x: 0, z: 0, time: 0 }));
+  host3.now = 1;
+  director3.UpdateSquad(thinBoxed, null);
+  if (lastMan.task.kind === TASK.RETREAT && lastMan.task.point) {
+    const distFromZone = Math.hypot(lastMan.task.point.x - lastMan.holdZone.x, lastMan.task.point.z - lastMan.holdZone.z);
+    Check(distFromZone <= lastMan.tacticalRadiusM + 1e-6, "带战区半径的敌军撤退点不越出 tacticalRadiusM");
+  }
 }
 console.log("ok  撤退：存活比/孤立+散/孤立+压制三条判据，守区与剧本旗永不撤");
 

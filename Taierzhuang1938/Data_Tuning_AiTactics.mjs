@@ -210,6 +210,9 @@ export const GRENADE = Freeze({
  *                      过窗重置成当前人数 —— 否则一个被合并 / 改编过的班会永远在撤退。
  * fallbackM            撤退点：全班重心背敌方向再退这么远。
  * holdS                一旦决定撤退，任务至少保持这么久，不许下一秒又转头。
+ * arriveM              撤到集结点这么近就算到位，转回掩体/交火。
+ * recycleS             一次撤退到位后的冷却时间，避免连续无限接力往外跑。
+ * safeDistM            与敌距离已达到此值视为脱离接触，不再继续背敌后撤。
  */
 export const RETREAT = Freeze({
   retreatCohesion: 0.45,
@@ -220,6 +223,9 @@ export const RETREAT = Freeze({
   peakWindowS: 60,
   fallbackM: 16,
   holdS: 6,
+  arriveM: 2.5,
+  recycleS: 18,
+  safeDistM: 32,
 });
 
 /**

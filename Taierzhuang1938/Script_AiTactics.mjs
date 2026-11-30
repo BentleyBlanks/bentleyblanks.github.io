@@ -225,6 +225,9 @@ function EnsureTask(soldier) {
       towardX: 0, towardZ: 0,               // 跃进方向（队向），给 Query 的 toward 用
       flankUntil: -1e9,                     // 侧翼点的认账期，中途不重选
       flankDoneAt: -1e9,                    // 上一次绕到位的时刻（recycleS 内不再派绕）
+      retreatUntil: -1e9,                   // 撤退点的认账期，中途不每秒重算远点
+      retreatDoneAt: -1e9,                  // 上一次撤退到位的时刻（recycleS 内不再连续撤）
+      retreatX: 0, retreatZ: 0,             // 锁定的撤退集结点
       issuedAt: -1e9,
       squadId: "",
       pointStore: { x: 0, z: 0 },
@@ -242,6 +245,7 @@ export function ClearTask(soldier, now = 0) {
   task.point = null;
   task.targetId = null;
   task.partnerId = null;
+  task.retreatUntil = -1e9;
   task.until = now;
 }
 
@@ -518,6 +522,7 @@ function MakeSlot() {
     towardZ: 0,
     keepFlank: false,
     arrivedFlank: false,
+    keepRetreat: false,
   };
 }
 
@@ -785,13 +790,37 @@ export class TacticsDirector {
     squad.flankCount = 0;
 
     // --- ① 撤退（最高优先：这个班已经不成班了） ---------------------------
+    // 撤退点按单次认账锁定（与 FLANK / INVESTIGATE 同口径）：
+    // 途中不每秒从新重心再叠加 fallbackM，到位后进冷却，脱离接触后不再继续往外跑。
     for (let i = 0; i < n; i += 1) {
       const slot = slots[i];
       if (slot.kind || slot.restricted) continue;
-      if (!this.ShouldRetreat(slot.soldier, group)) continue;
+      const soldier = slot.soldier;
+      const task = soldier.task;
+      if (task && task.kind === TASK.RETREAT && now < task.retreatUntil) {
+        const left = Math.hypot(task.retreatX - PosX(soldier), task.retreatZ - PosZ(soldier));
+        const stillValid = left > RETREAT.arriveM
+          && ManeuverAllowed(soldier, { x: task.retreatX, z: task.retreatZ })
+          && this.Walkable(task.retreatX, task.retreatZ);
+        if (stillValid) {
+          slot.kind = TASK.RETREAT;
+          slot.leaseS = Math.max(TACTICS.taskLeaseS, task.retreatUntil - now);
+          slot.hasPoint = true;
+          slot.pointX = task.retreatX;
+          slot.pointZ = task.retreatZ;
+          slot.keepRetreat = true;
+          continue;
+        }
+        task.retreatDoneAt = now;
+        task.retreatUntil = -1e9;
+        continue;
+      }
+      if (task && now - task.retreatDoneAt < RETREAT.recycleS) continue;
+      if (!enemy || slot.dist >= RETREAT.safeDistM) continue;
+      if (!this.ShouldRetreat(soldier, group)) continue;
+      if (!this._SetRetreatPoint(slot, group, enemy)) continue;
       slot.kind = TASK.RETREAT;
       slot.leaseS = RETREAT.holdS;
-      this._SetRetreatPoint(slot, group, enemy);
       this.stats.retreats += 1;
     }
 
@@ -909,6 +938,15 @@ export class TacticsDirector {
       }
       if (slot.kind === TASK.FLANK) { if (!slot.keepFlank) task.flankUntil = now + FLANK.holdS; }
       else task.flankUntil = -1e9;
+      if (slot.kind === TASK.RETREAT) {
+        if (!slot.keepRetreat) {
+          task.retreatUntil = now + RETREAT.holdS;
+          task.retreatX = slot.pointX;
+          task.retreatZ = slot.pointZ;
+        }
+      } else {
+        task.retreatUntil = -1e9;
+      }
       // ENGAGE 之外的人不该占着令牌：绕后的、跃进的、压制的都把名额让出来。
       if (slot.kind !== TASK.ENGAGE) this.ReleaseToken(soldier.id);
       if (slot.kind) assigned += 1;
@@ -936,6 +974,7 @@ export class TacticsDirector {
     slot.towardZ = 0;
     slot.keepFlank = false;
     slot.arrivedFlank = false;
+    slot.keepRetreat = false;
     slot.dist = enemy ? Math.hypot(PosX(soldier) - enemy.lkp.x, PosZ(soldier) - enemy.lkp.z) : Infinity;
     // 掩体查询半径提示：守区的人被压在区内（方案 §6 的 Defend 语义），其余按交火半径。
     const zone = soldier.holdZone;
@@ -997,20 +1036,43 @@ export class TacticsDirector {
   }
 
   _SetRetreatPoint(slot, group, enemy) {
+    const soldier = slot.soldier;
+    const sx = PosX(soldier), sz = PosZ(soldier);
     let dx = 0;
     let dz = 0;
     if (enemy) {
       dx = group.x - enemy.lkp.x;
       dz = group.z - enemy.lkp.z;
     } else {
-      dx = group.x - PosX(slot.soldier);
-      dz = group.z - PosZ(slot.soldier);
+      dx = group.x - sx;
+      dz = group.z - sz;
     }
     const len = Math.hypot(dx, dz);
-    if (len < 1e-3) { slot.hasPoint = true; slot.pointX = group.x; slot.pointZ = group.z; return; }
-    slot.hasPoint = true;
-    slot.pointX = group.x + (dx / len) * RETREAT.fallbackM;
-    slot.pointZ = group.z + (dz / len) * RETREAT.fallbackM;
+    if (len < 1e-3) {
+      const pt = { x: group.x, z: group.z };
+      if (!ManeuverAllowed(soldier, pt) || !this.Walkable(pt.x, pt.z)) return false;
+      slot.hasPoint = true;
+      slot.pointX = pt.x;
+      slot.pointZ = pt.z;
+      return true;
+    }
+    const ux = dx / len, uz = dz / len;
+    const maxStep = enemy ? Math.max(0, Math.min(RETREAT.fallbackM, RETREAT.safeDistM - Math.hypot(group.x - enemy.lkp.x, group.z - enemy.lkp.z))) : RETREAT.fallbackM;
+    if (maxStep < 1.5) return false;
+    const scales = [1.0, 0.65, 0.35];
+    for (let i = 0; i < scales.length; i += 1) {
+      const dist = maxStep * scales[i];
+      if (dist < 1.5) continue;
+      const px = group.x + ux * dist;
+      const pz = group.z + uz * dist;
+      if (!ManeuverAllowed(soldier, { x: px, z: pz })) continue;
+      if (!this.Walkable(px, pz)) continue;
+      slot.hasPoint = true;
+      slot.pointX = px;
+      slot.pointZ = pz;
+      return true;
+    }
+    return false;
   }
 
   /**

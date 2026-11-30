@@ -37,7 +37,7 @@ import { CLOSE_RANGE, AMBIENT_FIRE, SHOOTING } from "./Data_Tuning_AiShooting.mj
 import { TacticsDirector, TASK, IsManeuverTask, CanManeuver, ManeuverAllowed, ChargeOpportunity, ClearTask } from "./Script_AiTactics.mjs";
 // 只读 TACTICS：压制射击的情报门槛与守区掩体余量。侧翼 / 投弹 / 查看的那几张表
 // 由 `TacticsDirector` 自己消费 —— 大脑只按 `task.kind` 选状态，不重复读它们的数。
-import { TACTICS, INVESTIGATE, SQUAD_REACTION, CHARGE_FOLLOW, MELEE_STALL } from "./Data_Tuning_AiTactics.mjs";
+import { TACTICS, INVESTIGATE, RETREAT, SQUAD_REACTION, CHARGE_FOLLOW, MELEE_STALL } from "./Data_Tuning_AiTactics.mjs";
 // 断肢只借一个数：被卸掉肢体的那一下死亡推力乘多少（docs/Data_Dismemberment.md §8.1）。
 // 判定与执行都在 ctx.gore 那一层，这里不认识 three 以外的任何断肢概念。
 import { DEATH_PUSH_SCALE as GORE_DEATH_PUSH_SCALE } from "./Data_Tuning_Gore.mjs";
@@ -1046,7 +1046,12 @@ export class AiDirector {
     const chargingNow = s.order === "charge" && this.time < (s.chargeUntil || -99);
     s.goal.set(x, this.ctx.battlefield.GroundHeight(x,z), z);
     if (!chargingNow) s.order = moving ? "advance" : "hold";
-    s.holdZone = moving ? null : { x, z, radius: freeTactics ? Math.max(allowCover ? 2.5 : 1.5, Math.min(tacticalRadiusM, 5)) : (allowCover ? 2.5 : 1.5) };
+    // Keep the authored combat zone anchor even while moving when freeTactics is active:
+    // otherwise stepping >routeReachM into cover or advancing under fire wipes holdZone=null,
+    // disabling ManeuverAllowed and allowing retreat/flank tasks to drag enemies off the map.
+    s.holdZone = (!moving || freeTactics)
+      ? { x, z, radius: freeTactics ? Math.max(allowCover ? 2.5 : 1.5, Math.min(tacticalRadiusM, 5)) : (allowCover ? 2.5 : 1.5) }
+      : null;
     s.tacticalRadiusM = freeTactics ? tacticalRadiusM : undefined;
     s.scriptDefensive = !moving && combat && !freeTactics;
     s.scriptCoverSlackM = (!moving && combat && allowCover) ? Math.max(coverSlackM, freeTactics ? tacticalRadiusM : 0) : 0;
@@ -3864,9 +3869,18 @@ export class AiDirector {
           desired = this.tmpD.set(s.moveOrder.x,0,s.moveOrder.z); speed = s.moveOrder.speed;
           wantsFire = s.suppression <= .75;
         } else if (s.suppression > 0.90 && s.lonelyTime > 5 && s.target) {
-          desired = this.tmpD.set(
-            s.position.x * 2 - s.target.position.x, 0, s.position.z * 2 - s.target.position.z);
-          speed = 2.0;
+          const dx = s.position.x - s.target.position.x;
+          const dz = s.position.z - s.target.position.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 0.01 && dist < RETREAT.safeDistM) {
+            const step = Math.min(4.0, RETREAT.safeDistM - dist);
+            const fx = s.position.x + (dx / dist) * step;
+            const fz = s.position.z + (dz / dist) * step;
+            if (ManeuverAllowed(s, { x: fx, z: fz })) {
+              desired = this.tmpD.set(fx, 0, fz);
+              speed = 2.0;
+            }
+          }
         } else if (s.suppression <= 0.75) {
           // 优先爬向**验证过的**掩体（moveOrder 由 UpdateMoveOrder 排好）；
           // 没有验证过的点时退回旧行为：朝掩体本身挪。

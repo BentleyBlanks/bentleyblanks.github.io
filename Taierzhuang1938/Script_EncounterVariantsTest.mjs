@@ -679,6 +679,14 @@ AiDirector.prototype.DirectActor.call(mockAi, approachRunner, {
   x: 182, z: 552, yaw: 0, stance: 0, combat: true, moving: true, allowCover: true, coverSlackM: 8.5, suppressible: true,
 });
 assert.equal(approachRunner.p012Guided, true, "尚未接敌且未受压制的绕后部队沿设定路线静音到位");
+
+const freeTacticsRunner = { alive: true, position: { x: 75, z: 44 }, goal: { set() {} }, stance: 0, suppression: 0, target: { id: 1 } };
+AiDirector.prototype.DirectActor.call(mockAi, freeTacticsRunner, {
+  x: 59, z: 62.8, yaw: 0, stance: null, combat: true, moving: true, allowCover: true, coverSlackM: 8.5, suppressible: true, tacticalRadiusM: 16,
+});
+assert.ok(freeTacticsRunner.holdZone && freeTacticsRunner.holdZone.x === 59 && freeTacticsRunner.holdZone.z === 62.8,
+  "带 tacticalRadiusM 的行进敌军保留 holdZone 锚点，防止接敌或撤退时脱离战区越跑越远");
+assert.equal(freeTacticsRunner.tacticalRadiusM, 16);
 const groundAt = GridSampler(resolved.doc.terrain, carvedHeights);
 const solidObjects = resolved.doc.objects.filter((o) =>
   o.pos && o.size && o.solid !== false && o.layer !== "backdrop" && o.tag !== "airWall" && !o.showOn);
