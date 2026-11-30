@@ -17,7 +17,7 @@ import {
 } from "./Script_TimelineAsset.mjs";
 import { TimelinePrefabRegistry, TimelineSceneBinder, BuildPuppetUnitFromPrefab } from "./Script_TimelineBindings.mjs";
 import { TimelineActionRegistry, ResolveTimelineSfxSpec, TIMELINE_SFX_URL_VERSION } from "./Script_TimelineActions.mjs";
-import { PREVIZ_FREE_LOOK, PrevizFreeLookSegment, WrapDeg } from "./Script_EditorBlockoutPrevizPlan.mjs";
+import { PREVIZ_FREE_LOOK, WrapDeg } from "./Script_EditorBlockoutPrevizPlan.mjs";
 import { BlockoutPrevizAircraft } from "./Script_EditorBlockoutPrevizAircraft.mjs";
 import { BlockoutPrevizFx } from "./Script_EditorBlockoutPrevizFx.mjs";
 import { FlareTrack } from "./Script_FlareTrack.mjs";
@@ -179,7 +179,7 @@ export class TimelineDirector {
     this.fx = null;
     this.flareTrack = null;
 
-    this.freeLook = { segment: -1, active: false, yawDeg: 0, pitchDeg: 0, defaultYaw: 0, defaultPitch: 0, keys: new Set(), nudges: 0 };
+    this.freeLook = { segment: -1, active: false, yawDeg: 0, pitchDeg: 0, defaultYaw: 0, defaultPitch: 0, yawCenterDeg: null, yawLimitDeg: null, keys: new Set(), nudges: 0 };
     this.walkGate = { keys: new Set(), pos: null, dist: 0, stepDist: 0, carry: null };
     this.eyelid = { holding: false, close: 0, holdElapsed: 0 };
     this.struggle = { timer: 0, dur: 0.48, dirX: 0, dirZ: 0, cooldown: 0, count: 0, hintUntil: 0, hintText: "" };
@@ -193,6 +193,7 @@ export class TimelineDirector {
     this.elEyelidBottom = null;
     this.elEyelidVig = null;
     this.elStruggle = null;
+    this.elLockHint = null;
     this.elCaption = null;
     this.elSubs = null;
     this.captionText = "";
@@ -459,6 +460,11 @@ export class TimelineDirector {
     if (this.doc.mode === "cinematic") {
       this.host.ctx?.ReleasePointerLock?.();
       if (this.host.viewmodel && this.doc.hideViewmodel) this.host.viewmodel.root.visible = false;
+    } else if (this.doc.mode === "interactive") {
+      if (this.host.viewmodel && this.doc.hideViewmodel) this.host.viewmodel.root.visible = false;
+      if (this.host.state?.running && !this.host.state?.menu && !this.paused) {
+        this.host.ctx?.RequestPointerLock?.();
+      }
     }
 
     this.Evaluate(this.t, { fire: !this.paused, from: this.t === 0 ? -1e-6 : this.t - 1e-6, seek: this.paused });
@@ -509,11 +515,14 @@ export class TimelineDirector {
     if (!this.active || !this.waitingGate) return false;
     if (gateId && this.waitingGate.gateId !== gateId) return false;
     if (this.waitingGate.mode === "walk" && this.walkGate.pos) {
-      const eyeH = Number.isFinite(this.waitingGate.eyeH) ? this.waitingGate.eyeH : 1.15;
+      const eyeH = Number.isFinite(this.waitingGate.eyeH) ? this.waitingGate.eyeH : 1.05;
       const y = this.standAt(this.walkGate.pos.x, this.walkGate.pos.z) + eyeH;
+      const targetPos = this.lastEval?.camera?.position || null;
+      const dist = targetPos ? Math.hypot(targetPos.x - this.walkGate.pos.x, targetPos.z - this.walkGate.pos.z) : 0;
+      const dur = Math.min(2.0, Math.max(0.55, dist / Math.max(1.2, this.waitingGate.speedMps || 2.5)));
       this.walkGate.carry = {
         x: this.walkGate.pos.x, y, z: this.walkGate.pos.z,
-        timer: 0.55, dur: 0.55,
+        timer: dur, dur,
       };
       this.walkGate.pos = null;
       this.walkGate.keys.clear();
@@ -539,6 +548,14 @@ export class TimelineDirector {
   Stop({ finished = false, skipped = false } = {}) {
     this.ClearTimers();
     if (!this.active && !this.binder.handles.size) return false;
+    const finalCamera = this.lastCamera
+      ? {
+          ...this.lastCamera,
+          position: { ...this.lastCamera.position },
+          yawDeg: this.freeLook.active ? this.freeLook.yawDeg : this.lastCamera.yawDeg,
+          pitchDeg: this.freeLook.active ? this.freeLook.pitchDeg : this.lastCamera.pitchDeg,
+        }
+      : null;
     this.active = false;
     this.paused = false;
     this.waitingGate = null;
@@ -568,7 +585,7 @@ export class TimelineDirector {
       this.host.viewmodel.root.visible = true;
     }
     if (finished || skipped) {
-      this.onComplete?.({ id: this.doc?.id || null, skipped, finished });
+      this.onComplete?.({ id: this.doc?.id || null, skipped, finished, finalCamera });
     }
     return true;
   }
@@ -785,21 +802,23 @@ export class TimelineDirector {
           at: this.t,
         };
         if (mode === "walk") {
-          const sx = Number.isFinite(extra?.startX) ? extra.startX : (this.lastCamera?.position?.x ?? 66.0);
-          const sz = Number.isFinite(extra?.startZ) ? extra.startZ : (this.lastCamera?.position?.z ?? 64.3);
+          const sx = Number.isFinite(extra?.startX) ? extra.startX : (this.lastCamera?.position?.x ?? 66.15);
+          const sz = Number.isFinite(extra?.startZ) ? extra.startZ : (this.lastCamera?.position?.z ?? 64.75);
           this.walkGate.pos = { x: sx, z: sz };
           this.walkGate.dist = 0;
           this.walkGate.stepDist = 0;
           this.walkGate.carry = null;
           this.walkGate.keys.clear();
-          if (Number.isFinite(extra?.yawDeg)) {
+          // Preserve player's current first-person view instead of snapping to a forced heading.
+          if (!this.freeLook.active && Number.isFinite(extra?.yawDeg)) {
             this.freeLook.active = true;
             this.freeLook.yawDeg = extra.yawDeg;
             this.freeLook.defaultYaw = extra.yawDeg;
             this.freeLook.pitchDeg = Number.isFinite(extra?.pitchDeg) ? extra.pitchDeg : -2;
             this.freeLook.defaultPitch = this.freeLook.pitchDeg;
-            this.freeLook.yawLimitDeg = 78;
           }
+          this.freeLook.yawLimitDeg = null;
+          this.freeLook.yawCenterDeg = null;
         } else if (mode === "holdEyelid") {
           this.eyelid.holdElapsed = 0;
         }
@@ -1000,36 +1019,59 @@ export class TimelineDirector {
     };
 
     // Apply transient action-triggered camera shake
+    let shakeYaw = pose.shake.yawDeg;
+    let shakePitch = pose.shake.pitchDeg;
     if (this.wallT < this.transientShake.until && this.transientShake.strength > 0) {
       const s = this.transientShake.strength;
-      pose.yawDeg += Math.sin(this.wallT * 37) * s * 1.4;
-      pose.pitchDeg += Math.cos(this.wallT * 29) * s * 1.1;
+      shakeYaw += Math.sin(this.wallT * 37) * s * 1.4;
+      shakePitch += Math.cos(this.wallT * 29) * s * 1.1;
     }
 
-    // Free-look support (`eye.free` or active `walk` gate)
+    // Continuous first-person free-look (`eye.free` or active `walk` gate):
+    // Player keeps ownership of their head orientation across consecutive `free: true`
+    // first-person clips with zero forced look snaps or camera resets (including across pause).
     const fl = this.freeLook;
     const walkActive = this.waitingGate?.mode === "walk" && !!this.walkGate.pos;
-    if ((pose.free || walkActive) && !this.paused) {
+    if (pose.free || walkActive) {
+      if (!fl.active) {
+        fl.active = true;
+        fl.segment = pose.index;
+        fl.yawDeg = pose.yawDeg - pose.shake.yawDeg;
+        fl.pitchDeg = pose.pitchDeg - pose.shake.pitchDeg;
+        fl.defaultYaw = fl.yawDeg;
+        fl.defaultPitch = fl.pitchDeg;
+      }
       if (!walkActive) {
-        const camClips = this.doc.tracks.filter((tr) => tr.type === "camera" && !tr.muted).flatMap((tr) => tr.clips || []);
-        const seg = PrevizFreeLookSegment(camClips, pose.index);
-        if (seg !== fl.segment) { fl.segment = seg; fl.active = false; }
-        fl.defaultYaw = pose.yawDeg - pose.shake.yawDeg;
-        fl.defaultPitch = pose.pitchDeg - pose.shake.pitchDeg;
-        fl.yawLimitDeg = Number.isFinite(pose.yawLimitDeg) ? pose.yawLimitDeg : null;
+        fl.yawLimitDeg = Number.isFinite(pose.yawLimitDeg) && pose.yawLimitDeg > 0 ? pose.yawLimitDeg : null;
+        fl.yawCenterDeg = Number.isFinite(pose.yawCenterDeg) ? pose.yawCenterDeg : fl.defaultYaw;
+        // Enforce physical neck limit (e.g. pinned under collapsed beam) smoothly or during blackout
+        if (fl.yawLimitDeg !== null) {
+          const rel = WrapDeg(fl.yawDeg - fl.yawCenterDeg);
+          if (Math.abs(rel) > fl.yawLimitDeg) {
+            const clamped = WrapDeg(fl.yawCenterDeg + Math.sign(rel) * fl.yawLimitDeg);
+            const inBlackout = (this.lastEval?.overlays?.black ?? 0) > 0.7;
+            if (inBlackout) fl.yawDeg = clamped;
+            else fl.yawDeg = WrapDeg(fl.yawDeg + WrapDeg(clamped - fl.yawDeg) * 0.12);
+          }
+        }
+      } else {
+        fl.yawLimitDeg = null;
+        fl.yawCenterDeg = null;
       }
-      if (fl.active) {
-        pose.yawDeg = fl.yawDeg + pose.shake.yawDeg;
-        pose.pitchDeg = fl.pitchDeg + pose.shake.pitchDeg;
+      pose.yawDeg = fl.yawDeg + shakeYaw;
+      pose.pitchDeg = fl.pitchDeg + shakePitch;
+    } else {
+      pose.yawDeg += shakeYaw - pose.shake.yawDeg;
+      pose.pitchDeg += shakePitch - pose.shake.pitchDeg;
+      if (fl.segment !== -1 || fl.active) {
+        this.ResetFreeLook();
       }
-    } else if (fl.segment !== -1) {
-      this.ResetFreeLook();
     }
 
     // Active 01E dugout walk-out position + headbob, or post-walk smooth carry blend
     if (walkActive) {
       const wp = this.walkGate.pos;
-      const eyeH = Number.isFinite(this.waitingGate.eyeH) ? this.waitingGate.eyeH : 1.15;
+      const eyeH = Number.isFinite(this.waitingGate.eyeH) ? this.waitingGate.eyeH : 1.05;
       const bob = Math.sin(this.walkGate.dist * 5.2) * 0.042;
       pose.position.x = wp.x;
       pose.position.y = this.standAt(wp.x, wp.z) + eyeH + bob;
@@ -1058,9 +1100,18 @@ export class TimelineDirector {
     // Subtle claustrophobic FOV tightening when squinting through the eyelid slit
     const effectiveFov = pose.fov - (this.eyelid.close > 0.01 ? this.eyelid.close * 4.0 : 0);
 
-    // Notify post pipeline on shot cut to avoid TAA / MotionVector ghosting
-    if (this.lastShotId !== null && this.lastShotId !== pose.shotId) {
-      this.host.post?.NotifyCameraCut?.();
+    // Notify post pipeline only on actual camera cuts (non-free cinematic switches or discontinuous jumps)
+    if (this.lastCamera && this.lastShotId !== null && this.lastShotId !== pose.shotId) {
+      const posJump = Math.hypot(
+        pose.position.x - this.lastCamera.position.x,
+        pose.position.y - this.lastCamera.position.y,
+        pose.position.z - this.lastCamera.position.z,
+      );
+      const yawJump = Math.abs(WrapDeg(pose.yawDeg - this.lastCamera.yawDeg));
+      const pitchJump = Math.abs(pose.pitchDeg - this.lastCamera.pitchDeg);
+      if (!pose.free || posJump > 0.35 || yawJump > 25 || pitchJump > 25) {
+        this.host.post?.NotifyCameraCut?.();
+      }
     }
     this.lastShotId = pose.shotId;
 
@@ -1080,6 +1131,8 @@ export class TimelineDirector {
     if (typeof document === "undefined") return;
     this.onFreeMouse = (e) => {
       if (!this.FreeLookAvailable()) return;
+      // Inside main game host, locked & spike-filtered mouse deltas arrive via Script_Main -> OnOpeningLook.
+      if (typeof this.host.ctx?.PointerLocked === "function") return;
       const dx = e.movementX || 0, dy = e.movementY || 0;
       if (Math.abs(dx) > 400 || Math.abs(dy) > 400) return;
       this.Look(dx, dy);
@@ -1112,7 +1165,7 @@ export class TimelineDirector {
   FreeLookAvailable() {
     return this.active && !this.paused && (this.lastCamera?.free === true || this.waitingGate?.mode === "walk");
   }
-  ResetFreeLook() { const fl = this.freeLook; fl.segment = -1; fl.active = false; fl.nudges = 0; }
+  ResetFreeLook() { const fl = this.freeLook; fl.segment = -1; fl.active = false; fl.yawLimitDeg = null; fl.yawCenterDeg = null; fl.nudges = 0; }
   ResetInteractive() {
     this.walkGate.keys.clear();
     this.walkGate.pos = null;
@@ -1242,9 +1295,10 @@ export class TimelineDirector {
     if (!fl.active) { fl.active = true; fl.yawDeg = fl.defaultYaw; fl.pitchDeg = fl.defaultPitch; }
     let nextYaw = WrapDeg(fl.yawDeg - dx * PREVIZ_FREE_LOOK.degPerPx);
     if (Number.isFinite(fl.yawLimitDeg) && fl.yawLimitDeg > 0) {
-      const rel = WrapDeg(nextYaw - fl.defaultYaw);
+      const center = Number.isFinite(fl.yawCenterDeg) ? fl.yawCenterDeg : fl.defaultYaw;
+      const rel = WrapDeg(nextYaw - center);
       const clampedRel = Math.max(-fl.yawLimitDeg, Math.min(fl.yawLimitDeg, rel));
-      nextYaw = WrapDeg(fl.defaultYaw + clampedRel);
+      nextYaw = WrapDeg(center + clampedRel);
     }
     fl.yawDeg = nextYaw;
     fl.pitchDeg = Math.max(-PREVIZ_FREE_LOOK.pitchMaxDeg, Math.min(PREVIZ_FREE_LOOK.pitchMaxDeg, fl.pitchDeg - dy * PREVIZ_FREE_LOOK.degPerPx));
@@ -1307,6 +1361,11 @@ export class TimelineDirector {
     this.elStruggle.className = "boPrevizStruggleHint";
     this.elStruggle.hidden = true;
 
+    this.elLockHint = document.createElement("div");
+    this.elLockHint.className = "boPrevizLockHint";
+    this.elLockHint.textContent = T("hud.hint.pointerLock");
+    this.elLockHint.hidden = true;
+
     this.elCaption = document.createElement("div");
     this.elCaption.className = "boPrevizCaption";
     this.elCaption.hidden = true;
@@ -1333,7 +1392,7 @@ export class TimelineDirector {
     this.skipButton.textContent = T("hud.opening.skip");
     this.skipButton.onclick = () => this.Skip();
 
-    this.root.append(overlay, this.elEyelids, this.elCredits, this.elCaption, this.elStruggle, this.elPrompt, this.elSubs, this.skipButton);
+    this.root.append(overlay, this.elEyelids, this.elCredits, this.elCaption, this.elStruggle, this.elLockHint, this.elPrompt, this.elSubs, this.skipButton);
     document.body.append(this.root);
   }
 
@@ -1506,6 +1565,13 @@ export class TimelineDirector {
         if (this.elStruggle.textContent !== this.struggle.hintText) this.elStruggle.textContent = this.struggle.hintText;
         this.elStruggle.hidden = false;
       }
+    }
+    if (this.elLockHint) {
+      const hasLockCheck = typeof this.host.ctx?.PointerLocked === "function";
+      const showLockHint = this.active && !this.paused && this.doc?.mode === "interactive"
+        && hasLockCheck && !this.host.ctx.PointerLocked() && !this.host.ctx.altMouseFree
+        && o.black < 0.5 && !(this.host.state?.menu);
+      this.elLockHint.hidden = !showLockHint;
     }
     if (this.elPrompt) {
       const promptText = this.waitingGate?.promptText || "";

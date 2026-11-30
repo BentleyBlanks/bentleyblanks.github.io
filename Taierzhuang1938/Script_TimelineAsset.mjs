@@ -685,6 +685,7 @@ export function EvaluateTimelineAt(doc, t, {
         eye: shot.eye,
         free: shot.free === true,
         yawLimitDeg: Finite(srcClip?.eye?.yawLimitDeg) ? srcClip.eye.yawLimitDeg : null,
+        yawCenterDeg: Finite(srcClip?.eye?.yawCenterDeg) ? srcClip.eye.yawCenterDeg : null,
         pinned: srcClip?.pinned === true,
         allowEyelidPeek: srcClip?.allowEyelidPeek === true,
         shake: o,

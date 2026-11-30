@@ -211,7 +211,7 @@ export class EncounterPlay {
       },
     });
     this.opening=new FirstLevelOpeningTimeline({host,puppets:this.puppets,groundAt,resolver:this.timelineResolver,
-      prefabs:this.timelines.prefabs,actions:this.timelines.actions,onComplete:()=>this.OnOpeningComplete()});
+      prefabs:this.timelines.prefabs,actions:this.timelines.actions,onComplete:(info)=>this.OnOpeningComplete(info)});
     this.BuildUi();
     this.api={State:()=>this.State(),MissionState:()=>this.MissionState(),Stages:()=>this.Stages(),
       SetLayout:n=>this.view.SetLayout(n),Interact:()=>this.Interact(),
@@ -223,6 +223,15 @@ export class EncounterPlay {
   }
   get openingActive(){return this._openingActive||!!this.timelines?.IsBlockingInput();}
   set openingActive(value){this._openingActive=!!value;}
+  get openingWantsPointerLock(){
+    if(!this._openingActive||this.paused)return false;
+    if(this.view?.count===2&&this.view?.focused)return false;
+    return this.opening?.director?.doc?.mode==="interactive";
+  }
+  OnOpeningLook(dx,dy){
+    if(!this.openingWantsPointerLock)return false;
+    return !!this.opening?.Look?.(dx,dy);
+  }
   SyncTimelineScenarioSignals() {
     const active=new Set(this.sceneSignals||[]);
     for(const [id,on] of this.timelineSignals){if(on)active.add(id);else active.delete(id);}
@@ -305,7 +314,7 @@ export class EncounterPlay {
   }
   BuildUi() {
     document.body.classList.add(this.isCampaign?"encounterCampaign":"encounterGame");
-    this.style=document.createElement("link");this.style.rel="stylesheet";this.style.href=new URL("./Style_EncounterPlay.css?v=20261130OpeningCinemaCeremony",import.meta.url).href;document.head.append(this.style);
+    this.style=document.createElement("link");this.style.rel="stylesheet";this.style.href=new URL("./Style_EncounterPlay.css?v=20261130NoOpeningCuts",import.meta.url).href;document.head.append(this.style);
     this.speech=new EncounterPlayDialogue(this.host,this.view,id=>{
       const position=this.Position(id),soldier=this.entries.get(id)?.soldier;
       return position?{position,pose:soldier?.stance}:null;
@@ -616,21 +625,21 @@ export class EncounterPlay {
       this.Send("state",{state:this.State()});
     }
   }
-  OnOpeningComplete() {
+  OnOpeningComplete(info=null) {
     if(this.disposed)return;
     this.openingActive=false;
     this.pendingOpening=false;
-    this.ActivateCombat();
+    this.ActivateCombat(info);
     this.Send("state",{state:this.State()});
   }
   SkipOpening() {
     if(!this.openingActive&&!this.pendingOpening)return false;
     if(this.openingActive)return this.opening.Skip();
     this.pendingOpening=false;
-    this.ActivateCombat();
+    this.ActivateCombat({skipped:true});
     return true;
   }
-  ActivateCombat() {
+  ActivateCombat(openingInfo=null) {
     if(this.disposed)return;
     this.combatStarted=true;
     this.completedHandled=false;
@@ -642,7 +651,17 @@ export class EncounterPlay {
     this.host.hud.ClearStaging?.();
     const frame=this.variant.evaluate(this.plan.time,this.plan.document);
     const p=frame.actors.find(a=>a.id==="player");
-    this.host.player.Spawn(...p.p,EncounterPlayerYaw(this.plan.beat));
+    const seamlessCam=openingInfo&&!openingInfo.skipped&&openingInfo.finalCamera?openingInfo.finalCamera:null;
+    const spawnYaw=seamlessCam&&Number.isFinite(seamlessCam.yawDeg)
+      ?seamlessCam.yawDeg*Math.PI/180
+      :EncounterPlayerYaw(this.plan.beat);
+    this.host.player.Spawn(...p.p,spawnYaw);
+    if(seamlessCam){
+      if(Number.isFinite(seamlessCam.pitchDeg)){
+        this.host.player.pitch=Math.max(-1.45,Math.min(1.45,seamlessCam.pitchDeg*Math.PI/180));
+      }
+      this.host.player.SetStance?.("crouch");
+    }
     this.SyncEnvironment(frame,true);
     this.host.ai.missionCoverRules=true;
     this.host.ai.missionReactions=true;

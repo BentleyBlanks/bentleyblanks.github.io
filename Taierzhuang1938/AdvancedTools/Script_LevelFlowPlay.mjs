@@ -37,7 +37,7 @@ export class LevelFlowPlay {
       if(!this.active||!this.state?.ready||this.launching)return;
       if(event.code!=="AltLeft"&&event.code!=="AltRight")return;
       event.preventDefault();
-      if(!document.hasFocus()||this.paused||this.state.failed||this.state.opening)return;
+      if(!document.hasFocus()||this.paused||this.state.failed||(this.state.opening&&this.state.openingState?.mode!=="interactive"))return;
       if(document.activeElement?.matches?.("input, textarea"))return;
       if(document.activeElement&&document.activeElement!==this.frame)document.activeElement.blur?.();
       this.RefocusGame();

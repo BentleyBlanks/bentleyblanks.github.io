@@ -472,169 +472,49 @@
           "t": 0,
           "dur": 0,
           "keepMove": true,
-          "id": "01-1_black",
+          "id": "01-1_dugout",
           "eye": {
             "x": 66.15,
             "z": 64.75,
             "stance": "crouch",
-            "yawDeg": 45,
-            "pitchDeg": -8,
-            "free": true,
-            "yawLimitDeg": 75
+            "h": 1.05,
+            "yawDeg": 78,
+            "pitchDeg": -4,
+            "free": true
           }
         },
         {
-          "t": 18.8,
-          "dur": 0.8,
+          "t": 67.1,
+          "dur": 0,
           "keepMove": true,
-          "id": "01-1_wake",
+          "id": "01-3_rush_exit",
           "eye": {
-            "x": 66.15,
-            "z": 64.75,
-            "stance": "crouch",
-            "yawDeg": 45,
-            "pitchDeg": -8,
-            "free": true,
-            "yawLimitDeg": 75,
-            "toLook": {
-              "actor": "Donggua",
-              "offset": [
-                0,
-                0.95,
-                0
-              ]
-            }
-          }
-        },
-        {
-          "t": 25,
-          "dur": 0.8,
-          "keepMove": true,
-          "id": "01-1_liu",
-          "eye": {
-            "x": 66.15,
-            "z": 64.75,
-            "stance": "crouch",
-            "free": true,
-            "yawLimitDeg": 75,
-            "look": {
-              "actor": "Donggua",
-              "offset": [
-                0,
-                0.95,
-                0
-              ]
-            },
-            "toLook": {
-              "actor": "LiuWencai",
-              "offset": [
-                0,
-                0.95,
-                0
-              ]
-            }
-          }
-        },
-        {
-          "t": 33.5,
-          "dur": 0.7,
-          "keepMove": true,
-          "id": "01-2_door",
-          "eye": {
-            "x": 66.15,
-            "z": 64.75,
-            "stance": "crouch",
-            "toYawDeg": 88,
-            "toPitchDeg": -2,
-            "free": true,
-            "yawLimitDeg": 75,
-            "look": {
-              "actor": "LiuWencai",
-              "offset": [
-                0,
-                0.95,
-                0
-              ]
-            }
-          }
-        },
-        {
-          "t": 47.5,
-          "dur": 0.6,
-          "keepMove": true,
-          "id": "01-3_whisper",
-          "eye": {
-            "x": 66.15,
-            "z": 64.75,
-            "stance": "crouch",
-            "yawDeg": 88,
-            "pitchDeg": -2,
-            "toLook": {
-              "actor": "Donggua",
-              "offset": [
-                0,
-                0.95,
-                0
-              ]
-            },
-            "free": true,
-            "yawLimitDeg": 75
-          }
-        },
-        {
-          "t": 67,
-          "dur": 2.3,
-          "keepMove": true,
-          "id": "01-3_rush",
-          "from": {
-            "x": 66.15,
-            "z": 64.75,
-            "h": 1.05
-          },
-          "to": {
             "x": 63.55,
             "z": 64.5,
-            "h": 0.95
+            "stance": "crouch",
+            "h": 0.95,
+            "yawDeg": 88,
+            "pitchDeg": -2,
+            "free": true
           },
-          "look": {
-            "actor": "Donggua",
-            "offset": [
-              0,
-              1.05,
-              0
-            ]
-          },
-          "lookTo": {
-            "x": 60.5,
-            "z": 64.5,
-            "h": 0.9
-          },
-          "shake": 0.25
+          "shake": 0.2
         },
         {
           "t": 71.03,
-          "dur": 0.9,
+          "dur": 1.2,
           "keepMove": true,
           "id": "01-3_blast",
-          "from": {
+          "eye": {
             "x": 63.55,
             "z": 64.5,
-            "h": 0.95
-          },
-          "to": {
-            "x": 62.6,
-            "z": 64.5,
-            "h": 0.42
-          },
-          "look": {
-            "x": 60.2,
-            "z": 63.9,
-            "h": 0.8
-          },
-          "lookTo": {
-            "x": 58.6,
-            "z": 64.5,
-            "h": 0.5
+            "h": 0.95,
+            "toX": 62.2,
+            "toZ": 64.6,
+            "toH": 0.52,
+            "stance": "prone",
+            "yawDeg": 90,
+            "pitchDeg": 0,
+            "free": true
           },
           "shake": 0.95
         },
@@ -642,301 +522,73 @@
           "t": 72.5,
           "dur": 0,
           "keepMove": true,
-          "id": "01-4_wake",
+          "id": "01-4_pinned",
           "eye": {
-            "x": 62.6,
-            "z": 64.4,
+            "x": 62.2,
+            "z": 64.6,
             "stance": "prone",
-            "h": 0.48,
-            "yawDeg": 92,
+            "h": 0.52,
+            "yawDeg": 90,
             "pitchDeg": 4,
-            "free": true,
-            "yawLimitDeg": 80
-          },
-          "pinned": true
-        },
-        {
-          "t": 76.8,
-          "dur": 0.7,
-          "keepMove": true,
-          "id": "01-4_bayonet",
-          "eye": {
-            "x": 62.6,
-            "z": 64.4,
-            "stance": "prone",
-            "h": 0.48,
-            "yawDeg": 92,
-            "pitchDeg": 4,
-            "toLook": {
-              "actor": "WoundedNra",
-              "offset": [
-                0,
-                0.55,
-                0
-              ]
-            },
-            "free": true,
-            "yawLimitDeg": 80
-          },
-          "pinned": true
-        },
-        {
-          "t": 80.8,
-          "dur": 0.8,
-          "keepMove": true,
-          "id": "01-4_officer",
-          "eye": {
-            "x": 62.6,
-            "z": 64.4,
-            "stance": "prone",
-            "h": 0.48,
-            "look": {
-              "actor": "WoundedNra",
-              "offset": [
-                0,
-                0.55,
-                0
-              ]
-            },
-            "toLook": {
-              "actor": "IjaOfficer",
-              "offset": [
-                0,
-                1.35,
-                0
-              ]
-            },
-            "free": true,
-            "yawLimitDeg": 80
+            "yawCenterDeg": 90,
+            "yawLimitDeg": 95,
+            "free": true
           },
           "pinned": true
         },
         {
           "t": 83.5,
-          "dur": 0.8,
+          "dur": 0,
           "keepMove": true,
           "id": "02-1_interrogate",
           "eye": {
-            "x": 61.5,
-            "z": 64.9,
+            "x": 62.2,
+            "z": 64.6,
             "stance": "prone",
-            "h": 0.68,
-            "look": {
-              "actor": "IjaOfficer",
-              "offset": [
-                0,
-                1.35,
-                0
-              ]
-            },
-            "toLook": {
-              "actor": "Donggua",
-              "offset": [
-                0,
-                1.05,
-                0
-              ]
-            },
-            "free": true,
-            "yawLimitDeg": 80
-          },
-          "pinned": true,
-          "allowEyelidPeek": true
-        },
-        {
-          "t": 98,
-          "dur": 0.7,
-          "keepMove": true,
-          "id": "02-1_recruit",
-          "eye": {
-            "x": 61.5,
-            "z": 64.9,
-            "stance": "prone",
-            "h": 0.68,
-            "look": {
-              "actor": "Donggua",
-              "offset": [
-                0,
-                1.05,
-                0
-              ]
-            },
-            "toLook": {
-              "actor": "IjaOfficer",
-              "offset": [
-                0,
-                1.35,
-                0
-              ]
-            },
-            "free": true,
-            "yawLimitDeg": 80
-          },
-          "pinned": true,
-          "allowEyelidPeek": true
-        },
-        {
-          "t": 108.8,
-          "dur": 0.7,
-          "keepMove": true,
-          "id": "02-1_stab",
-          "eye": {
-            "x": 61.5,
-            "z": 64.9,
-            "stance": "prone",
-            "h": 0.68,
-            "look": {
-              "actor": "IjaOfficer",
-              "offset": [
-                0,
-                1.35,
-                0
-              ]
-            },
-            "toLook": {
-              "actor": "Donggua",
-              "offset": [
-                0,
-                0.95,
-                0
-              ]
-            },
-            "free": true,
-            "yawLimitDeg": 80
+            "h": 0.52,
+            "yawDeg": 90,
+            "pitchDeg": 4,
+            "yawCenterDeg": 90,
+            "yawLimitDeg": 95,
+            "free": true
           },
           "pinned": true,
           "allowEyelidPeek": true
         },
         {
           "t": 113.71,
-          "dur": 0.5,
+          "dur": 0.7,
           "keepMove": true,
           "id": "02-1_slapped",
           "eye": {
             "x": 62.2,
-            "z": 64.7,
-            "stance": "prone",
-            "h": 0.62,
-            "look": {
-              "actor": "IjaYi",
-              "offset": [
-                0,
-                1.25,
-                0
-              ]
-            },
-            "toYawDeg": 132,
-            "toPitchDeg": 10,
-            "free": true,
-            "yawLimitDeg": 80
-          }
-        },
-        {
-          "t": 116,
-          "dur": 0.7,
-          "keepMove": true,
-          "id": "02-1_blade_face",
-          "eye": {
-            "x": 62,
-            "z": 65,
+            "z": 64.6,
+            "h": 0.52,
+            "toX": 62.1,
+            "toZ": 64.75,
+            "toH": 0.72,
             "stance": "crouch",
-            "h": 0.78,
-            "yawDeg": 132,
-            "pitchDeg": 10,
-            "toLook": {
-              "actor": "IjaDing",
-              "offset": [
-                0,
-                1.3,
-                0
-              ]
-            },
-            "free": true,
-            "yawLimitDeg": 80
-          }
-        },
-        {
-          "t": 119,
-          "dur": 0.8,
-          "keepMove": true,
-          "id": "02-2_ambush",
-          "eye": {
-            "x": 61.9,
-            "z": 65.3,
-            "stance": "crouch",
-            "h": 0.78,
-            "look": {
-              "actor": "IjaDing",
-              "offset": [
-                0,
-                1.3,
-                0
-              ]
-            },
-            "toLook": {
-              "actor": "IjaMgGunner",
-              "offset": [
-                0,
-                0.5,
-                0
-              ]
-            }
+            "yawDeg": 90,
+            "pitchDeg": 4,
+            "free": true
           }
         },
         {
           "t": 121.92,
-          "dur": 1,
+          "dur": 3.6,
           "keepMove": true,
-          "id": "02-2_he_lift",
+          "id": "02-2_he_lift_rise",
           "eye": {
-            "x": 61.8,
-            "z": 65.6,
+            "x": 62.1,
+            "z": 64.75,
+            "h": 0.72,
+            "toX": 61.8,
+            "toZ": 65.6,
+            "toH": 1.05,
             "stance": "crouch",
-            "h": 0.95,
-            "look": {
-              "actor": "IjaMgGunner",
-              "offset": [
-                0,
-                0.5,
-                0
-              ]
-            },
-            "toLook": {
-              "actor": "HeYoutian",
-              "offset": [
-                0,
-                1.15,
-                0
-              ]
-            }
-          }
-        },
-        {
-          "t": 124.37,
-          "dur": 1.2,
-          "keepMove": true,
-          "id": "02-2_handoff_officer",
-          "eye": {
-            "x": 61.8,
-            "z": 65.6,
-            "stance": "crouch",
-            "h": 1.05,
-            "look": {
-              "actor": "HeYoutian",
-              "offset": [
-                0,
-                1.15,
-                0
-              ]
-            },
-            "toLook": {
-              "actor": "IjaOfficer",
-              "offset": [
-                0,
-                1.2,
-                0
-              ]
-            }
+            "yawDeg": 90,
+            "pitchDeg": 0,
+            "free": true
           }
         }
       ]
@@ -2869,9 +2521,9 @@
           "t": 0,
           "action": "player.spawn",
           "params": {
-            "x": 66.5,
-            "z": 64.2,
-            "yawDeg": -149,
+            "x": 66.15,
+            "z": 64.75,
+            "yawDeg": 78,
             "stance": "crouch"
           },
           "onSkip": "ignore"
@@ -2896,9 +2548,9 @@
             "mode": "walk",
             "promptKey": "KeyW",
             "promptText": "[W / WASD] 冲出防炮洞，跟上冬瓜",
-            "startX": 66,
-            "startZ": 64.3,
-            "eyeH": 1.15,
+            "startX": 66.15,
+            "startZ": 64.75,
+            "eyeH": 1.05,
             "yawDeg": 88,
             "pitchDeg": -2,
             "minX": 62.8,
@@ -2923,9 +2575,9 @@
           "t": 72.5,
           "action": "player.spawn",
           "params": {
-            "x": 62.6,
-            "z": 64.4,
-            "yawDeg": 92,
+            "x": 62.2,
+            "z": 64.6,
+            "yawDeg": 90,
             "stance": "prone"
           },
           "onSkip": "ignore"

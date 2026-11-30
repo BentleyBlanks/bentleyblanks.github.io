@@ -6103,6 +6103,10 @@ function ReleasePointerLock() {
   }
 }
 
+function OpeningBlocksPointerLock() {
+  return !!sandbox?.runtime?.openingActive && !sandbox?.runtime?.openingWantsPointerLock;
+}
+
 /** 锁的状态变了（真后端由 pointerlockchange 事件进来，假后端由上面两个函数直调）。 */
 function OnPointerLockChange() {
   // 锁掉了：把连续输入清零，否则松开锁的那一瞬间按着的键会一直"按着"
@@ -6136,7 +6140,7 @@ function OnPointerLockChange() {
     if (performance.now() - lockGrantedAt < LOCK_ECHO_MS) {
       clearTimeout(lockEchoRetry);
       lockEchoRetry = setTimeout(() => {
-        if (state.running && !state.menu && !state.cutscene && !sandbox?.runtime?.openingActive && !PointerLocked()) RequestPointerLock();
+        if (state.running && !state.menu && !state.cutscene && !OpeningBlocksPointerLock() && !PointerLocked()) RequestPointerLock();
       }, LOCK_ECHO_RETRY_MS);
       return;
     }
@@ -6156,6 +6160,7 @@ function StartRun() {
   sandbox?.runtime?.OnStartRun?.();
   if (sandbox?.runtime?.openingActive) {
     hudRoot.style.display = "none";
+    if (sandbox.runtime.openingWantsPointerLock) RequestPointerLock();
     return;
   }
   RequestPointerLock();
@@ -6297,7 +6302,7 @@ async function JumpFirstLevelStage(value) {
     state.running = true;
     hudRoot.style.display = sandbox.runtime.openingActive ? "none" : "";
     SetDevToolsHidden(false);
-    if (!sandbox.runtime.openingActive) RequestPointerLock();
+    if (!OpeningBlocksPointerLock()) RequestPointerLock();
     return result;
   }
   const raw = String(value ?? "").trim();
@@ -6630,7 +6635,7 @@ function ResumeFromPause() {
   audio.SetPaused(false);
   missionRuntime?.voice.Resume();
   sandbox?.runtime?.SetPaused?.(false);
-  if (!openingActive) RequestPointerLock();
+  if (!OpeningBlocksPointerLock()) RequestPointerLock();
 }
 
 /**
@@ -6672,7 +6677,15 @@ const router = new InputRouter({
   Context: () => (state.ordersOpen ? "orders" : "world"),
   // 没拿到指针锁的第一次点击只用来抢锁，不该同时打出一枪
   Guard: (e) => {
-    if (SANDBOX_RANGE?.ownsFrame || sandbox?.runtime?.openingActive) return false;
+    if (SANDBOX_RANGE?.ownsFrame) return false;
+    if (sandbox?.runtime?.openingActive) {
+      if (sandbox.runtime.openingWantsPointerLock && !frameDebugger.frozen && state.running
+          && !UiCapturing() && !BlockoutMouseCaptured() && !PointerLocked() && !SHOT
+          && !e?.target?.closest?.("button, a, input, select, textarea")) {
+        RequestPointerLock({ fromClick: true });
+      }
+      return false;
+    }
     if (frameDebugger.frozen) return false;
     if (!state.running) return false;
     // 编辑器开着：这一下鼠标是在点面板/摆东西，不是在抢指针锁开枪
@@ -6805,7 +6818,7 @@ const router = new InputRouter({
 router.Bind(document);
 
 function CanRelockAfterAlt() {
-  return state.running && !state.menu && !state.cutscene && !sandbox?.runtime?.openingActive && !UiCapturing()
+  return state.running && !state.menu && !state.cutscene && !OpeningBlocksPointerLock() && !UiCapturing()
     && !(sandbox?.runtime?.view?.count === 2 && sandbox?.runtime?.view?.focused);
 }
 function ReturnFromAlt() {
@@ -6852,6 +6865,7 @@ document.addEventListener("mousemove", (e) => {
   if (state.ordersOpen) { wheel.Move(e.movementX, e.movementY); return; }
   if (BlockoutMouseCaptured()) return;
   if (!PointerLocked() && !(lockUnavailable && dragLooking)) return;
+  if (sandbox?.runtime?.openingWantsPointerLock && sandbox.runtime.OnOpeningLook?.(e.movementX, e.movementY)) return;
   input.lookX += e.movementX;
   input.lookY += e.movementY;
 });

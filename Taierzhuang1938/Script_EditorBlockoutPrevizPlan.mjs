@@ -915,7 +915,16 @@ function SampleShot(c, u, resolve) {
     const stance = PREVIZ_STANCES.includes(e.stance) ? e.stance : "stand";
     const height = Finite(e.h) ? e.h : PREVIZ_EYE_HEIGHT[stance];
     const anchor = Finite(e.x) && Finite(e.z) ? { x: e.x, z: e.z, h: height } : { actor: "player", offset: [0, height, 0], eye: true, stance };
-    const position = resolve(anchor);
+    let position = resolve(anchor);
+    if (Finite(e.x) && Finite(e.z) && (Finite(e.toX) || Finite(e.toZ) || Finite(e.toH))) {
+      const toAnchor = {
+        x: Finite(e.toX) ? e.toX : e.x,
+        z: Finite(e.toZ) ? e.toZ : e.z,
+        h: Finite(e.toH) ? e.toH : height,
+      };
+      const posTo = resolve(toAnchor);
+      position = LerpV(position, posTo, u);
+    }
     // 默认视线：起幅 look（锚点）或 yawDeg / pitchDeg，落幅 toLook（锚点）或 toYawDeg / toPitchDeg；锚点每次取样都重新算，
     // 所以 look 写飞机锚就是「视线跟着飞机走」（2026-10-21）
     const dir0 = IsObject(e.look) ? YawPitchOf(position, resolve(e.look))

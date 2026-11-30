@@ -70,12 +70,12 @@ export class FirstLevelOpeningTimeline {
         },
       },
       metadataOnly: true,
-      onComplete: ({ skipped, finished }) => {
+      onComplete: ({ skipped, finished, finalCamera }) => {
         if (!this.active && !this.disposed) return;
         this.active = false;
         this.paused = false;
         document.body.classList.remove("encounterOpening", "blockoutPreviz");
-        this.onComplete?.({ skipped, finished });
+        this.onComplete?.({ skipped, finished, finalCamera });
       },
     });
   }
@@ -156,6 +156,11 @@ export class FirstLevelOpeningTimeline {
     return this.director.OnKey(detail);
   }
 
+  Look(dx, dy) {
+    if (!this.active || this.disposed) return false;
+    return this.director.Look(dx, dy);
+  }
+
   Stop() {
     if (!this.active && !this.director.active) return;
     this.active = false;
@@ -172,12 +177,14 @@ export class FirstLevelOpeningTimeline {
       paused: this.paused,
       loaded: this.loaded,
       schema: inner?.schema ?? "tengxian-timeline/2",
+      mode: inner?.mode ?? null,
       sequenceIndex: inner?.segmentIndex ?? -1,
       sequenceCount: this.sequenceIds.length,
       keyframe: inner?.segmentId ?? null,
       title: inner?.segmentTitle ?? null,
       t: inner?.t ?? 0,
       durationS: inner?.durationS ?? 0,
+      camera: inner?.camera ?? null,
       subtitles: inner?.subtitles ?? [],
       activeDialogue: inner?.activeDialogue ?? [],
       waitingGate: inner?.waitingGate ?? null,

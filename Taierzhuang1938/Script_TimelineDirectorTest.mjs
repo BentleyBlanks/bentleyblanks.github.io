@@ -87,6 +87,22 @@ for (const entry of TIMELINE_V2_CATALOG) {
   Check(e1.segmentId !== e2.segmentId && e1.segmentId === e3.segmentId, "前后跳转段号一致");
   Check(e1.camera && e3.camera && Math.abs(e1.camera.position.x - e3.camera.position.x) < 1e-9 && Math.abs(e1.camera.yawDeg - e3.camera.yawDeg) < 1e-9,
     "同一时刻 t 两次求值镜头位姿逐位一致（确定性 func(t)）");
+
+  // First-person continuous opening contract: zero camera cuts, zero forced look-at pans, all clips free:true
+  const camClips = opening.tracks.filter((tr) => tr.type === "camera").flatMap((tr) => tr.clips || []);
+  Check(camClips.length >= 6, `Opening v2 镜头轨包含连续第一人称段 (${camClips.length} 段)`);
+  for (const c of camClips) {
+    Check(!!c.eye && c.eye.free === true, `Opening 镜头 ${c.id} 必须为可自由环顾的第一人称眼位 (eye.free=true)`);
+    Check(!c.eye.look && !c.eye.toLook && c.eye.toYawDeg === undefined && c.eye.toPitchDeg === undefined,
+      `Opening 镜头 ${c.id} 不得强制转向/盯视 (无 look/toLook/toYawDeg/toPitchDeg)`);
+  }
+  for (let i = 1; i < camClips.length; i++) {
+    const prev = camClips[i - 1], curr = camClips[i];
+    if (curr.id === "01-3_rush_exit") continue; // follows interactive dugoutExit walk gate
+    const px = prev.eye.toX ?? prev.eye.x, pz = prev.eye.toZ ?? prev.eye.z, ph = prev.eye.toH ?? prev.eye.h;
+    const gap = Math.hypot(curr.eye.x - px, curr.eye.z - pz, (curr.eye.h ?? ph) - ph);
+    Check(gap < 0.05, `Opening 镜头 ${prev.id} → ${curr.id} 零位置跳切 (gap=${gap.toFixed(3)}m)`);
+  }
 }
 
 // 2. Scene dynamic bindId skips static BuildSink batching
@@ -431,14 +447,32 @@ for (const entry of TIMELINE_V2_CATALOG) {
   manager.OnKey({ code: "Space", down: true });
   Check(dir.active === true, "allowSkip:false 时按 Space 不会跳过开场");
 
-  // 1) Walk-out gate
+  // 1) Continuous free-look across walk gate + clip transition + pause (no forced look snap!)
+  dir.ApplyCamera(mockCam);
+  const startYaw = dir.State().freeLook.yawDeg;
+  Check(dir.Look(-180, -40) === true, "玩家在第一人称开场自由转头成功");
+  const playerLookYaw = dir.State().freeLook.yawDeg;
+  const playerLookPitch = dir.State().freeLook.pitchDeg;
+  Check(Math.abs(playerLookYaw - startYaw) > 10, "转头确实改变了玩家视角");
+  dir.Pause();
+  dir.ApplyCamera(mockCam);
+  dir.Resume();
+  dir.ApplyCamera(mockCam);
+  Check(Math.abs(dir.State().freeLook.yawDeg - playerLookYaw) < 1e-4, "暂停与继续不重置玩家视角");
+
+  // 1b) Walk-out gate preserves player's current yaw/pitch instead of forcing extra.yawDeg
   manager.Update(0.6); // crosses t=0.5 walk gate
   manager.ApplyCamera(mockCam);
   Check(dir.State().waitingGate?.gateId === "dugoutExit" && dir.State().walkPos?.x === 66, "01E 冲出防炮洞 walk 门触发且初始位在洞内");
+  Check(Math.abs(dir.State().freeLook.yawDeg - playerLookYaw) < 1e-4 && Math.abs(dir.State().freeLook.pitchDeg - playerLookPitch) < 1e-4,
+    "进入 walk 门不强抢玩家当前朝向");
+  // Face west (yaw=90) to walk cleanly out through triggerX=63.6
+  dir.freeLook.yawDeg = 88;
   Check(manager.OnKey({ code: "KeyW", down: true }) === true, "walk 门消费 KeyW 按下");
   for (let i = 0; i < 65; i++) { manager.Update(1 / 30); manager.ApplyCamera(mockCam); } // ~2.1s * 2.55m/s > 2.4m
   manager.OnKey({ code: "KeyW", down: false });
   Check(dir.State().waitingGate === null, "玩家亲手按 W 跨出洞口门框（x<=63.6）后自动放行进入塌方");
+  Check(Math.abs(dir.State().freeLook.yawDeg - 88) < 1e-4, "walk 门结束后不重置/回拉视角");
 
   // 2) Pinned under beam: DroppedHanYang visible + WASD physical struggle heave
   dir.Seek(2.2);
@@ -451,9 +485,12 @@ for (const entry of TIMELINE_V2_CATALOG) {
   manager.ApplyCamera(mockCam);
   Check(dir.State().struggleCount === 1 && Math.abs(mockCam.rotation.z) > 0.01, "挣扎反馈驱动相机物理横滚与计数");
 
-  // 3) Hold-F eyelid-slit feign death + forced slap-open
+  // 3) Hold-F eyelid-slit feign death + forced slap-open (keeping player's free-look angle across clip transition!)
   dir.Seek(4.4);
   dir.Resume();
+  manager.ApplyCamera(mockCam);
+  dir.Look(120, 0);
+  const preSlapYaw = dir.State().freeLook.yawDeg;
   manager.Update(0.2); // crosses t=4.5 feignDeath gate
   manager.ApplyCamera(mockCam);
   Check(dir.State().waitingGate?.gateId === "feignDeath", "老兵乙逼近时触发闭眼装死交互门");
@@ -461,9 +498,10 @@ for (const entry of TIMELINE_V2_CATALOG) {
   for (let i = 0; i < 12; i++) { manager.Update(0.05); manager.ApplyCamera(mockCam); } // 0.6s hold
   Check(dir.State().eyelidClose > 0.85, "按住 F 时眼睑闭合到窄缝状态");
   Check(dir.State().waitingGate === null, "按住 F 达到持续时长后自然放行进入被踩手背抽脸");
-  // Advance into slapShot (t >= 6.0 where allowEyelidPeek is false) -> forced snap wide open!
+  // Advance into slapShot (t >= 6.0 where allowEyelidPeek is false) -> forced snap wide open, yaw stays player-controlled!
   for (let i = 0; i < 40; i++) { manager.Update(0.05); manager.ApplyCamera(mockCam); }
   Check(dir.State().eyelidClose < 0.05, "老兵乙抽脸瞬间强制睁眼（eyelidClose 弹回 0）");
+  Check(Math.abs(dir.State().freeLook.yawDeg - preSlapYaw) < 1e-4, "跨 free 镜头段（pinnedShot → slapShot）保持玩家朝向不跳切");
 
   manager.Dispose();
   Check(sceneChildren.length === 0, "Dispose 彻底回收泥地汉阳造道具无残留");
