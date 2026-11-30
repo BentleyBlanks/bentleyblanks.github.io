@@ -20,7 +20,7 @@ from Script_HanYangUsageWear import Byte, Linear, Srgb
 from Script_HanYangWearAndEdges import AtlasImage, Bake, ConvexTurns, MODEL, PartStreams, ReadAsset, REPORT, Smoothstep
 
 BASE = '173R-20261128R42'
-VERSION = '173R-20261130R76'
+VERSION = '173R-20261130R77'
 LOWER_PLATE = 'LowerPlateGuard_FlatSideNarrowReturn'
 TARGETS = {STOCK:0, FOREWOOD:1, LEAF:2, SEAT:3, CROSS:4, TUBE:5, REAR_BAND:6, FORE_BAND:8, HANDGUARD:7, FRONT_RETURN:9}
 FILMS = {STOCK: (.99,.32), FOREWOOD: (.99,.29)}
@@ -953,7 +953,7 @@ def FitStockShoulder(streams):
 
 
 def FitLowerPlateReturn(doc, blocks):
-    """Deepen the visible lower edge of the game model's forward plate."""
+    """Fit the continuous exterior silhouette of the game model's lower plate."""
     node=next(n for n in doc['nodes'] if n['name']==LOWER_PLATE)
     assert not {'matrix','translation','rotation','scale'}.intersection(node)
     _,_,streams,indices=next(PartStreams(doc,blocks,[node]))
@@ -965,11 +965,11 @@ def FitLowerPlateReturn(doc, blocks):
     def Profile(vertices):
         x,y,z=vertices.T
         along=(high[2]-z)/length
-        height=(y-low[1])/depth
-        start=Smoothstep(.40,.60,along)
-        end=1.-Smoothstep(.846,.97,along)
-        lip=1.-Smoothstep(.42,.82,height)
-        return np.column_stack((x,y-.21*depth*start*end*lip,z))
+        # Stretch the visible depth from the wood seam along the full sloping edge.
+        seam = low[1] + depth * (.805 + .17 * along)
+        belowSeam = np.minimum(y - seam, 0.)
+        stretch = .224 + .105 * along
+        return np.column_stack((x, y + belowSeam * stretch, z))
 
     fitted,changed=ApplyFit(streams,Profile)
     assert changed.any()
@@ -1116,7 +1116,7 @@ def Main(source, output):
     changedViews={i for i,(a,b) in enumerate(zip(original,blocks)) if a!=b}
     assert changedViews-fittedViews=={i for i,name in imageViews.items() if name in changed}
     assert fittedViews<=changedViews
-    description='R76 lower plate exterior profile'
+    description='R77 continuous lower plate silhouette'
     exterior=report['exteriorFinish']
     exterior['deviationScope']+=' The surfaceComparisons entries document the exterior bake before the R45 crown and R52 forewood refinements.'
     exterior.update(version=VERSION, photographSurfaceFinish={
