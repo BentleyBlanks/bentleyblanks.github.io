@@ -627,22 +627,22 @@ export const MERGED_CINEMATICS = ["13e"];
 export const MERGED_MISSION_AREAS = {
   "08a": {
     polygons: [
-      { id: "NorthApproachField", points: [[54, 334], [158, 334], [158, 462], [136, 462], [136, 496], [76, 496], [76, 466], [54, 466]] },
+      { id: "NorthApproachField", points: [[54, 334], [158, 334], [158, 462], [152, 462], [152, 496], [58, 496], [58, 466], [54, 466]] },
     ],
   },
   "08b": {
     polygons: [
-      { id: "NorthDitchCombatField", points: [[58, 378], [158, 378], [158, 462], [136, 462], [136, 498], [76, 498], [76, 466], [58, 466]] },
+      { id: "NorthDitchCombatField", points: [[58, 378], [158, 378], [158, 462], [152, 462], [152, 498], [58, 498]] },
     ],
   },
   "08c": {
     polygons: [
-      { id: "NorthDitchCombatField", points: [[58, 378], [158, 378], [158, 462], [136, 462], [136, 498], [76, 498], [76, 466], [58, 466]] },
+      { id: "NorthDitchCombatField", points: [[58, 378], [158, 378], [158, 462], [152, 462], [152, 498], [58, 498]] },
     ],
   },
   "08d": {
     polygons: [
-      { id: "NorthDitchCombatField", points: [[58, 378], [158, 378], [158, 462], [136, 462], [136, 498], [76, 498], [76, 466], [58, 466]] },
+      { id: "NorthDitchCombatField", points: [[58, 378], [158, 378], [158, 462], [152, 462], [152, 498], [58, 498]] },
     ],
   },
   "08e": {
@@ -667,7 +667,7 @@ export const MERGED_MISSION_AREAS = {
   },
   "09d": {
     polygons: [
-      { id: "LaoGengCompoundAssault", points: [[112, 552], [154, 552], [154, 582], [112, 582]] },
+      { id: "LaoGengCompoundAssault", points: [[112, 544], [154, 544], [154, 582], [112, 582]] },
     ],
   },
   "10a": {
@@ -677,12 +677,12 @@ export const MERGED_MISSION_AREAS = {
   },
   "10b": {
     polygons: [
-      { id: "AidStationYard", points: [[82, 696], [130, 696], [130, 740], [82, 740]] },
+      { id: "AidStationYard", points: [[82, 686], [130, 686], [130, 748], [82, 748]] },
     ],
   },
   "10c": {
     polygons: [
-      { id: "AidToTianShelterDash", points: [[82, 696], [130, 696], [130, 752], [82, 752]] },
+      { id: "AidToTianShelterDash", points: [[82, 686], [130, 686], [130, 752], [82, 752]] },
     ],
   },
   "11a": {

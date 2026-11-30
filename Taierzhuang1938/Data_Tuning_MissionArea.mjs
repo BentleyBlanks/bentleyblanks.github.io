@@ -22,3 +22,21 @@ export const MISSION_AREA_GUARD = Object.freeze({
   // 诊断记录（State().missionArea.log）最多留这么多次出界，只给测试与探针取证，不进存档。
   logMax: 64,
 });
+
+// EncounterPlay 软边界参数（供 Script_EncounterPlayPlan.ResolveEncounterMissionArea 与运行时动态友军宽容共用）。
+export const ENCOUNTER_MISSION_AREA = Object.freeze({
+  // 未显式声明多边形的遭遇节拍：沿玩家主线折线扩展的默认半宽（米）。
+  defaultHalfWidthM: 48,
+  // 自动包络纳入活跃交战编组时，编组锚点距玩家主线的最大距离（米）。
+  groupIncludeMaxDistM: 95,
+  // 自动包络中，活跃友军战斗编组的保护圆半径（米）。
+  friendGroupRadiusM: 28,
+  // 自动包络中，活跃敌军战斗编组的保护圆半径（米）。
+  enemyGroupRadiusM: 24,
+  // 自动包络中，相邻编组保护圆合并去重的最小中心距（米）。
+  discMergeDistM: 6,
+  // 运行时动态友军宽容：玩家身处存活友军附近此半径内时，不判超出任务范围（米）。
+  liveAllyBubbleRadiusM: 22,
+  // 仅纳入距离本拍基准任务区不超过此距离的存活友军，避免远处无关背景友军无限外扩边界（米）。
+  liveAllyMaxOutsideM: 45,
+});

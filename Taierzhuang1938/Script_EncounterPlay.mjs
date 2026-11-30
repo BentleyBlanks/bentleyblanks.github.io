@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { EncounterPlayPlan, EncounterCanPlay, EncounterFirstPlayable, EncounterActorSpec, EncounterPlayerYaw, EncounterPuppetYaw, EncounterInitialActorYaw, EncounterOrderYaw, EncounterSceneSignals, ResolveEncounterStageStart, ResolveEncounterMissionArea, ENCOUNTER_PLAY_CONFIG as CONFIG } from "./Script_EncounterPlayPlan.mjs";
+import { EncounterPlayPlan, EncounterCanPlay, EncounterFirstPlayable, EncounterActorSpec, EncounterPlayerYaw, EncounterPuppetYaw, EncounterInitialActorYaw, EncounterOrderYaw, EncounterSceneSignals, ResolveEncounterStageStart, ResolveEncounterMissionArea, ExpandMissionAreaWithLiveAllies, ENCOUNTER_PLAY_CONFIG as CONFIG } from "./Script_EncounterPlayPlan.mjs";
 export { ResolveEncounterStageStart };
 import { MissionAreaGuard } from "./Script_MissionAreaGuard.mjs";
-import { MISSION_AREA_GUARD } from "./Data_Tuning_MissionArea.mjs";
+import { MISSION_AREA_GUARD, ENCOUNTER_MISSION_AREA } from "./Data_Tuning_MissionArea.mjs";
 import { CompileEncounterVariant } from "./Script_EncounterVariants.mjs";
 import { FIRST_LEVEL_CAMPAIGN_VARIANT_ID, FIRST_LEVEL_BRIDGE_DEMO_TIMELINE_URL, FIRST_LEVEL_ENDING_TIMELINE_URL } from "./Data_FirstLevelCampaign.mjs";
 import { FirstLevelOpeningTimeline } from "./Script_FirstLevelOpeningTimeline.mjs";
@@ -1498,7 +1498,15 @@ export class EncounterPlay {
   UpdateMissionArea(frame,dt) {
     const {player}=this.host;
     if(!this.areaGuard||!player)return false;
-    const area=ResolveEncounterMissionArea(frame.beat,this.variant,this.plan.compiled);
+    const baseArea=ResolveEncounterMissionArea(frame.beat,this.variant,this.plan.compiled);
+    let area=baseArea;
+    if(!frame.stealth?.noFire&&baseArea&&!baseArea.exempt&&this.entries?.size){
+      const liveAllies=[];
+      for(const entry of this.entries.values()){
+        if(entry.actor?.side==="friend"&&entry.soldier?.alive&&entry.soldier.position)liveAllies.push(entry.soldier.position);
+      }
+      if(liveAllies.length)area=ExpandMissionAreaWithLiveAllies(baseArea,liveAllies,ENCOUNTER_MISSION_AREA);
+    }
     const controlled=!player.Alive||!!player.debug?.noCollision||!!this.stealth?.CapturesInput()||!!frame.beat?.cinematic||this.plan.completed;
     const view=this.areaGuard.Update(dt,{step:frame.beat.id,point:player.position,area,controlled});
     this.host.hud.SetMissionArea?.(view.warning?view:null);

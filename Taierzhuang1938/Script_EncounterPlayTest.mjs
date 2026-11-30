@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import {EncounterPlayPlan,EncounterCanPlay,EncounterCutsceneAt,EncounterFirstPlayable,EncounterActorSpec,EncounterPuppetYaw,EncounterInitialActorYaw,EncounterOrderYaw,ResolveEncounterStageStart,ResolveEncounterMissionArea,ENCOUNTER_PLAY_CONFIG as C} from "./Script_EncounterPlayPlan.mjs";
+import {EncounterPlayPlan,EncounterCanPlay,EncounterCutsceneAt,EncounterFirstPlayable,EncounterActorSpec,EncounterPuppetYaw,EncounterInitialActorYaw,EncounterOrderYaw,ResolveEncounterStageStart,ResolveEncounterMissionArea,ExpandMissionAreaWithLiveAllies,ENCOUNTER_PLAY_CONFIG as C} from "./Script_EncounterPlayPlan.mjs";
 import {EncounterWinterDrag} from "./Script_EncounterDrag.mjs";
 import {MissionAreaGuard,DistanceToArea} from "./Script_MissionAreaGuard.mjs";
-import {MISSION_AREA_GUARD} from "./Data_Tuning_MissionArea.mjs";
+import {MISSION_AREA_GUARD,ENCOUNTER_MISSION_AREA} from "./Data_Tuning_MissionArea.mjs";
 import {FLOW_TIMELINE,DEFAULT_ENCOUNTER_DOCUMENT,BeatById} from "./Scenes/FirstLevelEncounter/Script_LevelFlowModel.mjs";
 import {FIRST_LEVEL_MUSIC_CUES} from "./Data_FirstLevelMissionMusic.mjs";
 import {WEAPONS} from "./Data_Weapons.mjs";
@@ -469,6 +469,47 @@ assert.equal(surface(0,0),0);assert.equal(surface(0,5),1);assert.equal(surface(0
   assert.equal(backIn.warning, false, "returning inside combat area immediately clears warning");
   const failed = guard.Update(MISSION_AREA_GUARD.countdownS + 1, { step: "08c", point: { x: 166, z: 415 }, area: area08c });
   assert.equal(failed.failed, true, "ignoring countdown triggers out-of-area failure");
+
+  // Active friendly combat groups (e.g. 04a DragGround / CampEastGun) must stay inside the auto-generated envelope,
+  // and runtime live-ally expansion must protect a player fighting beside nearby alive teammates without unbounded drift.
+  const area04a = ResolveEncounterMissionArea("04a", merged, compiledMerged);
+  assert.equal(area04a.authored, false, "04a uses auto-generated soft boundary");
+  for (const [label, pt] of [
+   ["DragGround berm", [20, 96]],
+   ["FieldGround parapet", [48, 122]],
+   ["CampWestGun", [41, 137]],
+   ["CampEastGun", [74, 139]],
+   ["CampEastRoadParapet", [89.5, 141]],
+   ["CrestWest", [28.5, 129]],
+   ["CrestEast", [43, 129]],
+  ]) {
+   const d = DistanceToArea({ x: pt[0], z: pt[1] }, area04a);
+   assert.ok(d <= -5, `04a soft boundary must enclose friendly position ${label} ${JSON.stringify(pt)} (dist=${d.toFixed(2)}m)`);
+  }
+  for (const [label, pt] of [
+   ["04a far west", [-40, 140]],
+   ["04a far east", [165, 140]],
+   ["04a far north", [40, 20]],
+  ]) {
+   const d = DistanceToArea({ x: pt[0], z: pt[1] }, area04a);
+   assert.ok(d > 0, `04a soft boundary must still warn at ${label} ${JSON.stringify(pt)} (dist=${d.toFixed(2)}m)`);
+  }
+  // 08c south trench allies (bn2_west1 / bn2_east1) stay inside authored boundary
+  for (const [label, pt] of [
+   ["bn2_west1", [64, 485.4]],
+   ["bn2_east1", [142, 478.2]],
+  ]) {
+   const d = DistanceToArea({ x: pt[0], z: pt[1] }, area08c);
+   assert.ok(d <= -2, `08c soft boundary must enclose trench ally ${label} (dist=${d.toFixed(2)}m)`);
+  }
+  // Runtime live-ally bubble covers player standing beside a front-line teammate, but ignores far-off background allies
+  const expanded08c = ExpandMissionAreaWithLiveAllies(area08c, [
+   { x: 162, z: 420 }, // valid flanking teammate 4m outside polygon
+   { x: 260, z: 420 }, // distant background actor (> liveAllyMaxOutsideM) must be ignored
+  ], ENCOUNTER_MISSION_AREA);
+  assert.ok(DistanceToArea({ x: 170, z: 420 }, expanded08c) < 0, "player standing next to live flanking teammate stays inside soft boundary");
+  assert.ok(DistanceToArea({ x: 260, z: 420 }, expanded08c) > 0, "distant ally beyond liveAllyMaxOutsideM must not expand soft boundary");
+  assert.match(fs.readFileSync(new URL("./Script_EncounterPlay.mjs", import.meta.url), "utf8"), /ExpandMissionAreaWithLiveAllies\(/, "EncounterPlay UpdateMissionArea must apply live-ally soft boundary tolerance");
  }
 
  // Interactive cooperative Donggua blanket drag + supine posture contract

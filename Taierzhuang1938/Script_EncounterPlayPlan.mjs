@@ -2,6 +2,8 @@ import { Distance } from "./Scenes/FirstLevelEncounter/Script_LevelFlowModel.mjs
 import { CompileEncounters, ValidateEncounterDocument, GroupPath } from "./Scenes/FirstLevelEncounter/Script_LevelFlowEncounter.mjs";
 import { InsideArea } from "./Scenes/FirstLevelEncounter/Script_LevelFlowGeometry.mjs";
 import { ENCOUNTER_PLAY as CONFIG } from "./Scenes/FirstLevelEncounter/Data_Play.mjs";
+import { ENCOUNTER_MISSION_AREA } from "./Data_Tuning_MissionArea.mjs";
+import { DistanceToArea } from "./Script_MissionAreaGuard.mjs";
 import { CompileEncounterVariant } from "./Script_EncounterVariants.mjs";
 
 const DEFAULT_VARIANT = CompileEncounterVariant();
@@ -11,9 +13,31 @@ function ResolveVariant(variant = DEFAULT_VARIANT) {
 
 const ToXZ = (pt) => (Array.isArray(pt) ? { x: pt[0], z: pt[1] } : { x: pt.x, z: pt.z });
 
+const MISSION_AREA_CACHE = new WeakMap();
+const NULL_COMPILED_KEY = Object.freeze({});
+
+function GroupActiveDuringBeat(group, beatObj) {
+  if (Number.isFinite(group.start) && Number.isFinite(group.end)
+    && Number.isFinite(beatObj.start) && Number.isFinite(beatObj.end)) {
+    return group.start <= beatObj.end && group.end >= beatObj.start;
+  }
+  return group.beat === beatObj.id || group.endBeat === beatObj.id;
+}
+
+function AddMergedDisc(discs, x, z, r, mergeDistM) {
+  for (let i = 0; i < discs.length; i++) {
+    const existing = discs[i];
+    if (Math.hypot(existing.x - x, existing.z - z) <= mergeDistM) {
+      if (r > existing.r) discs[i] = Object.freeze({ x: existing.x, z: existing.z, r });
+      return;
+    }
+  }
+  discs.push(Object.freeze({ x, z, r }));
+}
+
 /**
  * 解析当前遭遇节拍的软边界（供 Script_MissionAreaGuard.DistanceToArea 与 2D 战术地图共用）。
- * 优先采用变体 playConfig.missionAreas 中声明的显式区域；未声明时按本拍玩家主线与周边交战敌军生成宽松安全包络。
+ * 优先采用变体 playConfig.missionAreas 中声明的显式区域；未声明时按本拍玩家主线与周边活跃友军/敌军编组生成宽松安全包络。
  */
 export function ResolveEncounterMissionArea(beat, variant = DEFAULT_VARIANT, compiled = null) {
   const v = ResolveVariant(variant);
@@ -21,10 +45,20 @@ export function ResolveEncounterMissionArea(beat, variant = DEFAULT_VARIANT, com
   if (!beatObj || beatObj.cinematic || v.cinematics?.includes(beatObj.id)) {
     return Object.freeze({ id: beatObj?.id ?? "?", exempt: true, authored: false, capsules: [], discs: [], polygons: [] });
   }
+  let byCompiled = MISSION_AREA_CACHE.get(v);
+  if (!byCompiled) { byCompiled = new WeakMap(); MISSION_AREA_CACHE.set(v, byCompiled); }
+  const cKey = compiled || NULL_COMPILED_KEY;
+  let byBeat = byCompiled.get(cKey);
+  if (!byBeat) { byBeat = new Map(); byCompiled.set(cKey, byBeat); }
+  const cached = byBeat.get(beatObj.id);
+  if (cached) return cached;
+
   const spec = v.playConfig?.missionAreas?.[beatObj.id];
   if (spec) {
     if (spec.exempt) {
-      return Object.freeze({ id: beatObj.id, exempt: true, authored: true, capsules: [], discs: [], polygons: [] });
+      const res = Object.freeze({ id: beatObj.id, exempt: true, authored: true, capsules: [], discs: [], polygons: [] });
+      byBeat.set(beatObj.id, res);
+      return res;
     }
     const capsules = (spec.capsules || []).map((entry) => Object.freeze({
       key: entry.key || beatObj.id,
@@ -40,7 +74,7 @@ export function ResolveEncounterMissionArea(beat, variant = DEFAULT_VARIANT, com
       id: polygon.id || beatObj.id,
       points: Object.freeze((polygon.points || []).map(ToXZ)),
     }));
-    return Object.freeze({
+    const res = Object.freeze({
       id: beatObj.id,
       exempt: false,
       authored: true,
@@ -48,21 +82,36 @@ export function ResolveEncounterMissionArea(beat, variant = DEFAULT_VARIANT, com
       discs: Object.freeze(discs),
       polygons: Object.freeze(polygons),
     });
+    byBeat.set(beatObj.id, res);
+    return res;
   }
   const route = (beatObj.p || []).map(ToXZ);
-  const capsules = route.length ? [Object.freeze({ key: beatObj.id, points: Object.freeze(route), halfWidthM: 48 })] : [];
+  const capsules = route.length
+    ? [Object.freeze({ key: beatObj.id, points: Object.freeze(route), halfWidthM: ENCOUNTER_MISSION_AREA.defaultHalfWidthM })]
+    : [];
   const discs = [];
   if (compiled?.groups && route.length) {
+    const maxDist = ENCOUNTER_MISSION_AREA.groupIncludeMaxDistM;
+    const mergeDist = ENCOUNTER_MISSION_AREA.discMergeDistM;
     for (const group of compiled.groups) {
-      if (!group.enabled || group.side !== "enemy") continue;
-      if (group.beat !== beatObj.id && group.endBeat !== beatObj.id) continue;
-      const anchor = group.route?.at(-1) || group.area?.center;
-      if (!anchor) continue;
-      const near = route.some((pt) => Math.hypot(pt.x - anchor[0], pt.z - anchor[1]) <= 95);
-      if (near) discs.push(Object.freeze({ x: anchor[0], z: anchor[1], r: 24 }));
+      if (!group.enabled) continue;
+      const isFriend = group.side === "friend";
+      const isEnemy = group.side === "enemy";
+      if (!isFriend && !isEnemy) continue;
+      if (!GroupActiveDuringBeat(group, beatObj)) continue;
+      const radius = isFriend ? ENCOUNTER_MISSION_AREA.friendGroupRadiusM : ENCOUNTER_MISSION_AREA.enemyGroupRadiusM;
+      const anchors = [];
+      if (group.route?.length) anchors.push(group.route.at(-1));
+      if (isFriend && group.area?.center) anchors.push(group.area.center);
+      else if (!anchors.length && group.area?.center) anchors.push(group.area.center);
+      for (const anchor of anchors) {
+        if (!anchor) continue;
+        const near = route.some((pt) => Math.hypot(pt.x - anchor[0], pt.z - anchor[1]) <= maxDist);
+        if (near) AddMergedDisc(discs, anchor[0], anchor[1], radius, mergeDist);
+      }
     }
   }
-  return Object.freeze({
+  const res = Object.freeze({
     id: beatObj.id,
     exempt: !capsules.length && !discs.length,
     authored: false,
@@ -70,6 +119,32 @@ export function ResolveEncounterMissionArea(beat, variant = DEFAULT_VARIANT, com
     discs: Object.freeze(discs),
     polygons: Object.freeze([]),
   });
+  byBeat.set(beatObj.id, res);
+  return res;
+}
+
+/**
+ * 运行时动态友军宽容：若存活友军正位于基准任务区附近（距离 <= maxOutsideM），
+ * 为其补充局部作战保护圆（半径 bubbleRadiusM），避免玩家身处队友身旁却被判超出任务范围。
+ */
+export function ExpandMissionAreaWithLiveAllies(baseArea, allyPoints, tuning = ENCOUNTER_MISSION_AREA) {
+  if (!baseArea || baseArea.exempt || !allyPoints?.length) return baseArea;
+  const bubbleR = tuning?.liveAllyBubbleRadiusM ?? ENCOUNTER_MISSION_AREA.liveAllyBubbleRadiusM;
+  const maxOutside = tuning?.liveAllyMaxOutsideM ?? ENCOUNTER_MISSION_AREA.liveAllyMaxOutsideM;
+  if (!(bubbleR > 0)) return baseArea;
+  const extraDiscs = [];
+  for (const raw of allyPoints) {
+    if (!raw) continue;
+    const pt = Array.isArray(raw) ? { x: raw[0], z: raw[1] } : { x: raw.x, z: raw.z };
+    if (!Number.isFinite(pt.x) || !Number.isFinite(pt.z)) continue;
+    if (DistanceToArea(pt, baseArea) > maxOutside) continue;
+    extraDiscs.push({ x: pt.x, z: pt.z, r: bubbleR });
+  }
+  if (!extraDiscs.length) return baseArea;
+  return {
+    ...baseArea,
+    discs: [...(baseArea.discs || []), ...extraDiscs],
+  };
 }
 
 export { CONFIG as ENCOUNTER_PLAY_CONFIG };
