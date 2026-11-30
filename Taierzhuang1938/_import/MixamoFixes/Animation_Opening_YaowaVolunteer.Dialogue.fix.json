@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_YaowaVolunteer.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·幺娃抢着报名举手拍腿起跑",
+  "changes": [
+    "蹲姿弹起→左手高举「我去！」→拍左大腿两下→前倾起跑"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_YaowaVolunteer.blend"
+  ]
+}

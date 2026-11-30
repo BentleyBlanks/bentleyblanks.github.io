@@ -15,6 +15,7 @@
 // 11-04 起普通日军日兵甲、日军士兵A、日兵乙按兵的编号固定分配：
 // 同一副骨架、自己的贴图，动作去掉 X Bot 的骨长、胯高按比例缩；别的有专属配色的人、别的阵营照用 X Bot。读不到就退回 X Bot。
 import * as THREE from "three";
+import { FIRST_LEVEL_OPENING_REVISION } from "./Data_FirstLevelCampaign.mjs";
 import { ManagedGLTFLoader as GLTFLoader } from "./Script_ModelImports.mjs";
 import { clone as CloneSkinned } from "./vendor/three/examples/jsm/utils/SkeletonUtils.js";
 import { XBotRetarget, RestSkeleton, ToposortBones, BoneKey, XBOT_FROM_SOLDIER } from "./Script_XBotRetarget.mjs";
@@ -399,7 +400,7 @@ export class XBotSkins {
   async _Load(preloadClips = []) {
     const [gltf, library, derived] = await Promise.all([
       this.loader.loadAsync(this.base + XBOT.model),
-      fetch(this.base + "Data_MixamoLibrary.json").then(r => r.json()),
+      fetch(this.base + "Data_MixamoLibrary.json", { cache: "no-cache" }).then(r => r.json()),
       fetch(this.base + "Derived/Data_XBotDerived.json").then(r => (r.ok ? r.json() : { clips: {} })),
     ]);
     this.source = gltf.scene;
@@ -648,7 +649,8 @@ export class XBotSkins {
    */
   Clip(file, { pin = null } = {}) {
     if (!this.clips.has(file)) {
-      this.clips.set(file, this.loader.loadAsync(this.base + file).then((gltf) => {
+      const url = this.base + file + (file.startsWith("Animation_Opening_") ? `?v=${FIRST_LEVEL_OPENING_REVISION}` : "");
+      this.clips.set(file, this.loader.loadAsync(url).then((gltf) => {
         const clip = gltf.animations[0];
         clip.name = file;
         const entry = this.library?.get(file);

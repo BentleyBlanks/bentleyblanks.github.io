@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_DongguaSpitDefiant.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·冬瓜跪泥啐血挨抽硬顶瞪眼",
+  "changes": [
+    "双手反绑握拳、被拽鞭甩、蓄力猛啐、骂点三次头前戳、挨耳光头猛甩、死瞪粗喘"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_DongguaSpitDefiant.blend"
+  ]
+}

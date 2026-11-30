@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_LuoDadaoSlash.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·罗班长大刀劈老兵乙高举定住",
+  "changes": [
+    "站定呼吸→全力下劈劈进胸膛→拔刀+二次举高→收了再举呼应 02g 起手"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_LuoDadaoSlash.blend"
+  ]
+}

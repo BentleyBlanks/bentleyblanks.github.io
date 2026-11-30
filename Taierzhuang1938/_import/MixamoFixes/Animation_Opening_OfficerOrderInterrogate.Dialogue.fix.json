@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_OfficerOrderInterrogate.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·军官背手令审问两指挑冬瓜",
+  "changes": [
+    "左手按左胯（刀鞘位）→看翻译→右手两指挑冬瓜→右手背回腰后，转头慢扫沟"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_OfficerOrderInterrogate.blend"
+  ]
+}

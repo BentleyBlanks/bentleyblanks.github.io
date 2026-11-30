@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_RecruitDoubleStab.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·新兵丁闭眼乱冲两刺扎肩扎腹",
+  "changes": [
+    "弓身前冲扎冬瓜左肩→退回→收枪再看军官点头→再冲扎腹→退发抖"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_RecruitDoubleStab.blend"
+  ]
+}

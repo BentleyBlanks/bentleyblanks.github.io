@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_HeLiftBeamTossDadao.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·何有田掀塌木抽大刀甩给顺子",
+  "changes": [
+    "蹲姿双手抠进塌木下沿→起身掀掀翻→右手抓刀柄抽出连鞘甩给顺子→大喊眼神接住"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_HeLiftBeamTossDadao.blend"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_LuoShoveBeckon.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·罗班长推幺娃出洞回头吼人",
+  "changes": [
+    "推幺娃背→甩手轰走→根键转回指顺子冬瓜→大幅招两下→转身走"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_LuoShoveBeckon.blend"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_IjaYiFindSlapPlayer.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·老兵乙踩手揪领反手扇顺子挂枪收脚",
+  "changes": [
+    "踩住顺子右手→弯腰揪领口拉近→反手耳光→扭头骂→放手直身收脚"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_IjaYiFindSlapPlayer.blend"
+  ]
+}

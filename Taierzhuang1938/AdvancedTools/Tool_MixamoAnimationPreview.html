@@ -127,6 +127,7 @@ import { ManagedGLTFLoader as GLTFLoader } from "./Script_ModelImports.mjs";
 import { ManagedTextureLoader, SetTextureImportRenderer } from "./Script_TextureImports.mjs";
 import { LoadModel } from "./Script_MeshLoad.mjs";
 import { AimAt, AimBandFor, PrepareRifleTrack, RifleTrackPose } from "./Script_MixamoProps.mjs";
+import { FIRST_LEVEL_OPENING_REVISION } from "./Data_FirstLevelCampaign.mjs";
 import { XBOT_CHARACTERS } from "./Data_XBotCharacters.mjs";
 import { ClipForCharacter } from "./Script_XBotCharacters.mjs";
 import { LoadHairGroom, LoadHairAtlas, HairGroom, DisposeHairGroomAsset } from "./Script_HairGroom.mjs";
@@ -222,7 +223,7 @@ function ClipPath(entry) { return $("orig").checked && entry.original ? entry.or
 
 // 读回来的是 X Bot 的动作；换成当前人物的那份（ClipForCharacter：别的身材去掉骨长位移、胯高按比例）
 async function LoadClip(entry, file = entry.file) {
-  const source = XBOT_CHARACTERS[who].clipOverrides?.[file] || BASE + file;
+  const source = XBOT_CHARACTERS[who].clipOverrides?.[file] || BASE + file + (file.startsWith("Animation_Opening_") ? `?v=${FIRST_LEVEL_OPENING_REVISION}` : "");
   if (!clipCache.has(source)) {
     clipCache.set(source, loader.loadAsync(source).then(gltf => gltf.animations[0]));
   }

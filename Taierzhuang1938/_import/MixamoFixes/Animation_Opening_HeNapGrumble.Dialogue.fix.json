@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_HeNapGrumble.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·何有田抱胸打盹扣帽嫌吵",
+  "changes": [
+    "抱胸打盹→被吵醒反手扇+戳两下→捏帽檐盖眼→13.1 秒近炮一激灵再拉帽檐瘫回"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_HeNapGrumble.blend"
+  ]
+}

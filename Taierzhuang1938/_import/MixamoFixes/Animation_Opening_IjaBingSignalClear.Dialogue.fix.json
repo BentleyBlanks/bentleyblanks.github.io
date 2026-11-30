@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_IjaBingSignalClear.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·日兵丙投弹后挥臂喊清了",
+  "changes": [
+    "左臂高举平掌向后一摆、头扭回后方喊"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_IjaBingSignalClear.blend"
+  ]
+}

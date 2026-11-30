@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_DongguaStabbedCollapse.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·冬瓜挨两刀痛苦喘息塌进泥侧躺",
+  "changes": [
+    "反绑跪→左肩捅后仰→腹刀对折→侧瘫倒地仰面喘气（末帧侧躺 clipHold）"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_DongguaStabbedCollapse.blend"
+  ]
+}

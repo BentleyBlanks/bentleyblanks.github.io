@@ -36,7 +36,7 @@ const pages = Math.max(1, Math.min(6, Number(flags.pages || 3)));
 const out = flags.out ? fs.createWriteStream(flags.out) : null;
 
 const server = await ServeRoot(repo, 0), browser = await LaunchBrowser();
-const base = `http://127.0.0.1:${server.address().port}/Taierzhuang1938/Tool_MixamoAnimationPreview.html`;
+const base = `http://127.0.0.1:${server.address().port}/Taierzhuang1938/AdvancedTools/Tool_MixamoAnimationPreview.html`;
 let done = 0;
 async function Worker(list) {
   const page = await browser.newPage({ viewport: { width: 320, height: 240 } });

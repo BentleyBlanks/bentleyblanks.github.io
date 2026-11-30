@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_IjaYiJeer.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·老兵乙嗤笑歪头拿枪送新兵",
+  "changes": [
+    "歪头笑看丁→枪往前送两下→转看冬瓜→偏头看军官"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_IjaYiJeer.blend"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_LiuTossClips.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·刘文财跪弹药箱抛两夹盖箱嫌少",
+  "changes": [
+    "摸箱→抛顺子→抛冬瓜→平掌横切按箱盖→斜眼→拇指朝后 戳洞口→外甩→摸枪"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_LiuTossClips.blend"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_RunnerBreachReport.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·通信兵冲进洞口嘶喊东头破了",
+  "changes": [
+    "冲入刹住→冲罗嘶喊→指东×2→砸拳×2→扫指后沟→撑膝喘"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_RunnerBreachReport.blend"
+  ]
+}

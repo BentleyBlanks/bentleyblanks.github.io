@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_OfficerWoundedLunge.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·军官负伤捂臂踉跄前扑高劈（02g）",
+  "changes": [
+    "左手死捂左上臂伤→踉跄前扑刀举过头→全力下劈刀砸半空收回，满身血手抖"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_OfficerWoundedLunge.blend"
+  ]
+}

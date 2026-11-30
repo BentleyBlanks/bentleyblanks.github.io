@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_LuoCommandRetreat.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·罗班长洞口下令全往后沟撤",
+  "changes": [
+    "砸拳骂→过头挥+扫指后沟×2→指顺子→甩臂指西定住→转头看幺娃"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_LuoCommandRetreat.blend"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_DongguaWhisper.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·冬瓜贴顺子攥臂密谋逃四川",
+  "changes": [
+    "瞟洞口→攥顺子前臂→画圈比「乱」「溜」→松手→攥拳/摆手/被捆外推/捶胸/摊手/船滑/拍肩→起身"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_DongguaWhisper.blend"
+  ]
+}

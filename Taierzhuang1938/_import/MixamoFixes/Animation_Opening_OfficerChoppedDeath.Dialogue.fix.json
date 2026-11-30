@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_OfficerChoppedDeath.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·军官挨大刀后仰翻倒仰面静止（02g）",
+  "changes": [
+    "劈中后仰甩头连退→后仰翻倒→仰躺松手静止（末帧躺平 clipHold）"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_OfficerChoppedDeath.blend"
+  ]
+}

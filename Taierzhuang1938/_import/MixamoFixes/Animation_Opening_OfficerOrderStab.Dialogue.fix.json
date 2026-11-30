@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_OfficerOrderStab.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·军官看表转身招新兵指冬瓜",
+  "changes": [
+    "低头看左腕表→猛扭头看丁、右手招手×2→甩指向冬瓜定住"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_OfficerOrderStab.blend"
+  ]
+}

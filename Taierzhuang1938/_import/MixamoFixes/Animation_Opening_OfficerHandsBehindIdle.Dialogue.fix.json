@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_OfficerHandsBehindIdle.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·军官背手待机微转（审问场循环）",
+  "changes": [
+    "左手按左胯、右手背腰后握左腕附近，身体微摆头小转，首尾无缝"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_OfficerHandsBehindIdle.blend"
+  ]
+}

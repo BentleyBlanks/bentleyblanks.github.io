@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_IjaYiKillWounded.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·日兵甲踩背补刺甩血啐尸",
+  "changes": [
+    "踩上伤兵背→提枪刺刀朝下→下扎压住一拧→蹬背拔出→甩血→扭头啐→收枪"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_IjaYiKillWounded.blend"
+  ]
+}

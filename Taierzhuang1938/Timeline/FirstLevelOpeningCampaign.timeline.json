@@ -669,6 +669,15 @@
           "clip": "OpeningDongguaDiveBlast"
         },
         {
+          "t": 69.2,
+          "x": 62.1,
+          "z": 64.5,
+          "yawDeg": 90,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "HanYang"
+        },
+        {
           "t": 71.1,
           "x": 60.3,
           "z": 65.2,
@@ -680,6 +689,16 @@
           "lie": "along"
         },
         {
+          "t": 80.83,
+          "x": 59.5,
+          "z": 64.6,
+          "yawDeg": 90,
+          "stance": "crouch",
+          "state": "alive",
+          "weapon": null,
+          "clip": null
+        },
+        {
           "t": 81.49,
           "x": 59.5,
           "z": 64.6,
@@ -687,10 +706,10 @@
           "stance": "crouch",
           "state": "alive",
           "weapon": null,
-          "clip": "CaptiveKneelMud"
+          "clip": "OpeningDongguaCaptiveKneelIdle"
         },
         {
-          "t": 88.31,
+          "t": 85.6,
           "x": 59.5,
           "z": 64.6,
           "yawDeg": 92,
@@ -707,7 +726,7 @@
           "stance": "crouch",
           "state": "alive",
           "weapon": null,
-          "clip": "CaptiveKneelMud"
+          "clip": "OpeningDongguaCaptiveKneelIdle"
         },
         {
           "t": 107.48,
@@ -720,7 +739,7 @@
           "clip": "OpeningDongguaStabbedCollapse"
         },
         {
-          "t": 112.03,
+          "t": 113.48,
           "x": 59.7,
           "z": 64.7,
           "yawDeg": -75,
@@ -758,8 +777,27 @@
           "clip": "OpeningLuoCommandRetreat"
         },
         {
-          "t": 42.29,
-          "x": 62.4,
+          "t": 42.2,
+          "x": 62.6,
+          "z": 64.5,
+          "yawDeg": -85,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "HanYang",
+          "clip": "OpeningLuoShoveBeckon"
+        },
+        {
+          "t": 44.35,
+          "x": 62.6,
+          "z": 64.5,
+          "yawDeg": -85,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "HanYang"
+        },
+        {
+          "t": 44.8,
+          "x": 62.6,
           "z": 64.5,
           "yawDeg": 90,
           "stance": "stand",
@@ -768,14 +806,15 @@
           "clip": null
         },
         {
-          "t": 46.1,
+          "t": 47.6,
           "x": 53.5,
           "z": 65.3,
           "yawDeg": 90,
           "stance": "stand",
           "state": "alive",
           "weapon": "HanYang",
-          "clip": null
+          "clip": null,
+          "move": "run"
         },
         {
           "t": 52.39,
@@ -835,13 +874,22 @@
         },
         {
           "t": 123.43,
-          "x": 60.6,
-          "z": 65.1,
+          "x": 60.4,
+          "z": 64.6,
           "yawDeg": 75,
           "stance": "stand",
           "state": "alive",
           "weapon": "Dadao",
           "clip": null
+        },
+        {
+          "t": 124.2,
+          "x": 60.6,
+          "z": 65.1,
+          "yawDeg": 90,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "Dadao"
         }
       ]
     },
@@ -861,24 +909,35 @@
           "clip": "OpeningYaowaCountShells"
         },
         {
-          "t": 40.4,
+          "t": 16.6,
+          "x": 64.5,
+          "z": 63.95,
+          "yawDeg": -150,
+          "stance": "crouch",
+          "state": "alive",
+          "weapon": "HanYang",
+          "clip": "PvCrouchRestRifle"
+        },
+        {
+          "t": 40.3,
           "x": 64.75,
           "z": 64.15,
           "yawDeg": 100,
           "stance": "stand",
           "state": "alive",
           "weapon": "HanYang",
-          "clip": "PvStandTalkSlung"
+          "clip": "OpeningYaowaVolunteer"
         },
         {
-          "t": 42.13,
+          "t": 42.35,
           "x": 62.5,
           "z": 64.5,
           "yawDeg": 90,
           "stance": "stand",
           "state": "alive",
           "weapon": "HanYang",
-          "clip": null
+          "clip": null,
+          "move": "run"
         },
         {
           "t": 46.1,
@@ -927,7 +986,7 @@
           "clip": "OpeningLiuTossClips"
         },
         {
-          "t": 27.74,
+          "t": 32.2,
           "x": 65.5,
           "z": 63.9,
           "yawDeg": -120,
@@ -1016,7 +1075,7 @@
           "clip": "OpeningHeNapGrumble"
         },
         {
-          "t": 16.27,
+          "t": 16.6,
           "x": 64.55,
           "z": 65.3,
           "yawDeg": -25,
@@ -1090,7 +1149,7 @@
           "t": 120.75,
           "x": 62,
           "z": 64.9,
-          "yawDeg": 15,
+          "yawDeg": 165,
           "stance": "crouch",
           "state": "alive",
           "weapon": null,
@@ -1122,10 +1181,10 @@
           "visible": true
         },
         {
-          "t": 32.36,
-          "x": 62.35,
-          "z": 64.5,
-          "yawDeg": -90,
+          "t": 32.2,
+          "x": 63.45,
+          "z": 65.06,
+          "yawDeg": -74,
           "stance": "stand",
           "state": "alive",
           "clip": "OpeningRunnerBreachReport"
@@ -1137,7 +1196,8 @@
           "yawDeg": 90,
           "stance": "stand",
           "state": "alive",
-          "clip": null
+          "clip": null,
+          "move": "run"
         },
         {
           "t": 46.89,
@@ -1185,13 +1245,24 @@
           "clip": "OpeningWoundedNraBayoneted"
         },
         {
+          "t": 78.8,
+          "x": 58.6,
+          "z": 64.5,
+          "yawDeg": 90,
+          "stance": "prone",
+          "state": "alive",
+          "clip": "OpeningWoundedNraBayoneted",
+          "clipHold": true
+        },
+        {
           "t": 79.65,
           "x": 58.6,
           "z": 64.5,
           "yawDeg": 90,
           "stance": "prone",
           "state": "down",
-          "clip": null
+          "clip": "OpeningWoundedNraBayoneted",
+          "clipHold": true
         }
       ]
     },
@@ -1271,8 +1342,8 @@
         },
         {
           "t": 79.89,
-          "x": 57.5,
-          "z": 64,
+          "x": 57.4,
+          "z": 65.6,
           "yawDeg": -85,
           "stance": "stand",
           "state": "alive",
@@ -1281,8 +1352,8 @@
         },
         {
           "t": 82.1,
-          "x": 57.5,
-          "z": 64,
+          "x": 57.4,
+          "z": 65.6,
           "yawDeg": -72,
           "stance": "stand",
           "state": "alive",
@@ -1290,19 +1361,39 @@
           "clip": "OpeningOfficerOrderInterrogate"
         },
         {
+          "t": 85.7,
+          "x": 57.4,
+          "z": 65.6,
+          "yawDeg": -72,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": null,
+          "clip": "OpeningOfficerHandsBehindIdle"
+        },
+        {
           "t": 96.6,
-          "x": 57.6,
-          "z": 64.4,
+          "x": 57.7,
+          "z": 65.7,
           "yawDeg": -50,
           "stance": "stand",
           "state": "alive",
           "weapon": null,
-          "clip": "PvStandPointL"
+          "clip": "OpeningOfficerOrderStab"
         },
         {
-          "t": 99.8,
-          "x": 58,
-          "z": 64.8,
+          "t": 99.6,
+          "x": 57.7,
+          "z": 65.7,
+          "yawDeg": -50,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": null,
+          "clip": "OpeningOfficerHandsBehindIdle"
+        },
+        {
+          "t": 101.9,
+          "x": 58.0,
+          "z": 65.8,
           "yawDeg": -22,
           "stance": "stand",
           "state": "alive",
@@ -1310,19 +1401,39 @@
           "clip": "OpeningOfficerSlapRecruit"
         },
         {
-          "t": 108.66,
-          "x": 58,
-          "z": 64.8,
+          "t": 107.6,
+          "x": 58.0,
+          "z": 65.8,
           "yawDeg": -65,
           "stance": "stand",
           "state": "alive",
           "weapon": null,
-          "clip": "PvStandPointL"
+          "clip": "OpeningOfficerHandsBehindIdle"
         },
         {
-          "t": 114.14,
-          "x": 58.3,
-          "z": 64.2,
+          "t": 110.0,
+          "x": 58.0,
+          "z": 65.8,
+          "yawDeg": -65,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": null,
+          "clip": "OpeningOfficerBarkBelly"
+        },
+        {
+          "t": 112.0,
+          "x": 58.0,
+          "z": 65.8,
+          "yawDeg": -65,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": null,
+          "clip": "OpeningOfficerHandsBehindIdle"
+        },
+        {
+          "t": 114.5,
+          "x": 58.4,
+          "z": 65.4,
           "yawDeg": -82,
           "stance": "stand",
           "state": "alive",
@@ -1332,7 +1443,7 @@
         {
           "t": 121.57,
           "x": 59.2,
-          "z": 64.6,
+          "z": 65.3,
           "yawDeg": -86,
           "stance": "stand",
           "state": "alive",
@@ -1377,7 +1488,7 @@
           "clip": null
         },
         {
-          "t": 85.9,
+          "t": 85.4,
           "x": 58.5,
           "z": 64.4,
           "yawDeg": -88,
@@ -1387,7 +1498,33 @@
           "clip": "OpeningInterpreterInterrogateSlap"
         },
         {
-          "t": 96.25,
+          "t": 93.6,
+          "x": 58.5,
+          "z": 64.4,
+          "yawDeg": -88,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": null
+        },
+        {
+          "t": 94.1,
+          "x": 58.5,
+          "z": 64.4,
+          "yawDeg": 68,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": null
+        },
+        {
+          "t": 96.65,
+          "x": 58.5,
+          "z": 64.4,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": null
+        },
+        {
+          "t": 96.7,
           "x": 58.2,
           "z": 63.7,
           "yawDeg": -55,
@@ -1395,6 +1532,16 @@
           "state": "alive",
           "weapon": null,
           "clip": null
+        },
+        {
+          "t": 113.9,
+          "x": 58.2,
+          "z": 63.7,
+          "yawDeg": -169,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": null,
+          "clip": "OpeningInterpreterEagerOffer"
         },
         {
           "t": 119.23,
@@ -1464,14 +1611,41 @@
           "clip": "OpeningIjaYiKillWounded"
         },
         {
-          "t": 80.14,
-          "x": 60.4,
-          "z": 64.1,
+          "t": 80.2,
+          "x": 58.4,
+          "z": 64.2,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "Type38"
+        },
+        {
+          "t": 81.1,
+          "x": 60.3,
+          "z": 63.3,
           "yawDeg": 72,
           "stance": "stand",
           "state": "alive",
           "weapon": "Type38",
           "clip": null
+        },
+        {
+          "t": 99.3,
+          "x": 60.3,
+          "z": 63.3,
+          "yawDeg": 121,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "Type38"
+        },
+        {
+          "t": 99.5,
+          "x": 60.3,
+          "z": 63.3,
+          "yawDeg": 121,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "Type38",
+          "clip": "OpeningIjaYiJeer"
         },
         {
           "t": 111.19,
@@ -1541,7 +1715,7 @@
           "clip": null
         },
         {
-          "t": 99.8,
+          "t": 99.6,
           "x": 58.4,
           "z": 65.3,
           "yawDeg": 155,
@@ -1559,6 +1733,15 @@
           "state": "alive",
           "weapon": "Type38",
           "clip": "OpeningRecruitDoubleStab"
+        },
+        {
+          "t": 113.4,
+          "x": 58.8,
+          "z": 65.0,
+          "yawDeg": 88,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "Type38"
         },
         {
           "t": 114.6,
@@ -1609,18 +1792,26 @@
           "weapon": "Type38"
         },
         {
-          "t": 72.36,
+          "t": 74.4,
           "x": 57.8,
           "z": 61.2,
           "yawDeg": 95,
           "stance": "stand",
           "state": "alive",
-          "visible": true,
           "weapon": "Type38",
-          "clip": "IjaGrenadeKnockThrow"
+          "clip": "OpeningIjaBingSignalClear"
         },
         {
-          "t": 75.64,
+          "t": 75.75,
+          "x": 57.8,
+          "z": 61.2,
+          "yawDeg": 95,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "Type38"
+        },
+        {
+          "t": 76.8,
           "x": 56.2,
           "z": 64.8,
           "yawDeg": 90,
@@ -1628,7 +1819,8 @@
           "state": "alive",
           "weapon": "Type38",
           "aim": true,
-          "clip": null
+          "clip": null,
+          "move": "run"
         },
         {
           "t": 119.93,
@@ -2264,7 +2456,7 @@
           "volume": 0.7
         },
         {
-          "t": 101.25,
+          "t": 102.7,
           "name": "slap",
           "x": 58.2,
           "z": 65,
@@ -2278,21 +2470,21 @@
           "volume": 1
         },
         {
-          "t": 109.84,
+          "t": 111.2,
           "name": "stab",
           "x": 59.4,
           "z": 64.7,
           "volume": 1
         },
         {
-          "t": 110.35,
+          "t": 112.6,
           "name": "bodyFall",
           "x": 59.6,
           "z": 64.7,
           "volume": 0.85
         },
         {
-          "t": 113,
+          "t": 112.85,
           "name": "slap",
           "x": 61.8,
           "z": 64.4,
@@ -2352,7 +2544,11 @@
               "shape": "line",
               "width": 1.9,
               "length": 0.04,
-              "rotation": [0, 1.5708, 0],
+              "rotation": [
+                0,
+                1.5708,
+                0
+              ],
               "streams": 4,
               "seed": 193801
             }
@@ -2393,7 +2589,11 @@
               "shape": "line",
               "width": 1.5,
               "length": 0.04,
-              "rotation": [0, 1.5708, 0],
+              "rotation": [
+                0,
+                1.5708,
+                0
+              ],
               "streams": 5,
               "seed": 193813
             },
@@ -2461,7 +2661,11 @@
               "shape": "line",
               "width": 1.8,
               "length": 0.04,
-              "rotation": [0, 1.5708, 0],
+              "rotation": [
+                0,
+                1.5708,
+                0
+              ],
               "streams": 4,
               "seed": 193821
             }

@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_OfficerWipePoint.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·军官挥手打断擦指冷指顺子挨爆踉跄",
+  "changes": [
+    "平掌向翻译挥→掏手帕擦右手指×2→丢→直指顺子定住→近爆两度歪斜→左手抓左臂稳住"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_OfficerWipePoint.blend"
+  ]
+}

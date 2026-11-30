@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_DongguaNudgePack.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·冬瓜推肩偷瞥努嘴藏短褂",
+  "changes": [
+    "推肩两次、遭震傻了摊手、偷瞥洞口罗班长、努嘴指包平掌下摁、拇指朝后戳班长、双前臂搭膝（交互时保持姿势）"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_DongguaNudgePack.blend"
+  ]
+}

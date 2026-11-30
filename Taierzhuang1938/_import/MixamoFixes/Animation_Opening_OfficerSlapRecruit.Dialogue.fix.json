@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_OfficerSlapRecruit.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·军官反手爆抽钢盔揪领贴脸吼推回",
+  "changes": [
+    "反手横甩抽钢盔→左手揪领拽近贴脸爆喝→右手戳骂×2→双手推回指冬瓜"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_OfficerSlapRecruit.blend"
+  ]
+}

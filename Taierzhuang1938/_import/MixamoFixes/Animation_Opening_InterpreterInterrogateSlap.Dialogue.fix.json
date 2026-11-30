@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_InterpreterInterrogateSlap.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·汉奸翻译哈腰揪领抹血抽耳光",
+  "changes": [
+    "哈腰→跨步双手揪领→拽摇审问→拍脸→被啐擦脸→反手耳光→哈腰告状摊手"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_InterpreterInterrogateSlap.blend"
+  ]
+}

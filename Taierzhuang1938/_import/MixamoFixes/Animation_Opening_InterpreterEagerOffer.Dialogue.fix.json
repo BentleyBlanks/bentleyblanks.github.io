@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_InterpreterEagerOffer.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·翻译凑前平掌指刀锋被打断赔笑退回",
+  "changes": [
+    "凑前半步摊右手平掌往刀锋比划→军官挥手打断→慌忙收回赔笑哈腰退开"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_InterpreterEagerOffer.blend"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_RecruitTremble.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·新兵丁发抖被抽被揪领被推上前",
+  "changes": [
+    "全程小颤端枪→被抽钢盔偏头→被揪领随拽前倾→被推踉跄端枪挪向冬瓜"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_RecruitTremble.blend"
+  ]
+}

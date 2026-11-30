@@ -1,0 +1,15 @@
+{
+  "file": "Animation_Opening_OfficerBarkBelly.glb",
+  "topic": "Dialogue",
+  "kind": "anim",
+  "date": "2026-11-30",
+  "author": "Devin / Codex",
+  "summary": "开场·军官压掌砸腹位指冬瓜肚子",
+  "changes": [
+    "平掌虚按→砸向腹位→指冬瓜肚皮定住（交互时保持）"
+  ],
+  "sources": [
+    "Taierzhuang1938/_import/Script_BakeFirstLevelOpeningClips.py",
+    "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\FirstLevelOpening\\Opening_OfficerBarkBelly.blend"
+  ]
+}
