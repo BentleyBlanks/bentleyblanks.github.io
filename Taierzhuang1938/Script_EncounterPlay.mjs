@@ -28,7 +28,8 @@ import { CHARACTER_RANDOM_VARIANTS_BY_KIND } from "./Data_CharacterSelection.mjs
 import { XBOT_DEATHS, XBOT_DEATH_FALLS, XBOT_NATIVE, XBOT_LOCOMOTION_4WAY, XBOT_TURN_IN_PLACE, XBOT_PREVIZ_CLIPS } from "./Data_BlockoutXBotClips.mjs";
 import { PreloadDeathLibrary } from "./Script_HitReactionLayer.mjs";
 import { LoadEncounterCast } from "./Script_EncounterPlaySplit.mjs";
-import { SubmitEncounterPrograms, SubmitEncounterActorPrograms } from "./Script_EncounterShaderWarmup.mjs";
+import { SubmitEncounterPrograms, SubmitEncounterActorPrograms, SubmitViewmodelWeaponPrograms } from "./Script_EncounterShaderWarmup.mjs";
+import { CreateWoundTowel } from "./Script_EditorBlockoutWoundTowel.mjs";
 import { T } from "./Script_Text.mjs";
 import { DeathTime } from "./Script_PlayerDeath.mjs";
 import { PLAYER_DEATH } from "./Data_Tuning_PlayerDeath.mjs";
@@ -971,6 +972,15 @@ export class EncounterPlay {
     debris.position.copy(host.player.EyePosition);
     for(const mesh of debris.children)mesh.frustumCulled=false;
     group.add(debris);
+    // 预热冬瓜伤口毛巾（45s 初始渗血缓存 + BlockoutWoundTowel 材质），避免开场交还控制权进入 02g 时主线程同步卡顿 ~1.8s
+    if(!this.warmWoundTowel)this.warmWoundTowel=CreateWoundTowel();
+    const towelWarmMesh=this.warmWoundTowel?.mesh||null;
+    if(towelWarmMesh) {
+      towelWarmMesh.frustumCulled=false;
+      towelWarmMesh.matrix.makeTranslation(host.player.position.x,host.player.position.y+1,host.player.position.z);
+      towelWarmMesh.matrixWorldNeedsUpdate=true;
+      group.add(towelWarmMesh);
+    }
     // 预热九四式轻装甲车（85 网格 + 6 张高分贴图 + 着色器/阴影/预通道）：避免运行中首次刷车同步上传贴图与编译着色器卡死主线程
     const tankWarm=this.puppets.AcquireTankette?.()||null;
     const tankWarmFrustum=[];
@@ -1050,8 +1060,25 @@ export class EncounterPlay {
         this.ReportStep(T("boot.step.encounterActorShaders"),0.24);
         await PaintFrame();
         actorProgramsSubmitted=SubmitEncounterActorPrograms(host);
+        const warmedViewmodelWeapons=SubmitViewmodelWeaponPrograms(host);
         if(shadowProxy) host.ctx.lights.csm.ForceUpdate();
         await host.ctx.WarmupShaders(host.scene,onStep,null,options);
+        if(warmedViewmodelWeapons.length&&host.viewmodel) {
+          const savedWeapon=host.viewmodel.weaponId??null;
+          const savedVariant=host.viewmodel.weaponVariant??0;
+          const savedArmPose=host.viewmodel.armPoseKey??null;
+          try {
+            for(const id of warmedViewmodelWeapons) {
+              if(id===savedWeapon)continue;
+              host.viewmodel.Equip(id,0,{instant:true});
+              host.ctx.RenderScene(0);
+            }
+          } finally {
+            if(host.viewmodel.weaponId!==savedWeapon||host.viewmodel.weaponVariant!==savedVariant||host.viewmodel.armPoseKey!==savedArmPose) {
+              host.viewmodel.Equip(savedWeapon,savedVariant,{armPose:savedArmPose,instant:true});
+            }
+          }
+        }
         host.viewmodel.DrawActionWarmup(()=>host.ctx.RenderScene(0));
       }
     } catch(error) {
@@ -1063,6 +1090,7 @@ export class EncounterPlay {
         host.ctx.lights.csm.ForceUpdate();
       }
       host.viewmodel.root.visible=prevVmVisible;
+      if(towelWarmMesh)towelWarmMesh.removeFromParent();
       group.removeFromParent();
       if(tankWarm) {
         for(const [obj,prev] of tankWarmFrustum)obj.frustumCulled=prev;
@@ -2023,6 +2051,7 @@ export class EncounterPlay {
     this.opening?.Dispose();
     this.timelines?.Dispose();
     this.tanks?.Dispose();
+    this.warmWoundTowel?.Dispose();this.warmWoundTowel=null;
     this.RestoreBlastHook();
     this.host.audio.Music(null,{fadeOut:0});this.host.audio.Dispose();this.view.Dispose();
     for(const entry of this.entries.values())this.host.ai.Remove(entry.soldier);

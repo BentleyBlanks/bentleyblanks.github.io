@@ -4895,6 +4895,7 @@ async function WarmLevel(phase) {
     if (viewmodel && player?.Alive) {
       const ids = [...new Set([
         ...SLOT_ORDER.map((slot) => SlotWeaponId(slot)),
+        "Dadao", "Type38", "Zb26", "ServicePistol", "Type11", "ZhongZheng",
         "Grenade", "GrenadeBundle",
       ].filter((id) => id && WEAPONS[id]))];
       const known = new Set(renderer.info.programs);

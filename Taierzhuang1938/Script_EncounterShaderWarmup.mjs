@@ -1,7 +1,67 @@
 import {QUAD_CAMERA} from "./Script_PostCommon.mjs";
 import {OverrideKind} from "./Script_OverrideVariants.mjs";
 import {GetActiveAtmosphere} from "./Script_Atmosphere.mjs";
+import {WEAPONS} from "./Data_Weapons.mjs";
 import {Group} from "three";
+
+// Player-equippable first-person weapons whose _FirstPerson material/armRig/bladeBlood
+// variants must be submitted during startup warmup so equipping the Dadao at 02g handback
+// or picking up / switching to another weapon never triggers multi-second runtime compiles.
+export const ENCOUNTER_WARM_VIEWMODEL_WEAPONS = Object.freeze([
+  "HanYang", "Dadao", "Type38", "Zb26", "ServicePistol", "Type11", "ZhongZheng", "Grenade", "GrenadeBundle",
+]);
+
+function SubmitFirstPersonShadowDepth(host) {
+  const shadow=host.ctx.firstPersonSelfShadow;
+  if(!shadow?.enabled||!shadow.target||!host.viewmodel?.root)return;
+  const {renderer}=host;
+  const target=renderer.getRenderTarget(),face=renderer.getActiveCubeFace(),mip=renderer.getActiveMipmapLevel();
+  try {
+    renderer.setRenderTarget(shadow.target);
+    const kinds=new Set();
+    host.viewmodel.root.traverse(object=>{
+      if(!object.isMesh)return;
+      const kind=OverrideKind(object,object.geometry);
+      if(kinds.has(kind))return;
+      kinds.add(kind);
+      const proxy=Object.create(object);
+      proxy.children=[];proxy.material=shadow.depthVariants.For(object,object.geometry);
+      renderer.compile(proxy,shadow.shadowCamera,shadow._depthScene);
+    });
+  } finally {
+    renderer.setRenderTarget(target,face,mip);
+  }
+}
+
+// Submit all player-equippable first-person weapon rigs (gun/blade, armRig skin, bladeBlood)
+// before WarmupShaders so ANGLE compiles and links their _FirstPerson programs in parallel.
+export function SubmitViewmodelWeaponPrograms(host, weaponIds = ENCOUNTER_WARM_VIEWMODEL_WEAPONS) {
+  const vm = host.viewmodel;
+  if (!vm) return [];
+  const savedWeapon = vm.weaponId ?? null;
+  const savedVariant = vm.weaponVariant ?? 0;
+  const savedArmPose = vm.armPoseKey ?? null;
+  const ids = [...new Set([savedWeapon, ...weaponIds].filter(id => id && WEAPONS[id]))];
+  const submitted = [];
+  try {
+    for (const id of ids) {
+      const before = host.renderer.info.programs.length;
+      try {
+        vm.Equip(id, 0, { instant: true });
+      } catch {
+        continue;
+      }
+      host.ctx.CompileAsRendered(vm.root, `encounterViewmodel:${id}`);
+      SubmitFirstPersonShadowDepth(host);
+      if (host.renderer.info.programs.length > before) submitted.push(id);
+    }
+  } finally {
+    if (vm.weaponId !== savedWeapon || vm.weaponVariant !== savedVariant || vm.armPoseKey !== savedArmPose) {
+      vm.Equip(savedWeapon, savedVariant, { armPose: savedArmPose, instant: true });
+    }
+  }
+  return submitted;
+}
 
 // Submit with the same scene, object type and framebuffer as the actual pass.
 // The normal shader warmup polls this shared program list before the first draw.
