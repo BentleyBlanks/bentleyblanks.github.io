@@ -22,5 +22,5 @@
 - `Texture_YangYunfengGeometryAo.png` 保存现有网格的遮蔽和 UV 岛覆盖。重算时在 BlenderMCP 会话中从 `_blender/Script_BakeYangYunfengDadaoAo.py` 调用 `BakeAo` 写入 NPZ，再给烘焙命令加 `--raycast <NPZ 路径>`。ORM 红色通道合并几何遮蔽、搭接压缝、纱束交点和钢面凹坑。法线与 ORM 保留 UV 边缘的采样余量，分通道量化后使用无损 WebP 保存。
 - `Scene_YangYunfengDadaoWider15.blend`、同机位对照、纯白背景三视图和原始纤维样片留在素材库的 `Blender/Taierzhuang1938/SichuanDadao/YangYunfengModel`。参考图在同级 `YangYunfengPhotoReference`。源工程包含独立部件、对照相机和打包贴图。
 - 配色按游戏美术调整。护手与尾环相邻布边采用旧棕色，钢面偏绿的斑纹改成灰褐。刀身轮廓沿连续曲线清理照片边缘的细碎锯齿。
-- 护手卷面以连续断面接入钢座。沿杨云峰照片可见的钢边和浅布起头分别描线，护手止于前一道边，低位深色布带由护手下方露出，第一圈浅布从第二道边隆起。接触 AO 随网格重烘，外露的布带沿用游戏旧棕配色。成品为 9,822 三角。
-- `Scene_YangYunfengDadaoJointStudy.blend` 保存最新版模型与打包贴图。同目录 `JointStudyReview` 保存 OpenAI Image API 生成的 3840 × 2160 接口外观和法线研究图、提示词及第一人称对照。生产网格按原照可见边缘校准。
+- 护手卷面以连续断面接入钢座。沿照片的可见钢边和浅布起头分别描线，低位深绿窄带由护手下方露出，第一圈浅布从第二道边隆起。深绿色取样于原照的窄带，首道斜搭接依可见走向烘焙。成品为 9,822 三角。
+- `Scene_YangYunfengDadaoJointMatch.blend` 保存最新版模型与打包贴图，`JointMatchReview` 保存接口同投影及游戏持刀对照。`JointStudyReview` 保存 OpenAI Image API 生成的 3840 × 2160 接口外观和法线研究图、提示词及前版第一人称对照。

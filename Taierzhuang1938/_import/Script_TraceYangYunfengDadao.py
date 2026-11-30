@@ -22,6 +22,7 @@ VIRTUAL_SPAN = .900
 VIRTUAL_TIP_Z = -.630
 # Centre, slope, curvature, shoulder width and rise of the visible laps in the rectified photo.
 CLOTH_LAPS = (
+    (1275.6, -.237, .0020, 3.2, .060),
     (1311, -.150, .0015, 3.5, .048),
     (1339, -.066, .0015, 4.8, .094),
     (1386, -.066, .0015, 4.1, .054),
@@ -77,7 +78,7 @@ def PartMasks(photo):
     }
 
 
-def GripJointRegion(shape, frame, joint):
+def GripJointRegion(shape, frame, joint, margin=0):
     if not joint:
         return np.zeros(shape, dtype=bool)
     y, x = np.indices(shape, dtype=np.float32)
@@ -85,7 +86,7 @@ def GripJointRegion(shape, frame, joint):
     v = -x * frame["sin"] + y * frame["cos"]
     positions, steel, _ = np.asarray(joint).T
     border = np.interp(v, positions, steel)
-    return (v >= positions[0]) & (v <= positions[-1]) & (u >= border)
+    return (v >= positions[0]) & (v <= positions[-1]) & (u >= border - margin)
 
 
 def Register(masks):

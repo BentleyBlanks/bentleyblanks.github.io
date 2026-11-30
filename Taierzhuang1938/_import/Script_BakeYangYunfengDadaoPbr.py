@@ -226,7 +226,31 @@ def ClothLaps(fit, u, v):
     return height, contact, lay
 
 
-def Cotton(fit, grid, dyedCloth, swatch, factor):
+def GripJointPalette(fit, photo):
+    if "gripJoint" not in fit:
+        return None
+    frame = fit["frame"]
+    y, x = np.indices(photo.shape[:2], dtype=np.float32)
+    u = x * frame["cos"] + y * frame["sin"]
+    v = -x * frame["sin"] + y * frame["cos"]
+    steel, wrap = GripJointEdges(fit, v)
+    r, g, b = np.moveaxis(photo.astype(np.float32) / 255, -1, 0)
+    strip = (v >= 61) & (v <= 153) & (u > steel + 1) & (u < wrap - 1)
+    dyed = strip & (g - r > .04) & (g - b > .04)
+    if not dyed.any():
+        raise ValueError("The registered reference must show the green cloth at the joint")
+    # Recover the observed cloth colour under the neutral comparison light.
+    overall = np.median(photo[dyed], axis=0)
+    stops = np.arange(64, 153, 8)
+    colors = []
+    for stop in stops:
+        nearby = photo[dyed & (np.abs(v - stop) <= 6)]
+        local = np.median(nearby, axis=0) if len(nearby) >= 20 else overall
+        colors.append(.58 * overall + .42 * local)
+    return stops, np.asarray(colors, dtype=np.float32) * (1.27 / 255)
+
+
+def Cotton(fit, grid, dyedCloth, swatch, factor, collarColor=None):
     along, around = grid
     lo, hi = GripRange(fit)
     u = lo + along * (hi - lo)
@@ -236,6 +260,10 @@ def Cotton(fit, grid, dyedCloth, swatch, factor):
     high = np.interp(u, rows[:, 0], rows[:, 2])
     radius = np.clip((high - low) * .5, 44, 82)
     v = np.clip((high + low) * .5, 88, 108) + radius * np.sin(theta)
+    if collarColor is not None:
+        first, top, bottom = rows[GripStart(fit)]
+        collarV = (top + bottom) / 2 + (bottom - top) / 2 * np.sin(theta)
+        v = np.where(u < first, collarV, v)
     source = Remap(dyedCloth, *PhotoMaps(fit, u, v))
     folds, contact, lay = ClothLaps(fit, u, v)
 
@@ -268,14 +296,22 @@ def Cotton(fit, grid, dyedCloth, swatch, factor):
     enclosed = Smoothstep(.05, .27, .46 - floats) * Smoothstep(.007, .088, -fine)
     fabricAo = 1 - contact * (1 + .15 * pinched) - .146 * gaussian_filter(enclosed, .47 * factor) * tension
     roughness = np.clip(.959 + .026 * (1 - floats) - .085 * rubbed - .18 * nap, .88, .99)
-    if "gripJoint" in fit:
-        first, top, bottom = rows[GripStart(fit)]
-        collarV = (top + bottom) / 2 + (bottom - top) / 2 * np.sin(theta)
+    if collarColor is not None:
         steelEdge, wrapEdge = GripJointEdges(fit, collarV)
         wrapEdge = np.minimum(wrapEdge, first - 2)
         lower = 1 - Smoothstep(wrapEdge - .65, wrapEdge + .86, u)
-        mutedCloth = np.array((.352, .277, .179), dtype=np.float32) + (.48 * fine + .025 * floats)[..., None]
-        base = base + lower[..., None] * (mutedCloth - base)
+        stops, colors = collarColor
+        dyedCollar = np.stack([np.interp(collarV, stops, channel) for channel in colors.T], axis=-1)
+        lowerCloth = dyedCollar * (1 + .74 * fine + .048 * (floats - .35))[..., None]
+        lap = next((lap for lap in fit["clothLaps"] if lap[0] < first), None)
+        if lap is not None:
+            center, slope, bow, _, _ = lap
+            acrossLip = v - fit["frame"]["center"]
+            distance = u - center - slope * acrossLip - bow * acrossLip ** 2
+            crease = .026 * np.exp(-((distance - .6) / 1.55) ** 2)
+            shoulder = .013 * np.exp(-((distance + 3.2) / 3.8) ** 2)
+            base += (shoulder - crease)[..., None] * (.95, .86, .72)
+        base = base + lower[..., None] * (lowerCloth - base)
         height += .16 * np.exp(-((u - wrapEdge - 2.0) / 2.5) ** 2)
         fabricAo -= .11 * np.exp(-((u - steelEdge - 1.3) / 1.25) ** 2)
         fabricAo -= .08 * np.exp(-((u - wrapEdge + .6) / 1.15) ** 2)
@@ -331,9 +367,11 @@ def RedYarn(fit, u, v, color, swatch, factor, side=None):
     return base, height * dyed + 1.95 * linenDetail * (1 - dyed), 1 - dyed * (1 - yarnAo), roughness, np.zeros_like(u)
 
 
-def GuardPhoto(photo, mask):
+def GuardPhoto(photo, mask, fit):
     r, g, b = np.moveaxis(photo.astype(np.float32) / 255, -1, 0)
     cloth = ((r - b > .125) & (r - g > .035) & (g - b > .058)) | ((g - r > .017) & (g - b > .065))
+    if "gripJoint" in fit:
+        cloth &= GripJointRegion(mask.shape, fit["frame"], fit["gripJoint"], margin=5)
     steel = PartColor(photo, mask & ~cloth)
     # Reconstruct the contact strip from adjacent metal. Nearest-pixel dilation
     # alone stretches narrow photographic marks across the wrapped cloth.
@@ -360,7 +398,7 @@ def GuardSteel(fit, u, v, depth, color, swatch, factor):
     highlight = .485 + .40 * np.clip(smooth - .46, -.25, .27)
     tone = luma + (.15 + .71 * curl) * (highlight - luma)
     tone += .63 * grain + .97 * stroke - .032 * pits
-    base = tone[..., None] * (1.019, 1, .974)
+    base = tone[..., None] * (1.019, 1, .974) + .74 * np.clip(color - luma[..., None], -.12, .12)
     oxidation = 1 - Smoothstep(.24, .59, smooth + .35 * stroke)
     surfaceHeight = .68 * grain + 1.24 * stroke - .215 * pits
     surfaceHeight += (.38 - .29 * curl) * (gaussian_filter(luma, .61 * factor) - gaussian_filter(luma, 2.5 * factor))
@@ -437,15 +475,15 @@ def Finish(geometry, rect, channels, factor):
     return Pad((Normal(height), np.clip(orm, 0, 1)), FILLS[1:], coverage)
 
 
-def BakeFittings(atlases, photo, masks, fit, swatches, geometry, factor):
+def BakeFittings(atlases, photo, masks, fit, swatches, geometry, factor, collarColor):
     steel, field, linen, red = swatches
     cloth = PartColor(photo, masks["Grip"])
-    tiles = Finish(geometry, GRIP, Cotton(fit, Grid(GRIP, factor), cloth, linen, factor), factor)
+    tiles = Finish(geometry, GRIP, Cotton(fit, Grid(GRIP, factor), cloth, linen, factor, collarColor), factor)
     for atlas, tile in zip(atlases, tiles):
         Place(atlas, GRIP, tile, factor, periodic=0)
 
     for name, swatch in (("Guard", (steel, field)), ("Pommel", (red, linen))):
-        source = GuardPhoto(photo, masks[name]) if name == "Guard" else PartColor(photo, masks[name])
+        source = GuardPhoto(photo, masks[name], fit) if name == "Guard" else PartColor(photo, masks[name])
         rect = FACES[name]
         face = FitFace(fit, name, Grid(rect, factor), source, swatch, factor)
         for atlas, tile in zip(atlases, Finish(geometry, rect, face, factor)):
@@ -494,6 +532,7 @@ def Bake(reference, fitFile, textileSource, diffuseFit, out, aoSource=GEOMETRY_A
     if hashlib.sha256(reference.read_bytes()).hexdigest() != fit["reference"]["sha256"]:
         raise ValueError("Trace the approved reference before baking the project UVs")
     photo = ReadReference(reference)
+    collarColor = GripJointPalette(fit, photo)
     masks = PartMasks(photo)
     transfer = masks["Guard"] & GripJointRegion(photo.shape[:2], fit["frame"], fit.get("gripJoint"))
     masks["Guard"] &= ~transfer
@@ -521,10 +560,10 @@ def Bake(reference, fitFile, textileSource, diffuseFit, out, aoSource=GEOMETRY_A
     out.mkdir(parents=True, exist_ok=True)
     factor = BASE_SIZE // DATA_SIZE
     base = BladeAtlas(balanced, masks["Blade"].astype(np.uint8), fit, steel, field, geometry, factor)
-    BakeFittings(base, balanced, masks, fit, swatches, geometry, factor)
+    BakeFittings(base, balanced, masks, fit, swatches, geometry, factor, collarColor)
     SaveAtlas(base[0], out / "Texture_DadaoBase.webp", 80)
     data = BladeAtlas(photo, masks["Blade"].astype(np.uint8), fit, steel, field, geometry, 1)
-    BakeFittings(data, photo, masks, fit, swatches, geometry, 1)
+    BakeFittings(data, photo, masks, fit, swatches, geometry, 1, collarColor)
     # Keep finer precision for tangent direction and contact AO than for the
     # largely flat normal Z, roughness and metalness channels.
     SaveAtlas(data[0], out / "Texture_DadaoNormal.webp", 89, levels=((128, 128, 255), (10, 10, 16)))
