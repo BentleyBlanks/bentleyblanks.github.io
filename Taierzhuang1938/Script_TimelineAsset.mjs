@@ -290,6 +290,9 @@ export function ValidateTimelineAsset(doc, { voice = null, knownActions = null, 
         if (typeof c.kind !== "string" && typeof c.type !== "string") {
           errors.push(`${at}.clips[${ci}] 需要 type / kind`);
         }
+        if ((c.type || c.kind) === "fallingSoil" && c.config !== undefined && !IsObject(c.config)) {
+          errors.push(`${at}.clips[${ci}].config 要是对象`);
+        }
       });
     } else if (tr.type === "environment") {
       if (!Array.isArray(tr.clips)) errors.push(`${at}.clips 要是数组`);
@@ -377,7 +380,10 @@ export function CollectTimelineDependencies(doc) {
         if (typeof c.music === "string" && c.music) music.add(c.music);
       }
     } else if (tr.type === "vfx") {
-      for (const c of tr.clips || []) vfx.add(c.kind || c.type || "explosion");
+      for (const c of tr.clips || []) {
+        const kind = c.type || c.kind || "explosion";
+        vfx.add(kind === "fallingSoil" && typeof c.preset === "string" ? `fallingSoil:${c.preset}` : kind);
+      }
     } else if (tr.type === "aircraft") {
       aircraft.add(tr.model || "MitsubishiKi30");
     } else if (tr.type === "signal") {
@@ -532,6 +538,7 @@ export function EvaluateTimelineAt(doc, t, {
   const animations = new Map();
   const activeLines = [];
   const activeSmoke = [];
+  const activeFallingSoil = [];
   const aircraft = [];
   const overlayEvents = [];
   const creditClips = [];
@@ -611,7 +618,8 @@ export function EvaluateTimelineAt(doc, t, {
     } else if (tr.type === "vfx") {
       for (let ci = 0; ci < (tr.clips || []).length; ci++) {
         const c = tr.clips[ci];
-        if ((c.type || c.kind) === "smoke") {
+        const kind = c.type || c.kind;
+        if (kind === "smoke") {
           const dur = Finite(c.dur) ? c.dur : 6;
           if (clamped >= c.t && clamped < c.t + dur) {
             activeSmoke.push({
@@ -621,6 +629,22 @@ export function EvaluateTimelineAt(doc, t, {
               scale: c.scale,
               prewarm: c.prewarm === true,
               startedAt: c.t,
+            });
+          }
+        } else if (kind === "fallingSoil") {
+          const dur = Finite(c.dur) ? Math.max(0.1, c.dur) : 8;
+          if (clamped >= c.t && clamped < c.t + dur) {
+            activeFallingSoil.push({
+              id: `${tr.id}:${ci}`,
+              preset: typeof c.preset === "string" ? c.preset : "SoilCeilingShake",
+              x: Finite(c.x) ? c.x : null,
+              y: Finite(c.y) ? c.y : null,
+              z: Finite(c.z) ? c.z : null,
+              h: Finite(c.h) ? c.h : null,
+              config: IsObject(c.config) ? Clone(c.config) : null,
+              startedAt: c.t,
+              localT: Math.max(0, clamped - c.t),
+              dur,
             });
           }
         }
@@ -715,6 +739,7 @@ export function EvaluateTimelineAt(doc, t, {
     overlays,
     environment: { hour: envHour },
     activeSmoke,
+    activeFallingSoil,
     aircraft,
     signals,
   };
@@ -763,7 +788,7 @@ export function CollectFiredMarkers(doc, fromT, toT) {
       for (let i = 0; i < (tr.clips || []).length; i++) {
         const c = tr.clips[i];
         const kind = c.type || c.kind;
-        if (kind === "smoke") continue; // smoke is continuous
+        if (kind === "smoke" || kind === "fallingSoil") continue; // continuous tracked VFX
         if (!Crossed(c.t)) continue;
         fired.push({ kind: "vfx", t: c.t, trackId: tr.id, index: i, clip: c });
       }

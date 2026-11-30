@@ -2338,13 +2338,132 @@
       "type": "vfx",
       "clips": [
         {
-          "t": 13.33,
-          "type": "smoke",
-          "x": 66.2,
-          "z": 64.4,
-          "kind": "SmokeDust",
-          "dur": 4,
-          "smokeKind": "SmokeDust"
+          "t": 10.3,
+          "type": "fallingSoil",
+          "preset": "SoilFineTrickle",
+          "x": 65.45,
+          "y": -0.74,
+          "z": 64.5,
+          "dur": 7.5,
+          "config": {
+            "emitter": {
+              "shape": "line",
+              "width": 1.9,
+              "length": 0.04,
+              "rotation": [0, 1.5708, 0],
+              "streams": 4,
+              "seed": 193801
+            }
+          }
+        },
+        {
+          "t": 13.22,
+          "type": "fallingSoil",
+          "preset": "SoilCeilingShake",
+          "x": 65.45,
+          "y": -0.74,
+          "z": 64.5,
+          "dur": 8.8,
+          "config": {
+            "emitter": {
+              "shape": "area",
+              "width": 1.05,
+              "length": 1.85,
+              "streams": 9,
+              "seed": 193811
+            },
+            "timing": {
+              "duration": 3.0,
+              "quantity": 1.2
+            }
+          }
+        },
+        {
+          "t": 13.28,
+          "type": "fallingSoil",
+          "preset": "SoilPlankLeak",
+          "x": 66.55,
+          "y": -0.74,
+          "z": 64.5,
+          "dur": 8.2,
+          "config": {
+            "emitter": {
+              "shape": "line",
+              "width": 1.5,
+              "length": 0.04,
+              "rotation": [0, 1.5708, 0],
+              "streams": 5,
+              "seed": 193813
+            },
+            "timing": {
+              "mode": "once",
+              "duration": 3.2,
+              "quantity": 0.85
+            }
+          }
+        },
+        {
+          "t": 13.3,
+          "type": "fallingSoil",
+          "preset": "SoilCeilingShake",
+          "x": 64.05,
+          "y": -0.74,
+          "z": 64.5,
+          "dur": 8.8,
+          "config": {
+            "emitter": {
+              "shape": "area",
+              "width": 0.95,
+              "length": 1.65,
+              "streams": 7,
+              "seed": 193812
+            },
+            "timing": {
+              "duration": 2.8,
+              "quantity": 0.95
+            }
+          }
+        },
+        {
+          "t": 16.0,
+          "type": "fallingSoil",
+          "preset": "SoilDustFall",
+          "x": 65.2,
+          "y": -0.74,
+          "z": 64.5,
+          "dur": 8.5,
+          "config": {
+            "emitter": {
+              "shape": "area",
+              "width": 1.2,
+              "length": 1.6,
+              "streams": 5,
+              "seed": 193814
+            },
+            "timing": {
+              "duration": 3.6,
+              "quantity": 1.0
+            }
+          }
+        },
+        {
+          "t": 47.1,
+          "type": "fallingSoil",
+          "preset": "SoilFineTrickle",
+          "x": 65.45,
+          "y": -0.74,
+          "z": 64.5,
+          "dur": 8.5,
+          "config": {
+            "emitter": {
+              "shape": "line",
+              "width": 1.8,
+              "length": 0.04,
+              "rotation": [0, 1.5708, 0],
+              "streams": 4,
+              "seed": 193821
+            }
+          }
         },
         {
           "t": 69.8,
@@ -2355,6 +2474,24 @@
           "radius": 5
         },
         {
+          "t": 69.85,
+          "type": "fallingSoil",
+          "preset": "SoilHeavyCrumble",
+          "x": 63.3,
+          "y": -0.74,
+          "z": 64.5,
+          "dur": 9.0,
+          "config": {
+            "emitter": {
+              "shape": "area",
+              "width": 1.3,
+              "length": 2.1,
+              "streams": 10,
+              "seed": 193831
+            }
+          }
+        },
+        {
           "t": 69.91,
           "type": "smoke",
           "x": 61.5,
@@ -2362,6 +2499,24 @@
           "kind": "SmokeDust",
           "dur": 8,
           "smokeKind": "SmokeDust"
+        },
+        {
+          "t": 71.15,
+          "type": "fallingSoil",
+          "preset": "SoilBrokenEdge",
+          "x": 63.35,
+          "y": -0.74,
+          "z": 64.5,
+          "dur": 13.5,
+          "config": {
+            "emitter": {
+              "shape": "area",
+              "width": 1.4,
+              "length": 2.1,
+              "streams": 5,
+              "seed": 193832
+            }
+          }
         },
         {
           "t": 73.88,

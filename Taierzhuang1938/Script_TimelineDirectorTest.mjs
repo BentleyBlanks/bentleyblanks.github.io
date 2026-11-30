@@ -30,6 +30,7 @@ import { BUILTIN_TIMELINE_ACTIONS } from "./Script_TimelineActions.mjs";
 import { IsKnownBuiltinPrefab, BuildPuppetUnitFromPrefab, TimelineSceneBinder, TimelinePrefabRegistry } from "./Script_TimelineBindings.mjs";
 import { TimelineDirector, TimelineManager } from "./Script_TimelineDirector.mjs";
 import { XBOT_PREVIZ_CLIPS } from "./Data_BlockoutXBotClips.mjs";
+import { NormalizeFallingSoil } from "./Script_FallingSoilRules.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ReadJson = (rel) => JSON.parse(fs.readFileSync(path.join(HERE, rel.replace(/^\.\//, "")), "utf8"));
@@ -103,6 +104,20 @@ for (const entry of TIMELINE_V2_CATALOG) {
     const gap = Math.hypot(curr.eye.x - px, curr.eye.z - pz, (curr.eye.h ?? ph) - ph);
     Check(gap < 0.05, `Opening 镜头 ${prev.id} → ${curr.id} 零位置跳切 (gap=${gap.toFixed(3)}m)`);
   }
+
+  // Opening dugout VFX contract: no indoor smoke plumes inside the bunker; overhead blast uses FallingSoil from ceiling
+  const vfxClips = opening.tracks.filter((tr) => tr.type === "vfx").flatMap((tr) => tr.clips || []);
+  const indoorSmoke = vfxClips.filter((c) => (c.type || c.kind) === "smoke" && c.x >= 63.25 && c.x <= 68.5 && c.z >= 63.0 && c.z <= 66.0);
+  Check(indoorSmoke.length === 0, `防炮洞内部禁止生成烟雾柱 (indoorSmoke=${indoorSmoke.length})`);
+  const soilClips = vfxClips.filter((c) => (c.type || c.kind) === "fallingSoil");
+  Check(soilClips.length >= 5, `开场含洞顶/塌口落土片段 (${soilClips.length} 条)`);
+  for (const sc of soilClips) {
+    const normSoil = NormalizeFallingSoil(sc.config || {}, sc.preset || "SoilCeilingShake");
+    Check(!!normSoil && Number.isFinite(sc.y) && sc.y <= -0.72, `落土片段 t=${sc.t} (${sc.preset}) 符合落土 Schema 且位于洞顶下方 (y=${sc.y})`);
+  }
+  const evBlast = EvaluateTimelineAt(opening, 14.0, { resolveAnchor: anchor });
+  Check(evBlast.activeSmoke.length === 0, "开局顶上炮击(t=14s)洞内无烟雾源");
+  Check(evBlast.activeFallingSoil.length >= 3, `开局顶上炮击(t=14s)同时触发多组洞顶落土 (${evBlast.activeFallingSoil.length} 组)`);
 }
 
 // 2. Scene dynamic bindId skips static BuildSink batching
@@ -505,6 +520,90 @@ for (const entry of TIMELINE_V2_CATALOG) {
 
   manager.Dispose();
   Check(sceneChildren.length === 0, "Dispose 彻底回收泥地汉阳造道具无残留");
+}
+
+// 6. Timeline v2 FallingSoil lifecycle: create, deterministic Seek, Pause/Resume (respecting Active), Stop/Dispose cleanup
+{
+  const soilEntries = new Map();
+  let nextSoilId = 1;
+  const soilLog = [];
+  const soilApi = {
+    entries: soilEntries,
+    Seek(id, seconds) {
+      const e = soilEntries.get(id);
+      if (e) { e.time = seconds; e.simulation.paused = true; }
+      soilLog.push(`seek:${id}:${seconds.toFixed(2)}`);
+    },
+    Pause(id) {
+      const e = soilEntries.get(id);
+      if (e) e.simulation.paused = true;
+      soilLog.push(`pause:${id}`);
+    },
+    Play(id) {
+      const e = soilEntries.get(id);
+      if (e) e.simulation.paused = false;
+      soilLog.push(`play:${id}`);
+    },
+    Remove(id) {
+      soilEntries.delete(id);
+      soilLog.push(`remove:${id}`);
+    },
+  };
+  const mockVfx = {
+    FallingSoil({ preset, config, play }) {
+      const id = `MockSoil${nextSoilId++}`;
+      const normalized = NormalizeFallingSoil(config || {}, preset || "SoilCeilingShake");
+      soilEntries.set(id, { id, preset, config: normalized, time: 0, simulation: { paused: !play, Active: true } });
+      soilLog.push(`create:${id}:${preset}:${normalized.emitter.position.join(",")}`);
+      return { id };
+    },
+    particles: { FallingSoil: soilApi },
+  };
+  const soilDoc = {
+    schema: TIMELINE_V2_SCHEMA,
+    id: "TestFallingSoilTimeline",
+    mode: "setpiece",
+    durationS: 10,
+    tracks: [
+      {
+        id: "VfxSoil",
+        type: "vfx",
+        clips: [
+          {
+            t: 1.0, dur: 4.0, type: "fallingSoil", preset: "SoilCeilingShake",
+            x: 65.45, y: -0.74, z: 64.5,
+            config: { emitter: { width: 1.1, length: 2.0, seed: 42 } },
+          },
+        ],
+      },
+    ],
+  };
+  const mgr = new TimelineManager({
+    host: { vfx: mockVfx },
+    resolver: { groundAt: () => -2.52 },
+    groundAt: () => -2.52,
+  });
+  const dir = await mgr.Play(soilDoc, { startTime: 0 });
+  Check(soilEntries.size === 0, "落土片段开始前(t=0)不提前创建发射器");
+  mgr.Update(1.5); // t = 1.5 -> inside [1.0, 5.0)
+  Check(soilEntries.size === 1 && dir.State().fallingSoil === 1, "进入落土片段区间自动创建 FallingSoil 发射器");
+  const [[soilId, soilEntry]] = [...soilEntries.entries()];
+  Check(Math.abs(soilEntry.config.emitter.position[1] - (-0.74)) < 1e-6, "FallingSoil 发射器使用片段洞顶世界高度 y=-0.74");
+  dir.Seek(2.25);
+  Check(Math.abs(soilEntry.time - 1.25) < 1e-6 && soilEntry.simulation.paused === true, "Timeline Seek 同步确定性回放落土局部时间 (localT=1.25)");
+  dir.Resume();
+  Check(soilEntry.simulation.paused === false, "Timeline Resume 恢复未结束落土发射器");
+  // Mark finished so Resume must NOT restart it from 0
+  soilEntry.simulation.Active = false;
+  dir.Pause();
+  dir.Resume();
+  Check(soilEntry.simulation.paused === true, "已自然结束的落土发射器在 Resume 时不会被误重启");
+  dir.Seek(6.0); // past [1.0, 5.0)
+  Check(soilEntries.size === 0 && dir.State().fallingSoil === 0, "离开落土区间自动回收发射器");
+  dir.Seek(2.0);
+  Check(soilEntries.size === 1, "反向回跳进区间自动重建并 Seek 落土发射器");
+  mgr.Dispose();
+  Check(soilEntries.size === 0, "Dispose 彻底回收全部 FallingSoil 发射器无泄漏");
 }
 
 console.log(`TimelineDirectorTest: ${checks} 条全过`);

@@ -163,6 +163,8 @@ export class TimelineDirector {
     this.runtimeSignals = new Map();
     this.lastSignalKey = "";
     this.smoke = new Map();
+    this.fallingSoil = new Map();
+    this.discreteFallingSoil = new Set();
     this.timers = [];
     this.speaking = new Map();
     this.transientShake = { strength: 0, until: 0 };
@@ -475,12 +477,29 @@ export class TimelineDirector {
     if (!this.active) return false;
     this.paused = true;
     this.dialogue?.StopAll();
+    const soilApi = this.host.vfx?.particles?.FallingSoil;
+    if (soilApi) {
+      for (const entry of this.fallingSoil.values()) {
+        if (soilApi.entries?.has(entry.handleId)) {
+          try { soilApi.Pause(entry.handleId); } catch {}
+        }
+      }
+    }
     return true;
   }
 
   Resume() {
     if (!this.active) return false;
     this.paused = false;
+    const soilApi = this.host.vfx?.particles?.FallingSoil;
+    if (soilApi) {
+      for (const entry of this.fallingSoil.values()) {
+        const live = soilApi.entries?.get(entry.handleId);
+        if (live?.simulation?.paused && live.simulation.Active) {
+          try { soilApi.Play(entry.handleId); } catch {}
+        }
+      }
+    }
     return true;
   }
 
@@ -568,6 +587,7 @@ export class TimelineDirector {
       try { this.host.vfx?.RemoveSmokeSource?.(handle); } catch {}
     }
     this.smoke.clear();
+    this.ClearFallingSoil();
     this.fx?.Clear?.();
     this.flareTrack?.Clear?.();
     this.air?.Clear?.();
@@ -711,6 +731,9 @@ export class TimelineDirector {
       }
     }
 
+    // 4b. Continuous falling soil emitters (deterministic on Seek)
+    this.SyncFallingSoil(ev.activeFallingSoil || [], { seek });
+
     // 5. Fire crossed discrete markers (signals, audio, vfx, dialogue starts)
     if (fire) {
       const fired = CollectFiredMarkers(this.doc, from, t);
@@ -775,6 +798,7 @@ export class TimelineDirector {
       setSignal: (id, on) => { this.runtimeSignals.set(id, !!on); },
       playSfx: (name, pos, volume) => this.PlaySfx(name, pos, volume),
       fireFlare: (p) => { /* handled via FlareTrack */ void p; },
+      spawnFallingSoil: (p) => this.SpawnDiscreteFallingSoil(p),
       setInputLock: (lock) => { if (TIMELINE_INPUT_LOCKS.includes(lock)) this.inputLock = lock; },
       triggerShake: (strength, dur) => {
         this.transientShake = { strength, until: this.wallT + dur };
@@ -862,6 +886,104 @@ export class TimelineDirector {
     if (kind === "explosion") this.actions.Execute("vfx.explosion", c, actCtx);
     else if (kind === "muzzle") this.actions.Execute("vfx.muzzle", c, actCtx);
     else if (kind === "impact") this.actions.Execute("vfx.impact", c, actCtx);
+    else if (kind === "fallingSoil") this.actions.Execute("vfx.fallingSoil", c, actCtx);
+  }
+
+  ResolveFallingSoilConfig(spec) {
+    const cfg = spec?.config && typeof spec.config === "object"
+      ? JSON.parse(JSON.stringify(spec.config))
+      : {};
+    if (Number.isFinite(spec?.x) && Number.isFinite(spec?.z)) {
+      const y = Number.isFinite(spec.y)
+        ? spec.y
+        : (this.standAt(spec.x, spec.z) + (Number.isFinite(spec.h) ? spec.h : 1.8));
+      cfg.emitter = { ...(cfg.emitter || {}), position: [spec.x, y, spec.z] };
+    }
+    return cfg;
+  }
+
+  SyncFallingSoil(activeList, { seek = false } = {}) {
+    const vfx = this.host.vfx;
+    const soilApi = vfx?.particles?.FallingSoil;
+    if (!vfx?.FallingSoil || !soilApi) return;
+
+    const liveIds = new Set(activeList.map((s) => s.id));
+    for (const [id, entry] of this.fallingSoil) {
+      const exists = soilApi.entries?.has(entry.handleId);
+      if (!liveIds.has(id) || !exists) {
+        if (exists) {
+          try { soilApi.Remove(entry.handleId); } catch {}
+        }
+        this.fallingSoil.delete(id);
+      }
+    }
+
+    for (const s of activeList) {
+      let entry = this.fallingSoil.get(s.id);
+      const localT = Math.max(0, Math.min(120, Number(s.localT) || 0));
+      if (!entry) {
+        try {
+          const config = this.ResolveFallingSoilConfig(s);
+          const created = vfx.FallingSoil({
+            preset: s.preset || "SoilCeilingShake",
+            config,
+            play: !seek && !this.paused,
+          });
+          entry = { handleId: created.id, startedAt: s.startedAt };
+          this.fallingSoil.set(s.id, entry);
+          if (seek || localT > 0.08) {
+            soilApi.Seek(entry.handleId, localT);
+            if (!seek && !this.paused && soilApi.entries?.get(entry.handleId)?.simulation?.Active) {
+              soilApi.Play(entry.handleId);
+            }
+          }
+        } catch (error) {
+          console.warn("[TimelineDirector] fallingSoil create failed:", s.id, error);
+        }
+      } else if (seek) {
+        try {
+          soilApi.Seek(entry.handleId, localT);
+        } catch (error) {
+          console.warn("[TimelineDirector] fallingSoil seek failed:", s.id, error);
+        }
+      }
+    }
+  }
+
+  SpawnDiscreteFallingSoil(spec) {
+    const vfx = this.host.vfx;
+    if (!vfx?.FallingSoil) return null;
+    try {
+      const config = this.ResolveFallingSoilConfig(spec);
+      const created = vfx.FallingSoil({
+        preset: typeof spec?.preset === "string" ? spec.preset : "SoilCeilingShake",
+        config,
+        play: !this.paused,
+      });
+      if (created?.id) this.discreteFallingSoil.add(created.id);
+      return created;
+    } catch (error) {
+      console.warn("[TimelineDirector] discrete fallingSoil failed:", error);
+      return null;
+    }
+  }
+
+  ClearFallingSoil() {
+    const soilApi = this.host.vfx?.particles?.FallingSoil;
+    if (soilApi?.entries) {
+      for (const entry of this.fallingSoil.values()) {
+        if (soilApi.entries.has(entry.handleId)) {
+          try { soilApi.Remove(entry.handleId); } catch {}
+        }
+      }
+      for (const handleId of this.discreteFallingSoil) {
+        if (soilApi.entries.has(handleId)) {
+          try { soilApi.Remove(handleId); } catch {}
+        }
+      }
+    }
+    this.fallingSoil.clear();
+    this.discreteFallingSoil.clear();
   }
 
   PlaySfx(name, position, volume = 1) {
@@ -1675,6 +1797,7 @@ export class TimelineDirector {
       missingClips: [...this.missingClips],
       missingLines: [...this.missingLines],
       missingSfx: [...this.missingSfx],
+      fallingSoil: this.fallingSoil.size,
       errors: this.validation?.errors?.slice(0, 12) ?? [],
     };
   }

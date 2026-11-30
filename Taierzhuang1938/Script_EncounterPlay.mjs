@@ -945,6 +945,8 @@ export class EncounterPlay {
       host.vfx.Impact?.(spot,new THREE.Vector3(0,1,0),"brick",{weaponKind});
       host.vfx.Impact?.(spot,new THREE.Vector3(0,1,0),"dirt",{weaponKind});
       host.vfx.Tracer?.(spot,spot.clone().addScaledVector(direction,6),{kind:"nra"});
+      const warmSoil=host.vfx.FallingSoil?.({preset:"SoilCeilingShake",config:{emitter:{position:[spot.x,spot.y+1.4,spot.z]}},play:true});
+      if(warmSoil?.id)host.vfx.particles?.FallingSoil?.Seek?.(warmSoil.id,0.45);
       const prevAds=host.player.ads,prevWantAds=host.player.wantAds,prevFovT=host.ctx.adsFovT;
       try {
         host.player.ads=1;host.player.wantAds=true;host.ctx.adsFovT=1;

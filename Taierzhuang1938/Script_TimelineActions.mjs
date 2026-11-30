@@ -56,6 +56,7 @@ export const BUILTIN_TIMELINE_ACTIONS = Object.freeze([
   "vfx.muzzle",
   "vfx.impact",
   "vfx.flare",
+  "vfx.fallingSoil",
   "audio.playSfx",
   "audio.music",
   "audio.ambience",
@@ -175,6 +176,24 @@ export class TimelineActionRegistry {
 
     this.Register("vfx.flare", (p, ctx) => {
       ctx.fireFlare?.(p);
+    });
+
+    this.Register("vfx.fallingSoil", (p, ctx) => {
+      if (ctx.spawnFallingSoil) {
+        ctx.spawnFallingSoil(p);
+        return;
+      }
+      const vfx = ctx.host?.vfx;
+      if (!vfx?.FallingSoil) return;
+      const preset = typeof p.preset === "string" ? p.preset : "SoilCeilingShake";
+      const cfg = p.config && typeof p.config === "object" ? JSON.parse(JSON.stringify(p.config)) : {};
+      if (Number.isFinite(p.x) && Number.isFinite(p.z)) {
+        const y = Number.isFinite(p.y)
+          ? p.y
+          : ((ctx.standAt ? ctx.standAt(p.x, p.z) : 0) + (Number.isFinite(p.h) ? p.h : 1.8));
+        cfg.emitter = { ...(cfg.emitter || {}), position: [p.x, y, p.z] };
+      }
+      vfx.FallingSoil({ preset, config: cfg, play: true });
     });
 
     // --- Audio ---
