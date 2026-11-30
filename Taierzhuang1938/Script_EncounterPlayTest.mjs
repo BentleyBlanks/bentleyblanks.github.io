@@ -512,7 +512,7 @@ assert.equal(surface(0,0),0);assert.equal(surface(0,5),1);assert.equal(surface(0
   assert.match(fs.readFileSync(new URL("./Script_EncounterPlay.mjs", import.meta.url), "utf8"), /ExpandMissionAreaWithLiveAllies\(/, "EncounterPlay UpdateMissionArea must apply live-ally soft boundary tolerance");
  }
 
- // Interactive cooperative Donggua blanket drag + supine posture contract
+ // Interactive solo Donggua blanket drag + grip clamping + supine posture contract
  {
   const winterSpec = EncounterActorSpec({ id: "winter", kind: "quilt", side: "friend", pose: "wounded", p: [61.6, 64.6] });
   assert.equal(winterSpec.supine, true, "Wounded quilt actor defaults to supine face-up posture");
@@ -522,18 +522,28 @@ assert.equal(surface(0,0),0);assert.equal(surface(0,5),1);assert.equal(surface(0
   assert.equal(plan03a.beat.id, "03a", "Walking to cover without dragging Donggua must not advance 03a");
   assert.equal(plan03a.waiting, "drag", "Leaving Donggua behind reports waiting='drag'");
   const drag = new EncounterWinterDrag();
-  const s0 = drag.Step(0.05, { beat: plan03a.beat, gate: plan03a.gate, winterActor: { id: "winter", p: [61.6, 64.6] }, playerPos: [60.6, 65.1], hePos: [60.6, 64.1], goal });
+  const s0 = drag.Step(0.05, { beat: plan03a.beat, gate: plan03a.gate, winterActor: { id: "winter", p: [61.6, 64.6] }, playerPos: [60.6, 64.6], goal });
   assert.equal(s0.blanketVisible, true, "Blanket is visible in drag beat 03a");
-  assert.equal(s0.canGrab, true, "Player within reach can grab blanket corner");
+  assert.equal(s0.canGrab, true, "Player within reach can grab blanket corners");
   assert.equal(s0.dragging, false, "Not dragging until F is held");
   drag.SetKeyHeld(true);
-  const s1 = drag.Step(0.1, { beat: plan03a.beat, gate: plan03a.gate, winterActor: { id: "winter", p: [61.6, 64.6] }, playerPos: [58.6, 65.2], hePos: [60.5, 64.2], goal });
-  assert.equal(s1.dragging, true, "Holding F near blanket starts dragging");
-  assert.equal(s1.heHelping, true, "He Youtian beside head corner co-drags");
+  const s1 = drag.Step(0.1, { beat: plan03a.beat, gate: plan03a.gate, winterActor: { id: "winter", p: [61.6, 64.6] }, playerPos: [58.9, 64.7], goal });
+  assert.equal(s1.dragging, true, "Holding F near blanket starts solo drag");
   assert.ok(s1.position[0] < 61.6, "Moving while holding F pulls Donggua along the trench");
+  const grips = drag.GripSpec([58.9, 64.7]);
+  assert.ok(Array.isArray(grips.headL) && Array.isArray(grips.headR), "Solo drag pins both front corners to player hands");
+  // Even if Donggua hits an obstacle (canStand=false) and player pulls far, grips remain clamped near blanket corners
+  const blocked = drag.Step(0.1, { beat: plan03a.beat, gate: plan03a.gate, winterActor: { id: "winter", p: [61.6, 64.6] }, playerPos: [s1.position[0] - 2.4, s1.position[1]], goal, canStand: () => false });
+  assert.deepEqual(blocked.position, s1.position, "Blocked Donggua stays in place");
+  const clampedGrips = drag.GripSpec([s1.position[0] - 2.4, s1.position[1]]);
+  const [cLx, cLz] = drag.CornerPosition(1);
+  assert.ok(Math.hypot(clampedGrips.headL[0] - cLx, clampedGrips.headL[1] - cLz) <= drag.cfg.maxCornerPullM + 1e-6, "Grip target never stretches past maxCornerPullM to yank cloth off Donggua");
+  // Pulling past dropDistanceM releases cleanly instead of detaching cloth
+  const droppedFar = drag.Step(0.1, { beat: plan03a.beat, gate: plan03a.gate, winterActor: { id: "winter", p: [61.6, 64.6] }, playerPos: [s1.position[0] - 4.5, s1.position[1]], goal, canStand: () => false });
+  assert.equal(droppedFar.dragging, false, "Pulling past arm reach releases blanket cleanly");
   drag.SetKeyHeld(false);
-  const s2 = drag.Step(0.1, { beat: plan03a.beat, gate: plan03a.gate, winterActor: { id: "winter", p: [61.6, 64.6] }, playerPos: [55, 65.2], hePos: [60.5, 64.2], goal });
-  assert.equal(s2.dragging, false, "Releasing F immediately drops blanket corner to shoot");
+  const s2 = drag.Step(0.1, { beat: plan03a.beat, gate: plan03a.gate, winterActor: { id: "winter", p: [61.6, 64.6] }, playerPos: [55, 65.2], goal });
+  assert.equal(s2.dragging, false, "Releasing F immediately drops blanket corners to shoot");
   assert.deepEqual(s2.position, s1.position, "Donggua stays where dropped instead of sliding on a timer");
   plan03a.Step(0.1, goal, new Set(), { dragPosition: goal });
   assert.equal(plan03a.beat.id, "03b", "Dragging Donggua into the cover zone advances 03a -> 03b");

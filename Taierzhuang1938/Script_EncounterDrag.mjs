@@ -1,28 +1,28 @@
-// 遭遇战双人协同单被拖拽状态机（纯规则，零 three 依赖，零节拍硬编码）。
+// 遭遇战主角单人单被拖拽状态机（纯规则，零 three 依赖，零节拍硬编码）。
 //
 // 驱动依据完全来自关卡编排数据：
-//   - beat.winter === "drag"          ：需要玩家按住 [F] 与何有田共揪单被两角拖走冬瓜
+//   - beat.winter === "drag"          ：需要主角按住 [F] 双手揪住单被两角把冬瓜拖到掩体
 //   - beat.winter === "ground"        ：冬瓜留在刚拖到的位置，单被继续垫在身下，可随时交火
 //   - gate.action === "bandageWinter" ：冬瓜已铺好单被等待勒伤口，随后无缝进入拖拽段
 //
-// 拖拽动力学采用牵引系绳（tow-tether）模型：
-//   无论玩家面向前方往前拉（W）还是面向敌军后退拖（S），只要按住 [F] 移动，单被头端就会顺着
-//   牵引方向自然跟着走、过弯时平滑转向，并按地形/壕沟通行校验防穿墙。松开 [F] 立刻松手举枪。
+// 拖拽动力学采用中心牵引系绳（tow-tether）模型：
+//   主角按住 [F] 移动（前拉 W 或后退拖 S 均可）时，冬瓜与单被居中紧跟其后；
+//   两只抓角点严格限幅在单被实际头角附近，并配合布料质心锚定防止布料从冬瓜身下抽走。
+//   松开 [F] 立刻松手举枪，冬瓜停在原地。
 
 export const ENCOUNTER_DRAG = Object.freeze({
-  grabReachM: 3.2,
-  dropDistanceM: 4.8,
-  tetherLenM: 1.02,
+  grabReachM: 2.6,
+  dropDistanceM: 3.0,
+  tetherLenM: 0.88,
   headHalfLenM: 0.95,
   cornerHalfWidthM: 0.56,
-  playerSidePullM: 0.42,
-  maxDragSpeedMps: 3.6,
-  turnRateRadS: 5.0,
-  playerSpeedScale: 0.58,
-  heFollowAheadM: 1.02,
-  heReachGripM: 2.6,
-  playerGripForwardM: 0.34,
-  playerGripHeightM: 0.72,
+  handHalfSpanM: 0.36,
+  maxDragSpeedMps: 4.8,
+  turnRateRadS: 5.5,
+  playerSpeedScale: 0.66,
+  playerGripForwardM: 0.40,
+  playerGripHeightM: 0.56,
+  maxCornerPullM: 0.36,
   blanketBodyLiftM: 0.028,
 });
 
@@ -62,10 +62,6 @@ export class EncounterWinterDrag {
     this.position = [0, 0];
     this.yaw = 0;
     this.velocity = [0, 0];
-    this.playerSide = 1; // +1 = headL, -1 = headR
-    this.heHelping = false;
-    this.heTarget = null;
-    this.heYaw = 0;
     this.goal = null;
     this.startGoalDist = 0;
     this.distanceToPlayer = Infinity;
@@ -93,7 +89,6 @@ export class EncounterWinterDrag {
    *   winterActor   当前帧里的冬瓜演员（可空）
    *   hasCarriers   场上是否已有抬担架的老乡（有担架后单被退场）
    *   playerPos     [x, z]
-   *   hePos         [x, z] | null（何有田存活时传实时位置）
    *   goal          [x, z] | null（当前拖拽目标掩体中心）
    *   canStand      (x, z) => boolean（壕沟/障碍可站校验，默认恒 true）
    */
@@ -104,7 +99,6 @@ export class EncounterWinterDrag {
       winterActor = null,
       hasCarriers = false,
       playerPos = null,
-      hePos = null,
       goal = null,
       canStand = null,
     } = ctx;
@@ -122,8 +116,6 @@ export class EncounterWinterDrag {
       this.blanketVisible = false;
       this.dragBeat = false;
       this.dragging = false;
-      this.heHelping = false;
-      this.heTarget = null;
       this.canGrab = false;
       this.velocity = [0, 0];
       if (isStretcherOrCart) {
@@ -156,7 +148,7 @@ export class EncounterWinterDrag {
       this.startGoalDist = Math.max(1, Math.hypot(this.goal[0] - this.position[0], this.goal[1] - this.position[1]));
     }
 
-    const { fx, fz, lx, lz } = BlanketBasis(this.yaw);
+    const { fx, fz } = BlanketBasis(this.yaw);
     const headX = this.position[0] + fx * this.cfg.headHalfLenM;
     const headZ = this.position[1] + fz * this.cfg.headHalfLenM;
 
@@ -178,17 +170,12 @@ export class EncounterWinterDrag {
       }
     } else if (this.keyHeld && this.canGrab && playerPos) {
       this.dragging = true;
-      const sideDot = (playerPos[0] - this.position[0]) * lx + (playerPos[1] - this.position[1]) * lz;
-      this.playerSide = sideDot >= 0 ? 1 : -1;
     }
 
     const prevX = this.position[0], prevZ = this.position[1];
     if (this.dragging && playerPos && dt > 0) {
-      // 玩家在单被头端一侧（playerSide），中线锚点位于玩家向单被中线回偏一点的位置
-      const anchorX = playerPos[0] - lx * (this.playerSide * this.cfg.playerSidePullM);
-      const anchorZ = playerPos[1] - lz * (this.playerSide * this.cfg.playerSidePullM);
-      const tx = anchorX - this.position[0];
-      const tz = anchorZ - this.position[1];
+      const tx = playerPos[0] - this.position[0];
+      const tz = playerPos[1] - this.position[1];
       const tDist = Math.hypot(tx, tz);
       if (tDist > this.cfg.tetherLenM + 1e-4) {
         const ux = tx / tDist, uz = tz / tDist;
@@ -203,6 +190,14 @@ export class EncounterWinterDrag {
           this.position[0] = nx;
         } else if (ok(this.position[0], nz)) {
           this.position[1] = nz;
+        } else {
+          // 窄弯或贴壁时沿左右 ±35° 切线滑过，避免冬瓜被壕沟拐角卡死
+          for (const angle of [0.61, -0.61]) {
+            const c = Math.cos(angle), s = Math.sin(angle);
+            const sx = this.position[0] + (ux * c - uz * s) * pull * 0.85;
+            const sz = this.position[1] + (ux * s + uz * c) * pull * 0.85;
+            if (ok(sx, sz)) { this.position[0] = sx; this.position[1] = sz; break; }
+          }
         }
         const wantedYaw = Math.atan2(-ux, -uz);
         this.yaw = ApproachAngle(this.yaw, wantedYaw, this.cfg.turnRateRadS * dt);
@@ -215,28 +210,6 @@ export class EncounterWinterDrag {
       this.velocity = [0, 0];
     }
 
-    const b2 = BlanketBasis(this.yaw);
-    const heSide = -this.playerSide;
-    const okStand = (x, z) => (typeof canStand === "function" ? !!canStand(x, z) : true);
-    let heX = this.position[0] + b2.fx * this.cfg.heFollowAheadM + b2.lx * (heSide * this.cfg.cornerHalfWidthM);
-    let heZ = this.position[1] + b2.fz * this.cfg.heFollowAheadM + b2.lz * (heSide * this.cfg.cornerHalfWidthM);
-    if (!okStand(heX, heZ)) {
-      const innerX = this.position[0] + b2.fx * (this.cfg.heFollowAheadM + 0.15) + b2.lx * (heSide * 0.25);
-      const innerZ = this.position[1] + b2.fz * (this.cfg.heFollowAheadM + 0.15) + b2.lz * (heSide * 0.25);
-      if (okStand(innerX, innerZ)) { heX = innerX; heZ = innerZ; }
-      else { heX = this.position[0] + b2.fx * 0.8; heZ = this.position[1] + b2.fz * 0.8; }
-    }
-    this.heTarget = isDragBeat ? [heX, heZ] : null;
-    this.heYaw = this.yaw;
-
-    if (this.dragging && hePos) {
-      const headNowX = this.position[0] + b2.fx * this.cfg.headHalfLenM;
-      const headNowZ = this.position[1] + b2.fz * this.cfg.headHalfLenM;
-      this.heHelping = Math.hypot(hePos[0] - headNowX, hePos[1] - headNowZ) <= this.cfg.heReachGripM;
-    } else {
-      this.heHelping = false;
-    }
-
     this.distanceToGoal = this.goal
       ? Math.hypot(this.goal[0] - this.position[0], this.goal[1] - this.position[1])
       : Infinity;
@@ -244,22 +217,43 @@ export class EncounterWinterDrag {
     return this.State();
   }
 
-  /** 计算玩家与何有田当前对应的单被角键（headL / headR）与目标抓点（世界 XZ）。 */
+  /** 单被头端左右角的世界 XZ（side > 0 为 headL，side < 0 为 headR）。 */
+  CornerPosition(side) {
+    const { fx, fz, lx, lz } = BlanketBasis(this.yaw);
+    const s = side >= 0 ? 1 : -1;
+    return [
+      this.position[0] + fx * this.cfg.headHalfLenM + lx * (s * this.cfg.cornerHalfWidthM),
+      this.position[1] + fz * this.cfg.headHalfLenM + lz * (s * this.cfg.cornerHalfWidthM),
+    ];
+  }
+
+  /** 把手部抓点限制在单被对应头角的物理伸展半径内，防止拉扯把单被从冬瓜身下抽走。 */
+  ClampGripXZ(gx, gz, side) {
+    const [cx, cz] = this.CornerPosition(side);
+    const dx = gx - cx, dz = gz - cz;
+    const dist = Math.hypot(dx, dz);
+    const lim = this.cfg.maxCornerPullM;
+    if (dist <= lim || dist < 1e-6) return [gx, gz];
+    const k = lim / dist;
+    return [cx + dx * k, cz + dz * k];
+  }
+
+  /** 主角双手同时揪住单被头端两角的世界 XZ（各限幅在对应被角物理半径内）。 */
   GripSpec(playerPos) {
-    const playerKey = this.playerSide > 0 ? "headL" : "headR";
-    const heKey = this.playerSide > 0 ? "headR" : "headL";
     if (!this.dragging || !playerPos) {
-      return { playerKey, heKey, playerGripXZ: null, heHelping: false };
+      return { headL: null, headR: null };
     }
+    const { lx, lz } = BlanketBasis(this.yaw);
     const dx = this.position[0] - playerPos[0];
     const dz = this.position[1] - playerPos[1];
     const dist = Math.hypot(dx, dz) || 1;
     const step = Math.min(this.cfg.playerGripForwardM, dist * 0.45);
+    const midX = playerPos[0] + (dx / dist) * step;
+    const midZ = playerPos[1] + (dz / dist) * step;
+    const span = this.cfg.handHalfSpanM;
     return {
-      playerKey,
-      heKey,
-      playerGripXZ: [playerPos[0] + (dx / dist) * step, playerPos[1] + (dz / dist) * step],
-      heHelping: this.heHelping,
+      headL: this.ClampGripXZ(midX + lx * span, midZ + lz * span, 1),
+      headR: this.ClampGripXZ(midX - lx * span, midZ - lz * span, -1),
     };
   }
 
@@ -281,11 +275,9 @@ export class EncounterWinterDrag {
       dragBeat: this.dragBeat,
       dragging: this.dragging,
       canGrab: this.canGrab,
-      heHelping: this.heHelping,
       position: [this.position[0], this.position[1]],
       yaw: this.yaw,
       yawDeg: this.yaw * 180 / Math.PI,
-      playerSide: this.playerSide,
       distanceToPlayer: this.distanceToPlayer,
       distanceToGoal: this.distanceToGoal,
       progress: this.Progress(),

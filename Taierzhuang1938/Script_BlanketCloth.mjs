@@ -184,12 +184,17 @@ export class ClothGrid {
   }
 
   /** 推 dt 秒（按固定子步，最多 maxSubsteps 步）。 */
-  Step(dt) {
+  Step(dt, options = null) {
     if (!this.ready || !(dt > 0)) return 0;
     const cfg = this.cfg;
     const steps = Math.min(cfg.maxSubsteps, Math.max(1, Math.round(dt / cfg.substepS)));
     const h = Math.min(dt / steps, cfg.substepS * 1.5);
-    for (let s = 0; s < steps; s++) this._Substep(h);
+    this._grabSpeedMps = options && Number.isFinite(options.grabSpeedMps) ? options.grabSpeedMps : null;
+    try {
+      for (let s = 0; s < steps; s++) this._Substep(h);
+    } finally {
+      this._grabSpeedMps = null;
+    }
     return steps;
   }
 
@@ -209,7 +214,7 @@ export class ClothGrid {
       x[o] += v[o] * h; x[o + 1] += v[o + 1] * h; x[o + 2] += v[o + 2] * h;
     }
     // 锚点：以有限速度挪向目标，到了就贴住；硬钉的点直接放在锚点上
-    const maxMove = cfg.grabSpeedMps * h;
+    const maxMove = (Number.isFinite(this._grabSpeedMps) ? this._grabSpeedMps : cfg.grabSpeedMps) * h;
     for (const [i, pin] of this.pins) {
       const a = pin.anchor;
       _a.subVectors(pin.target, a);
@@ -354,6 +359,48 @@ export class ClothGrid {
     _d.crossVectors(_a, _c);
     _m.makeBasis(_a, _c, _d);
     return out.setFromRotationMatrix(_m);
+  }
+
+  /**
+   * 防止布料在极端拖拽/卡墙时从伤员身下整体抽走：量中央承重区质点的水平质心，
+   * 若偏离目标中心 (ax, az) 超过 maxDriftM，则把超出的水平偏移整体拉回（保持褶皱与抬角形态不变）。
+   */
+  AnchorCenter(ax, az, maxDriftM = 0.16) {
+    if (!this.ready || !Number.isFinite(ax) || !Number.isFinite(az)) return 0;
+    const x = this.x, p = this.p, inv = this.inv;
+    const r0 = Math.floor(this.rows * 0.28), r1 = Math.ceil(this.rows * 0.72);
+    const c0 = Math.floor(this.cols * 0.25), c1 = Math.ceil(this.cols * 0.75);
+    let sx = 0, sz = 0, count = 0;
+    for (let r = r0; r < r1; r++) for (let c = c0; c < c1; c++) {
+      const o = (r * this.cols + c) * 3;
+      sx += x[o]; sz += x[o + 2]; count += 1;
+    }
+    if (!count) return 0;
+    const cx = sx / count, cz = sz / count;
+    const dx = ax - cx, dz = az - cz;
+    const dist = Math.hypot(dx, dz);
+    if (dist <= maxDriftM) return dist;
+    const shift = dist - maxDriftM;
+    const ox = (dx / dist) * shift, oz = (dz / dist) * shift;
+    for (let i = 0; i < this.n; i++) {
+      if (inv[i] === 0) continue;
+      const o = i * 3;
+      x[o] += ox; x[o + 2] += oz;
+      p[o] += ox; p[o + 2] += oz;
+      if (x[o + 1] < this.groundY[i]) x[o + 1] = this.groundY[i];
+    }
+    // 仍在追赶手部目标的未贴住锚点一并跟移，避免下一子步被滞后的锚点往回拽
+    for (const [i, pin] of this.pins) {
+      if (pin.grabbed) continue;
+      pin.anchor.x += ox;
+      pin.anchor.z += oz;
+      if (pin.k >= 1) {
+        const o = i * 3;
+        x[o] = pin.anchor.x; x[o + 2] = pin.anchor.z;
+        p[o] = pin.anchor.x; p[o + 2] = pin.anchor.z;
+      }
+    }
+    return dist;
   }
 
   /** 取证：最高点、两头角的高度、最大拉长 / 压短比例、多少点贴地 / 被压住。 */

@@ -723,7 +723,7 @@ export class BlockoutPuppets {
     const ry = puppet.yawDeg * DEG;
     if (puppet.body) {
       puppet.body.visible = puppet.visible;
-      puppet.body.position.set(puppet.x, y, puppet.z);
+      puppet.body.position.set(puppet.x, y + (seat ? 0 : (puppet.unit.groundOffsetY || 0)), puppet.z);
       puppet.body.rotation.y = ry;
       const bed = puppet.body.userData.stretcher;
       if (bed) {
@@ -899,6 +899,16 @@ export class BlockoutPuppets {
         .catch((error) => { console.warn("[BlockoutPuppets] blanket model failed; blankets stay blocks", error); this.blanketAsset = false; return false; });
     }
     return Promise.resolve(this.blanketAsset);
+  }
+
+  /** 竹担架正式模型预读（供 EncounterPlay 在开局加载期预热，避免 04c 老乡接手时先闪体块）。 */
+  LoadStretcher() {
+    if (StretcherAssetGeometry()) return Promise.resolve(true);
+    if (!this.stretcherLoading) {
+      this.stretcherLoading = LoadStretcherAsset().then(() => true)
+        .catch((error) => { console.warn("[BlockoutPuppets] stretcher model failed; litters stay blocks", error); this.stretcherFailed = true; return false; });
+    }
+    return this.stretcherLoading;
   }
 
   /** 九四式正式模型预读（只读一次；失败记 false，之后不再试）。预克隆两份进池，避免运行时首次刷车同步克隆 85 个网格造成主线程顿卡。 */
@@ -1162,7 +1172,11 @@ export class BlockoutPuppets {
       }
     }
     for (const key of ["headL", "headR"]) if (gripAsset[key]) grips[key] = blanket.AssetPoint(gripAsset[key].x, gripAsset[key].y, gripAsset[key].z, new THREE.Vector3());
-    return { groundAt: this.groundAt, grips, colliders, wounds };
+    return {
+      groundAt: this.groundAt, grips, colliders, wounds,
+      ...(Array.isArray(external?.anchorCenter) ? { anchorCenter: external.anchorCenter, maxDriftM: external.maxDriftM } : {}),
+      ...(Number.isFinite(external?.grabSpeedMps) ? { grabSpeedMps: external.grabSpeedMps } : {}),
+    };
   }
 
   /**

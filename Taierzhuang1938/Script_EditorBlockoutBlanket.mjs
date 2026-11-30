@@ -166,7 +166,10 @@ export function CreateBlockoutBlanket(asset) {
       Grip(rig, grips, k, groundAt);
       if (dt > 0) {
         cloth.SampleGround(groundAt);
-        this.steps += cloth.Step(dt);
+        this.steps += cloth.Step(dt, Number.isFinite(env.grabSpeedMps) ? { grabSpeedMps: env.grabSpeedMps } : null);
+      }
+      if (Array.isArray(env.anchorCenter)) {
+        cloth.AnchorCenter(env.anchorCenter[0], env.anchorCenter[1], env.maxDriftM ?? 0.16);
       }
       rig.Apply();
       this.drag = cloth.pins.size ? 1 : 0;

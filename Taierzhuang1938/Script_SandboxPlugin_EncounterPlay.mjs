@@ -20,6 +20,7 @@ export function CreateEncounterPlayPluginInstance(h, options = {}) {
     OnKey: (detail) => runtime.OnKey(detail),
     // true = F 此刻归剧本动作：底部提示条不挂拾枪等内建 F 提示（Script_Main.UpdateContextualActionPrompts 读它）。
     OwnsInteractKey: () => runtime.OwnsInteractKey(),
+    ActionPrompts: () => runtime.ActionPrompts(),
     OnTankHit: (tankId, point, from) => runtime.OnTankHit(tankId, point, from),
     OnPlayerDown: () => runtime.Fail(),
     ViewportSize: () => runtime.view.Size(),

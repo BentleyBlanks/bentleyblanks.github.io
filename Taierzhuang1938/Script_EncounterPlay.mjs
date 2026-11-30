@@ -11,7 +11,7 @@ import { VillageStealthRules, VillageStealthAt, StageVillageCompanions } from ".
 import { SampleBeatRoute } from "./Scenes/FirstLevelEncounter/Script_LevelFlowGeometry.mjs";
 import { VillageStealthPlay } from "./Script_VillageStealthPlay.mjs";
 import { GroupPath } from "./Scenes/FirstLevelEncounter/Script_LevelFlowEncounter.mjs";
-import { BlockoutPuppets, XBotBodyCapsules } from "./Script_EditorBlockoutPuppets.mjs";
+import { BlockoutPuppets } from "./Script_EditorBlockoutPuppets.mjs";
 import { EncounterWinterDrag, ENCOUNTER_DRAG } from "./Script_EncounterDrag.mjs";
 import { SpeakingCastOptions } from "./Script_FirstLevelSpeakingCast.mjs";
 import { EncounterPlayView } from "./Script_EncounterPlayView.mjs";
@@ -165,7 +165,6 @@ export class EncounterPlay {
     this.artillery=new EncounterArtilleryRuntime(host,this.variant,{groundAt});
     this.winterDrag=new EncounterWinterDrag();
     this.dragHidViewmodel=false;
-    this.dragPromptKey="";
     this.blastHookInstalled=false;this.previousOnBlast=null;this.blastHandler=null;
     this.InstallBlastHook();
     this.view=this.isCampaign?CreateSingleViewportStub(host):new EncounterPlayView(host);
@@ -319,7 +318,7 @@ export class EncounterPlay {
   }
   BuildUi() {
     document.body.classList.add(this.isCampaign?"encounterCampaign":"encounterGame");
-    this.style=document.createElement("link");this.style.rel="stylesheet";this.style.href=new URL("./Style_EncounterPlay.css?v=20261201DongguaDrag",import.meta.url).href;document.head.append(this.style);
+    this.style=document.createElement("link");this.style.rel="stylesheet";this.style.href=new URL("./Style_EncounterPlay.css?v=20261201DongguaDragV2",import.meta.url).href;document.head.append(this.style);
     this.speech=new EncounterPlayDialogue(this.host,this.view,id=>{
       const position=this.Position(id),soldier=this.entries.get(id)?.soldier;
       return position?{position,pose:soldier?.stance}:null;
@@ -342,21 +341,12 @@ export class EncounterPlay {
     this.adrenalineHint=document.createElement("div");this.adrenalineHint.className="encounterAdrenalineHint";
     this.adrenalineHint.setAttribute("role","status");this.adrenalineHint.setAttribute("aria-live","polite");
     this.adrenalineHint.hidden=true;
-    this.dragPromptEl=document.createElement("div");this.dragPromptEl.className="encounterDragPrompt";
-    this.dragPromptEl.setAttribute("role","status");this.dragPromptEl.setAttribute("aria-live","polite");
-    this.dragPromptEl.hidden=true;
-    const dragHead=document.createElement("div");dragHead.className="encounterDragPromptHead";
-    this.dragBadgeEl=document.createElement("span");this.dragBadgeEl.className="encounterDragBadge";
-    this.dragTitleEl=document.createElement("span");this.dragTitleEl.className="encounterDragTitle";
-    dragHead.append(this.dragBadgeEl,this.dragTitleEl);
-    this.dragSubEl=document.createElement("div");this.dragSubEl.className="encounterDragSub";
-    this.dragBarEl=document.createElement("div");this.dragBarEl.className="encounterDragBar";this.dragBarEl.hidden=true;
-    this.dragBarFillEl=document.createElement("div");this.dragBarFillEl.className="encounterDragBarFill";
-    this.dragBarEl.append(this.dragBarFillEl);
-    this.dragPromptEl.append(dragHead,this.dragSubEl,this.dragBarEl);
     this.dragWorldTagEl=document.createElement("div");this.dragWorldTagEl.className="encounterDragWorldTag";
+    this.dragWorldTagKeyEl=document.createElement("kbd");this.dragWorldTagKeyEl.textContent="F";
+    this.dragWorldTagTextEl=document.createElement("span");
+    this.dragWorldTagEl.append(this.dragWorldTagKeyEl,this.dragWorldTagTextEl);
     this.dragWorldTagEl.hidden=true;
-    document.body.append(this.adrenalineEl,this.adrenalineHint,this.dragPromptEl,this.dragWorldTagEl);
+    document.body.append(this.adrenalineEl,this.adrenalineHint,this.dragWorldTagEl);
   }
   ShowAdrenalineUi(vignette,hintText="") {
     if(this.adrenalineEl)this.adrenalineEl.classList.toggle("on",!!vignette);
@@ -368,51 +358,48 @@ export class EncounterPlay {
   }
   ResetWinterDrag() {
     this.winterDrag?.Reset();
+    this.lastDragDropPos=null;
+    this.stretcherHandoff=null;
+    this.stretcherLiftY=0;
     if(this.host.player)this.host.player.carrySpeedScale=1;
     if(this.dragHidViewmodel&&this.host.viewmodel){
       if(!this._openingActive&&this.combatStarted&&!this.timelines?.IsBlockingInput?.())this.host.viewmodel.root.visible=true;
       this.dragHidViewmodel=false;
     }
-    this.dragPromptKey="";
-    if(this.dragPromptEl)this.dragPromptEl.hidden=true;
     if(this.dragWorldTagEl)this.dragWorldTagEl.hidden=true;
   }
   IsBlockingFire() {
     return !!this.winterDrag?.dragging;
+  }
+  ActionPrompts() {
+    if(!this.active||!this.ready||!this.combatStarted||this.openingActive||this.failed||this.plan.completed||this.officerDuel)return null;
+    const ui=this.plan.config.ui;
+    const drag=this.winterDrag;
+    if(drag?.dragBeat){
+      if(drag.dragging)return [{keys:"F",label:ui.dragActiveTitle,kind:"carry"}];
+      if(drag.canGrab)return [{keys:T("hud.key.holdF"),label:ui.dragHoldTitle,kind:"carry"}];
+      return null;
+    }
+    if(this.OwnsInteractKey()){
+      const action=this.plan.gate?.action||null;
+      const label=(action&&this.plan.config.actionLabels?.[action])||ui.interact.replace(/^F\s*·\s*/,"");
+      return [{keys:"F",label,kind:"interact"}];
+    }
+    return null;
   }
   BuildBlanketEnv() {
     const grips={headL:null,headR:null};
     const colliders=[];
     const player=this.host.player;
     const pPos=player?.position;
-    const heEntry=this.entries.get("he");
-    const heAlive=!!heEntry?.soldier?.alive;
     if(this.winterDrag.dragging&&pPos){
       const spec=this.winterDrag.GripSpec([pPos.x,pPos.z]);
-      if(spec.playerGripXZ){
-        const [gx,gz]=spec.playerGripXZ;
-        const gy=this.groundAt(gx,gz)+ENCOUNTER_DRAG.playerGripHeightM;
-        grips[spec.playerKey]=new THREE.Vector3(gx,gy,gz);
+      for(const key of ["headL","headR"]){
+        const pt=spec[key];
+        if(!pt)continue;
+        const gy=this.groundAt(pt[0],pt[1])+ENCOUNTER_DRAG.playerGripHeightM;
+        grips[key]=new THREE.Vector3(pt[0],gy,pt[1]);
       }
-      if(spec.heHelping&&heAlive){
-        const skin=heEntry.skin;
-        let heHand=null;
-        if(skin?.bones){
-          skin.container?.updateMatrixWorld?.(true);
-          const preferName=this.winterDrag.playerSide>0?"LeftHand":"RightHand";
-          const altName=this.winterDrag.playerSide>0?"RightHand":"LeftHand";
-          const bone=skin.bones.get(preferName)||skin.bones.get(altName);
-          if(bone)heHand=new THREE.Vector3().setFromMatrixPosition(bone.matrixWorld);
-        }
-        if(!heHand){
-          const hp=heEntry.soldier.position;
-          heHand=new THREE.Vector3(hp.x,this.groundAt(hp.x,hp.z)+ENCOUNTER_DRAG.playerGripHeightM,hp.z);
-        }
-        grips[spec.heKey]=heHand;
-      }
-    }
-    if(heAlive&&heEntry.skin){
-      colliders.push(...XBotBodyCapsules(heEntry.skin,{legsOnly:true}));
     }
     if(pPos){
       const py=this.groundAt(pPos.x,pPos.z);
@@ -422,64 +409,12 @@ export class EncounterPlay {
         r:0.18,press:false,carry:null,
       });
     }
-    return {explicitGrips:true,grips,colliders};
-  }
-  RenderDragUi(frame) {
-    if(!this.dragPromptEl)return;
-    const ui=this.plan.config.ui;
-    const hideAll=!this.active||!this.ready||!this.combatStarted||this.openingActive||this.failed||this.plan.completed||!!this.officerDuel;
-    if(hideAll){
-      if(!this.dragPromptEl.hidden)this.dragPromptEl.hidden=true;
-      if(this.dragWorldTagEl&&!this.dragWorldTagEl.hidden)this.dragWorldTagEl.hidden=true;
-      this.dragPromptKey="";
-      return;
-    }
-    const drag=this.winterDrag;
-    const action=this.plan.gate?.action||null;
-    const actionLabel=action&&this.plan.config.actionLabels?.[action];
-    let mode="",badge="",title="",sub="",pct=-1;
-    if(drag.dragBeat){
-      const goalDist=Number.isFinite(drag.distanceToGoal)?Math.max(0,Math.round(drag.distanceToGoal)):null;
-      const goalNote=goalDist!==null?` · 距掩体 ${goalDist} m`:"";
-      if(drag.dragging){
-        mode="active";
-        badge=ui.dragBadgeActive;
-        title=drag.heHelping?ui.dragActiveTitle:ui.dragSoloTitle;
-        sub=`${ui.dragActiveSub}${goalNote}`;
-        pct=Math.round(drag.Progress()*100);
-      }else if(drag.canGrab){
-        mode="hold";
-        badge=ui.dragBadgeHold;
-        title=ui.dragHoldTitle;
-        sub=`${ui.dragHoldSub}${goalNote}`;
-      }else{
-        mode="warn";
-        badge=ui.dragBadgeReturn;
-        const backDist=Number.isFinite(drag.distanceToPlayer)?Math.max(1,Math.round(drag.distanceToPlayer)):0;
-        title=`${ui.dragReturnTitle}（距离 ${backDist} m）`;
-        sub=ui.dragReturnSub;
-      }
-    }else if(actionLabel&&this.OwnsInteractKey()){
-      mode="hold";
-      badge="按 F";
-      title=actionLabel.replace(/^F\s*·\s*/,"");
-      sub=this.plan.beat.task||"";
-    }
-    const key=JSON.stringify([mode,badge,title,sub,pct]);
-    if(key===this.dragPromptKey)return;
-    this.dragPromptKey=key;
-    if(!mode){
-      this.dragPromptEl.hidden=true;
-      return;
-    }
-    this.dragPromptEl.hidden=false;
-    this.dragPromptEl.classList.toggle("active",mode==="active");
-    this.dragPromptEl.classList.toggle("warn",mode==="warn");
-    this.dragBadgeEl.textContent=badge;
-    this.dragTitleEl.textContent=title;
-    this.dragSubEl.textContent=sub;
-    this.dragBarEl.hidden=pct<0;
-    if(pct>=0)this.dragBarFillEl.style.width=`${pct}%`;
+    return {
+      explicitGrips:true,grips,colliders,
+      anchorCenter:[this.winterDrag.position[0],this.winterDrag.position[1]],
+      maxDriftM:0.12,
+      grabSpeedMps:9.0,
+    };
   }
   ProjectDragWorldTag() {
     if(!this.dragWorldTagEl)return;
@@ -491,7 +426,7 @@ export class EncounterPlay {
       return;
     }
     const [hx,hz]=drag.HeadPosition();
-    const hy=this.groundAt(hx,hz)+0.68;
+    const hy=this.groundAt(hx,hz)+0.72;
     const cam=this.host.camera;
     const v=new THREE.Vector3(hx,hy,hz).project(cam);
     if(v.z>1||v.z<-1||Math.abs(v.x)>1.05||Math.abs(v.y)>1.05){
@@ -503,8 +438,8 @@ export class EncounterPlay {
     const sy=(-v.y*0.5+0.5)*size.height;
     const ui=this.plan.config.ui;
     const dist=Number.isFinite(drag.distanceToPlayer)?Math.max(1,Math.round(drag.distanceToPlayer)):0;
-    const label=drag.canGrab?ui.dragWorldTag:`冬瓜（${dist} m）· ${ui.dragWorldTag}`;
-    if(this.dragWorldTagEl.textContent!==label)this.dragWorldTagEl.textContent=label;
+    const label=`${ui.dragWorldTag} ${dist} m`;
+    if(this.dragWorldTagTextEl.textContent!==label)this.dragWorldTagTextEl.textContent=label;
     this.dragWorldTagEl.style.left=`${sx.toFixed(1)}px`;
     this.dragWorldTagEl.style.top=`${sy.toFixed(1)}px`;
     this.dragWorldTagEl.hidden=false;
@@ -709,7 +644,7 @@ export class EncounterPlay {
       ?this.opening.Load().catch(error=>{console.warn("[EncounterPlay] Opening timeline unavailable, falling back to 02g",error);this.pendingOpening=false;this.combatStarted=true;})
       :null;
     const timelinePreload=this.timelines.PreloadDependencies([FIRST_LEVEL_BRIDGE_DEMO_TIMELINE_URL,FIRST_LEVEL_ENDING_TIMELINE_URL]);
-    await Promise.all([this.puppets.xbot.Load({preloadClips:combatClipFiles}),PreloadDeathLibrary(),sfxWarm,openingLoad,timelinePreload,this.puppets.LoadTankette(),this.puppets.LoadBlanket()]);
+    await Promise.all([this.puppets.xbot.Load({preloadClips:combatClipFiles}),PreloadDeathLibrary(),sfxWarm,openingLoad,timelinePreload,this.puppets.LoadTankette(),this.puppets.LoadBlanket(),this.puppets.LoadStretcher()]);
     if(this.disposed)return;
     if(!this.puppets.xbot.ready)throw new Error("Character library could not load");
     this.castTexturesReady??=PrepareCastTextures(this.puppets.xbot.kits,(done,total)=>
@@ -1327,26 +1262,6 @@ export class EncounterPlay {
     const {soldier,group,route}=entry;
     if(!soldier.alive||soldier.HasTag?.("timelineControlled"))return;
     if(this.officerDuel&&entry.actor.id==="openingOfficer"&&frame.beat.id==="02g")return;
-    if(entry.actor.id==="he"&&this.winterDrag?.dragBeat&&this.winterDrag.heTarget){
-      const [hx,hz]=this.winterDrag.heTarget;
-      const hDist=Math.hypot(hx-soldier.position.x,hz-soldier.position.z);
-      if(this.winterDrag.dragging){
-        this.host.ai.DirectActor(soldier,{
-          x:hx,z:hz,yaw:this.winterDrag.heYaw,forceYaw:true,
-          stance:1,combat:false,moving:hDist>0.28,speed:3.3,
-          arrivalRadius:0.25,allowCover:false,coverSlackM:0,suppressible:false,
-          tacticalRadiusM:0,fixBayonet:false,gazeYaw:0,gazePitch:0,
-        });
-        return;
-      }
-      this.host.ai.DirectActor(soldier,{
-        x:hx,z:hz,yaw:this.winterDrag.heYaw,forceYaw:false,
-        stance:1,combat:true,moving:hDist>0.75,speed:2.8,
-        arrivalRadius:0.55,allowCover:false,coverSlackM:0,suppressible:true,
-        tacticalRadiusM:0,fixBayonet:false,gazeYaw:0,gazePitch:0,
-      });
-      return;
-    }
     const cfg=this.plan.config;
     const reachM=this.stealth&&entry.actor.id==="liu"&&["09a","09b"].includes(frame.beat.id)?0.18:cfg.routeReachM;
     const current=frame.actors.find(a=>a.id===entry.actor.id);
@@ -1566,18 +1481,23 @@ export class EncounterPlay {
     const facts=[];for(const [fact,p] of this.pendingActions)if(!p.alive){facts.push(fact);this.pendingActions.delete(fact);}
     const beforeWinter=before.actors.find(a=>a.id==="winter")||null;
     const beforeCarriers=before.actors.some(a=>a.id==="carrier1"||a.id==="carrier2");
-    const heEntryBefore=this.entries.get("he");
-    const hePosBefore=heEntryBefore?.soldier?.alive?[heEntryBefore.soldier.position.x,heEntryBefore.soldier.position.z]:null;
     const dragGoal=before.beat?.winter==="drag"?this.plan.Area()?.center||null:null;
+    const curWinterGy=this.winterDrag.initialized
+      ?this.groundAt(this.winterDrag.position[0],this.winterDrag.position[1])
+      :this.groundAt(player.position.x,player.position.z);
     const canDragStand=(x,z)=>{
       const gy=this.groundAt(x,z);
       if(!Number.isFinite(gy))return false;
-      return !this.host.ai?.Blocked?.(x,z,gy);
+      if(Number.isFinite(curWinterGy)&&Math.abs(gy-curWinterGy)>0.65)return false;
+      return !this.host.ai?.Blocked?.(x,z,gy,{radius:0.25,height:0.55});
     };
     this.winterDrag.Step(dt,{
       beat:before.beat,gate:this.plan.gate,winterActor:beforeWinter,hasCarriers:beforeCarriers,
-      playerPos:[player.position.x,player.position.z],hePos:hePosBefore,goal:dragGoal,canStand:canDragStand,
+      playerPos:[player.position.x,player.position.z],goal:dragGoal,canStand:canDragStand,
     });
+    if(this.winterDrag.blanketVisible){
+      this.lastDragDropPos=[this.winterDrag.position[0],this.winterDrag.position[1]];
+    }
     if(this.winterDrag.dragging){
       player.carrySpeedScale=this.winterDrag.cfg.playerSpeedScale;
       if(this.host.viewmodel&&this.host.viewmodel.root.visible){
@@ -1647,6 +1567,41 @@ export class EncounterPlay {
     this.UpdateOfficerDuel(dt);
     const tankOverrides=this.tanks.Update(frame,dt,this.entries);
     this.artillery?.Update(dt,frame,{playerPos:player.position,stealthActive:!!(stealth.active||frame.stealth?.active)});
+    const frameCarriers=frame.actors.filter(a=>a.id==="carrier1"||a.id==="carrier2");
+    const frameWinter=frame.actors.find(a=>a.id==="winter")||null;
+    const onStretcher=frameCarriers.length>0&&!!frameWinter&&!frameWinter.parentId&&!this.winterDrag.blanketVisible;
+    let stretcherUnit=null;
+    if(onStretcher){
+      if(!this.stretcherHandoff){
+        this.stretcherHandoff={fromPos:this.lastDragDropPos?[...this.lastDragDropPos]:null,elapsed:0};
+      }
+      this.stretcherHandoff.elapsed+=Math.max(0,dt||0);
+      const carrierDown=frameCarriers.every(c=>c.pose==="dead");
+      const liftT=carrierDown?0:Math.min(1,this.stretcherHandoff.elapsed/2.2);
+      const liftEase=liftT*liftT*(3-2*liftT);
+      this.stretcherLiftY=0.74*liftEase;
+      let sx=frameWinter.p[0],sz=frameWinter.p[1];
+      if(this.stretcherHandoff.fromPos&&this.stretcherHandoff.elapsed<1.2){
+        const pt=this.stretcherHandoff.elapsed/1.2;
+        const pe=pt*pt*(3-2*pt);
+        sx=this.stretcherHandoff.fromPos[0]+(sx-this.stretcherHandoff.fromPos[0])*pe;
+        sz=this.stretcherHandoff.fromPos[1]+(sz-this.stretcherHandoff.fromPos[1])*pe;
+      }
+      const c1=frameCarriers.find(c=>c.id==="carrier1"),c2=frameCarriers.find(c=>c.id==="carrier2");
+      let syawDeg=0;
+      if(c1&&c2){
+        const cdx=c1.p[0]-c2.p[0],cdz=c1.p[1]-c2.p[1];
+        if(Math.hypot(cdx,cdz)>0.05)syawDeg=Math.atan2(-cdx,-cdz)*180/Math.PI;
+      }
+      stretcherUnit={
+        id:"winterStretcher",name:"冬瓜担架",kind:"litter",side:"civ",bearers:0,
+        x:sx,z:sz,yawDeg:syawDeg,stance:"stand",state:"down",visible:true,
+        groundOffsetY:this.stretcherLiftY,
+      };
+    }else{
+      this.stretcherHandoff=null;
+      this.stretcherLiftY=0;
+    }
     const units=frame.actors.filter(a=>a.id!=="player"&&!this.entries.has(a.id)&&!this.plan.groups.has(a.groupId)).map(a=>{
       const spec=EncounterActorSpec(a,frame.actors.find(parent=>parent.id===a.parentId),this.variant);
       if(a.side==="civilian"&&!spec.castId&&["person","child"].includes(a.kind))spec.castId=a.kind==="child"?"nier":"geng";
@@ -1679,6 +1634,11 @@ export class EncounterPlay {
         spec.z=this.winterDrag.position[1];
         spec.yawDeg=this.winterDrag.yaw*180/Math.PI;
         spec.groundOffsetY=ENCOUNTER_DRAG.blanketBodyLiftM;
+      }else if(a.id==="winter"&&stretcherUnit){
+        spec.x=stretcherUnit.x;
+        spec.z=stretcherUnit.z;
+        spec.yawDeg=stretcherUnit.yawDeg;
+        spec.groundOffsetY=0.08+this.stretcherLiftY;
       }
       if(spec.supine){
         spec.clip="WoundedSupineIdle";
@@ -1688,13 +1648,14 @@ export class EncounterPlay {
       }
       return spec;
     });
+    if(stretcherUnit)units.push(stretcherUnit);
     if(this.winterDrag.blanketVisible){
       units.push({
         id:"winterBlanket",name:"冬瓜单被",kind:"litter",side:"nra",bearers:0,
         x:this.winterDrag.position[0],z:this.winterDrag.position[1],
         yawDeg:this.winterDrag.yaw*180/Math.PI,
         stance:"stand",state:"down",visible:true,
-        dragSolo:!this.winterDrag.heHelping,
+        dragSolo:false,
         blanketEnv:this.BuildBlanketEnv(),
       });
     }
@@ -1845,11 +1806,11 @@ export class EncounterPlay {
     const p=this.host.player.position,end=this.plan.gate.retreat&&this.plan.interacted.has(this.plan.beat.id)?this.plan.beat.p.at(-1):this.plan.Area().center,distance=Math.hypot(p.x-end[0],p.z-end[1]);
     const actionLabel=this.plan.gate?.action&&this.plan.config.actionLabels?.[this.plan.gate.action];
     const dragHint=this.winterDrag?.dragBeat
-      ?(this.winterDrag.dragging?`${ui.dragBadgeActive} · ${ui.dragActiveSub}`:this.winterDrag.canGrab?`${ui.dragBadgeHold} · ${ui.dragHoldTitle}`:`${ui.dragReturnTitle} (${Math.max(1,Math.round(this.winterDrag.distanceToPlayer))} m)`)
+      ?(this.winterDrag.dragging?`距掩体 ${Math.max(0,Math.round(this.winterDrag.distanceToGoal))} m`:this.winterDrag.canGrab?`长按 F ${ui.dragHoldTitle}`:`${ui.dragReturnTitle} ${Math.max(1,Math.round(this.winterDrag.distanceToPlayer))} m`)
       :"";
     const hint=this.failed&&(stealthState?.active||this.noFireFailure)?ui.stealthRetry:stealthState?.locked?ui.stealthPull:this.stealth&&frame.beat.id==="09b"&&distance<=reachM&&!this.PartyAtEndpoint()?ui.waitParty:stealthState?.active&&frame.beat.id==="09b"&&this.stealth.exitStartedElapsed===null?ui.stealthWait:this.failed?ui.retry:this.plan.completed?ui.stop:
       dragHint||
-      (this.OwnsInteractKey()?(actionLabel||ui.interact):
+      (this.OwnsInteractKey()?(actionLabel?`F · ${actionLabel}`:ui.interact):
       this.plan.waiting==="combat"?ui.clear:this.plan.waiting==="drag"?ui.drag:this.plan.waiting==="event"?ui.event:this.plan.waiting==="escort"?ui.escort:this.plan.waiting==="departure"?ui.departure:distance>reachM?ui.reach+" "+distance.toFixed(0)+" m":"");
     const dialogue=EncounterDialogueLines(this.plan,frame,{failed:this.failed,exit:!!(this.stealth&&this.stealth.exitStartedElapsed!==null),
       interact:this.OwnsInteractKey()&&!this.winterDrag?.dragBeat});
@@ -1862,7 +1823,6 @@ export class EncounterPlay {
       }
     }
     this.speech.Set(frame,dialogue);
-    this.RenderDragUi(frame);
     const actions=this.host.hud.el?.actions?.textContent?.trim()||"";
     const notice=this.host.hud.el?.hint?.classList.contains("on")?this.host.hud.el.hint.textContent.trim():"";
     const help=(this.failed?[hint]:[hint,actions,notice]).filter(Boolean).join(" · ");
@@ -1940,7 +1900,7 @@ export class EncounterPlay {
         bubbles:[],
       }
       :this.speech.State();
-    return {...this.plan.State(),mode:this.mode,hostId:this.hostId,active:this.active,paused:this.paused,starting:this.starting,initialized:this.initialized,ready:this.ready&&!this.starting,opening:this.openingActive,pendingOpening:this.pendingOpening,openingState,timelines:this.timelines?.State()||null,hints,dialogue,error:this.error||null,missingCharacters:[...(this.missingCharacters||[])],failed:this.failed,stealth:this.stealth?this.stealth.state:(this.plan.Frame().stealth||null),missionArea:this.areaGuard?.State()??null,drag:this.winterDrag?.State()??null,blanket:this.puppets?.Probe?.("winterBlanket")?.blanketCloth??null,layout:this.view.count,view:this.view.State(),music:this.music,alive:this.AliveIds().size,actors:this.Actors(),tanks:this.tanks?.State()||[],artillery:this.artillery?.State()||[],signals:this.sceneSignals||[]};
+    return {...this.plan.State(),mode:this.mode,hostId:this.hostId,active:this.active,paused:this.paused,starting:this.starting,initialized:this.initialized,ready:this.ready&&!this.starting,opening:this.openingActive,pendingOpening:this.pendingOpening,openingState,timelines:this.timelines?.State()||null,hints,dialogue,error:this.error||null,missingCharacters:[...(this.missingCharacters||[])],failed:this.failed,stealth:this.stealth?this.stealth.state:(this.plan.Frame().stealth||null),missionArea:this.areaGuard?.State()??null,drag:this.winterDrag?.State()??null,blanket:this.puppets?.Probe?.("winterBlanket")?.blanketCloth??null,stretcher:this.stretcherHandoff?{active:true,liftY:+this.stretcherLiftY.toFixed(3),elapsed:+this.stretcherHandoff.elapsed.toFixed(2),model:this.puppets?.Probe?.("winterStretcher")?.model??null}:null,layout:this.view.count,view:this.view.State(),music:this.music,alive:this.AliveIds().size,actors:this.Actors(),tanks:this.tanks?.State()||[],artillery:this.artillery?.State()||[],signals:this.sceneSignals||[]};
   }
   CapturesInput() {
     return !this.active || this.paused || this.starting || !this.ready || this.openingActive || !this.combatStarted || this.failed || !!this.stealth?.CapturesInput()
@@ -1952,7 +1912,6 @@ export class EncounterPlay {
     this.failed=true;
     this.winterDrag?.Release();
     if(this.host.player)this.host.player.carrySpeedScale=1;
-    if(this.dragPromptEl)this.dragPromptEl.hidden=true;
     if(this.dragWorldTagEl)this.dragWorldTagEl.hidden=true;
     this.host.hud.SetMissionArea?.(null);
     this.host.audio.Music(null,{fadeOut:0.2});
@@ -2067,7 +2026,7 @@ export class EncounterPlay {
     this.entries.clear();this.puppets.Dispose();if(this.onMessage)window.removeEventListener("message",this.onMessage);
     this.retiredMaterials.Flush();
     this.areaGuard?.Reset();this.areaFailure=null;this.host.hud.SetMissionArea?.(null);
-    this.speech.Dispose();this.failureCard.remove();this.adrenalineEl?.remove();this.adrenalineHint?.remove();this.dragPromptEl?.remove();this.dragWorldTagEl?.remove();this.style.remove();
+    this.speech.Dispose();this.failureCard.remove();this.adrenalineEl?.remove();this.adrenalineHint?.remove();this.dragWorldTagEl?.remove();this.style.remove();
     document.body.classList.remove("encounterGame","encounterCampaign","encounterOpening");
   }
 }
