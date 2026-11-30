@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v108b
+## 当前交付版 v109
 
-游戏使用 `511-rear-rim-recess-108b`。近景 79,984 三角，普通 NPC 75,376 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-stock-and-bands-109`。近景 79,984 三角，普通 NPC 75,376 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 木材染色、清漆与钢箍亮带 · v109
+
+用第 20、49、61、65 张照片核对托尾两侧、顶部和前托，分区修正木色与清漆反光。第 7、66 张用于复核中箍两侧的旧木纹和护木颜色。中箍外弧重算法线与切线，使高光在转面上连续移动。两道钢箍分别调整底色和粗糙度，在同机位的近轴补光和漫射光下复核。分段重建使用 `Script_Type38StockAndBands.py --input <v108b 资产目录> --output <输出目录>`。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [材质重建脚本](../../_blender/Script_Type38StockAndBands.py)
 
 ## 尾盘外缘凹口 · v108b
 
