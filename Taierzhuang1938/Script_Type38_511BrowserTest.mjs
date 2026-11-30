@@ -247,7 +247,17 @@ try{
    for(let i=0;i<rgba.length;i+=28)if(rgba[i+1]>0&&rgba[i+2]>170)rough.push(rgba[i+1]);
    const collarRough={count:rough.length,median:Median(rough)};
    Read(face.map.image);
-   const cupColor=Patch(.408,.48,0),dotColor=Patch(.387,.28,0);
+   const cupColor=Patch(.408,.48,0);
+   // A fixed UV can land on either the polished tip or an oxidized groove
+   // after rebaking the radial engraving. Measure the entire middle annulus.
+   const colors=ctx.getImageData(0,0,canvas.width,canvas.height).data,faceColors=[];
+   for(let pixel=0;pixel<canvas.width*canvas.height;pixel+=17){
+    const u=(pixel%canvas.width+.5)/canvas.width,v=(Math.floor(pixel/canvas.width)+.5)/canvas.height;
+    const r=Math.hypot((u-.408)/.29,(v-.48)/.40);
+    if(r>.32&&r<.72)faceColors.push(colors[pixel*4]);
+   }
+   const dotColor=Median(faceColors);
+   const colorLow=faceColors[Math.floor(.1*faceColors.length)],colorHigh=faceColors[Math.floor(.9*faceColors.length)];
    Read(face.roughnessMap.image);
    const {width,height}=canvas;
    const ao=ctx.getImageData(0,0,width,height).data;
@@ -261,14 +271,16 @@ try{
     if(value<221)beadAo.cavity++;
     if(value>243)beadAo.open++;
    }
-   return {collarRough,cupColor,dotColor,cupRough:Patch(.408,.48,1),rimRough:Patch(.4573,.48,1),
+   return {collarRough,cupColor,dotColor,colorLow,colorHigh,cupRough:Patch(.408,.48,1),rimRough:Patch(.4573,.48,1),
     dotRough:Patch(.387,.28,1),cupMetal:Patch(.408,.48,2),dotMetal:Patch(.387,.28,2),beadAo};
   });
-  const {collarRough,cupColor,dotColor,cupRough,rimRough,dotRough,cupMetal,dotMetal,beadAo}=evidence.rearSteel;
+  const {collarRough,cupColor,dotColor,colorLow,colorHigh,cupRough,rimRough,dotRough,cupMetal,dotMetal,beadAo}=evidence.rearSteel;
   assert(collarRough.count>100&&collarRough.median>120&&collarRough.median<165,
    'the collar needs a broad satin highlight');
   assert(cupColor>=112&&cupColor<=148&&dotColor-cupColor>6&&dotColor-cupColor<33,
    'the shaded center must read as steel beside the brighter radial facets');
+  assert(colorHigh-colorLow>18&&colorHigh>cupColor+20,
+   'the face must contain distinct dark groove and burnished crest tones');
   assert(cupRough>=124&&cupRough<=157&&cupRough-rimRough>16&&dotRough<143&&
     cupMetal>=180&&cupMetal<=210&&dotMetal-cupMetal>20,
    'the recessed face needs a satin center and a narrower polished ring');

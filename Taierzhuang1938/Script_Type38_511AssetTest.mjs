@@ -345,6 +345,30 @@ rearShell.computeBoundingBox();
 const shellBox=rearShell.boundingBox,shellRadius=(shellBox.max.y-shellBox.min.y)/2;
 const tailFace=contract.tailFace;
 const shellWidth=shellBox.max.x-shellBox.min.x;
+// Compare the visible face itself to the adjoining tube. Measuring only
+// the widest point of the bulging sidewall allowed a smaller face to pass.
+const diskFaceBox=new THREE.Box2(),diskBaseBox=new THREE.Box2(),diskPoint=new THREE.Vector2();
+const facePositions=rearShell.attributes.position,faceUv=rearShell.attributes.uv;
+for(let index=0;index<facePositions.count;index++){
+ diskPoint.set(facePositions.getX(index),facePositions.getY(index));
+ if(faceUv.getX(index)<.74)diskFaceBox.expandByPoint(diskPoint);
+ if(faceUv.getX(index)>.74&&faceUv.getY(index)>.89)diskBaseBox.expandByPoint(diskPoint);
+}
+const tubeGeometry=FindPart('T38_435F2_IndependentTailNeckExterior').geometry;
+tubeGeometry.computeBoundingBox();
+const tubeBox=tubeGeometry.boundingBox;
+for(const [dimension,axis] of ['x','y'].entries()){
+ const faceSpan=diskFaceBox.max[axis]-diskFaceBox.min[axis];
+ const tubeSpan=tubeBox.max[axis]-tubeBox.min[axis];
+ const baseSpan=diskBaseBox.max[axis]-diskBaseBox.min[axis];
+ assert(faceSpan/tubeSpan>1.15 && faceSpan/baseSpan>1.15,
+  'the knurled disk must visibly overhang both the short tube and the rear edge of the disk');
+ assert(baseSpan/faceSpan>.72,'the rear return must retain a substantial shoulder');
+ assert(Math.min(tubeBox.min[axis]-diskFaceBox.min[axis],diskFaceBox.max[axis]-tubeBox.max[axis])>.035*faceSpan,
+  'both sides of the disk must stand proud of the adjoining tube');
+ assert(Math.abs(contract.rearDiskStep.faceToTube[dimension]-faceSpan/tubeSpan)<1e-5);
+ assert(Math.abs(contract.rearDiskStep.faceToBase[dimension]-faceSpan/baseSpan)<1e-5);
+}
 const coverBox=new THREE.Box3();
 for(const part of crownParts){
   part.geometry.computeBoundingBox();
@@ -352,28 +376,26 @@ for(const part of crownParts){
 }
 const widthToCover=shellWidth/(coverBox.max.x-coverBox.min.x);
 assert(widthToCover>.87&&widthToCover<.94,'the disk must be narrower than the cover in the overhead reference');
-assert(Math.abs(contract.rearRimRecess.widthToCover-widthToCover)<1e-5);
+assert(Math.abs(contract.rearDiskStep.widthToCover-widthToCover)<1e-5);
+assert(contract.rearDiskStep.clearanceSamples>80_000);
 assert(tailFace.clearanceSamples>80_000);
 const transverseRadius=shellRadius*tailFace.widthScale;
 const shellCenterY=(shellBox.max.y+shellBox.min.y)/2,shellCenterX=shellBox.max.x-transverseRadius;
 const surfaceDepth=[],rimDepth=[];
-let rearBaseRadius=0;
 for(let index=0;index<rearShell.attributes.position.count;index++){
  const vertices=rearShell.attributes.position;
  const horizontal=(vertices.getX(index)-shellCenterX)/transverseRadius,vertical=(vertices.getY(index)-shellCenterY)/shellRadius;
  const depth=vertices.getZ(index),radius=Math.hypot(horizontal,vertical);
- if(Math.abs(depth-shellBox.min.z)<1e-6)rearBaseRadius=Math.max(rearBaseRadius,radius);
  if(depth<shellBox.max.z-shellRadius*.20)continue;
  if(radius<.06)surfaceDepth.push(depth);
  if(radius>.16&&radius<.19)rimDepth.push(depth);
 }
 assert.equal(rearShell.index.count/3,3168);
 const sidewallToFace=(shellBox.max.z-shellBox.min.z)/(2*shellRadius);
-assert(sidewallToFace>.35&&sidewallToFace<.40,'the rear disk needs the sidewall depth visible in the overhead reference');
-assert(Math.abs(contract.receiverProfile.sidewallToFace-sidewallToFace)<1e-5);
+assert(sidewallToFace>.39&&sidewallToFace<.47,'the thicker display band must retain a shallow disk profile');
+assert(Math.abs(contract.rearDiskStep.sidewallToFace-sidewallToFace)<1e-5);
 assert(Math.abs(compactTail.sidewallToFace-contract.receiverProfile.previousSidewallToFace)<1e-5);
 assert(Math.abs(photo.sidewallToFace-contract.receiverProfile.previousSidewallToFace)<1e-5);
-assert(rearBaseRadius>.88&&rearBaseRadius<.96,'the rear disk needs a broad shoulder with a slight taper');
 function FaceIndexAt(u,v){
  const uv=rearShell.attributes.uv;
  let closest=Infinity,match=0;
@@ -384,15 +406,68 @@ function FaceIndexAt(u,v){
  return match;
 }
 const rearPosition=rearShell.attributes.position;
+// Project the actual game mesh onto the marked 170-pixel album #44 crop.
+// Both versions use the same camera and the centre of the face as anchor.
+const markedRight=new THREE.Vector3(.7874322,.4139807,.4566951);
+const markedUp=new THREE.Vector3(.0687486,.6772995,-.7324882);
+const faceAnchor=new THREE.Vector3().fromBufferAttribute(rearPosition,FaceIndexAt(.408,.48));
+const projected=Array.from({length:rearPosition.count},(_,index)=>{
+ const local=new THREE.Vector3().fromBufferAttribute(rearPosition,index).sub(faceAnchor);
+ return new THREE.Vector2(95.2482+3846.47788*local.dot(markedRight),88.0142-3846.47788*local.dot(markedUp));
+});
+const guideStart=new THREE.Vector2(70.23,15.90),guideEnd=new THREE.Vector2(87.59,44.18);
+const guide=guideEnd.clone().sub(guideStart).normalize(),perpendicular=new THREE.Vector2(-guide.y,guide.x);
+let firstSteel=Infinity,firstEngraving=Infinity;
+for(let index=0;index<rearShell.index.count;index+=3){
+ const triangle=[0,1,2].map(corner=>rearShell.index.getX(index+corner));
+ const faceChart=triangle.every(v=>faceUv.getX(v)<.74);
+ for(let corner=0;corner<3;corner++){
+  const a=projected[triangle[corner]].clone().sub(guideStart);
+  const b=projected[triangle[(corner+1)%3]].clone().sub(guideStart);
+  const da=a.dot(perpendicular),db=b.dot(perpendicular);
+  if((da>0)===(db>0))continue;
+  const hit=a.lerp(b,da/(da-db)).dot(guide);
+  firstSteel=Math.min(firstSteel,hit);
+  if(faceChart)firstEngraving=Math.min(firstEngraving,hit);
+ }
+}
+assert(Math.abs(firstSteel)<1.4&&Math.abs(firstEngraving-33.2)<1.4&&Math.abs(firstEngraving-firstSteel-33.2)<1.3,
+ 'the visible side band must span the marked ticks on the reference');
+function CheckTracedArc(row,trace){
+ const start=row*73+Number(row>=13);
+ const ink=trace.map(([x,y])=>new THREE.Vector2(x,y));
+ function DistanceToLine(point,line){
+  let best=Infinity;
+  for(let i=1;i<line.length;i++){
+   const edge=line[i].clone().sub(line[i-1]);
+   const fraction=THREE.MathUtils.clamp(point.clone().sub(line[i-1]).dot(edge)/edge.lengthSq(),0,1);
+   best=Math.min(best,point.distanceTo(line[i-1].clone().addScaledVector(edge,fraction)));
+  }
+  return best;
+ }
+ const actual=projected.slice(start+31,start+43);
+ const errors=[...actual.map(p=>DistanceToLine(p,ink)),...ink.map(p=>DistanceToLine(p,actual))];
+ assert(Math.max(...errors)<1.6,'both edges of the curved recess must follow the reference trace');
+}
+CheckTracedArc(12,[[35.8,83.2],[39,85.6],[43.8,86.4],[47.8,85.6],[53.1,83.2],[57.9,80],[61.5,75.6],[63.9,70.3],[65.1,64.7],[63.5,59.1]]);
+CheckTracedArc(20,[[21.3,59.5],[25.7,57.9],[31,55.5],[35.8,52.3],[39.8,47.8],[42.6,43],[44.2,38.2]]);
 const relief=(rearPosition.getZ(FaceIndexAt(.577,.171))-rearPosition.getZ(FaceIndexAt(.239,.171)))/(shellBox.max.z-shellBox.min.z);
 assert(Math.abs(relief)<.045,'the rear disk face must remain continuous across the textured field');
 // Intersect the projected triangle edges with three parallel lines across
 // the opening. The furthest intersection is the actual visible silhouette.
-const medallionCenter=FaceIndexAt(.408,.48);
+// Use the silhouette center: the dimple is forward on the crowned face.
+const profileCenterX=(shellBox.min.x+shellBox.max.x)/2;
+const profileCenterY=(shellBox.min.y+shellBox.max.y)/2;
+const rimPoint=index=>new THREE.Vector2((rearPosition.getX(index)-profileCenterX)/(shellWidth/2),
+                                        (rearPosition.getY(index)-profileCenterY)/shellRadius);
+const lipA=rimPoint(12*73+31),lipB=rimPoint(12*73+42);
+const acrossLip=lipB.clone().sub(lipA).normalize();
+const outwardLip=new THREE.Vector2(acrossLip.y,-acrossLip.x);
+if(outwardLip.dot(lipA)<0)outwardLip.negate();
 const rimProjection=Array.from({length:rearPosition.count},(_,index)=>{
- const x=(rearPosition.getX(index)-rearPosition.getX(medallionCenter))/(shellWidth/2);
- const y=(rearPosition.getY(index)-rearPosition.getY(medallionCenter))/shellRadius;
- return {across:.673*x+.74*y,outward:-.74*x+.673*y};
+ const x=(rearPosition.getX(index)-profileCenterX)/(shellWidth/2);
+ const y=(rearPosition.getY(index)-profileCenterY)/shellRadius;
+ return {across:acrossLip.x*x+acrossLip.y*y,outward:outwardLip.x*x+outwardLip.y*y};
 });
 function OuterRimAt(offset){
  let outer=-Infinity;
@@ -408,7 +483,8 @@ function OuterRimAt(offset){
  assert(Number.isFinite(outer),'medallion silhouette must cross each sample line');
  return outer;
 }
-const rimFloor=OuterRimAt(0),rimLips=Math.min(OuterRimAt(-.44),OuterRimAt(.44));
+const leftLip=acrossLip.dot(lipA),rightLip=acrossLip.dot(lipB);
+const rimFloor=OuterRimAt((leftLip+rightLip)/2),rimLips=Math.min(OuterRimAt(leftLip),OuterRimAt(rightLip));
 assert(rimLips-rimFloor>.12,'the notch floor must lie inside both lips in the untextured silhouette');
 assert(surfaceDepth.length&&rimDepth.length&&Math.max(...rimDepth)-Math.max(...surfaceDepth)>shellRadius*.023,
  'central depression and rim must exist in vertex positions, independent of the normal map');

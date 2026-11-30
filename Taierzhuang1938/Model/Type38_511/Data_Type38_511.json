@@ -1,9 +1,9 @@
 {
   "schema": "Type38_511RuntimeSource",
-  "version": 195,
+  "version": 199,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "a83d1b794a443af993b13e0e52cbb2137693b4f07361c1e3f8e083c19d36a86f",
+  "runtimeSha256": "8cb42d0f5127b034d2152b8889c3a2d7c5cfc0d2107d85f3eb94da1045e95ecf",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
   "triangles": 79984,
@@ -244,14 +244,14 @@
     {
       "index": 35,
       "name": "Texture_Type38_CoverBatch14_baseColorTexture",
-      "bytes": 1252133,
-      "sha256": "cb7c49f859f6eea9bdeaee91e9e61db90339e8b5cbdf3436be3c9ade092e0eda"
+      "bytes": 1255071,
+      "sha256": "e200e4070a31c7961c555a1572923ee4bd163594510aff4d1ba4ae65d6e95b60"
     },
     {
       "index": 36,
       "name": "Texture_Type38_CoverBatch14_metallicRoughnessTexture",
-      "bytes": 1282398,
-      "sha256": "a753539fa912097361deeb83db299692d2cbbfaa593884d38e4fff93aaa0bc02"
+      "bytes": 1282643,
+      "sha256": "d31a712b5c908d74c0fd30b7908efebeee661507b662bf46157405770d7322f3"
     },
     {
       "index": 37,
@@ -298,8 +298,8 @@
     {
       "index": 44,
       "name": "Texture_Type38Sample35Orm",
-      "bytes": 246002,
-      "sha256": "6b82cec7a5307a2a0a3ed2227210bb2e2ebe49d185937e99925bb304101dcfd9"
+      "bytes": 242717,
+      "sha256": "88f1a40bca38674992337d2a83f941cb5dec45ef086de5bb829e241e1befa12b"
     },
     {
       "index": 45,
@@ -310,14 +310,14 @@
     {
       "index": 46,
       "name": "Texture_Type38Sample36Base",
-      "bytes": 680276,
-      "sha256": "02509cc873b0147b5dcf7e601a7abcca83d754cb40742e29dd0b49ab6e227d1b"
+      "bytes": 686580,
+      "sha256": "8c508711aaf9552148db542c924a98f8a8b72a1271c1975c11330c9bffda0b0b"
     },
     {
       "index": 47,
       "name": "Texture_Type38Sample36Orm",
-      "bytes": 694166,
-      "sha256": "49cb20a77694fe16ea6719b97a97f7667d1d663775c352d06336e0d877f97c18"
+      "bytes": 692108,
+      "sha256": "8774ff551302c6aa4be6f599451dc0e8be3ffa4f1844e1e82ea0c2f04b26ff77"
     },
     {
       "index": 48,
@@ -334,26 +334,26 @@
     {
       "index": 50,
       "name": "Texture_Type38Sample37Normal",
-      "bytes": 221776,
-      "sha256": "4136ef6a7325395c6554de114139f6c639cadd340813ed3dd87222b8fe56733d"
+      "bytes": 823840,
+      "sha256": "29e5d254a631446064256bf190a24320fe129b4dcb808cac00f423073023008e"
     },
     {
       "index": 51,
       "name": "Texture_Type38Sample37Base",
-      "bytes": 171178,
-      "sha256": "0ebf384fcba601da061768e36f2fe57b840b7872a2b3953619370576a8478e6e"
+      "bytes": 447148,
+      "sha256": "9cfa9935dc5246a44c04e6c2a6a52580d602f3885c29e6044def421e7d8818be"
     },
     {
       "index": 52,
       "name": "Texture_Type38Sample37Orm",
-      "bytes": 236153,
-      "sha256": "d90e66fee002696d2e4e9d8050c5247fc13941481199bd12a6781f94da6fb9b3"
+      "bytes": 680273,
+      "sha256": "48b4b3c46a0bf8c57d72a8560cdd7303836953b9df4009b987f2eaafa0212e72"
     },
     {
       "index": 53,
       "name": "Texture_Type38Sample38Surface",
-      "bytes": 2278289,
-      "sha256": "73c04473a9e26fe2f3ee32cab8a3bcf542d8d7a1d170a726bdc9982500590ea8"
+      "bytes": 2418256,
+      "sha256": "270189a5cc8c5764b817f6f068eaf9524eecc78f76e91e67def7e259a5a70deb"
     },
     {
       "index": 54,
@@ -364,20 +364,20 @@
     {
       "index": 55,
       "name": "Texture_Type38Sample38Normal",
-      "bytes": 2463719,
-      "sha256": "a380d3ef42ffd48e653a23f306842590138e06b656ac66dbc20e5cb8e47ce365"
+      "bytes": 2529830,
+      "sha256": "26a0919fcaf19647c8eda5bf54ffab2072602c4ed2b14ae88977235e1ee145dc"
     },
     {
       "index": 56,
       "name": "Texture_Type38Sample38Base",
-      "bytes": 2553128,
-      "sha256": "c8a3fb530da05580671a7f60a78eb9cc53eba507e5733936752b9ce62f76ed08"
+      "bytes": 2670794,
+      "sha256": "fb36281dea7a877543708672dc7cf0fe1a892c9e5b226d11e4779c4e30b44252"
     },
     {
       "index": 57,
       "name": "Texture_Type38Sample38Orm",
-      "bytes": 2559449,
-      "sha256": "74c61d9c1b1ac36c89deb1ea0e8a960d59664d752c2765588bf61b4e0ad2d778"
+      "bytes": 2620093,
+      "sha256": "1b82fa6b6f99dd5f1effb4d2abdbd05730e5f48e44a10c59efe1d0f6f35481e0"
     },
     {
       "index": 58,
@@ -2187,6 +2187,50 @@
     "referencePhotos": [
       49,
       50
+    ]
+  },
+  "heelPatina": {
+    "images": [
+      53,
+      55,
+      56,
+      57
+    ],
+    "heelVertices": 665,
+    "referencePhotos": [
+      20,
+      49,
+      50,
+      61
+    ]
+  },
+  "rearDiskStep": {
+    "faceToTube": [
+      1.2004128380351173,
+      1.3043593709469092
+    ],
+    "faceToBase": [
+      1.1651042699813843,
+      1.2649012804031372
+    ],
+    "widthToCover": 0.9227076172828674,
+    "sidewallToFace": 0.44219061732292175,
+    "clearanceSamples": 82200,
+    "images": [
+      35,
+      36,
+      44,
+      46,
+      47,
+      50,
+      51,
+      52
+    ],
+    "aoSamples": 144,
+    "referencePhotos": [
+      39,
+      40,
+      44
     ]
   }
 }
