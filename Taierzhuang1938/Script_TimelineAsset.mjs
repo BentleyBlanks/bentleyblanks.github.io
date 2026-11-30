@@ -566,8 +566,10 @@ export function EvaluateTimelineAt(doc, t, {
           const dur = Finite(c.dur) ? Math.max(0.1, c.dur) : 8;
           if (clamped >= c.t && clamped < c.t + dur) {
             const fade = Finite(c.fade) ? Math.max(0.05, c.fade) : 0.7;
+            const fadeIn = Finite(c.fadeIn) ? Math.max(0.05, c.fadeIn) : fade;
+            const fadeOut = Finite(c.fadeOut) ? Math.max(0.05, c.fadeOut) : fade;
             const local = clamped - c.t;
-            const alpha = Math.min(1, local / fade, (dur - local) / fade);
+            const alpha = Math.min(1, local / fadeIn, (dur - local) / fadeOut);
             creditClips.push({
               id: c.id || `${tr.id}:${ci}`,
               layout: typeof c.layout === "string" ? c.layout : "crawl",

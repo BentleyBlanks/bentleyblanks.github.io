@@ -58,6 +58,7 @@ export const BUILTIN_TIMELINE_ACTIONS = Object.freeze([
   "vfx.flare",
   "audio.playSfx",
   "audio.music",
+  "audio.ambience",
   "audio.deafen",
   "combat.blastFeedback",
   "environment.setHour",
@@ -190,6 +191,13 @@ export class TimelineActionRegistry {
       ctx.host?.audio?.Music?.(p.cue ?? null, {
         fadeOut: Number.isFinite(p.fadeOut) ? p.fadeOut : 1.2,
         ...(Number.isFinite(p.levelScale) ? { levelScale: p.levelScale } : {}),
+      });
+    }, { defaultOnSkip: "apply" });
+
+    this.Register("audio.ambience", (p, ctx) => {
+      if (typeof p.preset !== "string") return;
+      ctx.host?.audio?.Ambience?.(p.preset, {
+        fadeS: Number.isFinite(p.fadeS) ? p.fadeS : 1.5,
       });
     }, { defaultOnSkip: "apply" });
 

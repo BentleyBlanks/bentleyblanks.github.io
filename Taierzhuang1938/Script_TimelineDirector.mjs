@@ -1401,8 +1401,7 @@ export class TimelineDirector {
     this.elFlash.style.opacity = o.flash > 0.001 ? o.flash.toFixed(3) : "0";
     this.elBlack.style.opacity = o.black > 0.001 ? o.black.toFixed(3) : "0";
     this.root?.classList.toggle("duringTitleCard", o.black > 0.7);
-    const showLetterbox = this.active && this.doc?.mode !== "setpiece" && this.eyelid.close < 0.08;
-    this.root?.classList.toggle("cinemaLetterbox", showLetterbox);
+    this.root?.classList.remove("cinemaLetterbox");
     if (this.elCredits) {
       const cr = o.credits || null;
       if (!cr || !(cr.items?.length)) {
@@ -1411,19 +1410,41 @@ export class TimelineDirector {
         const isBriefing = cr.layout === "briefing";
         const isFilmCrawl = cr.layout === "filmCrawl";
         const isTitleCard = cr.layout === "titleCard";
+        const isMinimal1917 = cr.layout === "minimal1917";
         const smooth01 = (x) => { const c = Math.max(0, Math.min(1, x)); return c * c * (3 - 2 * c); };
-        const easedAlpha = isTitleCard ? smooth01(cr.alpha) : cr.alpha;
+        const easedAlpha = (isTitleCard || isMinimal1917) ? smooth01(cr.alpha) : cr.alpha;
         this.elCredits.hidden = false;
         this.elCredits.classList.toggle("briefing", isBriefing);
         this.elCredits.classList.toggle("filmCrawl", isFilmCrawl);
         this.elCredits.classList.toggle("titleCard", isTitleCard);
+        this.elCredits.classList.toggle("minimal1917", isMinimal1917);
         this.elCredits.style.opacity = easedAlpha.toFixed(3);
         const renderKey = `${cr.id}:${cr.layout || "crawl"}`;
         if (this.creditsId !== renderKey) {
           this.creditsId = renderKey;
           this.elCreditsTrack.replaceChildren(...cr.items.map((item) => {
             const block = document.createElement("div");
-            if (isTitleCard) {
+            if (isMinimal1917) {
+              block.className = "boPreviz1917Group";
+              if (item.top) {
+                const top = document.createElement("div");
+                top.className = "boPreviz1917Top";
+                top.textContent = item.top;
+                block.append(top);
+              }
+              if (item.year) {
+                const year = document.createElement("div");
+                year.className = "boPreviz1917Year";
+                year.textContent = item.year;
+                block.append(year);
+              }
+              if (item.line || item.text) {
+                const line = document.createElement("div");
+                line.className = "boPreviz1917Line";
+                line.textContent = item.line || item.text || "";
+                block.append(line);
+              }
+            } else if (isTitleCard) {
               block.className = "boPrevizCardGroup";
               if (item.top) {
                 const top = document.createElement("div");
@@ -1491,7 +1512,9 @@ export class TimelineDirector {
           }));
         }
         // Deterministic transform & staggered beat-by-beat reveal purely from cr.progress (Seek-safe!)
-        if (isTitleCard) {
+        if (isMinimal1917) {
+          this.elCreditsTrack.style.transform = "translate3d(-50%, -50%, 0)";
+        } else if (isTitleCard) {
           const p = cr.progress;
           const scale = 1 + p * 0.022;
           this.elCreditsTrack.style.transform = `translate3d(-50%, -50%, 0) scale(${scale.toFixed(4)})`;
