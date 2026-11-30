@@ -89,7 +89,7 @@ function StreetDefenseFire(actors,time) {
 }
 
 const winterKeys = Keys([
-  ["01a",0,67.8,64], ["01e",1,62,64], ["02a",1,61.8,64], ["02i",1,62.2,64.6],
+  ["01a",0,67.8,64], ["01e",1,61.6,64.45], ["02a",1,61.5,64.5], ["02i",1,61.6,64.6],
   ["03a",1,47.2,65.6], ["03b",1,47.2,65.6], ["03c",1,31.2,66.8],
   ["03e",1,31.2,66.8], ["03f",1,24.7,67.2], ["03g",1,24.7,67.2],
   // 03h 0.05：从支沟口顺交通沟南拐，沿沟底走，不从拐角的沟壁上斜着拖过去（2026-11-30）
@@ -671,9 +671,12 @@ function CoreActors(beat, time, player, progress, tankStart=BeatById("05a").star
   if (beat.elevations) actors[0].elevation = SampleBeatElevation(beat, progress);
   if(beat.id==="04c") Object.assign(actors[0],{pose:progress<0.4?"run":"shoot",firing:progress>=0.4,status:progress<0.4?"前出射击壕":"前沿阻击"});
   const winterPose = time < OPENING_FRIENDLY_CRY_TIME ? "kneel" : "wounded";
-  actors.push(Actor("winter", "冬瓜", "friend", "quilt", winter, winterPose,
-    aboard?{parentId:"cart",elevation:1.05,heading}:loadingProgress>0?{elevation:1.05*Clamp((loadingProgress-0.85)/0.15,0,1),heading}
-      :time >= OPENING_FRIENDLY_CRY_TIME && beat.id === "02b" ? {status:"受刺惨叫"} : {}));
+  const winterStationary = !aboard && !(loadingProgress > 0) && winterPose === "wounded"
+    && Distance(winter, Track(winterKeys, time + 0.5)) < 0.05 && winter[0] > 50 && winter[1] < 70;
+  const winterExtra = aboard ? { parentId: "cart", elevation: 1.05, heading }
+    : loadingProgress > 0 ? { elevation: 1.05 * Clamp((loadingProgress - 0.85) / 0.15, 0, 1), heading }
+      : { ...(winterStationary ? { heading: -1.45 } : {}), ...(time >= OPENING_FRIENDLY_CRY_TIME && beat.id === "02b" ? { status: "受刺惨叫" } : {}) };
+  actors.push(Actor("winter", "冬瓜", "friend", "quilt", winter, winterPose, winterExtra));
   const atCamp = beat.stage === "04", village = Number(beat.stage) >= 8;
   const offset = (x, z) => [player[0] + x, player[1] + z];
   let luo = offset(-1.4, -2.5), he = offset(1.1, 0), liu = offset(-0.7, -4), yao = offset(-2, 1);

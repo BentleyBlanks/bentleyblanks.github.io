@@ -670,13 +670,14 @@
         },
         {
           "t": 71.1,
-          "x": 60.4,
-          "z": 64.9,
-          "yawDeg": 90,
+          "x": 60.3,
+          "z": 65.2,
+          "yawDeg": -75,
           "stance": "prone",
           "state": "down",
           "weapon": null,
-          "clip": null
+          "clip": null,
+          "lie": "along"
         },
         {
           "t": 81.49,
@@ -722,11 +723,12 @@
           "t": 112.03,
           "x": 59.7,
           "z": 64.7,
-          "yawDeg": 78,
+          "yawDeg": -75,
           "stance": "prone",
           "state": "down",
           "weapon": null,
-          "clip": null
+          "clip": null,
+          "lie": "along"
         }
       ]
     },

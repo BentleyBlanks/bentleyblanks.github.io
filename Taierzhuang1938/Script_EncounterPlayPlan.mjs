@@ -167,7 +167,7 @@ export function EncounterActorSpec(actor, carrier = null, variant = DEFAULT_VARI
     shape: "tankette", ...(actor.kind === "cart" ? { animal: false } : {}),
     ...(actor.kind === "tank" && Number.isFinite(actor.turret) ? { arc: { yawDeg: -actor.turret * 180 / Math.PI } } : {}),
   };
-  if (actor.kind === "quilt" && actor.carried) next.lie = "along";
+  if (actor.kind === "quilt" && (actor.carried || next.state === "down")) next.lie = "along";
   if (actor.parentId && carrier) {
     const yaw = -(carrier.heading || 0), c = Math.cos(yaw), s = Math.sin(yaw), dx = actor.p[0] - carrier.p[0], dz = actor.p[1] - carrier.p[1];
     next.ride = { on: carrier.id, x: c * dx - s * dz, z: s * dx + c * dz, y: actor.elevation || 0, yawDeg: next.yawDeg - yaw * 180 / Math.PI };
