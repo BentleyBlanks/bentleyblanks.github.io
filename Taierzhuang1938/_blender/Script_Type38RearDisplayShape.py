@@ -109,7 +109,7 @@ def SculptBacking(doc, views):
     return moved, int(exposed.sum())
 
 
-def FollowShoulderSurface(doc, views, frame):
+def FollowShoulderSurface(doc, views, frame, priorShoulder=ShoulderWeight, newShoulder=DisplayShoulder):
     center, halfSpan, front, depth = frame
     primitive, material, span = Surface(doc, DISK)
     baseIndex, base = Texture(doc, views, material['pbrMetallicRoughness']['baseColorTexture'])
@@ -119,8 +119,8 @@ def FollowShoulderSurface(doc, views, frame):
     side, height = (x - center[0]) / halfSpan[0], (y - center[1]) / halfSpan[1]
     phase = (z - front) / depth
     face = covered * Ramp(.48, .76, phase) * Ramp(.27, .78, nz)
-    old = ShoulderWeight(side, height)
-    shoulder = DisplayShoulder(side, height)
+    old = priorShoulder(side, height)
+    shoulder = newShoulder(side, height)
     reveal = face * old * (1 - Ramp(.12, .70, shoulder))
     dark = covered * shoulder * Ramp(.36, .69, phase)
 
