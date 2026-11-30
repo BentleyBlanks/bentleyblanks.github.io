@@ -20,7 +20,8 @@ from Script_HanYangUsageWear import Byte, Linear, Srgb
 from Script_HanYangWearAndEdges import AtlasImage, Bake, ConvexTurns, MODEL, PartStreams, ReadAsset, REPORT, Smoothstep
 
 BASE = '173R-20261128R42'
-VERSION = '173R-20261129R75'
+VERSION = '173R-20261130R76'
+LOWER_PLATE = 'LowerPlateGuard_FlatSideNarrowReturn'
 TARGETS = {STOCK:0, FOREWOOD:1, LEAF:2, SEAT:3, CROSS:4, TUBE:5, REAR_BAND:6, FORE_BAND:8, HANDGUARD:7, FRONT_RETURN:9}
 FILMS = {STOCK: (.99,.32), FOREWOOD: (.99,.29)}
 COAT_NORMAL_RELIEF = {STOCK: .36, FOREWOOD: .49}
@@ -951,6 +952,35 @@ def FitStockShoulder(streams):
     }
 
 
+def FitLowerPlateReturn(doc, blocks):
+    """Deepen the visible lower edge of the game model's forward plate."""
+    node=next(n for n in doc['nodes'] if n['name']==LOWER_PLATE)
+    assert not {'matrix','translation','rotation','scale'}.intersection(node)
+    _,_,streams,indices=next(PartStreams(doc,blocks,[node]))
+    points=streams['POSITION']
+    low,high=points.min(axis=0),points.max(axis=0)
+    depth=high[1]-low[1]
+    length=high[2]-low[2]
+
+    def Profile(vertices):
+        x,y,z=vertices.T
+        along=(high[2]-z)/length
+        height=(y-low[1])/depth
+        start=Smoothstep(.40,.60,along)
+        end=1.-Smoothstep(.846,.97,along)
+        lip=1.-Smoothstep(.42,.82,height)
+        return np.column_stack((x,y-.21*depth*start*end*lip,z))
+
+    fitted,changed=ApplyFit(streams,Profile)
+    assert changed.any()
+    StoreStreams(doc,blocks,node,fitted,indices,streams)
+    primitive,=doc['meshes'][node['mesh']]['primitives']
+    views={doc['accessors'][primitive['attributes'][key]]['bufferView']
+           for key in ('POSITION','NORMAL','TANGENT')
+           if not np.array_equal(fitted[key],streams[key])}
+    return {'part':LOWER_PLATE,'vertices':int(changed.sum())},views
+
+
 def Main(source, output):
     if source.resolve()==output.resolve():
         raise ValueError('Use a separate staging directory')
@@ -966,6 +996,8 @@ def Main(source, output):
     forewoodFit=None
     stockFit=None
     frontReturn,fittedViews=FinishFrontReturn(doc,blocks)
+    lowerPlate,plateViews=FitLowerPlateReturn(doc,blocks)
+    fittedViews.update(plateViews)
     for node,slot,streams,indices in PartStreams(doc,blocks,nodes):
         fitted=None
         finishStreams=streams
@@ -1084,13 +1116,13 @@ def Main(source, output):
     changedViews={i for i,(a,b) in enumerate(zip(original,blocks)) if a!=b}
     assert changedViews-fittedViews=={i for i,name in imageViews.items() if name in changed}
     assert fittedViews<=changedViews
-    description='R75 shaped varnish wear at the wrist and front band'
+    description='R76 lower plate exterior profile'
     exterior=report['exteriorFinish']
     exterior['deviationScope']+=' The surfaceComparisons entries document the exterior bake before the R45 crown and R52 forewood refinements.'
     exterior.update(version=VERSION, photographSurfaceFinish={
         'previousSha256':baseline,'parts':statistics,'films':films,'changedMaps':sorted(changed),
         'handguardProfile':profileFit,'forewoodProfile':forewoodFit,'stockProfile':stockFit,
-        'frontReturn':frontReturn,
+        'frontReturn':frontReturn,'lowerPlateProfile':lowerPlate,
     })
     exterior['referenceFinish']['woodFilms'].update(stockClearcoatFactor=FILMS[STOCK][0],
         stockFilmRoughness=FILMS[STOCK][1],forewoodClearcoatFactor=FILMS[FOREWOOD][0],

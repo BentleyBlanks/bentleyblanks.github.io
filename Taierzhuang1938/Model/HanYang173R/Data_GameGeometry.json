@@ -1,6 +1,6 @@
 {
   "sourceSha256": "3f380317c1930c7c141f6f0c0abb415a336354e25b78f24cc7bb9aa8c650a38c",
-  "gameSha256": "cef4e16541ec365bea87657bd8e7b8bd0327df5b56d8582a6cf7ae2639fbd056",
+  "gameSha256": "5835f31d54702c6bafd607dd34519883db1400919d8ef3616fe381ec508d6751",
   "triangles": 79896,
   "repairedTangents": 45491,
   "parts": [
@@ -996,7 +996,7 @@
     }
   ],
   "textureFill": "Closest occupied atlas texel, independently per part, using the rasterized UV mask; lossless WebP. sourceSha256 hashes the final decoded RGB.",
-  "rebake": "R75 shaped varnish wear at the wrist and front band",
+  "rebake": "R76 lower plate exterior profile",
   "surfaceRepair": {
     "band": {
       "maximumDisplacementMm": 8.83437220917257,
@@ -1264,7 +1264,7 @@
     ]
   },
   "materialMatch": {
-    "version": "173R-20261129R75",
+    "version": "173R-20261130R76",
     "woodParts": [
       "FrontWood_ContinuousOval",
       "MainWood_ContinuousLowerShoulder",
@@ -1471,7 +1471,7 @@
   },
   "runtimeLosslessPacking": "Per-image WebP lossless; round-trip RGB equality checked.",
   "exteriorFinish": {
-    "version": "173R-20261129R75",
+    "version": "173R-20261130R76",
     "baseline": "6f302b5dd315a7cec8b5bcebfcf0421302740de45609b2768afcdde4133c068d",
     "newCharts": [
       "ButtCap_LimitedProfileBlend",
@@ -2914,6 +2914,10 @@
         "before": 489,
         "after": 872,
         "movedVertices": 394
+      },
+      "lowerPlateProfile": {
+        "part": "LowerPlateGuard_FlatSideNarrowReturn",
+        "vertices": 400
       }
     }
   },
