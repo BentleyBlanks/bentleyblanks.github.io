@@ -1,9 +1,9 @@
 {
   "schema": "Type38_511RuntimeSource",
-  "version": 203,
+  "version": 205,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "bc09436a9141c31235ab9dbbc6f4b6345e04fdaac97b2bf303b703c89be14a3a",
+  "runtimeSha256": "94a04118c9fb83d8c2936048d828f6c9d083f9edf79b1d7c8f5754bc39d24c72",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
   "triangles": 79984,
@@ -334,26 +334,26 @@
     {
       "index": 50,
       "name": "Texture_Type38Sample37Normal",
-      "bytes": 829649,
-      "sha256": "db8f793f83ee80b13e335fdc7b2ec9d64a7be5bb4c0003425d33136e377cf370"
+      "bytes": 854011,
+      "sha256": "2ab8e24a689056fa70e953a9fd0549e8f7315ce28b32a5f027d4bff47820dbc7"
     },
     {
       "index": 51,
       "name": "Texture_Type38Sample37Base",
-      "bytes": 448431,
-      "sha256": "6d63ceba11a0dbb0ab992b25fc010f2172a61b1e0d0be0bc203a4b8f7f7e6986"
+      "bytes": 630679,
+      "sha256": "37a963d57c8deed4a640decd09d16f2180ebe6187b23f2389857ea59fa9cec2f"
     },
     {
       "index": 52,
       "name": "Texture_Type38Sample37Orm",
-      "bytes": 689606,
-      "sha256": "83f6c2eb736759bbc3d070646cf7a4cc6df851f54a180c6e290d564050df62e7"
+      "bytes": 798712,
+      "sha256": "3dc95f0a238e47a91240071eb4b6198895c4c12ed4827a9eac3ac382f91c0a56"
     },
     {
       "index": 53,
       "name": "Texture_Type38Sample38Surface",
-      "bytes": 2424927,
-      "sha256": "222fa463b5df95a654a53d5a88748a1f04b18512637f109604731ac220ab5464"
+      "bytes": 2425447,
+      "sha256": "e63b8d9d86a15c7eae1f9414476c939be39895e2441768339c692f1cf1056616"
     },
     {
       "index": 54,
@@ -370,8 +370,8 @@
     {
       "index": 56,
       "name": "Texture_Type38Sample38Base",
-      "bytes": 2707270,
-      "sha256": "e1dac90f77780bfd247069ca7ece8f8161b8ee832a22870eef678da8f1034b6a"
+      "bytes": 2712933,
+      "sha256": "2664b4553e70ae1cb6c2cba09019b19e0e4d67f37d5d351992202decb5c711e4"
     },
     {
       "index": 57,
@@ -2264,6 +2264,20 @@
     "referencePhotos": [
       40,
       44
+    ]
+  },
+  "steelAndLacquer": {
+    "images": [
+      50,
+      51,
+      52,
+      53,
+      56
+    ],
+    "referencePhotos": [
+      40,
+      44,
+      49
     ]
   }
 }

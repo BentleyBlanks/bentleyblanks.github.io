@@ -21,7 +21,7 @@ from Script_Type38TailProfile import COLLAR, COVER, DISK, CheckDiskClearance, Tr
 from Script_Type38TailSatin import DiscFrame
 
 
-def FacetField(x, y):
+def FacetPlanes(x, y):
     radius = np.hypot(x, y)
     angle = np.arctan2(y, x)
     # Two families of curved grooves fan out from the central dimple. Their
@@ -31,6 +31,11 @@ def FacetField(x, y):
     first, second = np.mod(around+rows+.5,1), np.mod(around-rows+.5,1)
     main = np.minimum(first/.40, (1-first)/.60)
     crossing = np.minimum(second/.56, (1-second)/.44)
+    return main, crossing
+
+
+def FacetField(x, y):
+    main, crossing = FacetPlanes(x,y)
     return np.minimum(main,.065+.935*crossing)
 
 
