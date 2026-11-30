@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v97
+## 当前交付版 v98
 
-游戏使用 `511-stock-flank-reflection-97`。近景 79,984 三角，普通 NPC 75,376 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-shoulder-polish-98`。近景 79,984 三角，普通 NPC 75,376 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 尾盘肩部的钢面磨亮 · v98
+
+按第 40、44 张近照复核暗肩、上缘和滚花之间的明暗交界。重烘局部底色和粗糙度，让现有圆角在换光时形成窄磨亮边，上缘侧壁保留较宽的缎光。用固定斜后机位在近轴光和掠光下复核。可用 `Script_Type38ShoulderPolish.py --input <v97 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [肩部钢面重建](../../_blender/Script_Type38ShoulderPolish.py)
 
 ## 木托侧面的染色与清漆反光 · v97
 
