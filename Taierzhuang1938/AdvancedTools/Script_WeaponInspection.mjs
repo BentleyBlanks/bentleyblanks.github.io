@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { INSPECTION_MODELS, WeaponInspectionScene } from "./Script_WeaponInspectionScene.mjs";
+import { INSPECTION_MODELS, WeaponInspectionScene } from "./Script_WeaponInspectionScene.mjs?v=20261130Type38Shadow";
 import { ShowWeaponModelInspector } from "./Script_WeaponModelInspector.mjs";
 import { BindWeaponReferenceViewport } from "./Script_WeaponReferenceViewport.mjs";
 

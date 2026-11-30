@@ -50,6 +50,7 @@ const CHANNELS = Object.freeze({
   beauty: 0, normal: 1, tangent: 2, albedo: 3, roughness: 4, metallic: 5, ao: 6, reflection: 7, shadow: 8,
 });
 const SHADOW_MAP_SIZE = 2048;
+const TYPE38_SHADOW_NORMAL_BIAS_TEXELS = 0.85;
 const WEAPON_PBR_NAMES = new Set([
   "Steel", "WoodStock", "Type89Armor", "Type89Track", "GrenadePbr", "DadaoPbr",
   "LugouqiaoOfficerSword", "LugouqiaoType11AmmoBox", "LugouqiaoType11Body", "LugouqiaoType11BodyAlt", "LugouqiaoType11Fore",
@@ -211,10 +212,13 @@ async function LoadMaterials(library) {
   return missing.length;
 }
 
-function FitShadow(envLighting, center, extent) {
+function FitShadow(envLighting, center, extent, modelId) {
   const radius = Math.max(extent.length() * .55, .001);
   // The model and key light stay still during orbit, pan and zoom.
-  envLighting.FitShadow(center, radius, { nearScale: 1, farScale: 3 });
+  // The shallow Type 38 groove needs a small receiver offset at grazing angles.
+  // Scale it to the fitted map and reset it whenever a different model is selected.
+  const normalBias = modelId === "Type38" ? TYPE38_SHADOW_NORMAL_BIAS_TEXELS * (2 * radius / SHADOW_MAP_SIZE) : 0;
+  envLighting.FitShadow(center, radius, { nearScale: 1, farScale: 3, normalBias });
 }
 
 function MountPosition(instance, name) {
@@ -571,7 +575,7 @@ export class WeaponInspectionScene {
     if (blade?.visible) bounds.union(new THREE.Box3().setFromObject(blade));
     bounds.getCenter(this.center);
     const extent = bounds.getSize(new THREE.Vector3());
-    FitShadow(this.envLighting, this.center, extent);
+    FitShadow(this.envLighting, this.center, extent, this.model.id);
     const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     const up = this.Direction().cross(right);
     const ProjectionExtent = (axis) => Math.abs(axis.x) * extent.x + Math.abs(axis.y) * extent.y + Math.abs(axis.z) * extent.z;
