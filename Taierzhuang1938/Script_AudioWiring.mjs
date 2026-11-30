@@ -250,11 +250,12 @@ export class AudioWiring {
     this.stressHeart = false;
     this.heartNextAt = 0;
     this.blastHeartNextAt = 0;
-    this.lastFootstepAt = 0;
+    this.lastFootstepAt = this.Player?.stepDistance || 0;
     this.lastFootstepTime = -99;
+    this.lastLandSerial = this.Player?.jump?.landSerial || 0;
     this.playerStepCount = 0;
     this.aiFootSerial = new WeakMap();
-    this.lastStance = null;
+    this.lastStance = this.Player?.stance ?? null;
     this.sprintHeldS = 0;
     // 战场密度：换一张地图之后「刚才打得多凶」是上一局的事。**强度也要归零**，
     // 不归零的话新关卡开头会顶着上一关结尾的那一片仗（慢落要九秒）。
@@ -1226,7 +1227,7 @@ export class AudioWiring {
    * @param {number} frame 帧号（弹啸的同帧限速要用）
    * @param {object} surfaceByTag 弹着表面表（脚下材质查不到时的兜底）
    */
-  Update(dt, frame, surfaceByTag = null) {
+  Update(dt, frame, surfaceByTag = null, { suppressPlayerFoley = false } = {}) {
     this.time += Math.max(0, dt);
     this.frame = frame;
     // 弹着表面表存一份：压制甜味剂在 Update 之外的路径上也要查材质。
@@ -1241,11 +1242,25 @@ export class AudioWiring {
     this.ScanFiredAtPlayer();
     this.SuppressionDirt(dt);
 
-    this.Footsteps(surfaceByTag);
-    this.Landing(surfaceByTag);
-    this.SuppressionBody(dt);
-    this.BlastBody();
-    this.BodyFoley(dt);
+    if (suppressPlayerFoley) {
+      // 菜单、加载预热、过场或开场黑屏接管期间只同步基线不出声，
+      // 防止剧本 player.spawn / stance 切换在还没进游戏时误响布料声或落地脚步声。
+      this.Viewmodel?.body?.gait?.ConsumeLandings?.();
+      this.lastFootstepAt = player.stepDistance || 0;
+      if (player.jump) this.lastLandSerial = player.jump.landSerial;
+      this.lastStance = player.stance;
+      this.lastVaultCount = player.vaultCount || 0;
+      this.lastMantleCount = player.mantleCount || 0;
+      this.sprintHeldS = 0;
+      this.gearTimer = 0;
+      this.StopBreath(0);
+    } else {
+      this.Footsteps(surfaceByTag);
+      this.Landing(surfaceByTag);
+      this.SuppressionBody(dt);
+      this.BlastBody();
+      this.BodyFoley(dt);
+    }
     this.FireSpots(dt);
   }
 

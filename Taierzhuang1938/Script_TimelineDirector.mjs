@@ -635,10 +635,10 @@ export class TimelineDirector {
       }
       this.UpdateFreeLook(dt);
       this.UpdateInteractive(dt);
-      this.Evaluate(this.t, { fire: false, from: this.t, dt });
+      this.Evaluate(this.t, { fire: false, from: this.t, dt, frozen: true });
       if (this.doc.mode !== "setpiece" && this.resolver.puppets?.Update) {
         this.host.camera?.getWorldPosition?.(this._cam);
-        this.resolver.puppets.Update(dt * 0.25, this._cam);
+        this.resolver.puppets.Update(dt, this._cam);
       }
       return;
     }
@@ -665,7 +665,7 @@ export class TimelineDirector {
     }
   }
 
-  Evaluate(t, { fire = false, from = -1e-6, seek = false, dt = 1 / 60 } = {}) {
+  Evaluate(t, { fire = false, from = -1e-6, seek = false, dt = 1 / 60, frozen = false } = {}) {
     if (!this.doc) return null;
     const ev = EvaluateTimelineAt(this.doc, t, {
       resolveAnchor: (a) => this.ResolveAnchor(a),
@@ -695,6 +695,10 @@ export class TimelineDirector {
       const knownClip = !anim.clip || !!XBOT_PREVIZ_CLIPS[anim.clip] || !this.openingLib || !!this.openingLib.api.OpeningClipMeta(anim.clip);
       if (!knownClip) {
         this.missingClips.add(anim.clip);
+      }
+      if (frozen) {
+        anim.moving = false;
+        anim.speed = 0;
       }
       if (this.speaking.has(slot)) anim.talking = true;
       this.binder.Get(slot)?.SetAnimation?.(anim, dt);

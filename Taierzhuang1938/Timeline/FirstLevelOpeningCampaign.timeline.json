@@ -82,9 +82,9 @@
       "fallbackPrefab": "Cast/comrade",
       "onMissing": "spawnFallback",
       "init": {
-        "x": 66.85,
-        "z": 65,
-        "yawDeg": -51,
+        "x": 66.25,
+        "z": 65.25,
+        "yawDeg": -59,
         "side": "nra",
         "kind": "soldier",
         "stance": "crouch",
@@ -145,7 +145,7 @@
       "fallbackPrefab": "Cast/liuwencai",
       "onMissing": "spawnFallback",
       "init": {
-        "x": 65.5,
+        "x": 65.25,
         "z": 63.9,
         "yawDeg": -120,
         "side": "nra",
@@ -484,7 +484,7 @@
           }
         },
         {
-          "t": 65.7,
+          "t": 66.4,
           "dur": 0,
           "keepMove": true,
           "id": "01-3_rush_exit",
@@ -600,9 +600,9 @@
       "keys": [
         {
           "t": 0,
-          "x": 66.85,
-          "z": 65,
-          "yawDeg": -51,
+          "x": 66.25,
+          "z": 65.25,
+          "yawDeg": -59,
           "stance": "crouch",
           "state": "alive",
           "weapon": null,
@@ -610,9 +610,9 @@
         },
         {
           "t": 17.4,
-          "x": 66.85,
-          "z": 65,
-          "yawDeg": -51,
+          "x": 66.25,
+          "z": 65.25,
+          "yawDeg": -59,
           "stance": "crouch",
           "state": "alive",
           "weapon": null,
@@ -620,9 +620,9 @@
         },
         {
           "t": 23.4,
-          "x": 66.85,
-          "z": 65,
-          "yawDeg": -51,
+          "x": 66.25,
+          "z": 65.25,
+          "yawDeg": -59,
           "stance": "crouch",
           "state": "alive",
           "weapon": null,
@@ -630,18 +630,18 @@
         },
         {
           "t": 46.1,
-          "x": 66.85,
-          "z": 64.95,
-          "yawDeg": -55,
+          "x": 66.25,
+          "z": 65.25,
+          "yawDeg": -59,
           "stance": "crouch",
           "state": "alive",
           "weapon": null,
           "clip": "OpeningDongguaWhisper"
         },
         {
-          "t": 65.1,
-          "x": 65.2,
-          "z": 64.5,
+          "t": 64.8,
+          "x": 66,
+          "z": 64.8,
           "yawDeg": 90,
           "stance": "stand",
           "state": "alive",
@@ -649,9 +649,39 @@
           "clip": null
         },
         {
-          "t": 66.8,
-          "x": 63.25,
-          "z": 64.5,
+          "t": 65.9,
+          "x": 62.85,
+          "z": 64.15,
+          "yawDeg": -85,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "HanYang",
+          "clip": "PvStandTalkSlung"
+        },
+        {
+          "t": 66.25,
+          "x": 62.85,
+          "z": 64.15,
+          "yawDeg": -85,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "HanYang",
+          "clip": "PvStandTalkSlung"
+        },
+        {
+          "t": 66.7,
+          "x": 62.85,
+          "z": 64.15,
+          "yawDeg": -85,
+          "stance": "stand",
+          "state": "alive",
+          "weapon": "HanYang",
+          "clip": "PvStandTalkSlung"
+        },
+        {
+          "t": 66.95,
+          "x": 62.85,
+          "z": 64.15,
           "yawDeg": 90,
           "stance": "stand",
           "state": "alive",
@@ -967,7 +997,7 @@
       "keys": [
         {
           "t": 0,
-          "x": 65.5,
+          "x": 65.25,
           "z": 63.9,
           "yawDeg": -120,
           "stance": "crouch",
@@ -977,7 +1007,7 @@
         },
         {
           "t": 23.4,
-          "x": 65.5,
+          "x": 65.25,
           "z": 63.9,
           "yawDeg": -120,
           "stance": "crouch",
@@ -987,7 +1017,7 @@
         },
         {
           "t": 32.2,
-          "x": 65.5,
+          "x": 65.25,
           "z": 63.9,
           "yawDeg": -120,
           "stance": "crouch",
@@ -2928,7 +2958,7 @@
           "onSkip": "ignore"
         },
         {
-          "t": 65.7,
+          "t": 66.4,
           "action": "timeline.pauseForGate",
           "onSkip": "ignore",
           "params": {

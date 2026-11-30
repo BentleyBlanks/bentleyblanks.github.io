@@ -158,7 +158,8 @@ export function PlayStepFoley(ctx, f) {
   //     而脚底下到底是什么从来没有人问过。
   // 现在按脚下真实材质查（射线拿碰撞盒 tag + 水深），姿态与冲刺分别给音量与步距，
   // 姿态切换/翻越出布料声、冲刺出装具声、跑久了或伤重出喘息。
-  ctx.audioWiring.Update(dt, ctx.state.frame, ctx.SURFACE_BY_TAG);
+  const suppressPlayerFoley = !!(ctx.state.cutscene || ctx.state.menu || ctx.state.warming || ctx.sandbox?.runtime?.openingActive);
+  ctx.audioWiring.Update(dt, ctx.state.frame, ctx.SURFACE_BY_TAG, { suppressPlayerFoley });
 
   // 地面脚印与痕迹（docs/Data_TerrainTrails.md）：这里只收落脚（人物按真实脚骨、玩家按步距），
   // 画进痕迹靶是帧图 terrainTrails 那一趟的事。过场里玩家不留印（机位在演，身子不在那）。
