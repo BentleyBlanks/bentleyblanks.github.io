@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v100
+## 当前交付版 v101
 
-游戏使用 `511-heel-inset-finish-100`。近景 79,984 三角，普通 NPC 75,376 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-timber-grade-101`。近景 79,984 三角，普通 NPC 75,376 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 木料分区染色与清漆 · v101
+
+在现用灯光下，用第 6、10、20、49、61、65、69 张复核木色。收深前托和右托，调整左托、顶面及握颈的暖棕色。按曲率保留圆边的清漆反光，在较平的木面收柔宽反光。用固定机位的近轴补光和漫射光复核。可用 `Script_Type38TimberGrade.py --input <v100 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [木色及清漆重建](../../_blender/Script_Type38TimberGrade.py)
 
 ## 托尾上缘的木色、钢面与接缝 · v100
 

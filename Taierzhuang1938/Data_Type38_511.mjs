@@ -1,15 +1,15 @@
 // Dots 511, user-approved HanYang-class reduction. Author frame measured from
 // the delivered vertices: metres, +Y up, muzzle -Z. See Model/Type38_511.
 export const TYPE38_511 = {
-  version: '511-heel-inset-finish-100',
-  url: './Model/Type38_511/Model_Type38_511.glb?v=511-heel-inset-finish-100',
+  version: '511-timber-grade-101',
+  url: './Model/Type38_511/Model_Type38_511.glb?v=511-timber-grade-101',
   npcLodUrl: './Model/Type38_511/Model_Type38_511NpcLod.glb?v=1',
   npcLodPart: 'Exterior_FoldedFrame12',
   npcTriangles: 75376,
   triangles: 79984,
   parts: 45,
   renderMeshes: 23,
-  sourceSha256: 'a513b125267b8e35beac2eef13955d1206f8d54b84b699f8c12f2cc040e6bec5',
+  sourceSha256: '9d2b6b34b63bb8cf7765723f26dd9cec4a36a0ae91d74bf7628df1595d9b167e',
   frameOffset: [0, -0.005, -0.027],
   textureAnisotropy: 16,
   wood: ['T38_460G_WoodGroove_VisualCandidate','Wood_UpperFittedCrown05'],
