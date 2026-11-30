@@ -891,7 +891,7 @@ function UpgradeMergedEastFlank(document, defaults) {
     [[256, 573], [216, 572], [185, 569], [157, 564], [140, 560], [131.6, 560], [131.6, 562.8], [131.6, 564.8], [127.5, 565.0], [127.5, 566.2], [127.5, 568.8]],
   ], { triggerBeats: ["08c"], triggerDelays: [16] });
 
-  for (const addedId of ["MergedMainStFlank", "MergedYardAtrocity", "MergedYardStraggler"]) {
+  for (const addedId of ["MergedMainStFlank", "MergedMidScout", "MergedYardStraggler"]) {
     const nextGroup = defaults.groups.find(group => group.id === addedId);
     if (nextGroup && !document.groups.some(group => group.id === addedId)) {
       document.groups.push(structuredClone(nextGroup));

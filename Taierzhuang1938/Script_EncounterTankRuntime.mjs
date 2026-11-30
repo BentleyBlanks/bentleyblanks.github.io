@@ -222,9 +222,10 @@ export class EncounterTankRuntime {
     return targets;
   }
 
-  WeaponsFreeFor(frame, tankId) {
+  WeaponsFreeFor(frame, tankId, actor = null) {
     const beatId = frame.beat?.id || "";
     const E = this.T.engagement;
+    if (actor?.smokeBlinded) return false;
     if (frame.stealth?.active || frame.stealth?.noFire) return false;
     // 09a 进入村内潜行后，沟北的 tank3 停止主动扫射，保留关帝庙屏息静默
     if (tankId === "tank3" && beatId >= "09a" && beatId < "11a") return false;
@@ -318,7 +319,7 @@ export class EncounterTankRuntime {
           catchingUpDist = targetDist;
           x = stepped.x;
           z = stepped.z;
-          if (Number.isFinite(stepped.yaw)) hullYaw = stepped.yaw;
+          if (Number.isFinite(stepped.yaw) && !actor.smokeBlinded) hullYaw = stepped.yaw;
         }
       }
       entry.initializedPose = true;
@@ -340,7 +341,7 @@ export class EncounterTankRuntime {
       const decoyRule = decoyBeatRule && decoyBeatRule.tankId === actor.id ? decoyBeatRule : null;
       const out = entry.brain.Update(dt, {
         pose: { x, z, groundY, hullYaw, destroyed },
-        weaponsFree: catchingUpDist <= 25 && this.WeaponsFreeFor(frame, actor.id),
+        weaponsFree: catchingUpDist <= 25 && this.WeaponsFreeFor(frame, actor.id, actor),
         targets: this.BuildTargets(frame, soldierEntries, actor.id),
         otherTankTargets,
         Los: (a, b) => this.HasLos(a, b, entry.collider),

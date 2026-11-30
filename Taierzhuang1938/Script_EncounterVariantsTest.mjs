@@ -112,7 +112,7 @@ assert.notEqual(ENCOUNTER_VARIANTS[0].storageKey, ENCOUNTER_VARIANTS[1].storageK
 const original = CompileEncounterVariant("L1_Original");
 const merged = CompileEncounterVariant("L1_BeishaheMerged");
 assert.equal(original.duration, 3249, "基线双村版全程保持 54:09 不变");
-assert.equal(merged.duration, 1926, "单村合并百户大村版全程 32:06（1926s）");
+assert.equal(merged.duration, 1945, "单村合并重排版全程 32:25（1945s）");
 
 // 2. 01–07 共用段编排 100% 零分叉一致
 const frontBeats = original.timeline.filter((b) => Number(b.stage) <= 7);
@@ -448,8 +448,8 @@ const oldSearchTrigger = oldDraft.triggers.find(trigger => trigger.id === oldSea
 oldSearchTrigger.beat = "09a";
 oldSearchTrigger.endBeat = "09b";
 oldSearchTrigger.delay = 34;
-oldDraft.groups = oldDraft.groups.filter(g => !["MergedMainStFlank", "MergedYardAtrocity", "MergedYardStraggler"].includes(g.id));
-oldDraft.triggers = oldDraft.triggers.filter(t => !["Trigger_MergedMainStFlank", "Trigger_MergedYardAtrocity", "Trigger_MergedYardStraggler"].includes(t.id));
+oldDraft.groups = oldDraft.groups.filter(g => !["MergedMainStFlank", "MergedMidScout", "MergedYardStraggler"].includes(g.id));
+oldDraft.triggers = oldDraft.triggers.filter(t => !["Trigger_MergedMainStFlank", "Trigger_MergedMidScout", "Trigger_MergedYardStraggler"].includes(t.id));
 const ReloadMerged = (draft = oldDraft) => {
   fakeStore.set(merged.spec.storageKey, JSON.stringify(draft));
   return new EncounterDocument(merged.defaultDocument, merged.timeline, mockStorage, {
@@ -461,10 +461,10 @@ assert.equal(upgradedDraft.revision, merged.defaultDocument.revision);
 assert.deepEqual(upgradedDraft.groups.find(group => group.id === oldSearch.id),
   merged.defaultDocument.groups.find(group => group.id === oldSearch.id));
 const upgradedSearchTrigger = upgradedDraft.triggers.find(trigger => trigger.id === oldSearch.triggerId);
-assert.equal(upgradedSearchTrigger.beat, "08d");
-assert.equal(upgradedSearchTrigger.delay, 31);
-assert.ok(["MergedMainStFlank", "MergedYardAtrocity", "MergedYardStraggler"].every(id => upgradedDraft.groups.some(g => g.id === id)),
-  "旧草稿自动补齐东翼掩护、街坊院暴行与邻院落单兵三组");
+assert.equal(upgradedSearchTrigger.beat, "08e");
+assert.equal(upgradedSearchTrigger.delay, 16);
+assert.ok(["MergedMainStFlank", "MergedMidScout", "MergedYardStraggler"].every(id => upgradedDraft.groups.some(g => g.id === id)),
+  "旧草稿自动补齐东翼掩护、中街搜屋与邻院落单兵三组");
 assert.equal(upgradedDraft.groups.find(group => group.id === "MergedBoards").count, 6);
 
 // 同样兼容从 2026-11-25-west-search-cover-1 升级到方案 A
@@ -501,27 +501,34 @@ assert.equal(upgradedBoardsDraft.groups.find(group => group.id === "MergedBoards
 assert.equal(upgradedBoardsDraft.groups.find(group => group.id === "MergedBoards").lifetime, 48);
 assert.equal(upgradedBoardsDraft.triggers.find(trigger => trigger.id === prevBoards.triggerId).endBeat, "08c");
 
-// 08d 撤桥起手与撤桥转 09a 瞬间不得在沟口脸上残留或补刷 MergedBoards / MergedRifles
+// 08c 必须清光垫沟兵与沟北火力组，08d 撤桥起手与转入 08e 瞬间不得在沟口脸上残留或补刷沟口步兵
+assert.deepEqual(merged.playConfig.gates["08c"].clear, ["MergedBoards", "MergedRifles"], "08c 必须清光垫沟押送兵与沟北步兵火力组");
+const f08cShield = merged.evaluate(merged.BeatById("08c").start + 14);
+assert.ok(f08cShield.actors.some((a) => a.id === "shieldCiv0" && a.shieldOf === "MergedBoards_0"), "08c 脑洞1：日军逼本村老乡扛门板当肉盾垫沟");
 const plan08d = new EncounterPlayPlan(merged.defaultDocument, merged.BeatById("08d").start, merged);
 assert.equal(
-  plan08d.initial.filter((a) => a.groupId === "MergedBoards").length,
+  plan08d.initial.filter((a) => ["MergedBoards", "MergedRifles"].includes(a.groupId)).length,
   0,
-  "08d 以清完垫沟兵为前提，起手不应在沟口近距刷出存活的 MergedBoards",
+  "08d 以清完沟北两拨步兵为前提，起手不应在沟口近距刷出存活步兵",
 );
 const alive08d = new Set(plan08d.initial.map((a) => a.id));
 plan08d.Interact();
 plan08d.Step(0.016, merged.BeatById("08d").p.at(-1), alive08d);
-assert.equal(plan08d.beat.id, "09a", "08d 撤桥交互后立即转入 09a");
+assert.equal(plan08d.beat.id, "08e", "08d 撤桥燃烟交防后转入 08e 交通壕入村丁字路口");
 const transitionSpawns = plan08d.Spawns(alive08d).filter((a) => ["MergedBoards", "MergedRifles"].includes(a.groupId));
-assert.equal(transitionSpawns.length, 0, "08d 撤桥转入 09a 瞬间不得补刷已结束的沟口敌军");
+assert.equal(transitionSpawns.length, 0, "08d 撤桥转入 08e 瞬间不得补刷已结束的沟口敌军");
 
-// 6. 单村合并版 08–13 单向动线、完整敌军渗入路径与全链路 Play 过关验证
-const f08d = merged.evaluate(merged.BeatById("08d").start + 28);
-assert.ok(f08d.dialogue.some((d) => d.actorId === "liu" && d.text.includes("关帝庙")), "08d 顺视线转向关帝庙绕后");
+// 6. 单村合并版 08–13 单向动线、肉盾/烟盲/前领与全链路 Play 过关验证
+const f08e = merged.evaluate(merged.BeatById("08e").start + 20);
+assert.ok(f08e.dialogue.some((d) => d.actorId === "liu" && d.text.includes("关帝庙")), "08e 丁字路口遇主街死封后刘文财指向红门关帝庙");
+assert.ok(f08e.actors.find((a) => a.id === "tank3")?.smokeBlinded, "08e 沟北九四式处于杂木浓烟遮盲态");
+assert.ok(f08e.effects.some((e) => e.kind === "smokeScreen"), "08e 沟南杂木持续释放烟幕屏障");
+const f09aLead = merged.evaluate(merged.BeatById("09a").start + 8);
+assert.ok(f09aLead.actors.find((a) => a.id === "liu")?.leadGuide, "09a 刘文财处于前方领路态（Lead）");
 const f09b = merged.evaluate(merged.BeatById("09b").start + 26);
 assert.ok(f09b.stealth.noFire, "09b 处于关帝庙西巷禁火潜行态");
 const b09a = merged.BeatById("09a");
-assert.ok(b09a.p[0][1] < f09b.stealth.armMinZ && b09a.p.at(-1)[1] >= f09b.stealth.armMinZ, "09a 从沟口前线出发时禁火未生效，进村后才生效");
+assert.ok(b09a.p[0][1] < f09b.stealth.armMinZ && b09a.p.at(-1)[1] >= f09b.stealth.armMinZ, "09a 在丁字路口分兵起点禁火未生效，转入西街后立即生效");
 for (const id of ["09b", "09c"]) assert.ok(merged.BeatById(id).p.every((p) => p[1] >= f09b.stealth.armMinZ), `${id} 全程处于禁火区`);
 assert.ok(f09b.dialogue.some((d) => d.actorId === "player" && d.text.includes("老子是救你")), "09b 包含妮儿咬手误解冲突");
 // 验证妮儿方案B因果闭环：08b 老耿埋半路拿干粮伏笔 → 08c 妮儿半路拐进老耿家灶屋后被东翼日军逼退西巷 → 09a→09b 平滑碰头（零提前干等与瞬移）→ 09b/09d 对白说破并闭环
@@ -529,7 +536,7 @@ const f08bPlanB = merged.evaluate(merged.BeatById("08b").start + 20);
 assert.ok(f08bPlanB.dialogue.some((d) => d.actorId === "geng" && d.text.includes("干粮")), "08b 老耿提前交代妮儿半路拐回中街家拿干粮");
 const n08cKitchen = merged.evaluate(merged.BeatById("08c").start + 22).actors.find((a) => a.id === "nier");
 assert.ok(n08cKitchen && Math.hypot(n08cKitchen.p[0] - 127.5, n08cKitchen.p[1] - 568.2) < 1.0, "08c 妮儿实际半路拐回老耿家西厢灶屋");
-const n09aWait = merged.evaluate(merged.BeatById("09a").start + 25).actors.find((a) => a.id === "nier");
+const n09aWait = merged.evaluate(merged.BeatById("09a").start + 22).actors.find((a) => a.id === "nier");
 assert.ok(n09aWait && n09aWait.p[1] > 545, "09a 中段妮儿尚未提前在庙南门外干等");
 const n09aEnd = merged.evaluate(merged.BeatById("09a").end - 0.1).actors.find((a) => a.id === "nier");
 const n09bStart = merged.evaluate(merged.BeatById("09b").start + 0.1).actors.find((a) => a.id === "nier");
@@ -706,10 +713,10 @@ for (const group of mergedEnemyGroups) {
 // 方案 A：北街搜兵由东翼突破口分流沿东胡同北上再自东向西扫街，出生遮挡、全程无穿墙净空、炸雷后向东回援老耿家且不原地倒死。
 const compiledMerged = CompileEncounters(merged.defaultDocument, merged.timeline);
 const westSearch = compiledMerged.groups.find(group => group.id === "MergedWestSearch");
-const atrocityGroup = compiledMerged.groups.find(group => group.id === "MergedYardAtrocity");
+const midScoutGroup = compiledMerged.groups.find(group => group.id === "MergedMidScout");
 const Eyes = (xz, eyeHeight) => [xz[0], groundAt(...xz) + eyeHeight, xz[1]];
 const searchWalls = solidObjects.filter(({ pos: [x, , z] }) => x >= 55 && x <= 265 && z >= 494 && z <= 585);
-const observationPoints = [merged.BeatById("08d").p[0], merged.evaluate(1283.36).player, merged.evaluate(1287.17).player];
+const observationPoints = [merged.BeatById("08e").p[0], merged.BeatById("08e").p.at(-1)];
 for (let elapsed = 0; elapsed <= b09a.duration; elapsed += 2) {
   observationPoints.push(merged.evaluate(b09a.start + elapsed).player);
 }
@@ -742,31 +749,26 @@ for (const [index, { born }] of westSearch.lives.entries()) {
 }
 const b09b = merged.BeatById("09b");
 const b09c = merged.BeatById("09c");
-// 1287.17s：三名搜兵已自东向西扫上北街
-const westSearchAtReport = merged.evaluate(1287.17).actors.filter(actor => actor.groupId === westSearch.id);
-assert.equal(westSearchAtReport.length, 3, "原标注帧三名搜兵沿北街自东向西行进");
-assert.ok(westSearchAtReport.every(actor => actor.pose === "run" && actor.p[1] >= 515 && actor.p[1] <= 522 && actor.p[0] > 95 && actor.p[0] < 145));
-// 炸雷因果：罗班长第一颗雷 09b+7.7s (1298.7s) 爆响前，搜兵仍在庙北未提前东撤；爆响后 09b+11s 才向东回援，且进入 09d 后在老耿家东侧存活
-const searchBeforeBlast = merged.evaluate(b09b.start + 7.5).actors.find(a => a.id === "MergedWestSearch_0");
+// 09a 末段：三名搜兵已自东向西扫上北街
+const westSearchAtReport = merged.evaluate(b09a.start + 33).actors.filter(actor => actor.groupId === westSearch.id);
+assert.equal(westSearchAtReport.length, 3, "09a 末段三名搜兵沿北街自东向西行进");
+assert.ok(westSearchAtReport.every(actor => actor.pose === "run" && actor.p[1] >= 515 && actor.p[1] <= 522 && actor.p[0] > 82 && actor.p[0] < 130));
+// 炸雷因果：罗班长第一颗雷 09b+7.7s 爆响前，搜兵仍在庙北未提前东撤；爆响后 09b+12s 向东回援，且进入 09d 后在老耿家东侧存活
+const searchBeforeBlast = merged.evaluate(b09b.start + 7.2).actors.find(a => a.id === "MergedWestSearch_0");
 const searchAfterBlast = merged.evaluate(b09b.start + 12.0).actors.find(a => a.id === "MergedWestSearch_0");
 const searchAt09d = merged.evaluate(merged.BeatById("09d").start + 2).actors.filter(a => a.groupId === westSearch.id);
 assert.ok(searchBeforeBlast && searchBeforeBlast.p[0] <= 77, "炸雷前北街搜兵停在庙北墙外张望，不提前掉头");
 assert.ok(searchAfterBlast && searchAfterBlast.p[0] > searchBeforeBlast.p[0] + 5, "炸雷后北街搜兵按军哨向东回援");
 assert.ok(searchAt09d.length === 3 && searchAt09d.every(a => a.pose !== "dead" && a.p[0] > 142 && a.p[1] > 560),
   "北街搜兵不原地倒死，完整东撤至老耿家东侧增援");
-// MA2 街坊院暴行与撤回增援：09b+5.5s 院内爆响、老人遇害，09b+9s 炸雷后撤回 MA4 前院
-const fAtrocityBlast = merged.evaluate(b09b.start + 5.6);
-assert.ok(fAtrocityBlast.effects.some(e => e.kind === "blast" && e.side === "enemy" && e.p[0] > 100 && e.p[0] < 114 && e.p[1] > 563),
-  "09b 街坊院 MA2 呈现克制手榴弹暴行烟尘与爆炸");
-const fAtrocityAfter = merged.evaluate(b09b.start + 6.5);
-assert.equal(fAtrocityAfter.actors.find(a => a.id === "neighborElder")?.pose, "dead", "街坊老人在暴行爆炸后倒地");
-const atrocityAt09d = merged.evaluate(merged.BeatById("09d").start + 2).actors.filter(a => a.groupId === atrocityGroup.id);
-assert.ok(atrocityAt09d.length === 2 && atrocityAt09d.every(a => a.pose !== "dead" && a.p[0] >= 126 && a.p[0] <= 138 && a.p[1] >= 563 && a.p[1] <= 573),
-  "街坊院暴行组在班长甩雷后撤回老耿家前院增援");
+// 中街搜屋戒备组（取代违和的巷战屠杀戏）：班长炸雷后撤回老耿家前院增援
+const midScoutAt09d = merged.evaluate(merged.BeatById("09d").start + 2).actors.filter(a => a.groupId === midScoutGroup.id);
+assert.ok(midScoutAt09d.length === 2 && midScoutAt09d.every(a => a.pose !== "dead" && a.p[0] >= 126 && a.p[0] <= 138 && a.p[1] >= 563 && a.p[1] <= 573),
+  "中街搜屋戒备组在班长甩雷后撤回老耿家前院增援");
 // 09c 邻院落单兵：顺子大刀无声解决
-const f09cMelee = merged.evaluate(b09c.start + 6.5);
+const f09cMelee = merged.evaluate(b09c.start + 18.0);
 assert.equal(f09cMelee.actors.find(a => a.id === "player")?.pose, "melee", "09c 顺子以大刀近战无声解决邻院落单搜屋兵");
-const f09cAfterMelee = merged.evaluate(b09c.start + 8.0);
+const f09cAfterMelee = merged.evaluate(b09c.start + 26.0);
 assert.equal(f09cAfterMelee.actors.find(a => a.id === "MergedYardStraggler_0")?.pose, "dead", "邻院落单搜屋兵在 09c 被无声放倒");
 
 // 08c 垫沟兵与沟北基准火力组全部生成点须距反坦克沟 >=105 m（z<=365），并从沟南战壕各观察位完全被远距土坎掩体遮挡，防止近距突刷或 VisibleSpawn 误卡。

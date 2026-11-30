@@ -1387,13 +1387,14 @@ export class EncounterPlay {
       if(group.suppressionStop)target=group.suppressionStop;
       moving=Math.hypot(target[0]-soldier.position.x,target[1]-soldier.position.z)>cfg.routeReachM;
     }
-    const guide=!!this.stealth&&entry.actor.id==="liu"&&frame.beat.id==="09a";
-    const baseSpeed=guide?Math.max(2.6,Math.hypot(this.host.player.velocity.x,this.host.player.velocity.z)*1.15):(escortSpeed??group?.speed??2.6);
+    const guide=!!current?.leadGuide||(!!this.stealth&&entry.actor.id==="liu"&&frame.beat.id==="09a");
+    const baseSpeed=guide?Math.max(2.9,Math.hypot(this.host.player.velocity.x,this.host.player.velocity.z)*1.18):(escortSpeed??group?.speed??2.6);
     const speed=entry.squadCtrl
       ? baseSpeed * entry.squadCtrl.SpeedScale(this.plan.elapsed, moving && !combat && !guide && !escortTethered)
       : baseSpeed;
     const suspicionObserver=this.stealth?.state?.suspicion>0 && entry.actor.id===this.stealth.observerId;
     if(suspicionObserver){target=[soldier.position.x,soldier.position.z];moving=false;}
+    const leadWaitLook=!!current?.leadGuide&&!moving&&!combat&&playerDist>2.2?this.host.player.position:null;
     const {yaw,forceYaw}=EncounterOrderYaw({
       currentHeading:current?.heading,
       afterRouteLookAt:group?.afterRouteLookAt,
@@ -1403,7 +1404,7 @@ export class EncounterPlay {
       routeFinished:!!route&&entry.routeIndex===route.length-1,
       guide,
       target,
-      suspicionPlayer:suspicionObserver?this.host.player.position:null,
+      suspicionPlayer:suspicionObserver?this.host.player.position:leadWaitLook,
     });
     const allowCover=combat&&!guide;
     const isEnemyCombat=combat&&!guide&&entry.spec.side==="ija";
@@ -1610,6 +1611,19 @@ export class EncounterPlay {
     const units=frame.actors.filter(a=>a.id!=="player"&&!this.entries.has(a.id)&&!this.plan.groups.has(a.groupId)).map(a=>{
       const spec=EncounterActorSpec(a,frame.actors.find(parent=>parent.id===a.parentId),this.variant);
       if(a.side==="civilian"&&!spec.castId&&["person","child"].includes(a.kind))spec.castId=a.kind==="child"?"nier":"geng";
+      if(a.shieldOf){
+        const captor=this.entries.get(a.shieldOf);
+        if(captor?.soldier?.alive){
+          spec.x=captor.soldier.position.x;
+          spec.z=Math.min(468.2,captor.soldier.position.z+1.65);
+          spec.yawDeg=180;
+          spec.stance="stand";
+        } else if(captor){
+          spec.x=captor.soldier.position.x;
+          spec.z=Math.min(468.2,captor.soldier.position.z+1.2);
+          spec.stance="crouch";
+        }
+      }
       if(a.kind==="litter")spec.kind="litter";
       if(a.kind==="tank"){
         const ov=tankOverrides.get(a.id);
@@ -1620,7 +1634,7 @@ export class EncounterPlay {
           if(Number.isFinite(ov.turretYawDeg))spec.arc={yawDeg:ov.turretYawDeg};
         }
       }
-      if(a.heading===undefined&&!a.parentId)spec.yawDeg=EncounterPuppetYaw(this.puppets.puppets.get(a.id),spec,dt,cfg.puppetFacing);
+      if(a.heading===undefined&&!a.parentId&&!a.shieldOf)spec.yawDeg=EncounterPuppetYaw(this.puppets.puppets.get(a.id),spec,dt,cfg.puppetFacing);
       if(a.id==="winter"&&this.winterDrag.blanketVisible){
         spec.x=this.winterDrag.position[0];
         spec.z=this.winterDrag.position[1];
@@ -1658,6 +1672,18 @@ export class EncounterPlay {
       const sx=liveTank?liveTank.x:actor.p[0],sz=liveTank?liveTank.z:actor.p[1];
       const point=new THREE.Vector3(sx,this.host.battlefield.GroundHeight(sx,sz)+.7,sz);
       this.smoke.set(actor.id,this.host.vfx.SmokeSource(point,{kind:"black",rate:7,life:5}));
+    }
+    const activeSmokeScreens=new Set();
+    for(const eff of frame.effects||[])if(eff.kind==="smokeScreen"&&eff.id&&eff.p){
+      const key="screen:"+eff.id;
+      activeSmokeScreens.add(key);
+      if(!this.smoke.has(key)){
+        const point=new THREE.Vector3(eff.p[0],this.host.battlefield.GroundHeight(eff.p[0],eff.p[1])+0.45,eff.p[1]);
+        this.smoke.set(key,this.host.vfx.SmokeSource(point,{kind:"smoke",rate:9,radius:1.8,rise:1.25,sizeStart:2.0,sizeEnd:7.4,life:6.2,opacity:0.24}));
+      }
+    }
+    for(const [key,handle] of [...this.smoke.entries()])if(key.startsWith("screen:")&&!activeSmokeScreens.has(key)){
+      this.host.vfx.RemoveSmokeSource(handle);this.smoke.delete(key);
     }
     const cue=this.failed||this.plan.completed?null:cfg.music[this.plan.beat.stage];
     if(cue!==this.music){this.music=cue;this.host.audio.Music(cue,{fadeOut:1.6,levelScale:0.7});}
