@@ -58022,6 +58022,46 @@
       "hideOn": "Stage0105Done"
     },
     {
+      "id": "KeepIn_20",
+      "group": "01–05/空气墙",
+      "points": [
+        [
+          57.5,
+          61.8
+        ],
+        [
+          63.4,
+          61.8
+        ]
+      ],
+      "height": 5,
+      "thickness": 0.4,
+      "overlap": 0.4,
+      "noClimb": true,
+      "hideOn": "Stage0105Done",
+      "note": "2026-11-30：封支沟东头、防炮洞门外坡道的上口（敌人从这道坡下沟，玩家 01–05 不从这儿出沟）"
+    },
+    {
+      "id": "KeepIn_21",
+      "group": "01–05/空气墙",
+      "points": [
+        [
+          61.5,
+          68
+        ],
+        [
+          63.4,
+          68
+        ]
+      ],
+      "height": 5,
+      "thickness": 0.4,
+      "overlap": 0.4,
+      "noClimb": true,
+      "hideOn": "Stage0105Done",
+      "note": "2026-11-30：防炮洞南墙与 KeepIn_16 之间的缝"
+    },
+    {
       "id": "KeepIn_17",
       "group": "01–05/空气墙",
       "points": [

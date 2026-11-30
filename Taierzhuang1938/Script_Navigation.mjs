@@ -29,6 +29,7 @@
 // 没有 Math.random、没有外部资源、没有 three 依赖 —— 这个文件是纯算术。
 
 import { TRAVERSAL } from "./Data_Traversal.mjs";
+import { TerrainCliffBetween } from "./Script_Traversal.mjs";
 
 const NEIGHBOURS = [
   [1, 0], [-1, 0], [0, 1], [0, -1],
@@ -36,6 +37,18 @@ const NEIGHBOURS = [
 ];
 const NEIGHBOUR_X = Int8Array.from(NEIGHBOURS, (n) => n[0]);
 const NEIGHBOUR_Z = Int8Array.from(NEIGHBOURS, (n) => n[1]);
+/** NEIGHBOURS[k] 的反方向下标（i→j 是 k，j→i 就是 OPPOSITE[k]）。 */
+const OPPOSITE = Int8Array.from(NEIGHBOURS, ([x, z]) => NEIGHBOURS.findIndex(([a, b]) => a === -x && b === -z));
+/** 近处绕陡壁的小窗半径（格）。窗以目标格为中心，人在窗外就退回全局场。 */
+const LOCAL_RADIUS_CELLS = 32;
+const LOCAL_CACHE = 24;
+/** 按格心刷墙时在 margin 之外再让出的距离（米）：margin 0.15 + 0.2 ≈ 人的半径。 */
+const CENTRE_RASTER_EXTRA_M = 0.2;
+
+function NeighbourIndex(ox, oz) {
+  for (let k = 0; k < 8; k += 1) if (NEIGHBOUR_X[k] === ox && NEIGHBOUR_Z[k] === oz) return k;
+  return -1;
+}
 
 export class NavGrid {
   /**
@@ -44,7 +57,7 @@ export class NavGrid {
    *   stepOver 能跨过去的高度（通行阶梯第一档 TRAVERSAL.stepMax，与 Blocked 同源）
    */
   constructor(battlefield, { cell = 1.0, margin = 0.15, stepOver = TRAVERSAL.stepMax,
-    fieldCache = 32, quantiseM = 16, pumpBudgetMs = 0.8 } = {}) {
+    fieldCache = 32, quantiseM = 16, pumpBudgetMs = 0.8, terrainCliffs = battlefield.terrainCliffs === true } = {}) {
     const b = battlefield.bounds;
     this.cell = cell;
     this.minX = b.minX;
@@ -80,8 +93,228 @@ export class NavGrid {
     this.componentQueue = null;
     this.rasterJob = null;         // Refresh({ spread: true }) 的跨帧栅格化（见 _PumpRaster）
     this.blockedSpare = null;
+    /**
+     * 地形陡壁（2026-11-30，与 Script_Physics 的 CharacterBody._ClipTerrainCliff 同一条判据）：
+     * climb[i] 的第 k 位 = 从格 i 往 NEIGHBOURS[k] 那一格走会撞上土墙（只挡往上，往下跳不挡）。
+     * 关卡没开 terrainCliffs 时是 null，导航逐位不变。
+     */
+    this.cliffEdges = 0;
+    this.climb = terrainCliffs ? this._BuildClimb(battlefield) : null;
+    this.localFields = new Map();
 
     this.Refresh(battlefield);
+  }
+
+  /**
+   * 陡壁位图：每格中心取一次地面，相邻两格高差够大的才按 TerrainCliffBetween 细查。
+   * 细查用「站得住的地面」= 地形与能一步踩上去的实体顶面（台阶、踏垛）里较高的那个 ——
+   * 墙脚放了台阶，那一处就不是墙（出沟点）。地形不随场景换态而变，只在建图时算一次。
+   * 头顶 / 脚下架着实体的格（桥面、板桥、洞顶：底面高出地面 1 m 以上）不标陡壁 —— 走在桥面上的人
+   * 脚底在桥上，底下河槽的岸坡挡不着他（物理那边同理：墙在脚底以下就不算）。
+   */
+  _BuildClimb(battlefield) {
+    const Ground = (battlefield.BaseGroundHeight || battlefield.GroundHeight).bind(battlefield);
+    const Near = battlefield.NearbyColliders
+      ? (x, z) => battlefield.NearbyColliders(x, z, 0.5) : () => battlefield.colliders || [];
+    const reach = TRAVERSAL.stepMax + 0.45;
+    let treadX = NaN, treadZ = NaN, onTread = false;
+    const Surface = (x, z) => {
+      const g = Ground(x, z);
+      let y = g;
+      for (const box of Near(x, z)) {
+        if (!box || box.tag === "airWall" || box.max[1] <= y || box.max[1] - g > reach) continue;
+        if (x < box.min[0] || x > box.max[0] || z < box.min[2] || z > box.max[2]) continue;
+        y = box.max[1];
+      }
+      treadX = x; treadZ = z; onTread = y > g;
+      return y;
+    };
+    Surface.tread = (x, z) => (x === treadX && z === treadZ ? onTread : (Surface(x, z), onTread));
+    const { width, height, cell } = this;
+    const climb = new Uint8Array(width * height);
+    const centre = new Float32Array(width * height);
+    const decked = new Uint8Array(width * height);
+    for (const box of battlefield.colliders || []) {
+      if (!box || box.tag === "airWall") continue;
+      const x0 = Math.max(0, this._Cx(box.min[0])), x1 = Math.min(width - 1, this._Cx(box.max[0]));
+      const z0 = Math.max(0, this._Cz(box.min[2])), z1 = Math.min(height - 1, this._Cz(box.max[2]));
+      if (x1 < x0 || z1 < z0 || (x1 - x0 + 1) * (z1 - z0 + 1) > 40000) continue;
+      for (let gz = z0; gz <= z1; gz += 1) for (let gx = x0; gx <= x1; gx += 1) {
+        const x = this._CellCenterX(gx), z = this._CellCenterZ(gz);
+        if (x < box.min[0] || x > box.max[0] || z < box.min[2] || z > box.max[2]) continue;
+        if (box.min[1] > Ground(x, z) + 1.0) decked[gz * width + gx] = 1;
+      }
+    }
+    for (let gz = 0; gz < height; gz += 1) {
+      const z = this._CellCenterZ(gz);
+      for (let gx = 0; gx < width; gx += 1) centre[gz * width + gx] = Ground(this._CellCenterX(gx), z);
+    }
+    for (let gz = 0; gz < height; gz += 1) {
+      for (let gx = 0; gx < width; gx += 1) {
+        const i = gz * width + gx;
+        for (let k = 0; k < 8; k += 1) {
+          const nx = gx + NEIGHBOUR_X[k], nz = gz + NEIGHBOUR_Z[k];
+          if (nx < 0 || nz < 0 || nx >= width || nz >= height) continue;
+          // 两格中心高差不过一级台阶就连着：格心落在沟壁半腰（窄沟、拐弯处常见）时，沟底那几格不能因此断开。
+          // 高差过了一级台阶、中间又有一段陡壁，才算墙（缓坡上的一米格高差也会过台阶，但那不是墙）。
+          if (centre[nz * width + nx] - centre[i] <= this.stepOver) continue;
+          if (decked[i] || decked[nz * width + nx]) continue;
+          const ax = this._CellCenterX(gx), az = this._CellCenterZ(gz);
+          // 腰高以下的土坎算连着：AI 顶上去卡住时自己翻（Script_Ai.TryVault → TerrainVaultPlan）
+          if (TerrainCliffBetween(Surface, ax, az, ax + NEIGHBOUR_X[k] * cell, az + NEIGHBOUR_Z[k] * cell, undefined, TRAVERSAL.vaultMax)) {
+            climb[i] |= 1 << k;
+            this.cliffEdges += 1;
+          }
+        }
+      }
+    }
+    return climb;
+  }
+
+  /** 从 (x0,z0) 直线走到 (x1,z1) 会不会撞上陡壁（按经过的格逐步查 climb 位）。没开陡壁时恒为 false。 */
+  CliffOnLine(x0, z0, x1, z1) {
+    if (!this.climb) return false;
+    const len = Math.hypot(x1 - x0, z1 - z0);
+    const n = Math.max(1, Math.ceil(len / (this.cell * 0.5)));
+    let gx = this._Cx(x0), gz = this._Cz(z0);
+    for (let s = 1; s <= n; s += 1) {
+      const nx = this._Cx(x0 + (x1 - x0) * s / n), nz = this._Cz(z0 + (z1 - z0) * s / n);
+      if (nx === gx && nz === gz) continue;
+      if (gx < 0 || gz < 0 || gx >= this.width || gz >= this.height) return false;
+      const k = NeighbourIndex(Math.sign(nx - gx), Math.sign(nz - gz));
+      if (k >= 0 && (this.climb[gz * this.width + gx] & (1 << k))) return true;
+      gx = nx; gz = nz;
+    }
+    return false;
+  }
+
+  /**
+   * 从 (x0,z0) 走到 (x1,z1) 最少几格（八邻域、带陡壁方向与墙角规则），走不到返回 -1。
+   * 一次性的整图 BFS，给布设校验与测试用（Script_TrenchExitTest），引擎路径不调。
+   * @param {(gx:number,gz:number)=>boolean} [extraBlocked] 额外当墙的格（比如只挡玩家的空气墙）
+   * @param {number} [goalRadiusM] 走到离终点这么近就算到（AI 的到位半径；编排点常常画在沟壁半腰上）
+   */
+  PathCells(x0, z0, x1, z1, extraBlocked = null, goalRadiusM = 0) {
+    const { width, height, blocked } = this;
+    const sx = this._Cx(x0), sz = this._Cz(z0), tx = this._Cx(x1), tz = this._Cz(z1);
+    const inside = (gx, gz) => gx >= 0 && gz >= 0 && gx < width && gz < height;
+    if (!inside(sx, sz) || !inside(tx, tz)) return -1;
+    const Wall = (gx, gz) => blocked[gz * width + gx] || (extraBlocked && extraBlocked(gx, gz));
+    const dist = new Int32Array(width * height).fill(-1);
+    const queue = new Int32Array(width * height);
+    const start = sz * width + sx, goal = tz * width + tx;
+    let head = 0, tail = 0;
+    dist[start] = 0; queue[tail++] = start;
+    const goalR2 = goalRadiusM * goalRadiusM;
+    while (head < tail) {
+      const cur = queue[head++];
+      if (cur === goal) return dist[cur];
+      if (goalR2 > 0) {
+        const ccx = cur % width, ccz = (cur - ccx) / width;
+        const ex = this._CellCenterX(ccx) - x1, ez = this._CellCenterZ(ccz) - z1;
+        if (ex * ex + ez * ez <= goalR2) return dist[cur];
+      }
+      const cx = cur % width, cz = (cur - cx) / width;
+      for (let k = 0; k < 8; k += 1) {
+        const nx = cx + NEIGHBOUR_X[k], nz = cz + NEIGHBOUR_Z[k];
+        if (!inside(nx, nz)) continue;
+        const ni = nz * width + nx;
+        if (dist[ni] >= 0 || (ni !== goal && Wall(nx, nz)) || !this._Climbable(cur, k)) continue;
+        if (NEIGHBOUR_X[k] && NEIGHBOUR_Z[k] && (Wall(nx, cz) || Wall(cx, nz))) continue;
+        dist[ni] = dist[cur] + 1;
+        queue[tail++] = ni;
+      }
+    }
+    return -1;
+  }
+
+  /** 从格 i 往第 k 个邻格这一步上不上得去。 */
+  _Climbable(i, k) { return !this.climb || !(this.climb[i] & (1 << k)); }
+
+  /**
+   * **近处绕陡壁**（2026-11-30）。全局场按 16 m 量化目标，近处用它会把人往格心上推；
+   * 而人与目标之间隔着一道沟壁时直奔又会顶在墙上。这里以**目标格**为中心开一个
+   * ±LOCAL_RADIUS_CELLS 的小窗做一次带陡壁方向的 BFS，按距离下坡一步；
+   * 小窗按目标格缓存（一个班顺同一条路走，目标格是同一批）。离目标只差一格且直线不撞墙时直奔目标点。
+   * @returns {boolean} 人在窗内且走得到时 true（out 是归一化方向）；否则调用方照旧直奔
+   */
+  LocalSteer(x, z, tx, tz, out) {
+    const gx = this._Cx(x), gz = this._Cz(z);
+    const cx = this._Cx(tx), cz = this._Cz(tz);
+    const R = LOCAL_RADIUS_CELLS, S = 2 * R + 1;
+    if (Math.abs(gx - cx) >= R || Math.abs(gz - cz) >= R) return false;
+    if (gx < 0 || gz < 0 || gx >= this.width || gz >= this.height) return false;
+    if (cx < 0 || cz < 0 || cx >= this.width || cz >= this.height) return false;
+    const key = cz * 100003 + cx;
+    let field = this.localFields.get(key);
+    if (field) { this.localFields.delete(key); this.localFields.set(key, field); }
+    else {
+      field = this._LocalField(cx, cz);
+      this.localFields.set(key, field);
+      if (this.localFields.size > LOCAL_CACHE) this.localFields.delete(this.localFields.keys().next().value);
+    }
+    const ox = cx - R, oz = cz - R;
+    const here = gz * this.width + gx;
+    const hereValue = field[(gz - oz) * S + (gx - ox)];
+    if (hereValue >= 0 && hereValue <= 1 && !this.CliffOnLine(x, z, tx, tz)) {
+      const dx = tx - x, dz = tz - z, len = Math.hypot(dx, dz);
+      if (len < 1e-4) return false;
+      out.x = dx / len; out.z = dz / len;
+      return true;
+    }
+    let best = -1, bestValue = hereValue >= 0 ? hereValue : Infinity;
+    for (let k = 0; k < 8; k += 1) {
+      const nx = gx + NEIGHBOUR_X[k], nz = gz + NEIGHBOUR_Z[k];
+      const lx = nx - ox, lz = nz - oz;
+      if (lx < 0 || lz < 0 || lx >= S || lz >= S || nx < 0 || nz < 0 || nx >= this.width || nz >= this.height) continue;
+      const value = field[lz * S + lx];
+      if (value < 0 || this.blocked[nz * this.width + nx] || !this._Climbable(here, k)) continue;
+      if (value < bestValue) { bestValue = value; best = k; }
+    }
+    if (best < 0) return false;
+    // 不为够一个近处的点绕一大圈（那多半是点画在了沟沿外头）：直线距离之外多走的路超过 max(8 m, 直线) 就不导，照旧直奔
+    const straight = Math.hypot(tx - x, tz - z);
+    if (Number.isFinite(hereValue) && hereValue >= 0 && hereValue * this.cell > straight * 2 + 8) return false;
+    const dx = this._CellCenterX(gx + NEIGHBOUR_X[best]) - x, dz = this._CellCenterZ(gz + NEIGHBOUR_Z[best]) - z;
+    const len = Math.hypot(dx, dz);
+    if (len < 1e-4) return false;
+    out.x = dx / len; out.z = dz / len;
+    return true;
+  }
+
+  _LocalField(cx, cz) {
+    const R = LOCAL_RADIUS_CELLS, S = 2 * R + 1, ox = cx - R, oz = cz - R;
+    const dist = new Int16Array(S * S).fill(-1);
+    const queue = new Int32Array(S * S);
+    const { width, height, blocked } = this;
+    let head = 0, tail = 0;
+    // 目标格和它一圈邻格一起当终点：编排点常常落在沟壁半腰（站不住的格），人走到壁脚就算到了，
+    // 只拿目标格一格当起点的话，沟底那几格得翻到沟沿上绕一大圈才「够得着」它。
+    for (let dz = -1; dz <= 1; dz += 1) for (let dx = -1; dx <= 1; dx += 1) {
+      const gx = cx + dx, gz = cz + dz;
+      if (gx < 0 || gz < 0 || gx >= width || gz >= height || (blocked[gz * width + gx] && (dx || dz))) continue;
+      const li = (R + dz) * S + (R + dx);
+      dist[li] = dx || dz ? 1 : 0;
+      queue[tail++] = li;
+    }
+    while (head < tail) {
+      const cur = queue[head++];
+      const lx = cur % S, lz = (cur - lx) / S;
+      const gx = lx + ox, gz = lz + oz;
+      for (let k = 0; k < 8; k += 1) {
+        const nlx = lx + NEIGHBOUR_X[k], nlz = lz + NEIGHBOUR_Z[k];
+        const nx = gx + NEIGHBOUR_X[k], nz = gz + NEIGHBOUR_Z[k];
+        if (nlx < 0 || nlz < 0 || nlx >= S || nlz >= S || nx < 0 || nz < 0 || nx >= width || nz >= height) continue;
+        const li = nlz * S + nlx, ni = nz * width + nx;
+        if (dist[li] >= 0 || blocked[ni]) continue;
+        if (NEIGHBOUR_X[k] && NEIGHBOUR_Z[k] && (blocked[gz * width + nx] || blocked[nz * width + gx])) continue;
+        // 人是从 ni 走到 cur：查 ni 往反方向那一步
+        if (!this._Climbable(ni, OPPOSITE[k])) continue;
+        dist[li] = dist[cur] + 1;
+        queue[tail++] = li;
+      }
+    }
+    return dist;
   }
 
   /**
@@ -128,21 +361,39 @@ export class NavGrid {
     for (; i < colliders.length; i += 1) {
       if (budgetMs !== Infinity && ((i - start) & 31) === 31 && performance.now() - t0 > budgetMs) return i;
       const box = colliders[i];
-      if (!box) continue;
+      // 空气墙只挡玩家（Script_Physics IG_AIR_WALL），AI 照常走过去，导航不把它当墙
+      if (!box || box.tag === "airWall") continue;
       const cx = (box.min[0] + box.max[0]) * 0.5;
       const cz = (box.min[2] + box.max[2]) * 0.5;
       const ground = Ground.call(battlefield, cx, cz);
       if (box.max[1] - ground < stepOver) continue;          // 矮，跨得过去
       if (box.min[1] > ground + 1.6) continue;               // 悬在头顶（屋檐、二层）
-      const x0 = this._Cx(box.min[0] - margin);
-      const x1 = this._Cx(box.max[0] + margin);
-      const z0 = this._Cz(box.min[2] - margin);
-      const z1 = this._Cz(box.max[2] + margin);
+      let x0 = this._Cx(box.min[0] - margin);
+      let x1 = this._Cx(box.max[0] + margin);
+      let z0 = this._Cz(box.min[2] - margin);
+      let z1 = this._Cz(box.max[2] + margin);
+      if (this.climb) {
+        // 有陡壁的关卡按格心刷（格心离盒子不到半个人宽才算墙）：沟底只有两三格宽，
+        // 按「盒子蹭到格子就整格封死」刷，沟里一只沙袋就把整条沟截断，人只能翻沟沿绕 —— 而沟沿现在翻不上去。
+        const m = margin + CENTRE_RASTER_EXTRA_M;
+        x0 = Math.ceil((box.min[0] - m - this.minX) / this.cell - 0.5);
+        x1 = Math.floor((box.max[0] + m - this.minX) / this.cell - 0.5);
+        z0 = Math.ceil((box.min[2] - m - this.minZ) / this.cell - 0.5);
+        z1 = Math.floor((box.max[2] + m - this.minZ) / this.cell - 0.5);
+      }
+      // 按格心刷时斜放的盒子按真实朝向判（轴对齐包围盒会把斜放的沙袋撑满整条沟底）
+      const obb = this.climb && box.c && box.h && box.ry ? box : null;
+      const oc = obb ? Math.cos(obb.ry) : 1, os = obb ? Math.sin(obb.ry) : 0;
+      const om = margin + CENTRE_RASTER_EXTRA_M;
       for (let gz = z0; gz <= z1; gz += 1) {
         if (gz < 0 || gz >= this.height) continue;
         const row = gz * this.width;
         for (let gx = x0; gx <= x1; gx += 1) {
           if (gx < 0 || gx >= this.width) continue;
+          if (obb) {
+            const dx = this._CellCenterX(gx) - obb.c[0], dz = this._CellCenterZ(gz) - obb.c[2];
+            if (Math.abs(dx * oc - dz * os) > obb.h[0] + om || Math.abs(dx * os + dz * oc) > obb.h[2] + om) continue;
+          }
           blocked[row + gx] = 1;
         }
       }
@@ -155,6 +406,7 @@ export class NavGrid {
     this.openCells = 0;
     for (let i = 0; i < this.blocked.length; i += 1) if (!this.blocked[i]) this.openCells += 1;
     this.fieldCache.clear();
+    this.localFields?.clear();
     // 半路上的那张场基于旧的 blocked 位图，作废；dist 池照留（网格尺寸没变）。
     this.pending = null;
     this.pumpSpentMs = 0;
@@ -214,7 +466,7 @@ export class NavGrid {
     const job = this.componentJob;
     if (!job) return true;
     const t0 = performance.now();
-    const { component } = job, blocked = this.blocked, queue = this.componentQueue;
+    const { component } = job, blocked = this.blocked, queue = this.componentQueue, climb = this.climb;
     const width = this.width, height = this.height, n = blocked.length;
     let { start, next, bestId, bestSize, id, head, tail, size } = job;
     let steps = 0;
@@ -238,6 +490,8 @@ export class NavGrid {
         const ni = nz * width + nx;
         if (blocked[ni] || component[ni] >= 0) continue;
         if (ox && oz && (blocked[cz * width + nx] || blocked[nz * width + cx])) continue;
+        // 陡壁：两个方向都上不去才算断开（往下能跳下去就算连着）
+        if (climb && (climb[cur] & (1 << k)) && (climb[ni] & (1 << OPPOSITE[k]))) continue;
         component[ni] = id;
         queue[tail++] = ni;
       }
@@ -380,7 +634,7 @@ export class NavGrid {
     const dist = pending.dist;
     const queue = this.queue;
     const width = this.width, height = this.height;
-    const blocked = this.blocked;
+    const blocked = this.blocked, climb = this.climb;
     let head = pending.head, tail = pending.tail;
     const started = performance.now();
     const deadline = unbounded ? Infinity
@@ -394,13 +648,16 @@ export class NavGrid {
       const cur = queue[head++];
       const cx = cur % width, cz = (cur - cx) / width;
       const nd = dist[cur] + 1;
-      for (const [ox, oz] of NEIGHBOURS) {
+      for (let k = 0; k < 8; k += 1) {
+        const ox = NEIGHBOUR_X[k], oz = NEIGHBOUR_Z[k];
         const nx = cx + ox, nz = cz + oz;
         if (nx < 0 || nz < 0 || nx >= width || nz >= height) continue;
         const ni = nz * width + nx;
         if (blocked[ni] || dist[ni] >= 0) continue;
         // 斜着走不许穿墙角
         if (ox && oz && (blocked[cz * width + nx] || blocked[nz * width + cx])) continue;
+        // 距离场是从目标往外泛的：人是从 ni 走到 cur，查 ni 往反方向那一步上不上得去
+        if (climb && (climb[ni] & (1 << OPPOSITE[k]))) continue;
         dist[ni] = nd;
         queue[tail++] = ni;
       }
@@ -434,11 +691,11 @@ export class NavGrid {
     const dist = field.dist;
     // 自己站在墙里（刚被撒进来、或者贴着墙面）：先往任何一个有距离值的邻格挪
     let best = -1, bestValue = dist[here] >= 0 ? dist[here] : Infinity;
-    for (const [ox, oz] of NEIGHBOURS) {
-      const nx = gx + ox, nz = gz + oz;
+    for (let k = 0; k < 8; k += 1) {
+      const nx = gx + NEIGHBOUR_X[k], nz = gz + NEIGHBOUR_Z[k];
       if (nx < 0 || nz < 0 || nx >= this.width || nz >= this.height) continue;
       const ni = nz * this.width + nx;
-      if (this.blocked[ni]) continue;
+      if (this.blocked[ni] || !this._Climbable(here, k)) continue;
       const value = dist[ni];
       if (value < 0) continue;
       if (value < bestValue) { bestValue = value; best = ni; }
@@ -457,7 +714,7 @@ export class NavGrid {
   Stats() {
     return {
       cell: this.cell, width: this.width, height: this.height,
-      cells: this.blocked.length, open: this.openCells,
+      cells: this.blocked.length, open: this.openCells, cliffEdges: this.cliffEdges,
       fields: this.fieldCache.size,
       components: this.componentCount, mainSize: this.mainSize,
       hits: this.fieldHits, misses: this.fieldMisses, starved: this.fieldStarved,

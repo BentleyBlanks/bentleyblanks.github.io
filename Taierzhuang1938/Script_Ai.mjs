@@ -16,7 +16,7 @@ import { WEAPONS } from "./Data_Weapons.mjs";
 import { COMBAT, NAME_POOL, DIFFICULTY } from "./Data_Battle.mjs";
 import { BLAST } from "./Data_Tuning_Combat.mjs";
 import { TRAVERSAL } from "./Data_Traversal.mjs";
-import { TraversalPlan, TraversalCurve, TraversalLanding } from "./Script_Traversal.mjs";
+import { TraversalPlan, TraversalCurve, TraversalLanding, TerrainCliffBetween, TerrainVaultPlan, TerrainSteepAt } from "./Script_Traversal.mjs";
 import { SoldierView } from "./Script_SoldierView.mjs";
 import { SoldierFieldAccessors } from "./Script_SoldierFields.mjs";
 import { SOLDIER_ARCHETYPES, ARCHETYPE_BY_WEAPON_KIND } from "./Data_SoldierArchetypes.mjs";
@@ -4064,6 +4064,14 @@ export class AiDirector {
           navigated = this.ctx.nav.Steer(s.position.x, s.position.z, desired.x, desired.z, this.navOut);
           if (navigated) { nx = this.navOut.x; nz = this.navOut.z; s.detourTime = 0; s.stuckTime = 0; }
         }
+        // 地形陡壁（2026-11-30）：直线上隔着一道沟壁 / 土坎时，近处也走带陡壁方向的小窗寻路，
+        // 顺着沟底绕到出沟点（台阶、缓坡、塌口），而不是顶在壁上等「卡住就绕」那套随机拐弯。
+        if (!navigated && this.ctx.nav?.climb && !s.p012RouteRejoining
+          && this.TerrainCliffTo(s, desired.x, desired.z)
+          && this.ctx.nav.LocalSteer(s.position.x, s.position.z, desired.x, desired.z, this.navOut)) {
+          navigated = true;
+          nx = this.navOut.x; nz = this.navOut.z; s.detourTime = 0;
+        }
         if (!lockedCorridor && !navigated && s.detourTime > 0) {
           s.detourTime -= dt;
           const c = Math.cos(s.detourYaw), sn = Math.sin(s.detourYaw);
@@ -4516,17 +4524,29 @@ export class AiDirector {
       climbed.add(b);                             // 正在翻的那几只，落点检查里不算挡路
       if (b.max[1] > top) top = b.max[1];
     }
-    if (wall || !Number.isFinite(top)) return false;
-    const plan = TraversalPlan(top - feet);
-    if (!plan) return false;
-    const landX = s.position.x + nx * plan.reach;
-    const landZ = s.position.z + nz * plan.reach;
-    // 落点判据与玩家共用一份（Data_Traversal.TraversalLanding）：盖住落点、
-    // 顶面容得下人的才算落脚面。原来只问 StandHeight，擦着落点的一条板沿
-    // 也会被当成地面，人就站到了半空里。
-    const landY = TraversalLanding(bf.NearbyColliders(landX, landZ, 0.95),
-      s.position, { x: landX, z: landZ }, bf.GroundHeight(landX, landZ), top + 0.05, 0.35, climbed);
-    if (landY === null) return false;
+    if (wall) return false;
+    let plan, landX, landZ, landY;
+    if (!Number.isFinite(top)) {
+      // 前面没有能翻的碰撞体：腰高以下的土坎（浅路沟沿、田埂）按翻越跨上去（2026-11-30，与玩家同一份判据）
+      const terrain = bf.terrainCliffs === true
+        ? TerrainVaultPlan((x, z) => bf.GroundHeight(x, z), s.position.x, s.position.z, feet, nx, nz) : null;
+      if (!terrain) return false;
+      ({ plan, top, landX, landY, landZ } = terrain);
+    } else {
+      plan = TraversalPlan(top - feet);
+      if (!plan) return false;
+      landX = s.position.x + nx * plan.reach;
+      landZ = s.position.z + nz * plan.reach;
+      // 落点判据与玩家共用一份（Data_Traversal.TraversalLanding）：盖住落点、
+      // 顶面容得下人的才算落脚面。原来只问 StandHeight，擦着落点的一条板沿
+      // 也会被当成地面，人就站到了半空里。
+      landY = TraversalLanding(bf.NearbyColliders(landX, landZ, 0.95),
+        s.position, { x: landX, z: landZ }, bf.GroundHeight(landX, landZ), top + 0.05, 0.35, climbed);
+      if (landY === null) return false;
+      // 落在地形上时那一点不能是一面陡坡（同玩家 ProbeVault，2026-11-30）
+      if (bf.terrainCliffs === true && landY <= bf.GroundHeight(landX, landZ) + 0.02
+        && TerrainSteepAt((x, z) => bf.GroundHeight(x, z), landX, landZ)) return false;
+    }
     if (this.Blocked(landX, landZ, landY)) return false;
     s.state = STATE.VAULT;
     s.vaultT = 0;
@@ -4750,6 +4770,21 @@ export class AiDirector {
    * 没有物理世界时退回老路（Blocked + StandHeight）：编辑器在切片重建的空档里
    * 也会驱动 AI，那时物理世界正好是空的。
    */
+  /**
+   * 人和 (tx,tz) 之间隔着一道上不去的地形陡壁吗（2026-11-30）。判据与物理同一条（Script_Traversal.TerrainCliffBetween，
+   * 解析地面），不用一米格的导航位图 —— 那张图在两三格宽的沟底会把沟壁半腰的格心误判成墙。
+   * 每人缓存一份：目标挪动不到半米、人挪动不到半米、0.5 s 以内就沿用上一次的结论（一次最多百来次地面采样）。
+   */
+  TerrainCliffTo(s, tx, tz) {
+    const c = s.cliffProbe ||= { tx: NaN, tz: NaN, x: NaN, z: NaN, t: -Infinity, blocked: false };
+    if (Math.abs(c.tx - tx) < 0.5 && Math.abs(c.tz - tz) < 0.5 && Math.abs(c.x - s.position.x) < 0.5
+      && Math.abs(c.z - s.position.z) < 0.5 && this.time - c.t < 0.5) return c.blocked;
+    const bf = this.ctx.battlefield;
+    c.tx = tx; c.tz = tz; c.x = s.position.x; c.z = s.position.z; c.t = this.time;
+    c.blocked = !!bf && TerrainCliffBetween((x, z) => bf.GroundHeight(x, z), s.position.x, s.position.z, tx, tz, s.position.y);
+    return c.blocked;
+  }
+
   StepBody(s, dx, dz, dt) {
     const body = s.body;
     if (!body) {

@@ -408,6 +408,8 @@ export const testDefs = {
   PlayerDeathTest: {file:"Script_PlayerDeathTest.mjs",desc:"First-person collapse stance/slope/platform/wall continuity and held endpoint"},
   PlayerHitboxTest: { file: "Script_PlayerHitboxTest.mjs", desc: "玩家命中几何：三姿态分段 / 正面部位次序 / 卧倒藏躯干 / 瞄点 / 散点部位分布（纯 Node，毫秒级）" },
   PlayerActorBlockTest: { file: "Script_PlayerActorBlockTest.mjs", desc: "玩家走不进人物身体：正面挡/贴边滑/窄缝/被挤出/豁免（纯 Node）" },
+  TrenchExitBrowserTest: { file: "Script_TrenchExitBrowserTest.mjs", timeoutMs: 900000, desc: "第一关正片 Play：沟里冲刺连跳出不了沟沿空气墙、沟壁本身拦人、坡道出沟点出得去、AI 顺沟绕岔口（浏览器）" },
+  TrenchExitTest: { file: "Script_TrenchExitTest.mjs", timeoutMs: 240000, desc: "地形陡壁判据、第一关正片沟壁挡人、沟沿空气墙 06a 撤、玩家动线与 AI / 木偶编排出沟走得通（纯 Node）" },
   NavRefreshSpreadTest: { file: "Script_NavRefreshSpreadTest.mjs", desc: "导航网格摊帧重刷：栅格与连通分量摊完后与一次做完逐格相同、摊完前读旧版、可被打断（纯 Node，毫秒级）" },
   CoverLeanTest: { file: "Script_CoverLeanTest.mjs", desc: "墙角自动探身规则、侧向稳定性和头部扫掠（纯 Node）" },
   CoverLeanBrowserTest: { file: "Script_CoverLeanBrowserTest.mjs", timeoutMs: 240000, desc: "真实右键墙角探身、射击遮挡、手动控制和退出还原" },
@@ -676,6 +678,7 @@ export const browserTests = new Set([
   "LevelFlowBeishaheBrowserTest",
   "LevelFlowTouchBrowserTest",
   "EncounterPlayBrowserTest",
+  "TrenchExitBrowserTest",
   "EncounterLibraryBrowserTest",
   "EncounterWeaponStallBrowserTest",
   "EncounterInputBrowserTest",
@@ -912,6 +915,7 @@ export const tier0Fast = [
   "PlayerHitboxTest",
   "PlayerActorBlockTest",
   "NavRefreshSpreadTest",
+  "TrenchExitTest",
   "CameraShakeTest",
   "FirstLevelBattleSoundTest",
   "AmbBedVariantTest",
@@ -988,7 +992,7 @@ export const domains = {
   singleBlanket: { label: "Rigged thin cotton sheet", tests: ["SingleBlanketAssetTest", "BlanketClothTest", "EditorBlockoutBlanketClothBrowserTest", "TextureStandardsTest", "AssetStandardsTest"] },
   clothRange: { label: "独立布料测试场与双面吸血", tests: ["ClothRangeTest", "ClothBloodTest", "ClothBloodAsyncTest", "ClothRangeBrowserTest", "ClothBloodBrowserTest", "BlanketClothTest", "ModelFacingTest", "AssetStandardsTest", "MotionVectorContractTest", "ModuleGraphTest", "TextTest"] },
   historyCodex: {label:"Historical codex",tests:["HistoryCodexBrowserTest","HistoryLedgerCheck","MenuStartupTest","ModuleGraphTest","TextTest","TextureStandardsTest"]},
-  levelFlow: { label: "第一关遭遇编排与试玩", tests: ["EncounterArchitectureTest", "EncounterPlayTest", "EncounterTankTest", "EncounterVariantsTest", "EncounterLibraryTest", "EncounterLibraryBrowserTest", "EncounterPlayBrowserTest", "EncounterWeaponStallBrowserTest", "EncounterInputBrowserTest", "EncounterWeaponPickupBrowserTest", "TimelineDirectorTest", "TimelineDirectorBrowserTest", "VillageStealthPlayTest", "VillageStealthPlayBrowserTest", "LevelFlowTest", "LevelFlowVillageTest", "LevelFlowBeishaheBrowserTest", "LevelFlowAmbushTest", "LevelFlowFrontDefenseTest", "LevelFlowCodexTest", "LevelFlowChatBrowserTest", "LevelFlowBrowserTest", "LevelFlowDebugBrowserTest", "LevelFlowTouchBrowserTest", "ModuleGraphTest"] },
+  levelFlow: { label: "第一关遭遇编排与试玩", tests: ["EncounterArchitectureTest", "EncounterPlayTest", "EncounterTankTest", "EncounterVariantsTest", "EncounterLibraryTest", "EncounterLibraryBrowserTest", "EncounterPlayBrowserTest", "EncounterWeaponStallBrowserTest", "EncounterInputBrowserTest", "EncounterWeaponPickupBrowserTest", "TimelineDirectorTest", "TimelineDirectorBrowserTest", "TrenchExitTest", "TrenchExitBrowserTest", "VillageStealthPlayTest", "VillageStealthPlayBrowserTest", "LevelFlowTest", "LevelFlowVillageTest", "LevelFlowBeishaheBrowserTest", "LevelFlowAmbushTest", "LevelFlowFrontDefenseTest", "LevelFlowCodexTest", "LevelFlowChatBrowserTest", "LevelFlowBrowserTest", "LevelFlowDebugBrowserTest", "LevelFlowTouchBrowserTest", "ModuleGraphTest"] },
   advancedTools: { label: "高级工具拆分：控制中心 / 独立工具宿主 / 拆分边界 / 线上剔除", tests: ["CameraProfileTest", "EnvironmentProfileTest", "AdvancedToolsTest", "AdvancedToolsBrowserTest", "PropLibraryBrowserTest", "AssetStandardsTest", "AssetStandardsSaveTest", "AssetStandardsBrowserTest", "DevToolsIsolationTest", "ToolsHomeTest", "ModuleGraphTest", "TextTest"], tier2Tests: ["ToolStudioParityBrowserTest"] },  graphicsProfile: { label: "画质档与白盒材质", tests: ["CameraProfileTest", "EnvironmentProfileTest", "GraphicsProfileTest", "WhiteboxMaterialTest", "WhiteboxShaderWarmTest", "SamplerBudgetTest"] },
   allyGait: {label:"First-level crouch and carry locomotion",tests:["AllyGaitTest","AllyGaitBrowserTest","ActorLocomotionTest","FirstLevelP012ActorTest","FirstLevelMissionTest","AllyGaitMissionTest","ModuleGraphTest"]},
   breakableTrees: {label:"Destructible tree scenery",tests:["BreakableTreesTest","BreakableTreesBrowserTest","ModelFacingTest","AssetStandardsTest"]},
@@ -1031,7 +1035,7 @@ export const domains = {
   },
   physics: {
     label: "物理/移动/破坏（共享底座，下游成串跑）",
-    tests: ["MovementRangeTest", "PhysicsTest", "ColliderTest", "JumpTest", "PlayerActorBlockTest", "NavRefreshSpreadTest"],
+    tests: ["MovementRangeTest", "PhysicsTest", "ColliderTest", "JumpTest", "PlayerActorBlockTest", "NavRefreshSpreadTest", "TrenchExitTest", "TrenchExitBrowserTest"],
   },
   combat: {
     label: "武器/伤害/枪感/瞄准（共享底座，碰弹道或输入要跑全串）",
@@ -1383,7 +1387,7 @@ const changedDomainRules = [
   // Data_FirstLevelMissionTrenches）改的是烘进共享高度场的那张开挖场，
   // 文件名里没有 Terrain，上面那些词一个都盖不到。
   { domain: "terrain", pattern: /(Heightmap|JieheHeight|JieheField|TengxianField|FarLand|Terrain|Trench|Battlefield|Outfield|Ground|Water|WestSuburbBlocks|Whitebox|P012|Data_Levels)/i },
-  { domain: "physics", pattern: /(Physics|Collider|Player|Navigation|Movement|Jump|Traversal|Battlefield|Outfield|World|CityBlockKit|Landmark)/i },
+  { domain: "physics", pattern: /(Physics|Collider|Player|Navigation|Movement|Jump|Traversal|TrenchExit|Battlefield|Outfield|World|CityBlockKit|Landmark)/i },
   // Aircraft 挂 combat：绕圈那一层是纯视觉，但同一个文件里的扫射航线打得倒玩家。
   // Hitbox 也挂 combat：人物子弹代理改了就是改了打中哪儿。
   // HairRange / VehicleTrackRange 是毛发与车辙测试场；其中的 Range 不代表武器测试场。

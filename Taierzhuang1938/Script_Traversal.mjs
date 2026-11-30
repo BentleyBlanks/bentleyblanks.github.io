@@ -86,7 +86,7 @@ function SegmentCrossesBox(fromX, fromZ, toX, toZ, box, tol) {
  * **翻过去以后站得住吗。** 玩家（`Script_Player.TryVault`）与 AI（`Script_Ai.TryVault`）
  * 读同一份 —— 两边各写各的落点判据，就会出现"玩家过得去、AI 过不去"那类单方面作弊。
  *
- * 三问，一问也不能少（三条都是军列车厢那一批"起跳会飞起来"逼出来的）：
+ * 四问，一问也不能少（前三条都是军列车厢那一批"起跳会飞起来"逼出来的）：
  *
  *   1. **脚底踩的是什么。** 只有**盖住落点**、而且**顶面容得下一个人**（两个方向都
  *      不窄于 2×半径）的顶面才算地面。旧判据是"半径蹭到就算"，于是车厢挡板那条
@@ -110,6 +110,9 @@ function SegmentCrossesBox(fromX, fromZ, toX, toZ, box, tol) {
  */
 export function TraversalLanding(boxes, from, to, groundY, ceilingY, radius, climbed = null) {
   const x = to.x, z = to.z;
+  // 4. 落点的地面本身比墙头还高出一级台阶：那是翻到了一面土坡上（沟壁边上的踏垛、沙袋），
+  //    不是翻过去 —— 2026-11-30 沟里贴壁的沙袋一翻，人就被放到了 1.6 m 外的沟沿上。
+  if (groundY > ceilingY + TRAVERSAL.stepMax) return null;
   let y = groundY;
   const wide = radius * 2;
   for (const box of boxes) {
@@ -133,4 +136,87 @@ export function TraversalLanding(boxes, from, to, groundY, ceilingY, radius, cli
     if (!crossed) return null;
   }
   return y;
+}
+
+const TERRAIN_TAN = Math.tan(TRAVERSAL.terrainClimbMaxDeg * Math.PI / 180);
+
+/**
+ * **前面那段地形陡坡有多高**（2026-11-30，玩家、AI、导航与编排校验共用）。
+ *
+ * 从 (x,z) 沿单位方向 (nx,nz) 每 terrainProbeStepM 采一次地面。在 reachM 以内，
+ * 第一段**比 terrainClimbMaxDeg 陡、而且高出脚底**的上坡算作墙脚；顺着它一直量到
+ * 出现一段站得下人的缓坡（≥ terrainLedgeM）为止（最多再往前 terrainCliffRunM），墙顶比墙脚
+ *（脚底更高时取脚底）高多少就是 rise。高度图三角插值会在沟壁半腰拉出几厘米宽的缓台，
+ * 那不算墙顶 —— 按「连续陡」量的话一面 1.8 m 的壁会被切成两截 0.9 m，翻两次就上了沟沿（实测）。
+ * 量的是"连续陡的那一段"：缓坡再长也不算；脚底 feetY 可以高于地面（跳在半空、站在射击台上），
+ * 墙在脚底以下的那截不算。
+ *
+ * @param {(x:number,z:number)=>number} groundAt 解析地面（或「站得住的地面」）。可以挂一个
+ *   `groundAt.tread(x,z)`：那一点踩的是实体（台阶、踏垛、梯子横档）—— 实体的踏面再窄也算缓台，
+ *   一级一级的台阶不会被当成一面墙（缓台宽度只管地形）。
+ * @returns {{start:number, rise:number, top:number}|null} 墙脚离起点多远、陡坡净高、墙顶高度；前面没有陡坡是 null
+ */
+export function TerrainRiseAhead(groundAt, x, z, feetY, nx, nz, reachM, stopAboveM = Infinity) {
+  const step = TRAVERSAL.terrainProbeStepM;
+  const climb = TERRAIN_TAN * step;
+  let prev = groundAt(x, z), start = -1, base = feetY, top = -Infinity, flat = 0;
+  const limit = reachM + TRAVERSAL.terrainCliffRunM, ledge = TRAVERSAL.terrainLedgeM - 1e-6, Tread = groundAt.tread;
+  for (let d = step; d <= limit + 1e-6; d += step) {
+    const h = groundAt(x + nx * d, z + nz * d);
+    const steep = h - prev > climb;
+    if (start < 0) {
+      if (d > reachM + step * 0.5) return null;
+      if (steep && h > feetY + 0.02) { start = d - step; base = Math.max(feetY, prev); top = h; }
+    } else if (steep) { top = Math.max(top, h); flat = 0; }
+    else if ((flat += step) >= ledge || (Tread && Tread(x + nx * d, z + nz * d))) return { start, rise: top - base, top };
+    if (start >= 0 && top - base > stopAboveM) return { start, rise: top - base, top };
+    prev = h;
+  }
+  return start >= 0 ? { start, rise: top - base, top } : null;
+}
+
+/**
+ * **前面这段地形是不是一堵走不上去的土墙**：TerrainRiseAhead 的陡坡净高过了 maxRiseM（默认 stepMax）。
+ * @returns {number} 挡住时返回墙脚离起点多远（米），没挡住返回 -1
+ */
+export function TerrainCliffAhead(groundAt, x, z, feetY, nx, nz, reachM, maxRiseM = TRAVERSAL.stepMax) {
+  const run = TerrainRiseAhead(groundAt, x, z, feetY, nx, nz, reachM, maxRiseM);
+  return run && run.rise > maxRiseM ? run.start : -1;
+}
+
+/**
+ * 从 a 走到 b（直线）会不会撞上土墙：TerrainCliffAhead 沿 a→b、墙脚要落在这一段里。
+ * 导航网格的格间连边与编排路线校验用它；脚底取 a 处地面（人是走着过去的）。
+ */
+export function TerrainCliffBetween(groundAt, ax, az, bx, bz, feetY = groundAt(ax, az), maxRiseM = TRAVERSAL.stepMax) {
+  const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
+  if (len < 1e-6) return false;
+  return TerrainCliffAhead(groundAt, ax, az, feetY, dx / len, dz / len, len, maxRiseM) >= 0;
+}
+
+/**
+ * 这一点的地形是不是一面陡坡（站不住人）：中心差分的坡度过了 terrainClimbMaxDeg。
+ * 翻越落点用它把关 —— 沟里贴壁的踏垛一翻，落点算出来常常在沟壁半腰，人就被放到了墙面上，
+ * 接着顺墙面挪上沟沿（2026-11-30 实测）。
+ */
+export function TerrainSteepAt(groundAt, x, z, e = 0.25) {
+  const gx = groundAt(x + e, z) - groundAt(x - e, z), gz = groundAt(x, z + e) - groundAt(x, z - e);
+  return Math.hypot(gx, gz) / (2 * e) > TERRAIN_TAN;
+}
+
+/**
+ * **地形上的翻越**（2026-11-30）：前面紧挨着一道腰高以下（vaultMin…vaultMax）的土坎（浅路沟的沟沿、
+ * 田埂、矮土垄），就按翻越那一档跨上去；再高的土墙（壕沟壁）没有地形攀爬 —— 出沟走出沟点。
+ * 落点要落在坎顶上（不能翻过去还是一道墙）。玩家（Script_Player.ProbeVault）与 AI（Script_Ai.TryVault）共用。
+ * @returns {{plan:object, top:number, landX:number, landY:number, landZ:number}|null}
+ */
+export function TerrainVaultPlan(groundAt, x, z, feetY, nx, nz) {
+  const run = TerrainRiseAhead(groundAt, x, z, feetY, nx, nz, TRAVERSAL.terrainVaultReachM, TRAVERSAL.vaultMax + 0.01);
+  if (!run || run.rise < TRAVERSAL.vaultMin || run.rise > TRAVERSAL.vaultMax) return null;
+  const plan = TraversalPlan(run.top - feetY);
+  if (!plan || plan.kind !== "vault") return null;
+  const reach = Math.max(plan.reach, run.start + 0.6);
+  const landX = x + nx * reach, landZ = z + nz * reach, landY = groundAt(landX, landZ);
+  if (landY < run.top - 0.35 || landY > run.top + TRAVERSAL.stepMax) return null;
+  return { plan, top: run.top, landX, landY, landZ };
 }

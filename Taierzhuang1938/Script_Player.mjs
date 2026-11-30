@@ -19,7 +19,7 @@ import * as THREE from "three";
 import { Clamp, Clamp01, Mulberry32, SmoothStep } from "./Script_Noise.mjs";
 import { DIFFICULTY, COMBAT } from "./Data_Battle.mjs";
 import { TRAVERSAL } from "./Data_Traversal.mjs";
-import { TraversalPlan, TraversalCurve, TraversalLanding } from "./Script_Traversal.mjs";
+import { TraversalPlan, TraversalCurve, TraversalLanding, TerrainVaultPlan, TerrainSteepAt } from "./Script_Traversal.mjs";
 import { T } from "./Script_Text.mjs";
 import {
   STANCE as STANCE_TUNING, JUMP, MOVE, STAMINA, FREE_AIM, RECOIL,
@@ -263,6 +263,7 @@ export class PlayerController {
         radius: this.radius,
         height: Math.max(0.62, this.eyeHeight + 0.16),
         position: this.position,
+        player: true,
       })
       : null;
   }
@@ -545,7 +546,8 @@ export class PlayerController {
       obstacles.add(box);
       if (box.max[1] > top) top = box.max[1];
     }
-    if (wall || noClimb || !Number.isFinite(top)) return null;
+    if (wall || noClimb) return null;
+    if (!Number.isFinite(top)) return this._ProbeTerrainVault(fx, fz);
     const plan = TraversalPlan(top - feet);
     if (!plan) return null;
     if (this.stamina < plan.stamina) return null;            // 喘不上气就扒不动墙头
@@ -562,9 +564,30 @@ export class PlayerController {
     const landY = TraversalLanding(landNear, this.position, { x: landX, z: landZ },
       this.world.GroundHeight(landX, landZ), top + 0.05, r, obstacles);
     if (landY === null) return null;                         // 墙那边还是墙：翻过去没地方站
+    // 落在地形上（不是落在实体顶面）时，那一点不能是一面陡坡（2026-11-30，沟壁边的踏垛）
+    if (this.world.terrainCliffs === true && landY <= this.world.GroundHeight(landX, landZ) + 0.02
+      && TerrainSteepAt((x, z) => this.world.GroundHeight(x, z), landX, landZ)) return null;
     // 3) 落点和人之间隔着只挡人的空气墙（tag airWall）就不翻：翻越是照曲线挪过去的，不走角色控制器，墙拦不住它。
     if (this._CrossesAirWall(landX, landZ)) return null;
     return { plan, top, landX, landY, landZ };
+  }
+
+  /**
+   * 前面没有能翻的碰撞体时，看看是不是一道腰高以下的土坎（2026-11-30，Script_Traversal.TerrainVaultPlan）。
+   * 只在关卡开了地形陡壁（battlefield.terrainCliffs）时有 —— 土坎走不上去，才需要按空格翻。
+   */
+  _ProbeTerrainVault(fx, fz) {
+    if (this.world.terrainCliffs !== true) return null;
+    const probe = TerrainVaultPlan((x, z) => this.world.GroundHeight(x, z), this.position.x, this.position.z, this.position.y, fx, fz);
+    if (!probe || this.stamina < probe.plan.stamina) return null;
+    const near = this.world.NearbyColliders ? this.world.NearbyColliders(probe.landX, probe.landZ, this.radius + 0.6) : this.world.colliders;
+    for (const box of near) {
+      if (probe.landX + this.radius < box.min[0] || probe.landX - this.radius > box.max[0]) continue;
+      if (probe.landZ + this.radius < box.min[2] || probe.landZ - this.radius > box.max[2]) continue;
+      if (box.max[1] > probe.landY + TRAVERSAL.stepMax && box.min[1] < probe.landY + 1.6) return null;
+    }
+    if (this._CrossesAirWall(probe.landX, probe.landZ)) return null;
+    return probe;
   }
 
   /**

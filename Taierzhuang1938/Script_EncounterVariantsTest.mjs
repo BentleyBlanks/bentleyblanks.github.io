@@ -627,7 +627,8 @@ const { heights: carvedHeights, plan: carvedPlan } = PrepareSceneTerrain(resolve
 const sliceDoc = BlockoutDocFromScene(resolved.doc, carvedHeights, {
   level: "FirstLevelEncounter",
   region: { minX: -160, maxX: 320, minZ: -480, maxZ: 990 },
-  priorSignals: ["Stage0105Done"],
+  // 同 Script_EncounterPlayScene（2026-11-30）：沟沿空气墙按信号开关，不再开局就当 Stage0105Done 已发生
+  priorSignals: [],
   trenchPlan: carvedPlan,
 });
 const sliceCheck = ValidateBlockoutScene(sliceDoc);

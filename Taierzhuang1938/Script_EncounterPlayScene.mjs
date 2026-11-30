@@ -29,7 +29,9 @@ export function CreateEncounterPlayPhase({ variantId = null, campaign = false } 
       kind: "scene",
       url: `./Scenes/${spec.scene}/Scene_${spec.scene}.json`,
       region: { minX: -160, maxX: 320, minZ: -480, maxZ: regionMaxZ },
-      priorSignals: ["Stage0105Done"],
+      // 2026-11-30：不再把 Stage0105Done 当已发生 —— 沟沿空气墙（KeepIn_*）建成随信号开关的闸门，
+      // 01–05 把玩家留在沟里，Data_Play.signals 在 06a 撤掉（与遭遇设计编辑器的 EncounterSignals 同一拍）。
+      priorSignals: [],
       placeholder: { bounds: { minX: -160, maxX: 320, minZ: -480, maxZ: regionMaxZ }, spawn: { x: 66.5, z: 64.5, yawDeg: 90 } },
     },
   });

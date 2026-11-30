@@ -224,7 +224,7 @@ export class EncounterPlay {
   get openingActive(){return this._openingActive||!!this.timelines?.IsBlockingInput();}
   set openingActive(value){this._openingActive=!!value;}
   SyncTimelineScenarioSignals() {
-    const active=new Set(this.sceneSignals||["Stage0105Done"]);
+    const active=new Set(this.sceneSignals||[]);
     for(const [id,on] of this.timelineSignals){if(on)active.add(id);else active.delete(id);}
     this.sceneSignals=[...active];
     if(!this.host.battlefield?.RestoreScenario)return;
@@ -1302,7 +1302,8 @@ export class EncounterPlay {
         Object.assign(actor,{p:source.p,pose:source.pose,heading:source.heading,status:source.status});
       }
     }
-    const signals=EncounterSceneSignals(frame,this.plan.facts,this.variant);signals.add("Stage0105Done");
+    // Stage0105Done（沟沿那圈只挡玩家的空气墙 KeepIn_* 撤掉）由 Data_Play.signals 按拍给出，不再开局就当已发生（2026-11-30）
+    const signals=EncounterSceneSignals(frame,this.plan.facts,this.variant);
     for(const [id,on] of this.timelineSignals){if(on)signals.add(id);else signals.delete(id);}
     this.sceneSignals=[...signals];
     const signalKey=[...signals].join(",");

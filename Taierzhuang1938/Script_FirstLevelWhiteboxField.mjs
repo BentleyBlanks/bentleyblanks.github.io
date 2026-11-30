@@ -201,6 +201,12 @@ export class FirstLevelWhiteboxField {
   }
 
   TerrainHeight(x, z) { return this.terrain?.SampleHeight(x,z) ?? 0; }
+  /**
+   * 地形陡壁挡不挡人（2026-11-30，Script_Physics PhysicsWorld.terrainCliffs / NavGrid.climb）：
+   * 带壕沟网的场景（docs/Data_Scene.md §9，layout.trenchPlan）开 —— 沟壁是高度图现挖的，不开的话人顺着
+   * 1.85 m 的沟壁直接走上沟沿。旧任务地形（terrainSpec）不跟，逐位不变。
+   */
+  get terrainCliffs() { return !!this.layout.trenchPlan; }
   /** 壕沟网络：现行第一关走 terrainSpec，场景（docs/Data_Scene.md §9）带编好的 layout.trenchPlan；都没有是 null。 */
   TrenchPlan() {
     if (this.layout.trenchPlan) return this.layout.trenchPlan;

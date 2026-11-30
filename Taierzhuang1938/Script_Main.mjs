@@ -3336,6 +3336,8 @@ function BuildPhysics() {
     groundAt: (x, z) => battlefield.GroundHeight(x, z),
     bounds: battlefield.bounds,
   });
+  // 地形陡壁挡人（Data_Traversal.terrainClimbMaxDeg）：关卡自己声明（带壕沟网的白盒场景），导航网格读同一个开关
+  physics.terrainCliffs = battlefield.terrainCliffs === true;
   const n = physics.BuildStatic(battlefield.colliders);
   battlefield.physics = physics;
   battlefield.deformation?.AttachPhysics(physics);

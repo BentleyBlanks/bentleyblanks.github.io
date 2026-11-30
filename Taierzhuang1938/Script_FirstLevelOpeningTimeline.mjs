@@ -23,7 +23,7 @@ export class FirstLevelOpeningTimeline {
     this.active = false;
     this.paused = false;
     this.disposed = false;
-    this.activeSignals = new Set(["Stage0105Done"]);
+    this.activeSignals = new Set();
 
     const layout = host.battlefield?.layout || null;
     this.standAt = layout
@@ -60,7 +60,7 @@ export class FirstLevelOpeningTimeline {
       encounter: {
         ...(encounter || {}),
         setTimelineSignals: (signalMap) => {
-          this.activeSignals = new Set(["Stage0105Done"]);
+          this.activeSignals = new Set();
           for (const [id, on] of signalMap) {
             if (on) this.activeSignals.add(id);
             else this.activeSignals.delete(id);

@@ -32,6 +32,7 @@
 import * as THREE from "three";
 import RAPIER from "./vendor/rapier/build/rapier.module.mjs";
 import { TRAVERSAL } from "./Data_Traversal.mjs";
+import { TerrainCliffAhead } from "./Script_Traversal.mjs";
 
 /** Rapier 的 wasm 是异步装载的。整个进程只装一次。 */
 let initPromise = null;
@@ -61,6 +62,8 @@ export const GROUP = {
   DEBRIS: 0x0004,
   RAGDOLL: 0x0008,
   QUERY: 0x0010,
+  /** 玩家的胶囊（同时也是 CHARACTER）。空气墙只认它（2026-11-30）。 */
+  PLAYER: 0x0020,
 };
 const ALL = 0xFFFF;
 
@@ -69,16 +72,20 @@ export const InteractionGroups = (member, filter) => (((member & 0xFFFF) << 16) 
 
 const IG_WORLD = InteractionGroups(GROUP.WORLD, ALL);
 const IG_CHARACTER = InteractionGroups(GROUP.CHARACTER, GROUP.WORLD | GROUP.DEBRIS);
+const IG_PLAYER = InteractionGroups(GROUP.CHARACTER | GROUP.PLAYER, GROUP.WORLD | GROUP.DEBRIS);
 const IG_DEBRIS = InteractionGroups(GROUP.DEBRIS, ALL);
 const IG_RAGDOLL = InteractionGroups(GROUP.RAGDOLL, GROUP.WORLD | GROUP.DEBRIS | GROUP.QUERY);
 /** 射线默认只认静态世界。 */
 const IG_RAY_WORLD = InteractionGroups(GROUP.QUERY, GROUP.WORLD);
 /**
  * 空气墙（碰撞 tag `airWall`，docs/Data_FirstLevelGuidance20260928.md §3）：只挡角色控制器。
- * 成员位仍是 WORLD（角色的过滤位认它），过滤位只留 CHARACTER —— 子弹/视线射线（QUERY）、
+ * 成员位仍是 WORLD（角色的过滤位认它），过滤位只留 PLAYER —— 子弹/视线射线（QUERY）、
  * 手榴弹与碎块（DEBRIS）、布娃娃（RAGDOLL）一律从它穿过去，画面上不会出现打在空气上的弹着。
+ * 2026-11-30：原来过滤位是 CHARACTER，AI 的胶囊也被它挡（与「只挡玩家」的约定不符）；
+ * 第一关正片把沟沿那圈墙重新打开之后，从地面跳进沟的日军、伏在南垄后的川军全被挡在沟外。
+ * 现在只有玩家的胶囊（MakeCharacter({ player: true })）带 PLAYER 位。
  */
-const IG_AIR_WALL = InteractionGroups(GROUP.WORLD, GROUP.CHARACTER);
+const IG_AIR_WALL = InteractionGroups(GROUP.WORLD, GROUP.PLAYER);
 
 // 单帧步长的钳位。**每帧必须步进一次** —— 角色是运动学刚体，
 // 它的碰撞体位置是在 world.step() 里从刚体同步过去的；跳过一帧不步进，
@@ -154,6 +161,11 @@ export class PhysicsWorld {
     this.debrisGround = new Map();
     /** 搁在弹坑地形块外沿上算不算站住（见 TERRAIN_TILE_EDGE_SNAP_M）。任务侧开关，默认关。 */
     this.terrainTileEdgeRest = false;
+    /**
+     * 解析地形的陡壁挡不挡人（Data_Traversal.terrainClimbMaxDeg，见 CharacterBody._ClipTerrainCliff）。
+     * 关卡侧开关（battlefield.terrainCliffs，现为带壕沟网的白盒场景），默认关：老关卡的地形逐位不变。
+     */
+    this.terrainCliffs = false;
 
     this.controller = this.world.createCharacterController(CHARACTER_CONTACT_SKIN_M);
     // 自动上台阶：马道的八级台阶、门槛、瓦砾堆全靠它。
@@ -573,8 +585,8 @@ export class PhysicsWorld {
   /**
    * 建一个胶囊角色。position 给的是**脚底**（全项目的人物坐标都是脚底）。
    */
-  MakeCharacter({ radius = 0.34, height = 1.78, position = null, mass = 78 } = {}) {
-    const body = new CharacterBody(this, { radius, height, mass });
+  MakeCharacter({ radius = 0.34, height = 1.78, position = null, mass = 78, player = false } = {}) {
+    const body = new CharacterBody(this, { radius, height, mass, player });
     if (position) body.Teleport(position.x, position.y, position.z);
     this.characters.add(body);
     return body;
@@ -824,8 +836,10 @@ const IDENTITY_ROT = { x: 0, y: 0, z: 0, w: 1 };
  * 坐标约定：`position` 是**脚底**。胶囊本身要往上抬 radius+halfHeight。
  */
 export class CharacterBody {
-  constructor(pw, { radius, height, mass }) {
+  constructor(pw, { radius, height, mass, player = false }) {
     this.pw = pw;
+    /** 玩家的胶囊多带一个 PLAYER 位：空气墙只挡它（IG_AIR_WALL）。 */
+    this.groups = player ? IG_PLAYER : IG_CHARACTER;
     this.position = new THREE.Vector3();
     this.grounded = true;
     this.radius = radius;
@@ -850,7 +864,7 @@ export class CharacterBody {
     this.collider = this.pw.world.createCollider(
       R.ColliderDesc.capsule(halfHeight, radius)
         .setTranslation(0, radius + halfHeight, 0)     // 刚体原点在脚底
-        .setCollisionGroups(IG_CHARACTER)
+        .setCollisionGroups(this.groups)
         .setFriction(0.0),                             // 摩擦交给控制器，别让人黏在墙上
       this.body);
     this.radius = radius;
@@ -918,7 +932,7 @@ export class CharacterBody {
   ProbeMove(dx, dy, dz) {
     if(this.detached)return {x:0,y:0,z:0};
     const cc=this.pw.controller;
-    cc.computeColliderMovement(this.collider,{x:dx,y:dy,z:dz},R.QueryFilterFlags.EXCLUDE_SENSORS,IG_CHARACTER);
+    cc.computeColliderMovement(this.collider,{x:dx,y:dy,z:dz},R.QueryFilterFlags.EXCLUDE_SENSORS,this.groups);
     const movement=cc.computedMovement();
     return {x:movement.x,y:movement.y,z:movement.z};
   }
@@ -937,7 +951,7 @@ export class CharacterBody {
     // 站在解析地表上时引擎脚下什么碰撞体都没有，它一律答"没站住"
     //（地面是 Script_Main 那条 groundAt 兜底提上来的，不在物理世界里）。
     const wasGrounded = this.grounded;
-    cc.computeColliderMovement(this.collider, { x: dx, y: dy, z: dz }, FLAGS, IG_CHARACTER);
+    cc.computeColliderMovement(this.collider, { x: dx, y: dy, z: dz }, FLAGS, this.groups);
     let m = cc.computedMovement();
     let mx = m.x, my = m.y, mz = m.z;
     this.hitCount = cc.numComputedCollisions();
@@ -955,7 +969,7 @@ export class CharacterBody {
     if (wasGrounded && dy <= 0 && wantH > 1e-6 && wantH < AUTOSTEP_PROBE_M && gotH < wantH * 0.5
       && this._StepAheadIsLowEnough(dx / wantH, dz / wantH)) {
       const k = AUTOSTEP_PROBE_M / wantH;
-      cc.computeColliderMovement(this.collider, { x: dx * k, y: dy, z: dz * k }, FLAGS, IG_CHARACTER);
+      cc.computeColliderMovement(this.collider, { x: dx * k, y: dy, z: dz * k }, FLAGS, this.groups);
       const m2 = cc.computedMovement();
       if (m2.y > my + 1e-4) {
         const got2 = Math.hypot(m2.x, m2.z);
@@ -965,6 +979,10 @@ export class CharacterBody {
         mx = m2.x * scale; my = Math.min(m2.y, dy + pw.autostepMax); mz = m2.z * scale;
         this.hitCount = cc.numComputedCollisions();
       }
+    }
+    if (pw.terrainCliffs && (mx || mz)) {
+      const clip = this._ClipTerrainCliff(mx, mz);
+      mx = clip[0]; mz = clip[1];
     }
     const mv = { x: mx, y: my, z: mz };
     this.position.x += mv.x;
@@ -1033,6 +1051,52 @@ export class CharacterBody {
     // 归翻越/攀爬管，这里不该给它任何机会。
     if (g.buried) return false;
     return g.y - this.position.y <= limit;
+  }
+
+  /**
+   * **地形陡壁**（2026-11-30）。解析地形不在 Rapier 里，下面那条「脚底低于地面就提上来」的兜底
+   * 让人顺着任何地形坡走上去（1.85 m 深的壕沟壁按住 W 就上了沟沿，贴壁一跳更快）。
+   * 这里在挪动之前问一句：顺着这一步的方向，前面是不是一段比 terrainClimbMaxDeg 还陡、
+   * 从脚底算起高过 stepMax 的土墙（Script_Traversal.TerrainCliffAhead，与导航网格同一条判据）。
+   * 是的话把朝墙的那一份削掉、贴着墙滑；削完还撞墙就这一步不走水平。往下走、往下跳不受限。
+   *
+   * 墙脚前面有能踩的实体（台阶、踏垛、梯子的横档）就不算墙：再用脚下探地（GroundProbe，
+   * 只认顶面不高过脚底 + stepMax 的实体）量一遍，台阶一级一级把人送上去 —— 出沟点靠的就是这个。
+   * 只在纯地形判出墙的那一帧才打这几根射线，平地上每步只多四五次 groundAt。
+   */
+  _ClipTerrainCliff(mx, mz) {
+    const len = Math.hypot(mx, mz);
+    const nx = mx / len, nz = mz / len;
+    const start = this._TerrainCliffStart(nx, nz, this.radius + len);
+    if (start < 0) return [mx, mz];
+    // 墙面朝向：墙脚往里一点的地形梯度（上坡方向），把这一步里朝上坡的分量削掉。
+    const pw = this.pw, e = 0.25;
+    const px = this.position.x + nx * (start + TRAVERSAL.terrainProbeStepM);
+    const pz = this.position.z + nz * (start + TRAVERSAL.terrainProbeStepM);
+    let ux = pw.groundAt(px + e, pz) - pw.groundAt(px - e, pz);
+    let uz = pw.groundAt(px, pz + e) - pw.groundAt(px, pz - e);
+    const ul = Math.hypot(ux, uz);
+    if (ul > 1e-6) {
+      ux /= ul; uz /= ul;
+      const into = mx * ux + mz * uz;
+      if (into > 0) {
+        const tx = mx - into * ux, tz = mz - into * uz, tl = Math.hypot(tx, tz);
+        if (tl > 1e-5 && this._TerrainCliffStart(tx / tl, tz / tl, this.radius + tl) < 0) return [tx, tz];
+      }
+    }
+    return [0, 0];
+  }
+
+  /** 沿 (nx,nz) 前面 reach 以内有没有土墙：先只看地形（便宜），判出墙再带上能踩的实体复核。 @returns 墙脚距离，-1 = 没有 */
+  _TerrainCliffStart(nx, nz, reach) {
+    const pw = this.pw, x = this.position.x, z = this.position.z, feet = this.position.y;
+    if (TerrainCliffAhead(pw.groundAt, x, z, feet, nx, nz, reach) < 0) return -1;
+    const up = TRAVERSAL.stepMax + 0.05;
+    let lx = NaN, lz = NaN, last = null;
+    const Probe = (sx, sz) => (sx === lx && sz === lz ? last : (lx = sx, lz = sz, last = pw.GroundProbe(sx, sz, feet, up, 3.0)));
+    const Surface = (sx, sz) => Probe(sx, sz).y;
+    Surface.tread = (sx, sz) => Probe(sx, sz).tag !== "terrain";
+    return TerrainCliffAhead(Surface, x, z, feet, nx, nz, reach);
   }
 
   _Detach() {

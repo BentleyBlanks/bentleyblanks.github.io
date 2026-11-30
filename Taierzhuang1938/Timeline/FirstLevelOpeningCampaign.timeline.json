@@ -16,9 +16,7 @@
       "start": 0,
       "durationS": 33.5,
       "end": 33.5,
-      "signals": [
-        "Stage0105Done"
-      ]
+      "signals": []
     },
     {
       "id": "01-2",
@@ -26,9 +24,7 @@
       "start": 33.5,
       "durationS": 14,
       "end": 47.5,
-      "signals": [
-        "Stage0105Done"
-      ]
+      "signals": []
     },
     {
       "id": "01-3",
@@ -36,9 +32,7 @@
       "start": 47.5,
       "durationS": 25,
       "end": 72.5,
-      "signals": [
-        "Stage0105Done"
-      ]
+      "signals": []
     },
     {
       "id": "01-4",
@@ -47,7 +41,6 @@
       "durationS": 11,
       "end": 83.5,
       "signals": [
-        "Stage0105Done",
         "DugoutCollapsed"
       ]
     },
@@ -58,7 +51,6 @@
       "durationS": 35.5,
       "end": 119,
       "signals": [
-        "Stage0105Done",
         "DugoutCollapsed"
       ]
     },
@@ -69,7 +61,6 @@
       "durationS": 7,
       "end": 126,
       "signals": [
-        "Stage0105Done",
         "DugoutCollapsed"
       ]
     }
@@ -2874,15 +2865,6 @@
       "id": "Signals",
       "type": "signal",
       "markers": [
-        {
-          "t": 0,
-          "action": "world.setSignal",
-          "params": {
-            "id": "Stage0105Done",
-            "on": true
-          },
-          "onSkip": "apply"
-        },
         {
           "t": 0,
           "action": "player.spawn",

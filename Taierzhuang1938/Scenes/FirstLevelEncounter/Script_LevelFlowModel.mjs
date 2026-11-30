@@ -92,7 +92,8 @@ const winterKeys = Keys([
   ["01a",0,67.8,64], ["01e",1,62,64], ["02a",1,61.8,64], ["02i",1,62.2,64.6],
   ["03a",1,47.2,65.6], ["03b",1,47.2,65.6], ["03c",1,31.2,66.8],
   ["03e",1,31.2,66.8], ["03f",1,24.7,67.2], ["03g",1,24.7,67.2],
-  ["03h",0.1,26,75], ["03h",0.22,30,84], ["03h",0.32,30,84], ["03h",0.5,32.5,99], ["03h",0.6,32.5,99],
+  // 03h 0.05：从支沟口顺交通沟南拐，沿沟底走，不从拐角的沟壁上斜着拖过去（2026-11-30）
+  ["03h",0.02,23.4,67.6], ["03h",0.06,23.9,71], ["03h",0.1,26,75], ["03h",0.22,30,84], ["03h",0.32,30,84], ["03h",0.5,32.5,99], ["03h",0.6,32.5,99],
   ["03h",0.68,35,114], ["03h",0.86,35,129], ["03h",1,35,140],
   ["04a",1,48,150], ["04b",1,48,150], ["04c",1,48,150],
   ["04d",1,60,157], ["05a",0.2,72,158.6], ["05a",0.45,83,163],
@@ -739,8 +740,12 @@ function CoreActors(beat, time, player, progress, tankStart=BeatById("05a").star
   if (time >= BeatById("04c").start && time < BeatById("06c").start) {
     const down = beat.id === "06b";
     const pose = down ? "dead" : beat.id === "04c" ? "carry" : "walk";
-    actors.push(Actor("carrier1", "抬担架的老乡", "civilian", "person", [winter[0],winter[1]-1.7], pose));
-    actors.push(Actor("carrier2", "抬担架的老乡", "civilian", "person", [winter[0],winter[1]+1.7], pose));
+    // 一前一后顺着担架走的方向站（2026-11-30）：原来固定按 z 错开，凹路往东那一段后头那人就站到了沟坎上
+    const ahead=Track(winterKeys,time+0.6),behind=Track(winterKeys,time-0.6);
+    const hx=ahead[0]-behind[0],hz=ahead[1]-behind[1],hl=Math.hypot(hx,hz);
+    const [ux,uz]=hl>0.05?[hx/hl,hz/hl]:[0,-1];
+    actors.push(Actor("carrier1", "抬担架的老乡", "civilian", "person", [winter[0]+ux*1.7,winter[1]+uz*1.7], pose));
+    actors.push(Actor("carrier2", "抬担架的老乡", "civilian", "person", [winter[0]-ux*1.7,winter[1]-uz*1.7], pose));
   }
   if (beat.id === "06c") actors.push(Actor("veteran", "抱捆老兵", "friend", "person", SampleRoute([[94,264],[96,263],[101,263],[101,257]], Math.min(1,progress*2)), progress > 0.5 ? "dead" : "run"));
   if(beat.stage === "10") {
