@@ -146,7 +146,13 @@ export class TankAudio {
     for (const name of names) {
       const v = this.loops[name];
       if (v && v.nodes && v.nodes.length && !v.stopping) continue;
-      const voice = this.audio.Play(name, { position: at, priority: true, sourceSizeM: this.A.sourceSizeM, occlusionExclude: this.Occluder() });
+      const voice = this.audio.Play(name, {
+        position: at,
+        priority: true,
+        sourceSizeM: this.A.sourceSizeM,
+        ...(this.A.rolloff != null ? { rolloff: this.A.rolloff } : {}),
+        occlusionExclude: this.Occluder(),
+      });
       this.loops[name] = voice || null;
       if (voice) { this.fresh.add(name); this.stats.loopsStarted += 1; } else this.stats.loopsMissing += 1;
     }

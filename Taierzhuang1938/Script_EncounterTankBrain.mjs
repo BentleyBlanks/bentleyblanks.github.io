@@ -60,6 +60,66 @@ function HashId(id) {
   return h || 94;
 }
 
+/**
+ * 切拍跳时间时的战车平滑追赶（纯函数）：沿编排道路折线按最大时速追赶目标，
+ * 避免切拍瞬间战车凭空跳到玩家脸上或抄直线穿土地庙/土坎。
+ */
+export function StepTankCatchup(curX, curZ, targetX, targetZ, route, maxStep, snapM = 240) {
+  const dx = targetX - curX, dz = targetZ - curZ;
+  const dist = Math.hypot(dx, dz);
+  if (!(maxStep > 0) || dist <= maxStep || dist >= snapM) {
+    return { x: targetX, z: targetZ, yaw: null, catchingUp: false };
+  }
+  if (Array.isArray(route) && route.length >= 2) {
+    const cum = [0];
+    for (let i = 1; i < route.length; i++) {
+      cum.push(cum[i - 1] + Math.hypot(route[i][0] - route[i - 1][0], route[i][1] - route[i - 1][1]));
+    }
+    const Project = (px, pz) => {
+      let bestD2 = Infinity, bestS = 0;
+      for (let i = 1; i < route.length; i++) {
+        const ax = route[i - 1][0], az = route[i - 1][1];
+        const bx = route[i][0], bz = route[i][1];
+        const sx = bx - ax, sz = bz - az, len2 = sx * sx + sz * sz;
+        const t = len2 > 1e-8 ? Clamp(((px - ax) * sx + (pz - az) * sz) / len2, 0, 1) : 0;
+        const qx = ax + sx * t, qz = az + sz * t;
+        const d2 = (px - qx) * (px - qx) + (pz - qz) * (pz - qz);
+        if (d2 < bestD2) {
+          bestD2 = d2;
+          bestS = cum[i - 1] + Math.sqrt(len2) * t;
+        }
+      }
+      return bestS;
+    };
+    const Sample = (s) => {
+      const clamped = Clamp(s, 0, cum[cum.length - 1]);
+      for (let i = 1; i < route.length; i++) {
+        if (clamped <= cum[i] || i === route.length - 1) {
+          const seg = cum[i] - cum[i - 1];
+          const t = seg > 1e-8 ? (clamped - cum[i - 1]) / seg : 0;
+          return [
+            route[i - 1][0] + (route[i][0] - route[i - 1][0]) * t,
+            route[i - 1][1] + (route[i][1] - route[i - 1][1]) * t,
+          ];
+        }
+      }
+      return route[route.length - 1];
+    };
+    const sCur = Project(curX, curZ);
+    const sTarget = Project(targetX, targetZ);
+    if (sTarget > sCur + 0.05) {
+      const [nx, nz] = Sample(Math.min(sTarget, sCur + maxStep));
+      const mdx = nx - curX, mdz = nz - curZ;
+      if (Math.hypot(mdx, mdz) > 1e-4) {
+        return { x: nx, z: nz, yaw: Math.atan2(-mdx, -mdz), catchingUp: true };
+      }
+    }
+  }
+  const nx = curX + (dx / dist) * maxStep;
+  const nz = curZ + (dz / dist) * maxStep;
+  return { x: nx, z: nz, yaw: Math.atan2(-dx, -dz), catchingUp: true };
+}
+
 export class EncounterTankBrain {
   constructor(id, { x = 0, z = 0, groundY = 0, hullYaw = Math.PI, turretYaw = null, destroyed = false, tuning = ENCOUNTER_TANK, rng = null } = {}) {
     this.id = id;

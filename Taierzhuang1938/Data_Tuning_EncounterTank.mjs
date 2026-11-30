@@ -160,8 +160,8 @@ export const ENCOUNTER_TANK = Object.freeze({
 
   // --- 行驶平滑追赶（切拍跳时间时按道路时速平滑行驶，杜绝视觉瞬移） ------------
   motion: Object.freeze({
-    maxCatchupMps: 6.0,
-    teleportSnapM: 65,
+    maxCatchupMps: 6.5,
+    teleportSnapM: 240,
   }),
 
   // --- 引擎、震屏与粒子表现 ---------------------------------------------------
@@ -176,13 +176,20 @@ export const ENCOUNTER_TANK = Object.freeze({
     minDustSpeedMps: 0.35,
   }),
 
-  // --- 音频配置（复用 TankAudio + tankMg） ------------------------------------
+  // --- 音频配置（复用 TankAudio + tankMg；扩大引擎远场声源半径确保 100–150 m 外可辨明后方装甲车逼近轰鸣） ----
   audio: Object.freeze({
     mgCue: "tankMg",
     mgVolume: 0.94,
     mgAirCutHz: 0,
     pingCooldownS: 0.08,
     pingVolume: 0.78,
+    engineSourceSizeM: 24,
+    engineRolloff: 0.62,
+    engineIdleGain: 0.78,
+    engineLoadGain: 1.15,
+    engineSubGain: 0.34,
+    engineSubLoadGain: 0.28,
+    tracksGain: 1.0,
   }),
 
   // --- 幺娃 06g/06h 西坎吸引后车炮塔 -----------------------------------------
@@ -199,7 +206,7 @@ export const ENCOUNTER_TANK = Object.freeze({
     // 接近/静默段：保留引擎轰鸣、履带声、碰撞防弹与炮塔扫视，但不主动开车载机枪
     holdFireBeats: Object.freeze([
       "05a", "05b", "05c",
-      "08b",
+      "08a", "08b",
       "11a", "11b", "11c", "12a", "12b", "13a", "13b",
     ]),
     // 06g / 06h：幺娃在西坎用捷克式牵制后车炮塔（除非玩家进入正面极近距离或主动开火吸引）

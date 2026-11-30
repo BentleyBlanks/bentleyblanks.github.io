@@ -1,7 +1,7 @@
 // Script_EncounterTankTest.mjs —— 遭遇战与第一关九四式轻装甲车 AI/压迫力纯 Node 回归门禁
 import assert from "node:assert/strict";
 import { ENCOUNTER_TANK } from "./Data_Tuning_EncounterTank.mjs";
-import { EncounterTankBrain, AnalyticTanketteMuzzle, YawTo } from "./Script_EncounterTankBrain.mjs";
+import { EncounterTankBrain, AnalyticTanketteMuzzle, YawTo, StepTankCatchup } from "./Script_EncounterTankBrain.mjs";
 
 const Wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -308,6 +308,18 @@ const Wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   }
   assert.equal(blindShots, 0, "Blinded commander holds fire during vision-slit flinch window");
   assert.equal(brain.stats.slitBlinds, 1);
+}
+
+// 14. 切拍追赶沿道路折线平滑行驶（不瞬移、不切直线穿土地庙）+ 08a/08b 远距轰鸣口径
+{
+  const road = [[94, 295], [96, 338], [101, 370], [103.5, 424], [113, 434], [115, 465.8]];
+  const step = StepTankCatchup(96, 338, 115, 465.8, road, 6.5, ENCOUNTER_TANK.motion.teleportSnapM);
+  assert.equal(step.catchingUp, true, "Fast beat skip from 08a/08b to 08c must drive smoothly instead of teleporting");
+  assert.ok(step.z > 343 && step.z < 346, `Catchup step moves at road speed along polyline (z=${step.z.toFixed(2)})`);
+  assert.ok(step.x < 101, `Catchup follows road polyline instead of cutting diagonally through roadside shrine (x=${step.x.toFixed(2)})`);
+  assert.ok(ENCOUNTER_TANK.engagement.holdFireBeats.includes("08a"), "08a approach keeps distant engine rumble without firing prematurely");
+  assert.ok(ENCOUNTER_TANK.audio.engineSourceSizeM >= 20 && ENCOUNTER_TANK.audio.engineRolloff <= 0.7,
+    "Tank engine audio config carries audibly at 100-150m bridge approach distance");
 }
 
 console.log("Script_EncounterTankTest: ALL PASSED");

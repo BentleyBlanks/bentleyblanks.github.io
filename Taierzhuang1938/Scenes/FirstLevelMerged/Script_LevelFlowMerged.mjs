@@ -2,7 +2,7 @@
 // 任意正向/反向拖动时间轴均可确定性还原同一帧人物、桥面、车辆、侧包与班排协同状态。
 
 import {
-  MERGED_SIGNALS, MERGED_SURFACES, MERGED_DIALOGUE,
+  MERGED_SIGNALS, MERGED_SURFACES, MERGED_DIALOGUE, MERGED_TANK3_KEYS,
 } from "./Data_LevelFlowMerged.mjs";
 import { Clamp, Distance, Lerp, SampleBeatRoute, SampleRoute } from "../FirstLevelEncounter/Script_LevelFlowGeometry.mjs";
 import { ResolveScriptedSquadConfig, SampleDeterministicGaze } from "../../Script_FirstLevelSquadSpline.mjs";
@@ -10,6 +10,7 @@ import { HashString } from "../../Script_ProceduralGaze.mjs";
 
 const villageEscortCfg = ResolveScriptedSquadConfig("VillageEscortCore");
 const ditchEvacueeCfg = ResolveScriptedSquadConfig("WalkingWounded");
+const MERGED_TANK3_ROUTE = MERGED_TANK3_KEYS.map(([, , x, z]) => [x, z]);
 
 function Actor(id, name, side, kind, p, pose = "stand", extra = {}) {
   return { id, name, side, kind, p: [...p], pose, ...extra };
@@ -458,19 +459,21 @@ export function MergedActors(beat, time, player, progress, timeline) {
     }
   }
 
-  // 九四式轻装甲车：过土地庙后离开官道，从架桥组（x≤108.5）与沟北基准火力组（x≥121）之间的空地南下，
-  // 碾过板桥以东的铁丝网（BshWire_15），停在反坦克沟北沿（上口 z≈468.3）扫射；不占板桥北头与老乡、架桥组的路线
-  if (time >= At("08b", 0.5) && time < At("10a")) {
-    const keys = [
-      ["08b", 0.5, 102, 420], ["08b", 0.62, 103, 424], ["08b", 0.84, 113, 432], ["08c", 0.02, 115, 440],
-      ["08c", 0.35, 115, 465.8], ["09a", 1, 115, 465.8],
-    ];
-    const tank = Track(keys, time, timeline), ahead = Track(keys, time + 0.2, timeline);
+  // 九四式轻装甲车：08a 起在凹路弯道深处（地形全遮挡，距板桥 ~180 m）由远及近轰鸣追击，
+  // 随玩家抵桥驶出凹路南口，过土地庙后离路东切碾过铁丝网（BshWire_15），停在反坦克沟北沿（上口 z≈468.3）扫射
+  if (time >= At(MERGED_TANK3_KEYS[0][0], MERGED_TANK3_KEYS[0][1]) && time < At("10a")) {
+    const tank = Track(MERGED_TANK3_KEYS, time, timeline), ahead = Track(MERGED_TANK3_KEYS, time + 0.2, timeline);
     const moving = Distance(tank, ahead) > 0.01;
     const heading = moving ? Math.atan2(ahead[0] - tank[0], -(ahead[1] - tank[1])) : Math.PI;
     const turret = moving ? heading : Math.atan2(108 - tank[0], -(478 - tank[1]));
     actors.push(Actor("tank3", "九四式 · 沟北受阻车", "enemy", "tank", tank, "stand",
-      { surface: "ground", heading, turret, status: moving ? "离开官道碾过铁丝网" : "被防战车壕挡在沟北交叉扫射" }));
+      {
+        surface: "ground",
+        heading,
+        turret,
+        route: MERGED_TANK3_ROUTE,
+        status: moving ? (tank[1] < 368 ? "沿凹路轰鸣追近" : "离开官道碾过铁丝网") : "被防战车壕挡在沟北交叉扫射",
+      }));
   }
 
   if (beat.stage === "13") {

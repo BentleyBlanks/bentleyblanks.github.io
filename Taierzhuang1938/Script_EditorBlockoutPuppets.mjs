@@ -342,6 +342,7 @@ export class BlockoutPuppets {
     this.library = library;
     this.draftAssets = null;
     this.draftLoading = null;
+    this.tankettePool = [];
     this.blanketAsset = null;   // null 没读、Promise 在读、false 读失败、对象 = 读到了
     this.groundAt = groundAt;
     this.root = new THREE.Group();
@@ -532,7 +533,7 @@ export class BlockoutPuppets {
       else if (model?.stretcher) model.stretcher.removeFromParent();   // 几何与材质全场共用，不拆
       else if (model?.blanket) model.blanket.Dispose();               // 同上（骨架是克隆的，几何贴图共用）
       else if (model?.tank) model.tank.root.traverse(o => { if (o.isMesh) o.geometry.dispose(); });
-      else if (model?.tankette) model.tankette.removeFromParent();   // 几何与材质是 ExternalProps 缓存共用的，不拆
+      else if (model?.tankette) this.ReleaseTankette(model.tankette);   // 几何与材质是 ExternalProps 缓存共用的，回收进池复用
       (puppet.body.userData.boxes || puppet.body).traverse(o => { if (o.isMesh) o.geometry.dispose(); });
       puppet.body.removeFromParent();
       puppet.body = null;
@@ -864,13 +865,44 @@ export class BlockoutPuppets {
       .catch((error) => { console.warn("[BlockoutPuppets] draft cart models failed; carts stay blocks", error); this.draftAssets = false; });
   }
 
-  /** 九四式正式模型预读（只读一次；失败记 false，之后不再试）。调用方可 await，保证开场就有车。 */
+  /** 九四式正式模型预读（只读一次；失败记 false，之后不再试）。预克隆两份进池，避免运行时首次刷车同步克隆 85 个网格造成主线程顿卡。 */
   LoadTankette() {
     if (this.tanketteAsset === undefined) {
-      this.tanketteAsset = InstantiateExternalProp(BLOCKOUT_PUPPETS.tanketteModel, this.library).then((root) => { this.tanketteAsset = root || false; })
-        .catch((error) => { console.warn("[BlockoutPuppets] Type94 tankette model failed", error); this.tanketteAsset = false; });
+      this.tanketteAsset = InstantiateExternalProp(BLOCKOUT_PUPPETS.tanketteModel, this.library).then((root) => {
+        this.tanketteAsset = root || false;
+        if (root && this.tankettePool.length === 0) {
+          this.tankettePool.push(root.clone(true), root.clone(true));
+        }
+        return this.tanketteAsset;
+      }).catch((error) => { console.warn("[BlockoutPuppets] Type94 tankette model failed", error); this.tanketteAsset = false; });
     }
     return Promise.resolve(this.tanketteAsset);
+  }
+
+  /** 从预热池取出九四式实例（无池余量时再克隆），并重置炮塔/机枪局部变换。 */
+  AcquireTankette() {
+    if (!this.tanketteAsset || this.tanketteAsset instanceof Promise) return null;
+    const root = this.tankettePool.pop() || this.tanketteAsset.clone(true);
+    root.position.set(0, 0, 0);
+    root.rotation.set(0, 0, 0);
+    root.scale.set(1, 1, 1);
+    root.visible = true;
+    const turret = root.getObjectByName("TurretYaw");
+    if (turret) turret.rotation.set(0, 0, 0);
+    const gun = root.getObjectByName("MachineGunPitch");
+    if (gun) gun.rotation.set(0, 0, 0);
+    return root;
+  }
+
+  /** 回收九四式实例回池，不销毁 ExternalProps 共享的几何与材质。 */
+  ReleaseTankette(root) {
+    if (!root) return;
+    root.removeFromParent();
+    const turret = root.getObjectByName("TurretYaw");
+    if (turret) turret.rotation.set(0, 0, 0);
+    const gun = root.getObjectByName("MachineGunPitch");
+    if (gun) gun.rotation.set(0, 0, 0);
+    if (this.tankettePool.length < 3) this.tankettePool.push(root);
   }
 
   /** 体块换正式模型（只试一次；车与牲口要等模型下完）。→ userData.model = { tank, turret } | { draft, kind, … } | null */
@@ -879,11 +911,11 @@ export class BlockoutPuppets {
     if (!body?.userData.boxes || body.userData.model !== undefined) return;
     let model = null;
     if (unit.kind === "tank" && TankShape(unit) === "tankette") {
-      // 九四式轻装甲车：正式模型 Model_Type94Tankette（几何、材质由 ExternalProps 缓存共用，拆车时不 dispose）
+      // 九四式轻装甲车：正式模型 Model_Type94Tankette（几何、材质由 ExternalProps 缓存共用，拆车时回收进池）
       this.LoadTankette();
       if (this.tanketteAsset instanceof Promise) return;
-      if (this.tanketteAsset) {
-        const root = this.tanketteAsset.clone(true);
+      const root = this.AcquireTankette();
+      if (root) {
         body.add(root);
         model = { tankette: root, turret: root.getObjectByName("TurretYaw") || null };
         TerrainTrailSystem.TrackVehicle(body, "type94Tankette");
@@ -1553,6 +1585,7 @@ export class BlockoutPuppets {
   }
   Dispose() {
     this.Clear();
+    this.tankettePool.length = 0;
     this.xbot?.DisposeHair();
     this.root.removeFromParent();
     for (const material of Object.values(this.materials)) material.dispose();

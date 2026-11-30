@@ -15,7 +15,7 @@
 import * as THREE from "three";
 import { ENCOUNTER_TANK } from "./Data_Tuning_EncounterTank.mjs";
 import { TANK } from "./Data_Tuning_Tank.mjs";
-import { EncounterTankBrain, AnalyticTanketteMuzzle } from "./Script_EncounterTankBrain.mjs";
+import { EncounterTankBrain, AnalyticTanketteMuzzle, StepTankCatchup } from "./Script_EncounterTankBrain.mjs";
 import { TankAudio } from "./Script_TankAudio.mjs";
 
 const RAD_TO_DEG = 180 / Math.PI;
@@ -40,7 +40,18 @@ export class EncounterTankRuntime {
 
   get Sound() {
     if (!this.sound && this.host.audio) {
-      this.sound = new TankAudio(this.host.audio, TANK.audio, TANK.drive, { occluder: () => this.nearestCollider });
+      const A = this.T.audio || {};
+      const audioConfig = {
+        ...TANK.audio,
+        ...(A.engineSourceSizeM != null ? { sourceSizeM: A.engineSourceSizeM } : {}),
+        ...(A.engineRolloff != null ? { rolloff: A.engineRolloff } : {}),
+        ...(A.engineIdleGain != null ? { idleGain: A.engineIdleGain } : {}),
+        ...(A.engineLoadGain != null ? { loadGain: A.engineLoadGain } : {}),
+        ...(A.engineSubGain != null ? { subGain: A.engineSubGain } : {}),
+        ...(A.engineSubLoadGain != null ? { subLoadGain: A.engineSubLoadGain } : {}),
+        ...(A.tracksGain != null ? { tracksGain: A.tracksGain } : {}),
+      };
+      this.sound = new TankAudio(this.host.audio, audioConfig, TANK.drive, { occluder: () => this.nearestCollider });
     }
     return this.sound;
   }
@@ -296,17 +307,18 @@ export class EncounterTankRuntime {
       let hullYaw = -(actor.heading || 0);
       const destroyed = actor.pose === "burn" || !!actor.disabled;
 
-      // 切拍跳时间时按道路时速平滑行驶追赶，避免 05A–06A 快进时战车在视野里瞬间瞬移
+      // 切拍跳时间时沿道路折线按道路时速平滑行驶追赶，避免快进时战车在视野里瞬间刷出或穿土地庙
+      let catchingUpDist = 0;
       if (dt > 0 && entry.initializedPose && !destroyed) {
-        const dx = x - entry.brain.x;
-        const dz = z - entry.brain.z;
-        const dist = Math.hypot(dx, dz);
-        const snapM = this.T.motion?.teleportSnapM ?? 65;
-        const maxStep = (this.T.motion?.maxCatchupMps ?? 6.0) * dt;
-        if (dist > maxStep && dist < snapM) {
-          x = entry.brain.x + (dx / dist) * maxStep;
-          z = entry.brain.z + (dz / dist) * maxStep;
-          hullYaw = Math.atan2(-dx, -dz);
+        const snapM = this.T.motion?.teleportSnapM ?? 240;
+        const maxStep = (this.T.motion?.maxCatchupMps ?? 6.5) * dt;
+        const targetDist = Math.hypot(x - entry.brain.x, z - entry.brain.z);
+        const stepped = StepTankCatchup(entry.brain.x, entry.brain.z, x, z, actor.route, maxStep, snapM);
+        if (stepped.catchingUp) {
+          catchingUpDist = targetDist;
+          x = stepped.x;
+          z = stepped.z;
+          if (Number.isFinite(stepped.yaw)) hullYaw = stepped.yaw;
         }
       }
       entry.initializedPose = true;
@@ -328,7 +340,7 @@ export class EncounterTankRuntime {
       const decoyRule = decoyBeatRule && decoyBeatRule.tankId === actor.id ? decoyBeatRule : null;
       const out = entry.brain.Update(dt, {
         pose: { x, z, groundY, hullYaw, destroyed },
-        weaponsFree: this.WeaponsFreeFor(frame, actor.id),
+        weaponsFree: catchingUpDist <= 25 && this.WeaponsFreeFor(frame, actor.id),
         targets: this.BuildTargets(frame, soldierEntries, actor.id),
         otherTankTargets,
         Los: (a, b) => this.HasLos(a, b, entry.collider),

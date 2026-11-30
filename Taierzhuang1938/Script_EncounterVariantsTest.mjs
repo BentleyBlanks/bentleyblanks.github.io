@@ -769,18 +769,39 @@ assert.equal(f09cMelee.actors.find(a => a.id === "player")?.pose, "melee", "09c 
 const f09cAfterMelee = merged.evaluate(b09c.start + 8.0);
 assert.equal(f09cAfterMelee.actors.find(a => a.id === "MergedYardStraggler_0")?.pose, "dead", "邻院落单搜屋兵在 09c 被无声放倒");
 
-// 08c 垫沟兵全部 4 个生成点从沟南战壕各观察位均须完全被土坎掩体遮挡，防止 VisibleSpawn 误卡或转头后突刷。
-const boardsGroup = CompileEncounters(merged.defaultDocument, merged.timeline).groups.find(group => group.id === "MergedBoards");
-const boardsScreens = solidObjects.filter(({ pos: [x, , z] }) => x >= 88 && x <= 112 && z >= 408 && z <= 476);
-for (let index = 0; index < boardsGroup.count; index++) {
-  const spawn = GroupPath(boardsGroup, index)[0];
-  for (const player of [[104, 478], [112, 478], [99, 475.5], [101, 476]]) {
-    const origin = Eyes(player, 1.7);
-    for (const [dx, height] of [[0, 0.4], [0, 1.1], [0, 1.7], [-0.35, 1.4], [0.35, 1.4]]) {
-      const target = Eyes([spawn[0] + dx, spawn[1]], height);
-      assert.ok(boardsScreens.some(wall => RayHitsOrientedBox(origin, target, wall, groundAt)),
-        `08C 垫沟兵 ${index + 1} 的生成点 ${spawn} 从战壕位置 ${player} 可见`);
+// 08c 垫沟兵与沟北基准火力组全部生成点须距反坦克沟 >=105 m（z<=365），并从沟南战壕各观察位完全被远距土坎掩体遮挡，防止近距突刷或 VisibleSpawn 误卡。
+const compiledNorth = CompileEncounters(merged.defaultDocument, merged.timeline);
+const northScreens = solidObjects.filter(({ pos: [x, , z] }) => x >= 78 && x <= 162 && z >= 355 && z <= 476);
+for (const groupId of ["MergedBoards", "MergedRifles"]) {
+  const grp = compiledNorth.groups.find(group => group.id === groupId);
+  assert.ok(grp, `缺少沟北遭遇组 ${groupId}`);
+  for (let index = 0; index < grp.count; index++) {
+    const spawn = GroupPath(grp, index)[0];
+    assert.ok(spawn[1] <= 365, `08C ${groupId} 第 ${index + 1} 名敌军生成点 ${spawn} 过于靠近防坦克沟，须从远到近 (>=105 m) 推进`);
+    for (const player of [[104, 478], [112, 478], [99, 475.5], [101, 476]]) {
+      const origin = Eyes(player, 1.7);
+      for (const [dx, height] of [[0, 0.4], [0, 1.1], [0, 1.7], [-0.35, 1.4], [0.35, 1.4]]) {
+        const target = Eyes([spawn[0] + dx, spawn[1]], height);
+        assert.ok(northScreens.some(wall => RayHitsOrientedBox(origin, target, wall, groundAt)),
+          `08C ${groupId} #${index + 1} 生成点 ${spawn} 从战壕位置 ${player} 可见`);
+      }
     }
+  }
+}
+
+// 08a–08b 沟北九四式战车须从凹路弯道深处地形遮挡位（z<=300）随玩家抵桥轰鸣推进，绝不在 08b/08c 凭空刷到眼前。
+{
+  const b08a = merged.BeatById("08a"), b08b = merged.BeatById("08b"), b08c = merged.BeatById("08c");
+  const t08a = merged.evaluate(b08a.start + 0.1).actors.find(a => a.id === "tank3");
+  const t08b = merged.evaluate(b08b.start + 1.0).actors.find(a => a.id === "tank3");
+  const t08c = merged.evaluate(b08c.start + 0.1).actors.find(a => a.id === "tank3");
+  assert.ok(t08a && t08b && t08c, "tank3 须在 08a 起即持续在场，避免切入 08b/08c 才瞬刷且缺失接近桥头时的远处轰鸣声");
+  assert.ok(t08a.p[1] <= 300, `08a 起手 tank3 须远在凹路深处（实际 z=${t08a.p[1].toFixed(1)}）`);
+  assert.ok(t08b.p[1] > t08a.p[1] + 35 && t08b.p[1] < 360, `08b 抵桥呼喊日军在后时 tank3 应正在远处轰鸣逼近（实际 z=${t08b.p[1].toFixed(1)}）`);
+  assert.ok(Array.isArray(t08a.route) && t08a.route.length >= 8, "tank3 须附带编排道路折线供运行时平滑追赶");
+  for (const player of [[98.5, 344], [99, 465], [104, 478]]) {
+    const occ = SegmentOccluded(player, t08a.p, groundAt, solidObjects);
+    assert.ok(occ.occluded, `08a 起手 tank3 (${t08a.p}) 从观察位 ${player} 未被遮挡`);
   }
 }
 

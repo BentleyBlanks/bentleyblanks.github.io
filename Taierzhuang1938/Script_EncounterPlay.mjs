@@ -806,6 +806,53 @@ export class EncounterPlay {
     debris.position.copy(host.player.EyePosition);
     for(const mesh of debris.children)mesh.frustumCulled=false;
     group.add(debris);
+    // 预热九四式轻装甲车（85 网格 + 6 张高分贴图 + 着色器/阴影/预通道）：避免运行中首次刷车同步上传贴图与编译着色器卡死主线程
+    const tankWarm=this.puppets.AcquireTankette?.()||null;
+    const tankWarmFrustum=[];
+    if(tankWarm) {
+      const tankTex=new Set();
+      tankWarm.position.set(host.player.position.x,host.player.position.y,host.player.position.z);
+      tankWarm.traverse(obj=>{
+        if(!obj.isMesh)return;
+        tankWarmFrustum.push([obj,obj.frustumCulled]);
+        obj.frustumCulled=false;
+        for(const mat of [obj.material].flat())if(mat){
+          for(const val of Object.values(mat))if(val?.isTexture)tankTex.add(val);
+        }
+      });
+      for(const tex of tankTex)host.renderer.initTexture?.(tex);
+      group.add(tankWarm);
+    }
+    // 预热当前进拍点尚未出场阵营的蒙皮角色与武器实例化着色器（如 08a 开局场上全为友军，首次在 08c 刷出日军会同步编译 6 个着色器导致数秒顿卡）
+    const warmSoldiers=[];
+    const presentKeys=new Set([...this.entries.values()].map(e=>e.skin?.kit?.key).filter(Boolean));
+    for(const p of this.puppets.puppets.values())for(const h of p.humans)if(h.skin?.kit?.key)presentKeys.add(h.skin.kit.key);
+    const presentWeapons=new Set([...this.entries.values()].map(e=>e.spec?.weapon).filter(Boolean));
+    const missingIjaKits=(XBOT_FACTION_CHARACTERS.ija||[]).filter(k=>this.puppets.xbot?.kits?.has(k)&&!presentKeys.has(k));
+    const warmSpecs=[];
+    for(const w of ["Type38","Type11"])if(!presentWeapons.has(w))warmSpecs.push({side:"ija",weapon:w,kitKey:missingIjaKits.shift()||null});
+    for(const kitKey of missingIjaKits)warmSpecs.push({side:"ija",weapon:"Type38",kitKey});
+    for(let i=0;i<warmSpecs.length;i++) {
+      const ws=warmSpecs[i];
+      const wx=host.player.position.x+(i+1)*1.5,wz=host.player.position.z+2.0;
+      const soldier=host.ai.Spawn(ws.side,wx,wz,{weapon:ws.weapon,ry:0,navPlacement:"authored",squadId:"EncounterWarmProxy"});
+      if(!soldier)continue;
+      const skin=this.puppets.xbot.Attach(soldier.actor,{faction:ws.side,unitId:`warm_${ws.side}_${i}`,...(ws.kitKey?{kitKey:ws.kitKey}:{})});
+      if(skin){
+        host.ai.view.SetSkin(soldier,skin);
+        host.ai.view.Place(soldier);
+        for(const m of skin.hidden||[])excluded.add(m);
+        skin.container?.traverse?.(obj=>{
+          if(!obj.isMesh)return;
+          obj.frustumCulled=false;
+          for(const mat of [obj.material].flat())if(mat){
+            for(const val of Object.values(mat))if(val?.isTexture)host.renderer.initTexture?.(val);
+          }
+        });
+      }
+      warmSoldiers.push(soldier);
+    }
+    for(const mesh of excluded)mesh.visible=false;
     const shadowBatch=host.ctx.shadowCasterBatch;
     const warmShadowBatch=!retained&&shadowBatch?.enabled&&host.renderer.shadowMap.enabled&&host.ctx.lights?.csm?.active;
     const shadowProxy=warmShadowBatch?shadowBatch.WarmProxy():null;
@@ -852,6 +899,11 @@ export class EncounterPlay {
       }
       host.viewmodel.root.visible=prevVmVisible;
       group.removeFromParent();
+      if(tankWarm) {
+        for(const [obj,prev] of tankWarmFrustum)obj.frustumCulled=prev;
+        this.puppets.ReleaseTankette?.(tankWarm);
+      }
+      for(const soldier of warmSoldiers)host.ai.Remove(soldier);
       for(const mesh of hiddenHair)mesh.visible=false;
       for(const child of group.children)if(child.isMesh&&child.name.startsWith("GoreWarm_Part_"))child.geometry.dispose();
       if(dimensions){
@@ -917,6 +969,7 @@ export class EncounterPlay {
     const host=this.host;
     const inUse=new Set(),visit=o=>{for(const m of [o.material,o.customDepthMaterial,o.customDistanceMaterial].flat())if(m)inUse.add(m);};
     host.scene.traverse(visit);for(const kit of this.puppets.xbot.kits.values())kit.source.traverse(visit);
+    if(this.puppets.tanketteAsset&&!(this.puppets.tanketteAsset instanceof Promise))this.puppets.tanketteAsset.traverse(visit);
     this.retiredMaterials.Flush(inUse);
   }
   VisibleSpawn(actor) {
@@ -1332,7 +1385,7 @@ export class EncounterPlay {
       if(changed)this.host.ctx.navGrid?.Refresh?.(this.host.battlefield,{spread:true});
     }
     for(const actor of frame.actors)if(this.IsSoldier(actor)&&!this.plan.groups.has(actor.groupId))this.Spawn(actor);
-    for(const actor of this.plan.Spawns(alive))this.Spawn(actor);
+    for(const actor of this.plan.Spawns(alive))if(this.Spawn(actor)&&dt>0)break;
     this.UpdateEnemyAwareness(frame,dt);
     this.orderClock-=dt;
     if(this.orderClock<=0){for(const entry of this.entries.values())this.Order(entry,frame);this.orderClock=cfg.orderEveryS;}
