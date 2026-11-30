@@ -162,13 +162,14 @@ export function TerrainRiseAhead(groundAt, x, z, feetY, nx, nz, reachM, stopAbov
   let prev = groundAt(x, z), start = -1, base = feetY, top = -Infinity, flat = 0;
   const limit = reachM + TRAVERSAL.terrainCliffRunM, ledge = TRAVERSAL.terrainLedgeM - 1e-6, Tread = groundAt.tread;
   for (let d = step; d <= limit + 1e-6; d += step) {
-    const h = groundAt(x + nx * d, z + nz * d);
+    const sx = x + nx * d, sz = z + nz * d;
+    const h = groundAt(sx, sz);
     const steep = h - prev > climb;
     if (start < 0) {
       if (d > reachM + step * 0.5) return null;
       if (steep && h > feetY + 0.02) { start = d - step; base = Math.max(feetY, prev); top = h; }
     } else if (steep) { top = Math.max(top, h); flat = 0; }
-    else if ((flat += step) >= ledge || (Tread && Tread(x + nx * d, z + nz * d))) return { start, rise: top - base, top };
+    else if ((flat += step) >= ledge || (Tread && Tread(sx, sz))) return { start, rise: top - base, top };
     if (start >= 0 && top - base > stopAboveM) return { start, rise: top - base, top };
     prev = h;
   }
@@ -199,9 +200,9 @@ export function TerrainCliffBetween(groundAt, ax, az, bx, bz, feetY = groundAt(a
  * 翻越落点用它把关 —— 沟里贴壁的踏垛一翻，落点算出来常常在沟壁半腰，人就被放到了墙面上，
  * 接着顺墙面挪上沟沿（2026-11-30 实测）。
  */
-export function TerrainSteepAt(groundAt, x, z, e = 0.25) {
+export function TerrainSteepAt(groundAt, x, z, e = 0.25, tanLimit = TERRAIN_TAN) {
   const gx = groundAt(x + e, z) - groundAt(x - e, z), gz = groundAt(x, z + e) - groundAt(x, z - e);
-  return Math.hypot(gx, gz) / (2 * e) > TERRAIN_TAN;
+  return Math.hypot(gx, gz) / (2 * e) > tanLimit;
 }
 
 /**
@@ -219,4 +220,34 @@ export function TerrainVaultPlan(groundAt, x, z, feetY, nx, nz) {
   const landX = x + nx * reach, landZ = z + nz * reach, landY = groundAt(landX, landZ);
   if (landY < run.top - 0.35 || landY > run.top + TRAVERSAL.stepMax) return null;
   return { plan, top: run.top, landX, landY, landZ };
+}
+
+/**
+ * 水平线段 (x0,z0)→(toX,toZ) 是否穿过只挡玩家的空气墙（tag === "airWall"，支持旋转 OBB）。
+ * 玩家翻越与 AI 掩体/翻越探测共用，免得任何一方借着掩体箱子翻过沟沿空气墙。
+ */
+export function CrossesAirWall(world, x0, z0, toX, toZ) {
+  if (!world) return false;
+  const mx = (x0 + toX) * 0.5, mz = (z0 + toZ) * 0.5;
+  const reach = Math.hypot(toX - x0, toZ - z0) * 0.5 + 1;
+  const list = world.NearbyColliders ? world.NearbyColliders(mx, mz, reach) : world.colliders;
+  if (!list) return false;
+  for (const box of list) {
+    if (!box || box.tag !== "airWall" || !box.c || !box.h) continue;
+    const c = Math.cos(box.ry || 0), s = Math.sin(box.ry || 0);
+    const L = (x, z) => { const dx = x - box.c[0], dz = z - box.c[2]; return [dx * c - dz * s, dx * s + dz * c]; };
+    const [ax, az] = L(x0, z0), [bx, bz] = L(toX, toZ);
+    const hx = box.h[0] + 0.05, hz = box.h[2] + 0.05;
+    let t0 = 0, t1 = 1;
+    const dx = bx - ax, dz = bz - az;
+    let hit = true;
+    for (const [p, q] of [[-dx, ax + hx], [dx, hx - ax], [-dz, az + hz], [dz, hz - az]]) {
+      if (Math.abs(p) < 1e-9) { if (q < 0) { hit = false; break; } continue; }
+      const r = q / p;
+      if (p < 0) { if (r > t1) { hit = false; break; } if (r > t0) t0 = r; }
+      else { if (r < t0) { hit = false; break; } if (r < t1) t1 = r; }
+    }
+    if (hit && t0 <= t1) return true;
+  }
+  return false;
 }

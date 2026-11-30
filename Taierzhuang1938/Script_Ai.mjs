@@ -16,7 +16,7 @@ import { WEAPONS } from "./Data_Weapons.mjs";
 import { COMBAT, NAME_POOL, DIFFICULTY } from "./Data_Battle.mjs";
 import { BLAST } from "./Data_Tuning_Combat.mjs";
 import { TRAVERSAL } from "./Data_Traversal.mjs";
-import { TraversalPlan, TraversalCurve, TraversalLanding, TerrainCliffBetween, TerrainVaultPlan, TerrainSteepAt } from "./Script_Traversal.mjs";
+import { TraversalPlan, TraversalCurve, TraversalLanding, TerrainCliffBetween, TerrainVaultPlan, TerrainSteepAt, CrossesAirWall } from "./Script_Traversal.mjs";
 import { SoldierView } from "./Script_SoldierView.mjs";
 import { SoldierFieldAccessors } from "./Script_SoldierFields.mjs";
 import { SOLDIER_ARCHETYPES, ARCHETYPE_BY_WEAPON_KIND } from "./Data_SoldierArchetypes.mjs";
@@ -3420,6 +3420,16 @@ export class AiDirector {
           {x:dx/d,y:0,z:dz/d},d))return false;
       }
     }
+    if (this.ctx.battlefield?.terrainCliffs === true) {
+      const bf = this.ctx.battlefield;
+      for (const to of [cand.hidePos, cand.firePos]) {
+        if (s.side === "nra" && CrossesAirWall(bf, anchor.x, anchor.z, to.x, to.z)) return false;
+        if (bf.GroundHeight(to.x, to.z) > s.position.y + 0.85
+          && TerrainCliffBetween((x, z) => bf.GroundHeight(x, z), s.position.x, s.position.z, to.x, to.z, s.position.y)) {
+          return false;
+        }
+      }
+    }
     return true;
   }
 
@@ -4521,6 +4531,7 @@ export class AiDirector {
     const probeZ = s.position.z + nz * 0.7;
     let top = -Infinity;
     let wall = false;
+    let noClimb = false;
     const climbed = new Set();
     for (const b of bf.NearbyColliders(probeX, probeZ, 1.0)) {
       if (probeX < b.min[0] - 0.35 || probeX > b.max[0] + 0.35) continue;
@@ -4535,10 +4546,11 @@ export class AiDirector {
         continue;
       }
       if (rel < TRAVERSAL.vaultMin) continue;
+      if (b.noClimb) { noClimb = true; continue; }
       climbed.add(b);                             // 正在翻的那几只，落点检查里不算挡路
       if (b.max[1] > top) top = b.max[1];
     }
-    if (wall) return false;
+    if (wall || noClimb) return false;
     let plan, landX, landZ, landY;
     if (!Number.isFinite(top)) {
       // 前面没有能翻的碰撞体：腰高以下的土坎（浅路沟沿、田埂）按翻越跨上去（2026-11-30，与玩家同一份判据）
@@ -4546,6 +4558,11 @@ export class AiDirector {
         ? TerrainVaultPlan((x, z) => bf.GroundHeight(x, z), s.position.x, s.position.z, feet, nx, nz) : null;
       if (!terrain) return false;
       ({ plan, top, landX, landY, landZ } = terrain);
+      for (const box of bf.NearbyColliders(landX, landZ, 0.95)) {
+        if (landX + 0.35 < box.min[0] || landX - 0.35 > box.max[0]) continue;
+        if (landZ + 0.35 < box.min[2] || landZ - 0.35 > box.max[2]) continue;
+        if (box.max[1] > landY + TRAVERSAL.stepMax && box.min[1] < landY + 1.6) return false;
+      }
     } else {
       plan = TraversalPlan(top - feet);
       if (!plan) return false;
@@ -4561,6 +4578,8 @@ export class AiDirector {
       if (bf.terrainCliffs === true && landY <= bf.GroundHeight(landX, landZ) + 0.02
         && TerrainSteepAt((x, z) => bf.GroundHeight(x, z), landX, landZ)) return false;
     }
+    if ((s.side === "nra" || landY > feet + 0.25)
+      && CrossesAirWall(bf, s.position.x, s.position.z, landX, landZ)) return false;
     if (this.Blocked(landX, landZ, landY)) return false;
     s.state = STATE.VAULT;
     s.vaultT = 0;

@@ -681,9 +681,19 @@ function CoreActors(beat, time, player, progress, tankStart=BeatById("05a").star
   const offset = (x, z) => [player[0] + x, player[1] + z];
   let luo = offset(-1.4, -2.5), he = offset(1.1, 0), liu = offset(-0.7, -4), yao = offset(-2, 1);
 
-  if (beat.stage === "03" && beat.id < "03g") yao = [0,-7];
-  if (beat.pose === "drag") he = offset(0,0.95);
-  if (beat.id === "03g") { luo = [22,69.5]; yao = [24,73]; }
+  if (beat.pose === "drag") he = beat.stage === "03"
+    ? (beat.id === "03h" ? offset(-0.25, -0.95) : offset(0.95, 0.1))
+    : offset(0, 0.95);
+  if (beat.stage === "03") {
+    if (beat.id === "03g") {
+      luo = [22, 69.5]; he = [23.8, 67.9]; liu = [24.0, 67.2]; yao = [24, 73];
+    } else if (beat.id === "03h") {
+      luo = offset(-0.3, -1.6); liu = offset(-0.35, -2.0); yao = offset(-0.35, -2.6);
+    } else {
+      // 03a–03f 顺东西向支沟西撤，班内掩护位置留在沟底，不上北面陡坎（2026-12-01）
+      luo = offset(1.6, 0.1); liu = offset(-2.6, -0.15); yao = [0, -7];
+    }
+  }
   if (atCamp) { luo = [57,150]; he = [49,152]; liu = [52,150]; yao = [50,149]; }
   if (beat.stage === "06" && ["06g","06h"].includes(beat.id)) yao = [81,278];
   if (village && beat.stage !== "10") {

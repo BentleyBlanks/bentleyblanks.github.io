@@ -230,7 +230,7 @@ export const FLOW_CAMP_LOADING = {
   members: [
     // 2026-11-30：干沟北岸是陡坎，背弹药上下坡走岸边 (47–49, 140–143) 那道缓坡，不从陡坎上直着爬（Script_TrenchExitTest）
     {id:"geng",name:"老耿",route:[[50,136.8],[47.8,140.8],[47.8,141.3],[48.8,142.8],[47.5,143],[50,149],[54,153.5]],end:[54,154]},
-    {id:"ammoCarrier1",name:"运弹药的老乡",route:[[50.8,136.8],[47.2,140],[48.1,143],[50.8,149],[54.5,153.5]],end:[54.8,154]},
+    {id:"ammoCarrier1",name:"运弹药的老乡",route:[[50.8,136.8],[47.7,140.6],[47.8,141.3],[48.8,142.8],[48.1,143],[50.8,149],[54.5,153.5]],end:[54.8,154]},
     {id:"ammoCarrier2",name:"运弹药的老乡",route:[[51.6,136.8],[47.6,140.4],[47.9,141.4],[48.9,142.8],[48.7,143],[51.6,149],[55,153.5]],end:[55.6,154]},
   ],
 };
@@ -239,9 +239,9 @@ export const FLOW_CAMP_LOADING = {
 // their positions after falling. Counts and hit times are creative blocking.
 export const FLOW_DRAG_REARGUARD = [
   {id:"dragGuard1",name:"殿后川军一",fallBeat:"03c",fallFraction:0.68,
-    keys:[["03a",0,57,66.6],["03a",1,49.5,66.6],["03b",1,49.5,66.6],["03c",0.45,42.5,66.3],["03c",1,42.5,66.3]]},
+    keys:[["03a",0,57,65.5],["03a",1,49.5,65.7],["03b",1,49.5,65.7],["03c",0.45,42.5,65.7],["03c",1,42.5,65.7]]},
   {id:"dragGuard2",name:"殿后川军二",fallBeat:"03e",fallFraction:0.48,
-    keys:[["03a",0,54,65.4],["03a",1,43,65.4],["03c",0,43,65.4],["03c",1,36.5,66.8],["03e",1,36.5,66.8]]},
+    keys:[["03a",0,54,65.0],["03a",1,43,65.4],["03c",0,43,65.4],["03c",1,36.5,66.2],["03e",1,36.5,66.2]]},
 ];
 
 // Authored encounter staging. Heights are relative to the planning trench floor.

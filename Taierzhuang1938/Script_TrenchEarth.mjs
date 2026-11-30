@@ -53,6 +53,18 @@ export function BuildTrenchEarth(sink, plan, groundAt, { earth = "ground", roots
   const CrownInset=(x,z)=>Style.cliffCrownInsetM*Ease((ValueNoise2(x*1.7,z*1.7,953)-.28)/.44);
   // Both sides of the crest share the same edge. Taper 0 sinks a skin run
   // just under the heightfield, including its broken crown, without a step.
+  const CrestOffset = (cx, cz, nx, nz, side, half, bank) => {
+    let off = half + bank;
+    const step = 0.05, maxExtra = 0.35;
+    const sample = (o) => groundAt(cx + nx * side * o, cz + nz * side * o);
+    // On a 0.5 m heightfield grid with narrow slanted banks, half+bank can fall slightly short of the rasterized shoulder,
+    // causing ~40 cm sawtooth dips in `top`; step outward until the steep cut settles onto the actual crest.
+    for (let extra = 0; extra < maxExtra; extra += step) {
+      if ((sample(off + step) - sample(off)) / step <= 0.7) break;
+      off += step;
+    }
+    return off;
+  };
   const CrustLift = (x,z,u,taper=1,along=0,crown=true) => {
     if(u<=0||u>1)return 0;
     // Low-frequency earthen masses instead of gravel-like bumps over the whole wall.
@@ -213,7 +225,7 @@ export function BuildTrenchEarth(sink, plan, groundAt, { earth = "ground", roots
       const cx=st.x+(next.x-st.x)*v,cz=st.z+(next.z-st.z)*v;
       const nx=st.nx+(next.nx-st.nx)*v,nz=st.nz+(next.nz-st.nz)*v;
       const half=st.halfFloor+(next.halfFloor-st.halfFloor)*v,bank=st.bank+(next.bank-st.bank)*v;
-      const foot=half+bank*.02,crest=half+bank;
+      const foot=half+bank*.02,crest=CrestOffset(cx,cz,nx,nz,side,half,bank);
       const At=offset=>groundAt(cx+nx*side*offset,cz+nz*side*offset);
       const floor=At(foot),top=At(crest),reliefFade=WallReliefFade(top-floor);
       const exposure=CrownExposure(cx+nx*side*crest,cz+nz*side*crest),join=(1-exposure)*Ease((u-.68)/.32);
@@ -224,15 +236,21 @@ export function BuildTrenchEarth(sink, plan, groundAt, { earth = "ground", roots
         const mid=(lo+hi)*.5;if(At(mid)<height)lo=mid;else hi=mid;
       }
       const base=u<=0?foot:u>=1?crest:(lo+hi)*.5,taper=CrustTaper(v,ends)*reliefFade*(1-join);
+      // Scale horizontal overhang relief cleanly for narrower steep banks so the lip does not cantilever 1 m out.
+      const bankScale=Math.min(1,Math.pow(Math.max(0.4,bank/1.1),1.5));
       // The physical shoulder rounds away from the trench near the crest.
       // Keep the exposed crown forward of that curve; the recessed top skirt
       // still reaches the original crest so the spoil cap remains connected.
       const crownInset=hasCrown&&p.getZ(i)>0?CrownInset(cx+nx*side*crest,cz+nz*side*crest)*Ease((u-.76)/.24):0;
-      const inset=(p.getZ(i)*Style.cliffDepthScale+crownInset)*taper*Ease(u/.10);
+      const inset=(p.getZ(i)*Style.cliffDepthScale+crownInset)*bankScale*taper*Ease(u/.10);
       const lateral=Math.max(foot,base-inset),x=cx+nx*side*lateral,z=cz+nz*side*lateral;
       const crown=hasCrown?CrownLift(cx+nx*side*crest,cz+nz*side*crest)*Ease((u-.75)/.25)*taper:0;
-      p.setXYZ(i,x,height+crown-.004,z);marker[i*2]=u*exposure;marker[i*2+1]=v;
-      if(topFront)crownPoints.set(Math.round(v*1e6),{v,x,y:height+crown-.004,z,nx:nx*side,nz:nz*side});
+      let finalY=height+crown-.004;
+      if(hasCrown&&p.getZ(i)<=0&&u>=.85&&exposure>.5){
+        finalY=Math.max(finalY,groundAt(x,z)+crown*.15-.004);
+      }
+      p.setXYZ(i,x,finalY,z);marker[i*2]=u*exposure;marker[i*2+1]=v;
+      if(topFront)crownPoints.set(Math.round(v*1e6),{v,x,y:finalY,z,nx:nx*side,nz:nz*side});
     }
     const crownKey=segmentId+':'+side;
     if(!crownRuns.has(crownKey))crownRuns.set(crownKey,[]);
@@ -257,16 +275,21 @@ export function BuildTrenchEarth(sink, plan, groundAt, { earth = "ground", roots
     if((side>0?st.bermPlus:st.bermMinus)<=0)return;
     // Match the cut face's eight rows at their shared crest. Six columns keep
     // the same triangle budget while avoiding cracks between different edge meshes.
-    const positions=[],uvs=[],indices=[],weights=[],cols=6,rows=8,rowRelief=new Float32Array(rows+1);
+    const positions=[],uvs=[],indices=[],weights=[],cols=6,rows=8,rowRelief=new Float32Array(rows+1),rowCrest=new Float32Array(rows+1);
     for(let row=0;row<=rows;row++)for(let col=0;col<=cols;col++){
       const u=col/cols,v=row/rows,cx=st.x+(next.x-st.x)*v,cz=st.z+(next.z-st.z)*v;
       const nx=st.nx+(next.nx-st.nx)*v,nz=st.nz+(next.nz-st.nz)*v;
       const half=st.halfFloor+(next.halfFloor-st.halfFloor)*v,bank=st.bank+(next.bank-st.bank)*v;
-      if(col===0)rowRelief[row]=WallReliefFade(
-        groundAt(cx+nx*side*(half+bank),cz+nz*side*(half+bank))
-          -groundAt(cx+nx*side*(half+bank*.02),cz+nz*side*(half+bank*.02)));
+      if(col===0){
+        rowCrest[row]=CrestOffset(cx,cz,nx,nz,side,half,bank);
+        rowRelief[row]=WallReliefFade(
+          groundAt(cx+nx*side*rowCrest[row],cz+nz*side*rowCrest[row])
+            -groundAt(cx+nx*side*(half+bank*.02),cz+nz*side*(half+bank*.02)));
+      }
+      const crest=rowCrest[row];
       const hit=plan.Corridor(cx+nx*side*(half+bank),cz+nz*side*(half+bank));
-      const offset=half+bank+(hit?.bermWidth||0)*u*.90;
+      const bermSpan=Math.max(0,(hit?.bermWidth||0)*.90-(crest-half-bank));
+      const offset=crest+bermSpan*u;
       const x=cx+nx*side*offset,z=cz+nz*side*offset;
       const exposure=CrownExposure(x,z);
       const lift=(SpoilLift(x,z,u,CrustTaper(v,ends)*rowRelief[row])+.004)*exposure-.004;

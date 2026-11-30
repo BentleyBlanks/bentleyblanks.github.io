@@ -19,7 +19,7 @@ import * as THREE from "three";
 import { Clamp, Clamp01, Mulberry32, SmoothStep } from "./Script_Noise.mjs";
 import { DIFFICULTY, COMBAT } from "./Data_Battle.mjs";
 import { TRAVERSAL } from "./Data_Traversal.mjs";
-import { TraversalPlan, TraversalCurve, TraversalLanding, TerrainVaultPlan, TerrainSteepAt } from "./Script_Traversal.mjs";
+import { TraversalPlan, TraversalCurve, TraversalLanding, TerrainVaultPlan, TerrainSteepAt, CrossesAirWall } from "./Script_Traversal.mjs";
 import { T } from "./Script_Text.mjs";
 import {
   STANCE as STANCE_TUNING, JUMP, MOVE, STAMINA, FREE_AIM, RECOIL,
@@ -595,30 +595,7 @@ export class PlayerController {
    * 按墙自己的朝向算（斜墙的轴对齐包围盒会盖住半条沟，不能拿它判）。
    */
   _CrossesAirWall(toX, toZ) {
-    const x0 = this.position.x, z0 = this.position.z;
-    const mx = (x0 + toX) / 2, mz = (z0 + toZ) / 2;
-    const reach = Math.hypot(toX - x0, toZ - z0) / 2 + 1;
-    const list = this.world.NearbyColliders ? this.world.NearbyColliders(mx, mz, reach) : this.world.colliders;
-    for (const box of list) {
-      if (box.tag !== "airWall" || !box.c || !box.h) continue;
-      const c = Math.cos(box.ry || 0), s = Math.sin(box.ry || 0);
-      // 世界 → 墙本地：lx = dx·cos − dz·sin，lz = dx·sin + dz·cos（同 three 的 rotation.y）
-      const L = (x, z) => { const dx = x - box.c[0], dz = z - box.c[2]; return [dx * c - dz * s, dx * s + dz * c]; };
-      const [ax, az] = L(x0, z0), [bx, bz] = L(toX, toZ);
-      const hx = box.h[0] + 0.05, hz = box.h[2] + 0.05;
-      // Liang–Barsky：线段与 [−hx,hx]×[−hz,hz] 有没有交
-      let t0 = 0, t1 = 1;
-      const dx = bx - ax, dz = bz - az;
-      let hit = true;
-      for (const [p, q] of [[-dx, ax + hx], [dx, hx - ax], [-dz, az + hz], [dz, hz - az]]) {
-        if (Math.abs(p) < 1e-9) { if (q < 0) { hit = false; break; } continue; }
-        const r = q / p;
-        if (p < 0) { if (r > t1) { hit = false; break; } if (r > t0) t0 = r; }
-        else { if (r < t0) { hit = false; break; } if (r < t1) t1 = r; }
-      }
-      if (hit && t0 <= t1) return true;
-    }
-    return false;
+    return CrossesAirWall(this.world, this.position.x, this.position.z, toX, toZ);
   }
 
   /**

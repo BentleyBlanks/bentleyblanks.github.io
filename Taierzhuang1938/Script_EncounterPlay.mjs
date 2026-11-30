@@ -1455,6 +1455,9 @@ export class EncounterPlay {
       gazeYaw = g.gazeYaw;
       gazePitch = g.gazePitch;
     }
+    if(entry.spec.side==="nra"){
+      soldier.scriptCoverMaxRiseM=(Number(frame.beat?.stage||0)<=5&&!this.sceneSignals?.has?.("Stage0105Done"))?1.0:undefined;
+    }
     this.host.ai.DirectActor(soldier,{x:target[0],z:target[1],yaw,forceYaw,
       stance:allowCover?null:authoredStance,
       combat,moving,speed,arrivalRadius:Math.min(reachM,0.7),
