@@ -168,6 +168,7 @@ export function EncounterActorSpec(actor, carrier = null, variant = DEFAULT_VARI
     ...(actor.kind === "tank" && Number.isFinite(actor.turret) ? { arc: { yawDeg: -actor.turret * 180 / Math.PI } } : {}),
   };
   if (actor.kind === "quilt" && (actor.carried || next.state === "down")) next.lie = "along";
+  if (actor.kind === "quilt" && actor.pose === "wounded") next.supine = true;
   if (actor.parentId && carrier) {
     const yaw = -(carrier.heading || 0), c = Math.cos(yaw), s = Math.sin(yaw), dx = actor.p[0] - carrier.p[0], dz = actor.p[1] - carrier.p[1];
     next.ride = { on: carrier.id, x: c * dx - s * dz, z: s * dx + c * dz, y: actor.elevation || 0, yawDeg: next.yawDeg - yaw * 180 / Math.PI };
@@ -311,7 +312,13 @@ export class EncounterPlayPlan {
     }
     for (const fact of events.facts || []) this.facts.add(fact);
     const gate = this.gate, waiting = [];
-    if (gate.area && (!InsideArea(player, this.Area()) || Distance(player, this.entryPosition) < 0.1)) waiting.push("reach");
+    if (gate.area) {
+      if (this.beat.winter === "drag" && Array.isArray(events.dragPosition)) {
+        if (!InsideArea(events.dragPosition, this.Area())) waiting.push("drag");
+      } else if (!InsideArea(player, this.Area()) || Distance(player, this.entryPosition) < 0.1) {
+        waiting.push("reach");
+      }
+    }
     if (gate.retreat && Distance(player, this.beat.p.at(-1)) > this.config.reachM) waiting.push("retreat");
     if ((gate.kill || []).some((id) => !this.killed.has(id))) waiting.push("combat");
     if ((gate.clear || []).some((id) => {

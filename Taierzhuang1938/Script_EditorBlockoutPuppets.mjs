@@ -280,6 +280,28 @@ export function BodyCapsules(rig, k = 1, { legsOnly = false, press = false, carr
   return out;
 }
 
+/** 从 XBot 正式骨架读取世界坐标身体胶囊（供独立 XBot 片段与实时 AI 驱动单被布料碰撞）。 */
+export function XBotBodyCapsules(skin, { legsOnly = false, press = false, carry = null } = {}) {
+  if (!skin?.bones) return [];
+  skin.container?.updateMatrixWorld(true);
+  const k = skin.actor?.root?.scale?.x || 1;
+  const out = [];
+  const P = (name) => {
+    const bone = skin.bones.get(name);
+    return bone ? new THREE.Vector3().setFromMatrixPosition(bone.matrixWorld) : null;
+  };
+  const Cap = (a, c, r) => { if (a && c) out.push({ a, b: c, r: r * k, press, carry }); };
+  const thighL = P("LeftUpLeg"), thighR = P("RightUpLeg"), calfL = P("LeftLeg"), calfR = P("RightLeg"), footL = P("LeftFoot"), footR = P("RightFoot");
+  Cap(thighL, calfL, 0.075); Cap(thighR, calfR, 0.075); Cap(calfL, footL, 0.055); Cap(calfR, footR, 0.055);
+  if (legsOnly) return out;
+  const pelvis = P("Hips"), chest = P("Spine2"), neck = P("Neck"), head = P("Head");
+  Cap(pelvis, chest, 0.12); Cap(chest, neck || head, 0.12); Cap(thighL, thighR, 0.1);
+  if (neck && head) Cap(neck, head.clone().add(head.clone().sub(neck).normalize().multiplyScalar(0.12 * k)), 0.1);
+  const armL = P("LeftArm"), armR = P("RightArm"), foreL = P("LeftForeArm"), foreR = P("RightForeArm"), handL = P("LeftHand"), handR = P("RightHand");
+  Cap(armL, armR, 0.07); Cap(armL, foreL, 0.055); Cap(armR, foreR, 0.055); Cap(foreL, handL, 0.045); Cap(foreR, handR, 0.045);
+  return out;
+}
+
 export function LitterPose(unit, down = unit?.state === "down") {
   const l = BLOCKOUT_PUPPETS.litter;
   const slots = LitterSlots(unit);
@@ -725,17 +747,21 @@ export class BlockoutPuppets {
         x += fx * offset * sign; z += fz * offset * sign;
       }
       actor.root.visible = puppet.visible;
-      const lieAlong = this._LieAlong(puppet, human, drive);
+      const effectiveDrive = drive || (unit.clip ? { clip: unit.clip, clipSeconds: unit.clipSeconds ?? this.elapsed } : null);
+      const lieAlong = this._LieAlong(puppet, human, effectiveDrive);
       // 挂在车上：根放在车底下地面 + ride.y（不贴地）；否则倒地的取身体范围里最低的地面、站着的取脚下
-      actor.root.position.set(x, seat ? seat.y : puppet.down && !litter0(unit) ? this.DownGround(x, z) : this.groundAt(x, z), z);
+      const baseGroundY = seat ? seat.y
+        : puppet.down && !litter0(unit) && !effectiveDrive?.clip ? this.DownGround(x, z)
+          : this.groundAt(x, z);
+      actor.root.position.set(x, baseGroundY + (unit.groundOffsetY || 0), z);
       actor.root.rotation.y = ry;
       human.soldier.yaw = ry;
       if (lieAlong && human.lieLocal) this._PlaceLying(human, x, z, ry);
       // 2026-10-19：顺着躺的人播躺姿片段（PvLieGrabSleeve）照样按头的方向摆；片段带 rootPath（PvClimbOutTrench）按它挪根
-      const lieClip = this._LieClip(puppet, human, drive);
-      if (lieClip && human.lieClip?.clip === drive.clip && human.lieClip.L) this._PlaceLying(human, x, z, ry, human.lieClip.L);
-      if (!seat) this._ApplyRootPath(human, drive, ry);
-      this._SyncWeapon(human, drive);
+      const lieClip = this._LieClip(puppet, human, effectiveDrive);
+      if (lieClip && human.lieClip?.clip === effectiveDrive.clip && human.lieClip.L) this._PlaceLying(human, x, z, ry, human.lieClip.L);
+      if (!seat) this._ApplyRootPath(human, effectiveDrive, ry);
+      this._SyncWeapon(human, effectiveDrive);
       const relaxed = this._SyncGait(human, drive ? !!drive.aim : !!unit.aim);
       if (human.soldier.relaxedGait) EnsureRelaxedGait(human.soldier);
       human.animDt += dt;
@@ -750,12 +776,12 @@ export class BlockoutPuppets {
       const aim = drive ? !!drive.aim : !!unit.aim;
       const carryRole = litter ? human.slot : drive?.carryRole || null;
       // 要顺着躺的人还没倒下：倒地片段换成腿蜷得最窄的那段（LIE_DEATH_VARIANT），躺在被子 / 担架上不伸出去
-      if (puppet.down && human.slot === "main" && !actor.ragdollState && (drive ? drive.lie : unit.lie) === "along") {
+      if (puppet.down && human.slot === "main" && !actor.ragdollState && !effectiveDrive?.clip && (drive ? drive.lie : unit.lie) === "along") {
         const rig = actor.characterRig;
         if (rig?.deathClipById?.has?.(LIE_DEATH_VARIANT)) rig.deathVariantId = LIE_DEATH_VARIANT;
       }
       const throwing = this._ApplyThrow(human, drive, step);
-      const clipState = throwing ? null : this._ApplyClip(human, this._RestDrive(puppet, human, drive, { relaxed, mps, carryRole, seat }), mps, step);
+      const clipState = throwing ? null : this._ApplyClip(human, this._RestDrive(puppet, human, effectiveDrive, { relaxed, mps, carryRole, seat }), mps, step);
       // 友军步态（AllyGait）把「不戒备」的蹲着待着换成 AllyCrouchCarryStand（扛枪半蹲，骨盆离地 0.66 m，
       // 看着是站着的）：蹲 / 卧的人也当戒备，落到原生 KneelHold / CrouchIdle（骨盆 0.36–0.45 m）。
       human.soldier.missionCombatAlert = aim || (!carryRole && puppet.stance !== "stand");
@@ -767,7 +793,7 @@ export class BlockoutPuppets {
         prone: !carryRole && puppet.stance === "prone" ? 1 : 0,
         grounded: true, lookYaw: 0, lookPitch: 0, firing: false,
         proneSkinFit: !cameraPosition || distance < BLOCKOUT_PUPPETS.proneSkinFitM,
-        dead: !!puppet.down && !drive?.clip,
+        dead: !!puppet.down && !effectiveDrive?.clip,
         ...(carryRole ? { carryRole } : {}),
         ...(drive?.woundedWalk ? { woundedWalk: 1 } : {}),
         ...(drive?.talking ? { talking: 1 } : {}),
@@ -781,17 +807,17 @@ export class BlockoutPuppets {
       actor.Update(step, state);
       this._UpdateSlungRifle(human, relaxed);
       // 2026-10-19：趴着 / 躺着播的空手片段（抱捆爬、躺着攥袖子）手里、背上都不挂枪（背枪那把是竖着挂的，趴下会戳上天）
-      if (drive?.clip && PREVIZ_WEAPON_HIDDEN.includes(drive.clip) && human.openingInstalled === true) {
+      if (effectiveDrive?.clip && PREVIZ_WEAPON_HIDDEN.includes(effectiveDrive.clip) && human.openingInstalled === true) {
         if (actor.weaponGroup) actor.weaponGroup.visible = false;
         const rig = actor.characterRig;
         if (rig?.openingSlungRifle) rig.openingSlungRifle.visible = false;
         if (rig?.relaxedGaitRifle) rig.relaxedGaitRifle.visible = false;
       }
-      if (lieClip &&!(human.lieClip?.clip === drive.clip && human.lieClip.done)) {
+      if (lieClip && !clipState?.xbotOnly && !(human.lieClip?.clip === effectiveDrive.clip && human.lieClip.done)) {
         // 片段淡入期间每帧量一次头 / 骨盆 / 两脚，淡入完了缓存（同一片段之后不再量）
         const L = this._MeasureLie(human);
         const done = (actor.characterRig?.openingBlendState?.mix ?? 1) >= 0.99;
-        human.lieClip = { clip: drive.clip, L, done };
+        human.lieClip = { clip: effectiveDrive.clip, L, done };
         if (L) this._PlaceLying(human, x, z, ry, L);
       }
       if (lieAlong) {
@@ -825,12 +851,13 @@ export class BlockoutPuppets {
     const meta = playing
       ? (clipState?.xbotOnly ? { duration: clipState.duration, loop: clipState.loop } : (this.opening?.api?.OpeningClipMeta?.(playing) || {}))
       : {};
-    const exact = !!(lieAlong && human.actor.ragdollState) || !!lieClip || !!seat || (puppet.down && litter0(puppet.unit) === false && puppet.moving);
+    const xbotOnly = !!clipState?.xbotOnly;
+    const exact = !xbotOnly && (!!(lieAlong && human.actor.ragdollState) || !!lieClip || !!seat || (puppet.down && litter0(puppet.unit) === false && puppet.moving));
     human.skin.Sync({
       clip: playing, clipSeconds: human.clipSeconds, clipDuration: meta.duration || null, clipLoop: meta.loop,
       throwSeconds: throwing ? drive?.throw?.seconds : null,
       mps, stance: puppet.stance, aim, carryRole, woundedWalk: !!drive?.woundedWalk, talking: !!drive?.talking,
-      melee: state.meleeCombat || null, down: !!state.dead || !!human.actor.ragdollState, exact,
+      melee: state.meleeCombat || null, down: !xbotOnly && (!!state.dead || !!human.actor.ragdollState), exact,
       shadow: cameraPosition ? distance < BLOCKOUT_PUPPETS.shadowM : undefined,
     }, step);
   }
@@ -863,6 +890,15 @@ export class BlockoutPuppets {
     if (this.draftLoading) return;
     this.draftLoading = LoadDraftCartAssets().then((assets) => { this.draftAssets = assets; })
       .catch((error) => { console.warn("[BlockoutPuppets] draft cart models failed; carts stay blocks", error); this.draftAssets = false; });
+  }
+
+  /** 五补丁薄土布单被预读（只读一次；供 EncounterPlay 在开局加载期预热，避免运行中首次铺被顿卡）。 */
+  LoadBlanket() {
+    if (this.blanketAsset === null) {
+      this.blanketAsset = LoadBlockoutBlanket().then((asset) => { this.blanketAsset = asset; return asset; })
+        .catch((error) => { console.warn("[BlockoutPuppets] blanket model failed; blankets stay blocks", error); this.blanketAsset = false; return false; });
+    }
+    return Promise.resolve(this.blanketAsset);
   }
 
   /** 九四式正式模型预读（只读一次；失败记 false，之后不再试）。预克隆两份进池，避免运行时首次刷车同步克隆 85 个网格造成主线程顿卡。 */
@@ -1056,6 +1092,14 @@ export class BlockoutPuppets {
     const head = blanket.AssetPoint(0, 0, B.headZ, new THREE.Vector3());
     const grips = { headL: null, headR: null }, gripAsset = { headL: null, headR: null };
     const colliders = [], wounds = [];
+    const external = puppet.unit.blanketEnv || null;
+    if (external?.grips) {
+      for (const key of ["headL", "headR"]) {
+        if (external.grips[key]) gripAsset[key] = blanket.ToAsset(external.grips[key], new THREE.Vector3());
+      }
+    }
+    if (external?.colliders?.length) colliders.push(...external.colliders);
+    if (external?.wounds?.length) wounds.push(...external.wounds);
     for (const other of this.puppets.values()) {
       if (other === puppet || !other.visible || !other.humans.length) continue;
       const human = other.humans[0], actor = human.actor, rig = actor.characterRig;
@@ -1077,8 +1121,11 @@ export class BlockoutPuppets {
         if (best && !gripAsset[key]) gripAsset[key] = best;
         colliders.push(...BodyCapsules(rig, actor.root.scale.x || 1, { legsOnly: true }));
       } else if (other.down) {
-        actor.root.updateMatrixWorld(true);
-        const pelvis = rig.bones.pelvis ? new THREE.Vector3().setFromMatrixPosition(rig.bones.pelvis.matrixWorld) : null;
+        const useXBot = !!human.clipXBotOnly && !!human.skin?.bones;
+        if (useXBot) human.skin.container?.updateMatrixWorld(true);
+        else actor.root.updateMatrixWorld(true);
+        const pelvisBone = useXBot ? human.skin.bones.get("Hips") : rig.bones.pelvis;
+        const pelvis = pelvisBone ? new THREE.Vector3().setFromMatrixPosition(pelvisBone.matrixWorld) : null;
         if (!pelvis) continue;
         const a = blanket.ToAsset(pelvis, new THREE.Vector3());
         if (Math.abs(a.x) > B.riderHalfWidthM || Math.abs(a.z) > B.riderHalfLengthM) continue;
@@ -1086,15 +1133,19 @@ export class BlockoutPuppets {
         const last = human.clothPelvis;
         const carry = last && dt > 0 && last.distanceTo(pelvis) < 1 ? [(pelvis.x - last.x) / dt, (pelvis.z - last.z) / dt] : [0, 0];
         (human.clothPelvis ||= new THREE.Vector3()).copy(pelvis);
-        colliders.push(...BodyCapsules(rig, actor.root.scale.x || 1, { press: true, carry }));
+        colliders.push(...(useXBot
+          ? XBotBodyCapsules(human.skin, { press: true, carry })
+          : BodyCapsules(rig, actor.root.scale.x || 1, { press: true, carry })));
         // 吸血（2026-10-31，Script_EditorBlockoutBlanket.Bleed）：伤口取骨盆到胸口 0.6 处
-        const chest = rig.bones.chest ? new THREE.Vector3().setFromMatrixPosition(rig.bones.chest.matrixWorld) : null;
+        const chestBone = useXBot ? human.skin.bones.get("Spine2") : rig.bones.chest;
+        const chest = chestBone ? new THREE.Vector3().setFromMatrixPosition(chestBone.matrixWorld) : null;
         wounds.push(chest ? pelvis.clone().lerp(chest, 0.6) : pelvis.clone());
       }
     }
     // 只有一边有人：另一边镜像（另一角是玩家镜头攥着）；都没人但被子在走：两角贴地跟着被子走。
     // 2026-10-23 dragSolo（被子单位 / 预演键）：只认真有手攥着的角，另一角不镜像、落地 —— 1218 14-2 顺子扑倒松了手、只剩妮儿攥着一个角在拽。
-    const solo = puppet.drive && puppet.drive.dragSolo !== undefined ? !!puppet.drive.dragSolo : !!puppet.unit.dragSolo;
+    const solo = external?.explicitGrips
+      || (puppet.drive && puppet.drive.dragSolo !== undefined ? !!puppet.drive.dragSolo : !!puppet.unit.dragSolo);
     if (solo) { /* 没手的角就空着 */ }
     else if (gripAsset.headL && !gripAsset.headR) gripAsset.headR = new THREE.Vector3(-gripAsset.headL.x, gripAsset.headL.y, gripAsset.headL.z);
     else if (gripAsset.headR && !gripAsset.headL) gripAsset.headL = new THREE.Vector3(-gripAsset.headR.x, gripAsset.headR.y, gripAsset.headR.z);

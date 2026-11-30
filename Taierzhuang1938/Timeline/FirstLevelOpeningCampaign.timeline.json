@@ -742,11 +742,11 @@
           "t": 113.48,
           "x": 59.7,
           "z": 64.7,
-          "yawDeg": -75,
+          "yawDeg": 105,
           "stance": "prone",
           "state": "down",
           "weapon": null,
-          "clip": null,
+          "clip": "WoundedSupineIdle",
           "lie": "along"
         }
       ]

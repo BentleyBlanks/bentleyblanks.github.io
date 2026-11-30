@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {EncounterPlayPlan,EncounterCanPlay,EncounterCutsceneAt,EncounterFirstPlayable,EncounterActorSpec,EncounterPuppetYaw,EncounterInitialActorYaw,EncounterOrderYaw,ResolveEncounterStageStart,ResolveEncounterMissionArea,ENCOUNTER_PLAY_CONFIG as C} from "./Script_EncounterPlayPlan.mjs";
+import {EncounterWinterDrag} from "./Script_EncounterDrag.mjs";
 import {MissionAreaGuard,DistanceToArea} from "./Script_MissionAreaGuard.mjs";
 import {MISSION_AREA_GUARD} from "./Data_Tuning_MissionArea.mjs";
 import {FLOW_TIMELINE,DEFAULT_ENCOUNTER_DOCUMENT,BeatById} from "./Scenes/FirstLevelEncounter/Script_LevelFlowModel.mjs";
@@ -468,6 +469,33 @@ assert.equal(surface(0,0),0);assert.equal(surface(0,5),1);assert.equal(surface(0
   assert.equal(backIn.warning, false, "returning inside combat area immediately clears warning");
   const failed = guard.Update(MISSION_AREA_GUARD.countdownS + 1, { step: "08c", point: { x: 166, z: 415 }, area: area08c });
   assert.equal(failed.failed, true, "ignoring countdown triggers out-of-area failure");
+ }
+
+ // Interactive cooperative Donggua blanket drag + supine posture contract
+ {
+  const winterSpec = EncounterActorSpec({ id: "winter", kind: "quilt", side: "friend", pose: "wounded", p: [61.6, 64.6] });
+  assert.equal(winterSpec.supine, true, "Wounded quilt actor defaults to supine face-up posture");
+  const plan03a = new EncounterPlayPlan(DEFAULT_ENCOUNTER_DOCUMENT, BeatById("03a").start, "L1_Original");
+  const goal = plan03a.Area().center;
+  plan03a.Step(1, goal, new Set(), { dragPosition: [61.6, 64.6] });
+  assert.equal(plan03a.beat.id, "03a", "Walking to cover without dragging Donggua must not advance 03a");
+  assert.equal(plan03a.waiting, "drag", "Leaving Donggua behind reports waiting='drag'");
+  const drag = new EncounterWinterDrag();
+  const s0 = drag.Step(0.05, { beat: plan03a.beat, gate: plan03a.gate, winterActor: { id: "winter", p: [61.6, 64.6] }, playerPos: [60.6, 65.1], hePos: [60.6, 64.1], goal });
+  assert.equal(s0.blanketVisible, true, "Blanket is visible in drag beat 03a");
+  assert.equal(s0.canGrab, true, "Player within reach can grab blanket corner");
+  assert.equal(s0.dragging, false, "Not dragging until F is held");
+  drag.SetKeyHeld(true);
+  const s1 = drag.Step(0.1, { beat: plan03a.beat, gate: plan03a.gate, winterActor: { id: "winter", p: [61.6, 64.6] }, playerPos: [58.6, 65.2], hePos: [60.5, 64.2], goal });
+  assert.equal(s1.dragging, true, "Holding F near blanket starts dragging");
+  assert.equal(s1.heHelping, true, "He Youtian beside head corner co-drags");
+  assert.ok(s1.position[0] < 61.6, "Moving while holding F pulls Donggua along the trench");
+  drag.SetKeyHeld(false);
+  const s2 = drag.Step(0.1, { beat: plan03a.beat, gate: plan03a.gate, winterActor: { id: "winter", p: [61.6, 64.6] }, playerPos: [55, 65.2], hePos: [60.5, 64.2], goal });
+  assert.equal(s2.dragging, false, "Releasing F immediately drops blanket corner to shoot");
+  assert.deepEqual(s2.position, s1.position, "Donggua stays where dropped instead of sliding on a timer");
+  plan03a.Step(0.1, goal, new Set(), { dragPosition: goal });
+  assert.equal(plan03a.beat.id, "03b", "Dragging Donggua into the cover zone advances 03a -> 03b");
  }
 }
 console.log("ok  Encounter Play: keyframe starts, real arrival and survival, reinforcement caps, interaction gates, immutable drafts, valid models/music, campaign sync, playtest 2D guide and independent scene");

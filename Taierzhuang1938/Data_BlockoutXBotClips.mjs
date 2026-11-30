@@ -78,6 +78,8 @@ export const XBOT_PREVIZ_CLIPS = Object.freeze({
   IjaLmgGunnerShotOnGun: M("ProneDeath_V1"),
   CareMedicBandage: C("BandageKneel"),
   CaptiveKneelMud: M("KneelingIdle_V1"),
+  WoundedSupineIdle: M("LayingIdle_V2", { loop: true, duration: 12.47 }),
+  DragRunForward: C("DragRunForward", { loop: true, duration: 0.9, speedMps: 2.2 }),
 
   // —— 换算：Mixamo 没有对应 ——
   VilDuckProne: RETARGET, PvStandBeckonL: RETARGET, VilCowerWhimper: RETARGET, PvKneelDig: RETARGET,

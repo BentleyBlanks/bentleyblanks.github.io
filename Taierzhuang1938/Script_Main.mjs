@@ -7973,7 +7973,7 @@ function ConfirmHit(died) {
 
 function TryFire(dt, returningGrenade = false) {
   fireCadence.Step(dt);
-  if(missionRuntime?.controls || missionRuntime?.EmptyHands || returningGrenade || p012Runtime?.binocularOwned) {
+  if(missionRuntime?.controls || missionRuntime?.EmptyHands || returningGrenade || p012Runtime?.binocularOwned || sandbox?.runtime?.IsBlockingFire?.()) {
     state.queuedFire = null; return;
   }
   // 架着机枪：左键交给机枪那条射速与过热闸（Script_Emplacement.Update 里排），
