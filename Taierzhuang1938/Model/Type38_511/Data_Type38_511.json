@@ -1,9 +1,9 @@
 {
   "schema": "Type38_511RuntimeSource",
-  "version": 177,
+  "version": 179,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "db1da321b55afae8e031a4dc6d12a5fa2c784ad0722cbd956c64b8abb0583b7a",
+  "runtimeSha256": "0b00017129418c6dc348b5aeb0c5dcead10611279375540e950458f98994d449",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
   "triangles": 79984,
@@ -40,14 +40,14 @@
     {
       "index": 1,
       "name": "Texture_Type38_BodyBatch01_baseColorTexture",
-      "bytes": 2619899,
-      "sha256": "3053de09128fc2642893f8ac9b55cb2ec6d98313607451a77a6e2f437b6f0b71"
+      "bytes": 2621268,
+      "sha256": "b57f35bfe71a5397ff07119ac1715b0c6289c7d9cfb0f745154fa9b113890374"
     },
     {
       "index": 2,
       "name": "Texture_Type38_BodyBatch01_metallicRoughnessTexture",
-      "bytes": 2477152,
-      "sha256": "43c2372cd85185587c2a082c0d5861672695fef1f76f144d2ce9c66993c44f4a"
+      "bytes": 2476479,
+      "sha256": "5480dd281b73d1b2652351746ce85cd5d236f52530dfd44aee6173c63957c436"
     },
     {
       "index": 3,
@@ -244,14 +244,14 @@
     {
       "index": 35,
       "name": "Texture_Type38_CoverBatch14_baseColorTexture",
-      "bytes": 1251423,
-      "sha256": "b8331a59602dc725cd392bad5910d46af119dfbddd16b7e8d61bbd2877362e43"
+      "bytes": 1252133,
+      "sha256": "cb7c49f859f6eea9bdeaee91e9e61db90339e8b5cbdf3436be3c9ade092e0eda"
     },
     {
       "index": 36,
       "name": "Texture_Type38_CoverBatch14_metallicRoughnessTexture",
-      "bytes": 1286727,
-      "sha256": "ba7ce41a45f4af1ac36a2158b73880c4fc6470cdd734cd4e739699f425f203f0"
+      "bytes": 1282398,
+      "sha256": "a753539fa912097361deeb83db299692d2cbbfaa593884d38e4fff93aaa0bc02"
     },
     {
       "index": 37,
@@ -2074,6 +2074,19 @@
       20,
       49,
       61
+    ]
+  },
+  "coverSatin": {
+    "images": [
+      1,
+      2,
+      35,
+      36
+    ],
+    "referencePhotos": [
+      18,
+      69,
+      72
     ]
   }
 }
