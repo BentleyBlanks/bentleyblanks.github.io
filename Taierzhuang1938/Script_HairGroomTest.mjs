@@ -72,6 +72,20 @@ for (const entry of entries) {
 }
 Check(manifest.grooms.length === entries.length && ids.size === entries.length, `清单 ${manifest.grooms.length} 套 = 造型表 ${entries.length} 套，编号唯一`);
 const gameByFile = new Map((styles.gameGrooms || []).map(entry => [`./Hair/Grooms/Groom_${entry.id}.bin`, entry]));
+for (const [id, mask] of Object.entries(referenceMasks.looks)) {
+  const [left, top, right, bottom] = mask.crop, size = mask.grid.size;
+  const { centerX, faceHalfWidth, noseY, mouthHalfWidth } = mask.projection.reference;
+  const alpha = Buffer.from(mask.grid.alpha, 'base64');
+  let outside = 0, peak = 0;
+  for (let i = 0; i < alpha.length; i++) {
+    const x = Math.abs(left + (i%size + .5)*(right-left)/size - centerX);
+    const y = top + (Math.floor(i/size) + .5)*(bottom-top)/size;
+    if (x > .92*faceHalfWidth || (x < .45*mouthHalfWidth && y < noseY-4)) outside = Math.max(outside, alpha[i]);
+    peak = Math.max(peak, alpha[i]);
+  }
+  Check(outside <= 2, `${id}：鼻尖和脸缘无胡茬覆盖`);
+  Check(mask.beardEnabled ? peak > 8 : peak === 0, `${id}：保留本人有须或净面的造型`);
+}
 for (const def of Object.values(XBOT_CHARACTERS)) if (def.groom) {
   Check(fs.existsSync(path.join(here, def.groom)), `${def.name} 游戏头发文件存在`);
   Check(gameByFile.get(def.groom)?.model === def.file.replace(/^\.\//, ''), `${def.name} 头发按本人游戏模型绑定`);
@@ -199,6 +213,15 @@ for (const g of manifest.grooms) {
       let earRoots = 0;
       for (let i = 0; i < G; i++) if (OnEar(guides[4 * i * K], guides[4 * i * K + 1], guides[4 * i * K + 2], factor, .006)) earRoots++;
       Check(earRoots === 0, `${g.id}：按本人头模实测耳廓排除发根（${earRoots} 根误入）`);
+      if (entry.capFringe) {
+        const temples = [0, 0];
+        for (let i = 0; i < G; i++) {
+          const k = 4*i*K, x = guides[k]-centerX, z = guides[k+2]-zc;
+          const phi = Math.atan2(Math.abs(x), -z)*180/Math.PI;
+          if (phi >= 45 && phi <= 85) temples[x < 0 ? 0 : 1]++;
+        }
+        Check(temples.every(roots => roots >= 3), `${g.id}：帽檐下左右太阳穴都有发根（${temples}）`);
+      }
       const scalp = sec('hairScalpPos'), scalpData = sec('hairScalpData'), q = header.sections.hairScalpPos?.quant;
       let earTint = 0;
       if (scalp && q) for (let i = 0; i < scalp.length; i += 3) {
@@ -277,6 +300,12 @@ for (const g of manifest.grooms) {
       }
     }
     const pos = sec('beardCardPos'), idx = sec('beardCardIndex');
+    if (entry.beardFit) {
+      const { noseBase, mouth, chin } = entry.beardFit;
+      const bounds = header.sections.beardCardPos?.quant;
+      Check(bounds && bounds.max[1] >= mouth[1] && bounds.max[1] <= noseBase[1] + .004 &&
+        header.beard.referenceMask?.chinY === chin[1], `${g.id}：唇须位于游戏模型的嘴和鼻底之间，下巴用本人的位置`);
+    }
     if (header.beard.cards > 0) { Check(!!pos && pos.length > 0, `${g.id}：胡子发片有几何`); if (pos) CheckIndex(`${g.id} beardCard`, idx, pos.length / 3); }
     const st = sec('beardStubblePos');
     if (st) CheckIndex(`${g.id} beardStubble`, sec('beardStubbleIndex'), st.length / 3);

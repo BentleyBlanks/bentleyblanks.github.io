@@ -245,7 +245,8 @@ class HeadFrame {
       h0 = Height(p);
       const dx = (Height([p[0]+.001,y,p[2]])-Height([p[0]-.001,y,p[2]]))/.002;
       const dz = (Height([p[0],y,p[2]+.001])-Height([p[0],y,p[2]-.001]))/.002;
-      return Smooth(0, band, (y-h0)/Math.hypot(1,dx,dz));
+      const portrait = Smooth(0, band, (y-h0)/Math.hypot(1,dx,dz));
+      return Math.max(portrait, this.CapFringe(p));
     }
     const inside = y > h0;
     let d = Math.abs(y - h0);
@@ -256,6 +257,15 @@ class HeadFrame {
       d = Math.min(d, Math.hypot(dp * arc, y - hy));
     }
     return inside ? Smooth(0, band, d) : 0;
+  }
+  CapFringe(p) {
+    if (!this.capSdf) return 0;
+    const phi = this.Phi(p), temple = Smooth(28, 78, phi);
+    const ear = this.earMask.marks;
+    const floor = Mix(this.gl + .010, ear.yMin + (ear.yMax-ear.yMin)*.44, temple);
+    const depth = Mix(.007, .019, temple) + .0016 * Math.sin(phi * .44 + Math.sign(p[0]));
+    return Smooth(floor, floor + .005, p[1]) * (1-Smooth(105, 123, phi))
+      * (1-Smooth(depth-.005, depth, this.capSdf.Sample(p)));
   }
   // 头发分区权重：顶 / 前 / 后（侧面 = 都不是）
   Regions(p) {
@@ -1009,7 +1019,7 @@ function BuildHair(groomId, style, frame, mesh, sdf, sampler, tiles, exclude = n
       scalp.uv.push(...projection.ScalpUv(p));
       const weight = mesh.skinScore && frame.Phi(p) >= 100 ? rootWeights[i / 3] : ScalpWeight(p, null, scalp.sourceIndex[i / 3]);
       const blend = !frame.IsEar(p, hl.earMaskHalfWidth ?? .8) && (mesh.skinScore ? weight > 0 : !exclude || !exclude(p))
-        ? 1 - Smooth(65, 85, frame.Phi(p)) : 0;
+        ? (1 - Smooth(65, 85, frame.Phi(p))) * (1 - frame.CapFringe(p)) : 0;
       scalp.data.push(weight, .00015, blend);
     }
   }
@@ -1084,11 +1094,29 @@ function SampleSkinWeights(mesh, sample) {
   return { joints: Array.from({ length: 4 }, (_, i) => strongest[i]?.[0] ?? strongest[0][0]),
     weights: Array.from({ length: 4 }, (_, i) => (strongest[i]?.[1] || 0) / kept), dropped: 1 - kept };
 }
-function BuildBeard(groomId, style, frame, mesh, sdf, sampler, tiles, exclude = null) {
+// The game scan can differ from the reference bust. Align the photo at the
+// mouth corners, base of the nose and chin; keep all geometry on the game skin.
+function BeardPhotoPoint(fit, frame, mouthWidth) {
+  if (!fit) return p => p;
+  const angle = fit.rollDegrees * Math.PI / 180, c = Math.cos(angle), s = Math.sin(angle);
+  const LipAxes = ([x,y]) => {
+    const dx = x-fit.mouth[0], dy = y-fit.mouth[1];
+    return [dx*c + dy*s, dy*c - dx*s];
+  };
+  const nose = LipAxes(fit.noseBase), chin = LipAxes(fit.chin);
+  return p => {
+    const [x,y] = LipAxes(p), anchor = y >= 0 ? nose : chin;
+    const t = y/anchor[1];
+    return [frame.centerX + (x - anchor[0]*Clamp(t,0,1))*mouthWidth/fit.mouthHalfWidth,
+      Mix(frame.st, y >= 0 ? frame.sub : frame.men, t), p[2]];
+  };
+}
+function BuildBeard(groomId, style, frame, mesh, sdf, sampler, tiles, exclude = null, fit = null) {
   const rng = Rng(HashString(groomId + ':beard'));
   const K = style.points;
   const projection = style.referenceMask ? new ReferenceProjection(REFERENCE_MASKS.looks[style.referenceMask], frame, style.referenceParts) : null;
-  const PartsAt = (p) => (exclude && exclude(p) ? [] : projection ? projection.PartsAt(p) : frame.BeardParts(p, style.parts));
+  const photoPoint = BeardPhotoPoint(fit, frame, projection?.look.projection.rows[3].innerX);
+  const PartsAt = (p) => (exclude && exclude(p) ? [] : projection ? projection.PartsAt(photoPoint(p)) : frame.BeardParts(p, style.parts));
   const Weight = (p) => { let w = 0; for (const q of PartsAt(p)) if (projection || q.part !== 'cheek') w = Math.max(w, q.density); return w; };
   const cards = { pos: [], tan: [], nrm: [], uv: [], data: [], idx: [] };
   if (mesh.boneJoints) { cards.boneJoints = []; cards.boneWeights = []; }
@@ -1130,11 +1158,11 @@ function BuildBeard(groomId, style, frame, mesh, sdf, sampler, tiles, exclude = 
     return w * st.density;
   }, () => 0.00025, (p, n) => Norm(Project([0, -1, 0.1], n)), 0.01) : null;
   if (projection) {
-    stubble = ScalpPatch(mesh, p => (!exclude || !exclude(p)) && projection.Contains(p) ? 1 : 0,
+    stubble = ScalpPatch(mesh, p => (!exclude || !exclude(p)) && projection.Contains(photoPoint(p)) ? 1 : 0,
       () => .00035, (p, n) => Norm(Project([0, -1, .1], n)));
     stubble.uv = [];
     for (let i = 0; i < stubble.pos.length; i += 3) {
-      stubble.uv.push(...projection.AtlasUv(stubble.pos.slice(i, i + 3)));
+      stubble.uv.push(...projection.AtlasUv(photoPoint(stubble.pos.slice(i, i + 3))));
     }
   }
   return { cards, stubble, cardCount, maxDroppedWeight };
@@ -1509,7 +1537,7 @@ async function GameHeadAssets(def) {
   const skin = Split(true), cap = Split(false, faceVertices);
   const hairMesh = fitHeadSurface ? Split(true, faceVertices) : fitHatSeam ? Split(true, hairV, true) : skin;
   const sdf = new MeshSdf(all);                         // 碰撞：皮肤 + 帽子（帽子是实心的，发丝推到帽子外面）
-  const capSdf = cap.idx.length ? new MeshSdf(cap) : null;
+  const capSdf = cap.idx.length ? new MeshSdf(cap, def.capFringe ? { band: .024 } : {}) : null;
   const exclude = capSdf ? (p) => capSdf.Sample(p) < 0.003 || lab.sdf.Sample(p) < -0.004 : null;   // 帽子罩住的、被压进帽壳的头顶
   const hairExclude = fitHatSeam && capSdf ? (p) => {
     const rim = Smooth(lab.frame.m.ear.yMax - .005, lab.frame.m.ear.yMax + .005, p[1]);
@@ -1528,7 +1556,7 @@ async function GameHeadAssets(def) {
   const sampler = new SurfaceSampler(skin);
   return { mesh: skin, hairMesh, sdf, sampler, hairSampler: hairMesh === skin ? sampler : new SurfaceSampler(hairMesh),
     frame: lab.frame, exclude, hairExclude: fitHeadSurface ? capOccludes : hairExclude,
-    scalpExclude: fitHeadSurface ? capOccludes : scalpExclude, attach, attachBones,
+    scalpExclude: fitHeadSurface ? capOccludes : scalpExclude, capSdf: def.capFringe ? capSdf : null, attach, attachBones,
     jointNames: g.jointNames, icpErrorM: best.err, bone: 'Head' };
 }
 
@@ -1555,6 +1583,7 @@ async function BuildGroom(entry, tiles) {
   if (entry.referenceLook && !reference) throw new Error(`Missing reference look: ${entry.referenceLook}`);
   const frame = reference ? new HeadFrame(DeepMerge(baseFrame.m, reference.landmarks)) : baseFrame;
   if (reference) {
+    frame.capSdf = game?.capSdf;
     // Portrait registration may place the ear tens of millimetres below the
     // actual mesh. Use measured geometry for root exclusion, while keeping the
     // portrait landmarks for the authored hairline and facial projection.
@@ -1627,7 +1656,9 @@ async function BuildGroom(entry, tiles) {
   }
   if (entry.beard) {
     const style = DeepMerge(STYLES.beard[entry.beard], reference?.beard);
-    const b = BuildBeard(entry.id, style, frame, mesh, sdf, sampler, tiles, exclude);
+    const b = entry.beardFit
+      ? BuildBeard(entry.id, style, frame, game.hairMesh, sdf, game.hairSampler, tiles, game.hairExclude, entry.beardFit)
+      : BuildBeard(entry.id, style, frame, mesh, sdf, sampler, tiles, exclude);
     const skinning = game ? BindGroomSkin(game, [b.cards, b.stubble], b.maxDroppedWeight) : null;
     if (b.cards.idx.length) Object.assign(sections, MeshSections('beardCard', b.cards, { uv: true, skinning: !!game }));
     if (b.stubble && b.stubble.idx.length) Object.assign(sections, MeshSections('beardStubble', b.stubble, { uv: !!style.referenceMask, dataScale: [1, 0.05], skinning: !!game }));
@@ -1640,6 +1671,7 @@ async function BuildGroom(entry, tiles) {
     header.beard.render.referenceLuminance = !!style.referenceLuminance;
     header.beard.render.referenceLuminanceGain = style.luminanceGain ?? 1;
     if (style.referenceMask) header.beard.referenceMask = {
+      ...(entry.beardFit ? {chinY: entry.beardFit.chin[1]} : {}),
       look: style.referenceMask, atlas: REFERENCE_MASKS.atlas, atlasSha256: REFERENCE_MASKS.atlasSha256,
       sourceSha256: reference.sha256, baldSha256: reference.baldSha256,
       ...(style.referenceLuminance ? {luminanceAtlasSha256:REFERENCE_MASKS.luminanceAtlasSha256} : {}),

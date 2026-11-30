@@ -22,6 +22,7 @@ GRID_SIZE = 128
 ATLAS_COLUMNS = 4
 CANONICAL_SIZE = (2048, 2048)
 PARTS = ["mustache", "soul", "chin", "jaw", "cheek"]
+COVERAGE_VERSION = 2
 
 
 def Hash(data):
@@ -94,6 +95,37 @@ def Regions(registration, proportional=False):
             "jaw": [jaw], "cheek": [cheek_left, cheek_right]}
 
 
+def BeardCoverage(coverage, detail, reference):
+    """Keep portrait shadows, nostrils and the outer face contour off the beard layer."""
+    ref = reference["registration"]["reference"]
+    parts = reference["beard"]["referenceParts"]
+    y, x = np.ogrid[:coverage.shape[0], :coverage.shape[1]]
+    x = np.abs(x-ref["centerX"]) / ref["faceHalfWidth"]
+    mouth, nose = ref["mouthY"], ref["noseY"]
+    lower = (y-mouth) / (ref["chinY"]-mouth)
+    upper = (y-nose) / (mouth-nose)
+    lip_width = ref["mouthHalfWidth"] / ref["faceHalfWidth"]
+
+    def Ramp(value):
+        t = np.clip(value, 0, 1)
+        return t*t*(3-2*t)
+
+    # The mouth patch can extend past the corners, but never up onto the nose.
+    moustache = Ramp((lip_width*1.25-x)/.10) * Ramp((upper-.06)/.18) * Ramp((.22-lower)/.16)
+    center = Ramp((.55-x)/.18) * Ramp((lower-.08)/.18)
+    if not parts.get("chin", {}).get("density", 0):
+        center *= Ramp((.45-lower)/.12) if parts.get("soul", {}).get("density", 0) else 0
+    central = np.maximum(moustache * (parts.get("mustache", {}).get("density", 0) > 0), center)
+    # Taper inside the actual skin silhouette down to the chin. Only local
+    # whisker contrast contributes on the cheeks of a lightly stubbled face.
+    width = np.interp(lower, [-1, 0, .65, 1, 1.18], [.87, .80, .65, .40, .18])
+    jaw_density = parts.get("jaw", {}).get("density", 0)
+    cheek_density = parts.get("cheek", {}).get("density", 0)
+    side = np.minimum(coverage, detail) * np.where(lower > 0, jaw_density, cheek_density)
+    side *= Ramp((upper + .40)/.45) * Ramp((x-lip_width*.65)/.15)
+    return np.maximum(coverage*central, side) * Ramp((width-x)/.12) * Ramp((1.20-lower)/.16)
+
+
 def Bake(reference, tile_index, atlasRows):
     source_path = REFERENCE_ROOT / reference["source"]
     bald_path = REFERENCE_ROOT / reference["baldSource"]
@@ -162,6 +194,7 @@ def Bake(reference, tile_index, atlasRows):
         (cx, mouth-27), (cx+width*.48, mouth-35), (cx+width-20, mouth),
         (cx+width*.60, mouth+34), (cx, mouth+43), (cx-width*.60, mouth+34)])
     coverage *= 1-np.asarray(lips.filter(ImageFilter.GaussianBlur(2)), dtype=np.float32)/255
+    coverage = BeardCoverage(coverage, detail, reference)
     for part, weight in reference["beard"].get("coverageWeights", {}).items():
         coverage = np.where(region_pixels == PARTS.index(part)+1, coverage*weight, coverage)
     if reference["beard"].get("enabled") is False:
@@ -177,6 +210,8 @@ def Bake(reference, tile_index, atlasRows):
     classification = region.crop(crop).resize((GRID_SIZE, GRID_SIZE), Image.Resampling.NEAREST)
     tx, ty = tile_index % ATLAS_COLUMNS, tile_index // ATLAS_COLUMNS
     output = {
+        "coverageVersion": COVERAGE_VERSION,
+        "regionDensities": [reference["beard"]["referenceParts"].get(part, {}).get("density", 0) for part in PARTS],
         "sourceSha256": reference["sha256"], "baldSha256": reference["baldSha256"],
         "sourceSize": list(sourceSize), "baldSize": list(baldSize),
         "grayCoverage": reference["beard"].get("grayCoverage", False),
@@ -231,6 +266,8 @@ def SameCoverageInputs(cached, reference):
         return False
     beard = reference["beard"]
     expected = {
+        "coverageVersion": COVERAGE_VERSION,
+        "regionDensities": [beard["referenceParts"].get(part, {}).get("density", 0) for part in PARTS],
         "sourceSha256": reference["sha256"], "baldSha256": reference["baldSha256"],
         "projection": reference["registration"],
         "crop": reference.get("faceCrop", [448, 896, 1600, 2048]),

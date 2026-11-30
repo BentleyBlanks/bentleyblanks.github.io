@@ -87,10 +87,10 @@
    "label": "顺子（个人参考）：短寸头 + 淡短茬",
    "model": null,
    "file": "Grooms/Groom_Shunzi_Cast.bin",
-   "bytes": 1706552,
+   "bytes": 1701844,
    "strands": 46000,
    "guides": 2642,
-   "cardTriangles": 20794,
+   "cardTriangles": 20644,
    "shellTriangles": 2341
   },
   {
@@ -109,10 +109,10 @@
    "label": "罗班长（个人参考）：短寸头 + 下颌薄短须",
    "model": null,
    "file": "Grooms/Groom_Luo_Cast.bin",
-   "bytes": 1568908,
+   "bytes": 1545592,
    "strands": 46000,
    "guides": 2191,
-   "cardTriangles": 18590,
+   "cardTriangles": 17846,
    "shellTriangles": 1363
   },
   {
@@ -131,10 +131,10 @@
    "label": "何有田（个人参考）：碎寸头 + 细唇须下颌短须",
    "model": null,
    "file": "Grooms/Groom_HeYoutian_Cast.bin",
-   "bytes": 1641020,
+   "bytes": 1631056,
    "strands": 46000,
    "guides": 2331,
-   "cardTriangles": 19084,
+   "cardTriangles": 18766,
    "shellTriangles": 1522
   },
   {
@@ -153,10 +153,10 @@
    "label": "日军士兵A（个人参考）：短寸头 + 浓唇须尖下巴胡",
    "model": null,
    "file": "Grooms/Groom_SoldierA_Cast.bin",
-   "bytes": 2027320,
+   "bytes": 1954312,
    "strands": 46000,
    "guides": 3032,
-   "cardTriangles": 31324,
+   "cardTriangles": 28732,
    "shellTriangles": 1898
   },
   {
@@ -175,10 +175,10 @@
    "label": "日兵甲（个人参考）：短平头 + 浓短唇须淡下颌茬",
    "model": null,
    "file": "Grooms/Groom_Jia_Cast.bin",
-   "bytes": 1467792,
+   "bytes": 1455948,
    "strands": 46000,
    "guides": 1828,
-   "cardTriangles": 15118,
+   "cardTriangles": 14740,
    "shellTriangles": 1287
   },
   {
@@ -197,10 +197,10 @@
    "label": "日兵乙（个人参考）：短寸头 + 宽唇须 U 形短须",
    "model": null,
    "file": "Grooms/Groom_Yi_Cast.bin",
-   "bytes": 1659116,
+   "bytes": 1588228,
    "strands": 46000,
    "guides": 2215,
-   "cardTriangles": 21058,
+   "cardTriangles": 18796,
    "shellTriangles": 1933
   },
   {
@@ -395,10 +395,10 @@
    "label": "冬瓜（个人参考）",
    "model": null,
    "file": "Grooms/Groom_Donggua_Cast.bin",
-   "bytes": 1367776,
+   "bytes": 1362536,
    "strands": 46000,
    "guides": 1803,
-   "cardTriangles": 14204,
+   "cardTriangles": 14028,
    "shellTriangles": 977
   },
   {
@@ -439,10 +439,10 @@
    "label": "刘文财（个人参考）",
    "model": null,
    "file": "Grooms/Groom_LiuWencai_Cast.bin",
-   "bytes": 1476148,
+   "bytes": 1470436,
    "strands": 46000,
    "guides": 2122,
-   "cardTriangles": 17368,
+   "cardTriangles": 17176,
    "shellTriangles": 1121
   },
   {
@@ -461,10 +461,10 @@
    "label": "老耿（个人参考）",
    "model": null,
    "file": "Grooms/Groom_OldGeng_Cast.bin",
-   "bytes": 1764720,
+   "bytes": 1711164,
    "strands": 44000,
    "guides": 1909,
-   "cardTriangles": 24334,
+   "cardTriangles": 22534,
    "shellTriangles": 1006
   },
   {
@@ -505,10 +505,10 @@
    "label": "谷寿夫（个人参考）",
    "model": null,
    "file": "Grooms/Groom_TaniHisao_Cast.bin",
-   "bytes": 1464296,
+   "bytes": 1452392,
    "strands": 46000,
    "guides": 1981,
-   "cardTriangles": 16328,
+   "cardTriangles": 15928,
    "shellTriangles": 1170
   },
   {
@@ -527,10 +527,10 @@
    "label": "日军士兵C（个人参考）",
    "model": null,
    "file": "Grooms/Groom_SoldierC_Cast.bin",
-   "bytes": 2330372,
+   "bytes": 2241360,
    "strands": 46000,
    "guides": 2047,
-   "cardTriangles": 43470,
+   "cardTriangles": 40478,
    "shellTriangles": 1195
   },
   {
@@ -549,10 +549,10 @@
    "label": "东史郎（个人参考）：钢盔下短发、唇须和短下巴胡",
    "model": null,
    "file": "Grooms/Groom_AzumaShiro_Cast.bin",
-   "bytes": 1752668,
+   "bytes": 1706020,
    "strands": 46000,
    "guides": 2463,
-   "cardTriangles": 24956,
+   "cardTriangles": 23388,
    "shellTriangles": 1433
   },
   {
@@ -593,11 +593,11 @@
    "label": "何有田（游戏挂接）：碎寸头 + 细唇须下颌短须",
    "model": "Model/Character/Model_HeYoutian.glb",
    "file": "Grooms/Groom_Game_HeYoutian.bin",
-   "bytes": 849005,
+   "bytes": 791405,
    "strands": 46000,
-   "guides": 790,
-   "cardTriangles": 8626,
-   "shellTriangles": 725
+   "guides": 561,
+   "cardTriangles": 5620,
+   "shellTriangles": 776
   },
   {
    "id": "Game_JapaneseSoldierJia",
@@ -615,10 +615,10 @@
    "label": "日兵甲（游戏挂接）：短平头 + 浓短唇须淡下颌茬",
    "model": "Model/Character/Model_JapaneseSoldierJia.glb",
    "file": "Grooms/Groom_Game_JapaneseSoldierJia.bin",
-   "bytes": 864896,
+   "bytes": 857505,
    "strands": 46000,
    "guides": 601,
-   "cardTriangles": 6056,
+   "cardTriangles": 5678,
    "shellTriangles": 532
   },
   {
@@ -637,11 +637,11 @@
    "label": "罗班长（游戏挂接）：短寸头 + 下颌薄短须",
    "model": "Model/Character/Model_SquadLeaderLuo.glb",
    "file": "Grooms/Groom_Game_SquadLeaderLuo.bin",
-   "bytes": 924395,
+   "bytes": 932515,
    "strands": 46000,
-   "guides": 1078,
-   "cardTriangles": 10308,
-   "shellTriangles": 1026
+   "guides": 1026,
+   "cardTriangles": 9564,
+   "shellTriangles": 1226
   },
   {
    "id": "Game_JapaneseSoldierA",
@@ -659,10 +659,10 @@
    "label": "日军士兵A（游戏挂接）：短寸头 + 浓唇须尖下巴胡",
    "model": "Model/Character/Model_JapaneseSoldierA.glb",
    "file": "Grooms/Groom_Game_JapaneseSoldierA.bin",
-   "bytes": 1355880,
+   "bytes": 1322758,
    "strands": 46000,
    "guides": 2817,
-   "cardTriangles": 29982,
+   "cardTriangles": 27870,
    "shellTriangles": 1782
   },
   {
@@ -681,11 +681,11 @@
    "label": "顺子（游戏挂接）：短寸头 + 淡短茬",
    "model": "Model/Character/Model_Shunzi.glb",
    "file": "Grooms/Groom_Game_Shunzi.bin",
-   "bytes": 1021147,
+   "bytes": 809916,
    "strands": 46000,
-   "guides": 2113,
-   "cardTriangles": 17180,
-   "shellTriangles": 1988
+   "guides": 1287,
+   "cardTriangles": 10582,
+   "shellTriangles": 1462
   },
   {
    "id": "Game_JapaneseSoldierYi",
@@ -703,10 +703,10 @@
    "label": "日兵乙（游戏挂接）：短寸头 + 宽唇须 U 形短须",
    "model": "Model/Character/Model_JapaneseSoldierYi.glb",
    "file": "Grooms/Groom_Game_JapaneseSoldierYi.bin",
-   "bytes": 983492,
+   "bytes": 936959,
    "strands": 46000,
    "guides": 1706,
-   "cardTriangles": 17920,
+   "cardTriangles": 15262,
    "shellTriangles": 1566
   },
   {
@@ -725,11 +725,11 @@
    "label": "冬瓜（游戏挂接）",
    "model": "Model/Character/Model_Donggua.glb",
    "file": "Grooms/Groom_Game_Donggua.bin",
-   "bytes": 712183,
+   "bytes": 683340,
    "strands": 46000,
-   "guides": 400,
-   "cardTriangles": 3598,
-   "shellTriangles": 243
+   "guides": 381,
+   "cardTriangles": 3184,
+   "shellTriangles": 452
   },
   {
    "id": "Game_Yaowa",
@@ -747,11 +747,11 @@
    "label": "幺娃（游戏挂接）",
    "model": "Model/Character/Model_Yaowa.glb",
    "file": "Grooms/Groom_Game_Yaowa.bin",
-   "bytes": 685986,
+   "bytes": 729167,
    "strands": 46000,
-   "guides": 438,
-   "cardTriangles": 3470,
-   "shellTriangles": 234
+   "guides": 668,
+   "cardTriangles": 5280,
+   "shellTriangles": 593
   },
   {
    "id": "Game_LiuWencai",
@@ -769,11 +769,11 @@
    "label": "刘文财（游戏挂接）",
    "model": "Model/Character/Model_LiuWencai.glb",
    "file": "Grooms/Groom_Game_LiuWencai.bin",
-   "bytes": 579649,
+   "bytes": 619644,
    "strands": 46000,
-   "guides": 668,
-   "cardTriangles": 5320,
-   "shellTriangles": 737
+   "guides": 804,
+   "cardTriangles": 6450,
+   "shellTriangles": 915
   },
   {
    "id": "Game_OldGeng",
@@ -791,10 +791,10 @@
    "label": "老耿（游戏挂接）",
    "model": "Model/Character/Model_OldGeng.glb",
    "file": "Grooms/Groom_Game_OldGeng.bin",
-   "bytes": 1244765,
+   "bytes": 1207351,
    "strands": 44000,
    "guides": 1898,
-   "cardTriangles": 24852,
+   "cardTriangles": 22740,
    "shellTriangles": 1007
   },
   {
@@ -813,7 +813,7 @@
    "label": "妮儿（游戏挂接）",
    "model": "Model/Character/Model_Nier.glb",
    "file": "Grooms/Groom_Game_Nier.bin",
-   "bytes": 2191152,
+   "bytes": 2191158,
    "strands": 60000,
    "guides": 1930,
    "cardTriangles": 75378,
@@ -835,11 +835,11 @@
    "label": "谷寿夫（游戏挂接）",
    "model": "Model/Character/Model_TaniHisao.glb",
    "file": "Grooms/Groom_Game_TaniHisao.bin",
-   "bytes": 822989,
+   "bytes": 868029,
    "strands": 46000,
-   "guides": 737,
-   "cardTriangles": 5480,
-   "shellTriangles": 526
+   "guides": 542,
+   "cardTriangles": 5194,
+   "shellTriangles": 569
   },
   {
    "id": "Game_JapaneseSoldierC",
@@ -857,11 +857,11 @@
    "label": "日军士兵C（游戏挂接）",
    "model": "Model/Character/Model_JapaneseSoldierC.glb",
    "file": "Grooms/Groom_Game_JapaneseSoldierC.bin",
-   "bytes": 646152,
+   "bytes": 843805,
    "strands": 46000,
-   "guides": 604,
-   "cardTriangles": 9074,
-   "shellTriangles": 363
+   "guides": 524,
+   "cardTriangles": 19858,
+   "shellTriangles": 387
   },
   {
    "id": "Game_AzumaShiro",
@@ -879,10 +879,10 @@
    "label": "东史郎（游戏挂接）：钢盔下短发、唇须和短下巴胡",
    "model": "Model/Character/Model_AzumaShiro.glb",
    "file": "Grooms/Groom_Game_AzumaShiro.bin",
-   "bytes": 896250,
+   "bytes": 875411,
    "strands": 46000,
    "guides": 1048,
-   "cardTriangles": 15536,
+   "cardTriangles": 14280,
    "shellTriangles": 599
   },
   {

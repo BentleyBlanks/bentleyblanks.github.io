@@ -108,10 +108,52 @@ try {
       measurements.push({view: key + '_' + lod, region, skinFraction});
     }
   }
+  // Compare the same posed head with and without the overlays. A matching
+  // model hash cannot detect a portrait's cheek shadow baked into stubble.
+  await page.locator('#who').selectOption('donggua', { force: true });
+  await page.waitForFunction(() => window.__preview.hair?.root.name === 'Hair_donggua');
+  await page.evaluate(async () => {
+    const T = await import('three'), p = window.__preview;
+    await p.SelectFile('Animation_Mixamo_NeutralIdle_V1.glb');
+    const scrub = document.querySelector('#scrub');
+    scrub.value = 0; scrub.dispatchEvent(new Event('input'));
+    p.character.updateMatrixWorld(true);
+    const h = p.hair;
+    h.SetLod('strands'); h.Update(1, p.camera, p.renderer);
+    document.querySelector('#follow').checked = false;
+    p.orbit.pan.set(0,0,0);
+    p.orbit.target.fromArray(h.asset.header.portrait.center).applyMatrix4(h.root.matrixWorld);
+    const direction = new T.Vector3(0,0,-1).transformDirection(h.root.matrixWorld);
+    p.orbit.yaw = Math.atan2(direction.x, direction.z) + 1.39;
+    p.orbit.pitch = 0; p.orbit.dist = .52;
+  });
+  const skinSamples = [];
+  for (const visible of [true, false]) {
+    await page.evaluate(visible => {
+      window.__preview.hair.root.visible = visible;
+      return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }, visible);
+    const pixels = await sharp(await page.screenshot()).removeAlpha().raw().toBuffer();
+    skinSamples.push(pixels);
+  }
+  for (const [region, x0, y0, x1, y1, min, max] of [
+    ['temple', 580, 280, 707, 368, .20, 1],
+    ['cheek', 480, 420, 610, 575, 0, .02],
+    ['ear', 716, 357, 777, 423, 0, .08],
+  ]) {
+    let changed = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const i = (1280*y+x)*3;
+      if ([0,1,2].some(c => Math.abs(skinSamples[0][i+c]-skinSamples[1][i+c]) > 10)) changed++;
+    }
+    const fraction = changed / ((x1-x0)*(y1-y0));
+    assert.ok(fraction >= min && fraction <= max, `Donggua ${region}: changed pixel fraction ${fraction}`);
+    measurements.push({ view: 'Donggua_' + region, changedFraction: fraction });
+  }
   assert.deepEqual(errors, []);
   assert.deepEqual(failedRequests, []);
   fs.writeFileSync(path.join(output, 'Data_HairCapReview.json'), `${JSON.stringify({ measurements, errors, failedRequests }, null, 2)}\n`);
-  console.log('HairCapBrowserTest ok', measurements.map(row => `${row.view}:${row.skinFraction.toFixed(3)}`).join(' '));
+  console.log('HairCapBrowserTest ok', measurements.map(row => `${row.view}:${(row.skinFraction ?? row.changedFraction).toFixed(3)}`).join(' '));
 } finally {
   await browser.close();
   if (server) await new Promise(resolve => server.close(resolve));
