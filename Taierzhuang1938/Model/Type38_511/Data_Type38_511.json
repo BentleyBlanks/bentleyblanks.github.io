@@ -1,9 +1,9 @@
 {
   "schema": "Type38_511RuntimeSource",
-  "version": 163,
+  "version": 165,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "a5b4d84c9b2a8d2ae55e7694619e766e21cd98a7fc66e1dd09e54fae635b4ac4",
+  "runtimeSha256": "b22098132f6a34d09f5f9294b4532e25ef7b3452bdf9d572c535c0cd91f79393",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
   "triangles": 79984,
@@ -340,8 +340,8 @@
     {
       "index": 51,
       "name": "Texture_Type38Sample37Base",
-      "bytes": 159694,
-      "sha256": "1492e1f2a80c6f5be1c4b434ab0072bc15df81efa1c55c8d3036a2c33d3ed45c"
+      "bytes": 162598,
+      "sha256": "3669889e8730c26fb466f1940b1ff1d8d30a639101cebf50095a8082eeda3b38"
     },
     {
       "index": 52,
@@ -1977,6 +1977,20 @@
     "referencePhotos": [
       5,
       64
+    ]
+  },
+  "rearTrim": {
+    "images": [
+      51
+    ],
+    "roundedDiskVertices": 671,
+    "sculptedHandleVertices": 659,
+    "clearanceSamples": 87725,
+    "referencePhotos": [
+      34,
+      39,
+      40,
+      44
     ]
   }
 }
