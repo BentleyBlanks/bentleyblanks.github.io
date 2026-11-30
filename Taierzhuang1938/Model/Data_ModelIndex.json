@@ -486,11 +486,11 @@
    "name": "Dadao",
    "category": "weapon",
    "file": "Model_Dadao.tzm.json",
-   "triangles": 9854,
+   "triangles": 9822,
    "meshBlocks": 1,
    "nodes": 5,
    "joints": 0,
-   "bytes": 183997,
+   "bytes": 183481,
    "materials": [
     "dadao"
    ],
@@ -508,12 +508,12 @@
     ],
     "max": [
      0.01345,
-     0.06768,
+     0.06763,
      0.26988
     ]
    },
-   "sourceTriangles": 9854,
-   "targetTriangles": 9854,
+   "sourceTriangles": 9822,
+   "targetTriangles": 9822,
    "triangleLimit": 10000
   },
   {

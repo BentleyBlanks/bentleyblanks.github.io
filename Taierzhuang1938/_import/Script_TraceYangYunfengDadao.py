@@ -33,6 +33,16 @@ CLOTH_LAPS = (
     (1643, -.038, -.0015, 5.2, .088),
 )
 
+# Across the photographed front face: (transverse position, end of steel, start of tan wrap).
+# Read from the two visible edges of the narrow green strip in the registered reference.
+GRIP_JOINT = (
+    (30, 1273, 1276), (35, 1263.5, 1266.5), (44, 1259, 1261),
+    (50, 1256, 1258.5), (60, 1251, 1255.5), (75, 1247, 1253.5),
+    (90, 1244.5, 1253), (105, 1244.5, 1253.5), (120, 1245.5, 1254.5),
+    (135, 1248, 1257.5), (145, 1250.5, 1261), (155, 1253, 1265.5),
+    (164, 1256, 1271.5), (170, 1264, 1273), (176, 1273, 1278),
+)
+
 
 def ReadReference(source):
     with Image.open(source) as image:
@@ -65,6 +75,17 @@ def PartMasks(photo):
         "Grip": outline & fabric & ~ring,
         "Pommel": outline & ring,
     }
+
+
+def GripJointRegion(shape, frame, joint):
+    if not joint:
+        return np.zeros(shape, dtype=bool)
+    y, x = np.indices(shape, dtype=np.float32)
+    u = x * frame["cos"] + y * frame["sin"]
+    v = -x * frame["sin"] + y * frame["cos"]
+    positions, steel, _ = np.asarray(joint).T
+    border = np.interp(v, positions, steel)
+    return (v >= positions[0]) & (v <= positions[-1]) & (u >= border)
 
 
 def Register(masks):
@@ -222,6 +243,7 @@ def Fit(source):
     # Keep a small overlap at the fittings without growing the outer silhouette.
     kernel = np.ones((5, 5), np.uint8)
     joined = {name: silhouette & (cv2.dilate(np.uint8(part), kernel) > 0) for name, part in masks.items()}
+    joined["Guard"] &= ~GripJointRegion(photo.shape[:2], frame, GRIP_JOINT)
     blade = PlateSamples(joined["Blade"], .82, (20, 16))
     blade["loops"][0] = CleanBladeOutline(blade["loops"][0])
     return {
@@ -234,6 +256,7 @@ def Fit(source):
             "Pommel": RefineFitting(PlateSamples(joined["Pommel"], .63, (7, 8)), 1.22, .39),
         },
         "grip": GripRows(joined["Grip"], frame, atlas),
+        "gripJoint": GRIP_JOINT,
         "clothLaps": CLOTH_LAPS,
     }, masks
 

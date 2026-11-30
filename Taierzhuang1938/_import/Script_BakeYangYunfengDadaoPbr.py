@@ -12,10 +12,11 @@ from PIL import Image, ImageOps
 from scipy.ndimage import distance_transform_edt, gaussian_filter
 
 from Script_BakeDadaoPbr import BASE_SIZE, DATA_SIZE, LUMA, PackStrips, Smoothstep
-from Script_TraceYangYunfengDadao import DEFAULT_FIT, PartMasks, ReadReference, ROOT
+from Script_TraceYangYunfengDadao import DEFAULT_FIT, GripJointRegion, PartMasks, ReadReference, ROOT
 
 sys.path.insert(0, str(ROOT / "_blender"))
-from Script_YangYunfengDadaoUv import BLADE_FACE, FACES, GRIP, RIMS, FaceBounds, GripRange, GuardProfiles, Plane, RimPaths
+from Script_YangYunfengDadaoUv import (BLADE_FACE, FACES, GRIP, RIMS, FaceBounds, GripJointEdges,
+                                    GripRange, GripStart, GuardProfiles, Plane, RimPaths)
 
 
 REFERENCE = ROOT / "_import/Reference/SichuanDadao"
@@ -267,6 +268,17 @@ def Cotton(fit, grid, dyedCloth, swatch, factor):
     enclosed = Smoothstep(.05, .27, .46 - floats) * Smoothstep(.007, .088, -fine)
     fabricAo = 1 - contact * (1 + .15 * pinched) - .146 * gaussian_filter(enclosed, .47 * factor) * tension
     roughness = np.clip(.959 + .026 * (1 - floats) - .085 * rubbed - .18 * nap, .88, .99)
+    if "gripJoint" in fit:
+        first, top, bottom = rows[GripStart(fit)]
+        collarV = (top + bottom) / 2 + (bottom - top) / 2 * np.sin(theta)
+        steelEdge, wrapEdge = GripJointEdges(fit, collarV)
+        wrapEdge = np.minimum(wrapEdge, first - 2)
+        lower = 1 - Smoothstep(wrapEdge - .65, wrapEdge + .86, u)
+        mutedCloth = np.array((.352, .277, .179), dtype=np.float32) + (.48 * fine + .025 * floats)[..., None]
+        base = base + lower[..., None] * (mutedCloth - base)
+        height += .16 * np.exp(-((u - wrapEdge - 2.0) / 2.5) ** 2)
+        fabricAo -= .11 * np.exp(-((u - steelEdge - 1.3) / 1.25) ** 2)
+        fabricAo -= .08 * np.exp(-((u - wrapEdge + .6) / 1.15) ** 2)
     return base, height, fabricAo, roughness, np.zeros_like(u)
 
 
@@ -483,6 +495,9 @@ def Bake(reference, fitFile, textileSource, diffuseFit, out, aoSource=GEOMETRY_A
         raise ValueError("Trace the approved reference before baking the project UVs")
     photo = ReadReference(reference)
     masks = PartMasks(photo)
+    transfer = masks["Guard"] & GripJointRegion(photo.shape[:2], fit["frame"], fit.get("gripJoint"))
+    masks["Guard"] &= ~transfer
+    masks["Grip"] |= transfer
     balanced = photo
     if diffuseFit.is_file():
         with Image.open(diffuseFit) as image:

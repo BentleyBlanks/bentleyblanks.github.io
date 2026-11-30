@@ -33,7 +33,20 @@ def AtlasUv(rect, u, v):
 
 
 def GripRange(fit):
-    return fit["grip"][0][0] - 12, fit["grip"][-1][0] + 18
+    beginning = fit["grip"][0][0] - 12
+    if "gripJoint" in fit:
+        beginning = min(beginning, min(row[1] for row in fit["gripJoint"]) - 12)
+    return beginning, fit["grip"][-1][0] + 18
+
+
+def GripJointEdges(fit, across):
+    positions, steel, fabric = np.asarray(fit["gripJoint"]).T
+    return np.interp(across, positions, steel), np.interp(across, positions, fabric)
+
+
+def GripStart(fit):
+    end = max(Plane(fit["frame"], *point)[0] for point in fit["parts"]["Guard"]["loops"][0])
+    return next(i for i, row in enumerate(fit["grip"]) if row[0] > end + 3)
 
 
 def FaceBounds(fit, name):
@@ -84,7 +97,12 @@ def GuardProfiles(fit):
         # Keep a narrow bearing surface under the bar where the cloth seats.
         # The rims at either end still turn through the whole roll.
         shoulder = np.clip((across - 28) / 5, 0, 1) * np.clip((174 - across) / 7, 0, 1)
-        bearing = .59 * shoulder * np.clip((points[:, 0] - 1250) / 10, 0, 1)
+        if "gripJoint" in fit:
+            steel, _ = GripJointEdges(fit, across)
+            seat = np.clip((points[:, 0] - steel + 6) / 4, 0, 1)
+        else:
+            seat = np.clip((points[:, 0] - 1250) / 10, 0, 1)
+        bearing = .59 * shoulder * seat
         flat = np.maximum(.31 * (1 - curl), bearing)
         bend = np.maximum(0, (np.abs(angles) - flat) / (np.pi / 2 - flat)) * (np.pi / 2)
         inset = radius * (1 - np.cos(bend))

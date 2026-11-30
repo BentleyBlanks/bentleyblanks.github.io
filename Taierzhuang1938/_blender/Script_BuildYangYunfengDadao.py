@@ -14,7 +14,8 @@ from mathutils.geometry import delaunay_2d_cdt
 
 from TzmCore import AUTHORED_NORMAL_LAYER, Node
 from Script_YangYunfengDadaoUv import (BLADE_FACE, FACES, GRIP, RIMS, RIM_DEPTH, AtlasUv,
-                                    ClosestOnRim, FaceBounds, GripRange, GuardProfiles, PhotoPosition, Plane, RimPaths)
+                                    ClosestOnRim, FaceBounds, GripJointEdges, GripRange, GripStart, GuardProfiles,
+                                    PhotoPosition, Plane, RimPaths)
 
 
 FIT_FILE = Path(__file__).with_name("Data_YangYunfengDadaoFit.json")
@@ -309,14 +310,20 @@ def SeatUpperGrip(mesh, fit, section, profile, guard):
     surface = BVHTree.FromBMesh(guard)
     origin, towards = .12, Vector((-1, 0, 0))
     rows = []
-    # Taper the same cloth body out of the guard over the entire visible collar.
-    for offset, width, depthScale in ((-9., .91, .24), (-4., .98, .17), (-.68, 1, .085),
-                                      (.27, 1, .20), (.66, 1, .54)):
+    # Across the join: buried end, steel contact, exposed low fabric, upper wrap shoulder.
+    stages = ((.91, .24), (.98, .085), (.988, .25), (.996, .29), (1, .61), (1, .762))
+    for index, (width, depthScale) in enumerate(stages):
         row = []
         for side, depth in section:
             v = center + radius * width * side
             edge = GuardBack(outline, v)
-            u = edge + offset * (first - edge if offset > 0 else 1)
+            if "gripJoint" in fit:
+                _, wrap = GripJointEdges(fit, v)
+                wrap = min(max(wrap, edge + 1.65), first - 2)
+            else:
+                wrap = edge + .44 * (first - edge)
+            u = (edge - 8, edge - .68, edge + .46 * (wrap - edge), wrap - .4,
+                 wrap + .095 * (first - wrap), wrap + .36 * (first - wrap))[index]
             x, y, z = World(frame, u, v, .34 * radius * depth * depthScale)
             hit = surface.ray_cast(Vector((origin, y, z)), towards, 2 * origin)[0]
             if hit is not None:
@@ -365,8 +372,7 @@ def BuildGrip(fit, guard):
     section = [(math.sin(i * math.tau / count), math.cos(i * math.tau / count)) for i in range(count)]
     samples = fit["grip"]
     widths = [bottom - top for _, top, bottom in samples]
-    guardBack = max(Plane(frame, *p)[0] for p in fit["parts"]["Guard"]["loops"][0])
-    start = next(i for i, row in enumerate(samples) if row[0] > guardBack + 3)
+    start = GripStart(fit)
     end = next(i for i in reversed(range(len(widths))) if widths[i] >= .90 * max(widths[-12:]))
     rows = SeatUpperGrip(mesh, fit, section, samples[start], guard)
     first, last = samples[start][0], samples[end][0]
