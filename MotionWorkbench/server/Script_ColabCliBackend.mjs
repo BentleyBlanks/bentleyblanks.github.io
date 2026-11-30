@@ -12,25 +12,230 @@ const DEFAULT_COLAB_CLI = path.join(os.homedir(), ".local", "bin", "colab.exe");
 
 const idleStopTimers = new Map();
 const activeSessionNames = new Set();
+const sessionInfo = new Map();
+const laneTails = new Map();
+const laneDepth = new Map();
 
-const RETRY_503_MAX_ATTEMPTS = 3;
-const RETRY_503_WAIT_MS = 5 * 60 * 1000;
+export const DEFAULT_GRAB_POLICY = Object.freeze({ intervalSec: 30, maxRounds: 10 });
+const SESSION_MAX_AGE_MS = 11 * 3600 * 1000;
+const SESSION_LIFETIME_CHECK_MS = 5 * 60 * 1000;
 
-function isColab503Error(text) {
-  return /Service Unavailable|503|Allocation refused|412|no quota|rejected accelerator|机房暂满/i.test(String(text || ""));
+export class ColabGrabExhaustedError extends Error {
+  constructor(message, { rounds, gpuChain } = {}) {
+    super(message);
+    this.code = "COLAB_GRAB_EXHAUSTED";
+    this.rounds = rounds;
+    this.gpuChain = gpuChain;
+  }
 }
 
-async function waitBefore503Retry({ attempt, maxAttempts = RETRY_503_MAX_ATTEMPTS, waitMs = RETRY_503_WAIT_MS, onTick }) {
-  const deadline = Date.now() + waitMs;
-  while (true) {
-    const remMs = Math.max(0, deadline - Date.now());
-    const remSec = Math.ceil(remMs / 1000);
-    const mm = String(Math.floor(remSec / 60)).padStart(2, "0");
-    const ss = String(remSec % 60).padStart(2, "0");
-    onTick?.(`遇到 Colab 503 满载，将于 ${mm}:${ss} 后进行第 ${attempt + 1}/${maxAttempts} 次自动重试…`);
-    if (remMs <= 0) break;
-    await new Promise((r) => setTimeout(r, Math.min(30_000, remMs)));
+export function classifyColabError(text) {
+  const s = String(text || "");
+  if (/Enter the authorization code|accounts\.google\.com\/o\/oauth2|not authorized|credentials/i.test(s)) return "auth";
+  if (/\b412\b|Precondition Failed|already (?:has|have|running|exists)/i.test(s)) return "exists";
+  if (/Service Unavailable|\b503\b|Allocation refused|no quota|rejected accelerator|unavailable|机房暂满|超时/i.test(s)) return "busy";
+  if (/ProxyError|SSLEOFError|SSLError|RemoteDisconnected|UNEXPECTED_EOF|ECONNRESET|ENOTFOUND/i.test(s)) return "network";
+  return "other";
+}
+
+function normalizeGrabPolicy(policy) {
+  const intervalSec = Math.max(5, Number(policy?.intervalSec) || DEFAULT_GRAB_POLICY.intervalSec);
+  const maxRounds = Math.max(1, Math.floor(Number(policy?.maxRounds) || DEFAULT_GRAB_POLICY.maxRounds));
+  return { intervalSec, maxRounds };
+}
+
+export function grabPolicyFromConfig(config) {
+  return normalizeGrabPolicy({ intervalSec: config?.colabGrabIntervalSec, maxRounds: config?.colabGrabMaxRounds });
+}
+
+function fmtMmSs(ms) {
+  const sec = Math.max(0, Math.round(ms / 1000));
+  return `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
+}
+
+function gpuHeldByOtherLane(gpu, lane) {
+  for (const info of sessionInfo.values()) {
+    if (info.gpu === gpu && info.lane !== lane) return true;
   }
+  return false;
+}
+
+function sessionAgeMs(name, now = Date.now()) {
+  const info = sessionInfo.get(name);
+  return info?.startedAt ? now - info.startedAt : 0;
+}
+
+function registerSession(name, { gpu, lane, startedAt = Date.now() }) {
+  activeSessionNames.add(name);
+  const prev = sessionInfo.get(name);
+  sessionInfo.set(name, { gpu, lane, startedAt: prev?.startedAt || startedAt, busy: prev?.busy || false });
+}
+
+function forgetSession(name) {
+  activeSessionNames.delete(name);
+  sessionInfo.delete(name);
+}
+
+function setSessionBusy(name, busy) {
+  const info = sessionInfo.get(name);
+  if (info) info.busy = busy;
+}
+
+export function getColabLaneStatus() {
+  const lanes = {};
+  for (const [name, info] of sessionInfo.entries()) {
+    lanes[info.lane] = {
+      session: name,
+      gpu: info.gpu,
+      busy: Boolean(info.busy),
+      ageMin: Math.round(sessionAgeMs(name) / 60000),
+      idleStopPending: idleStopTimers.has(name),
+    };
+  }
+  return lanes;
+}
+
+export function resetColabSessionStateForTest() {
+  for (const t of idleStopTimers.values()) clearTimeout(t);
+  idleStopTimers.clear();
+  activeSessionNames.clear();
+  sessionInfo.clear();
+  laneTails.clear();
+  laneDepth.clear();
+}
+
+const defaultSleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Grab a Colab GPU runtime: COLAB_CLI_ASSIGN_RETRIES=0, poll the GPU chain every intervalSec,
+ * stop after maxRounds. 503 → next round; 412 → adopt our own same-name session or skip that GPU type;
+ * auth / proxy errors → fail immediately.
+ */
+export async function acquireColabSession({
+  exe,
+  lane,
+  gpuChain,
+  sessionNameFor = (gpu) => `mw_${gpu.toLowerCase()}`,
+  extraArgsFor = () => [],
+  existingSessions = [],
+  policy,
+  newTimeoutMs = 240000,
+  onProgress,
+  onLog,
+  runCmd = runColabCmd,
+  sleep = defaultSleep,
+  now = () => Date.now(),
+}) {
+  const { intervalSec, maxRounds } = normalizeGrabPolicy(policy);
+  const existingNames = new Set(existingSessions.map((s) => s.name));
+
+  for (const gpu of gpuChain) {
+    const name = sessionNameFor(gpu);
+    if (!existingNames.has(name)) continue;
+    const owner = sessionInfo.get(name);
+    if (owner && owner.lane !== lane) continue;
+    if (sessionAgeMs(name, now()) >= SESSION_MAX_AGE_MS) {
+      onLog?.(`[Colab 抢卡] 热机 ${name} 已开约 ${Math.round(sessionAgeMs(name, now()) / 3600000)} 小时，接近 12 小时上限，停掉后重新申请`);
+      await runCmd(exe, ["stop", "-s", name], { timeoutMs: 20000 }).catch(() => {});
+      forgetSession(name);
+      existingNames.delete(name);
+      continue;
+    }
+    clearIdleStopTimer(name);
+    registerSession(name, { gpu, lane });
+    onLog?.(`[Colab 抢卡] 复用热机 ${gpu} 会话：${name}`);
+    return { gpu, sessionName: name, reused: true, rounds: 0 };
+  }
+
+  const startedAt = now();
+  const skipped = new Set();
+  let lastErr = "";
+  for (let round = 1; round <= maxRounds; round++) {
+    for (const gpu of gpuChain) {
+      if (skipped.has(gpu)) continue;
+      if (gpuHeldByOtherLane(gpu, lane)) {
+        onLog?.(`[Colab 抢卡] ${gpu} 正被另一条队列占用（同型号不能双开），本次跳过`);
+        skipped.add(gpu);
+        continue;
+      }
+      const name = sessionNameFor(gpu);
+      clearIdleStopTimer(name);
+      onProgress?.(`抢卡 第 ${round}/${maxRounds} 轮 · 已等 ${fmtMmSs(now() - startedAt)} · 正在试 ${gpu}`);
+      onLog?.(`[Colab 抢卡] colab new --gpu ${gpu} -s ${name}（第 ${round}/${maxRounds} 轮）`);
+      try {
+        await runCmd(exe, ["new", "--gpu", gpu, "-s", name, ...extraArgsFor(gpu)], {
+          timeoutMs: newTimeoutMs,
+          envExtra: { COLAB_CLI_ASSIGN_RETRIES: "0" },
+        });
+        registerSession(name, { gpu, lane, startedAt: now() });
+        onLog?.(`[Colab 抢卡] 已抢到 ${gpu}（第 ${round} 轮，用时 ${fmtMmSs(now() - startedAt)}）`);
+        return { gpu, sessionName: name, reused: false, rounds: round };
+      } catch (err) {
+        const raw = String(err?.message || "").replace(/\x1b\[[0-9;]*[a-zA-Z]/g, "");
+        const tail = raw.split(/\r?\n/).filter((l) => l.trim() && !/^[┌┐└┘│─\s]+$/.test(l)).slice(-2).join(" ");
+        lastErr = (tail || raw).slice(0, 200);
+        const kind = classifyColabError(raw);
+        if (kind === "auth") throw new Error("Colab CLI 尚未完成 Google 授权，请点击「去登录 Colab」完成授权后重试。");
+        if (kind === "network") throw new Error(`连接 Google Colab 时本机代理/网络断开，请检查代理后重试：${lastErr}`);
+        if (kind === "exists") {
+          let sessions = [];
+          try {
+            sessions = parseSessionsOutput(await runCmd(exe, ["sessions"], { timeoutMs: 12000 }));
+          } catch {
+            // ignore
+          }
+          const owner = sessionInfo.get(name);
+          if (sessions.some((s) => s.name === name) && (!owner || owner.lane === lane)) {
+            registerSession(name, { gpu, lane });
+            onLog?.(`[Colab 抢卡] ${gpu} 返回 412，发现自己已开的 ${name}，直接接管复用`);
+            return { gpu, sessionName: name, reused: true, rounds: round };
+          }
+          onLog?.(`[Colab 抢卡] ${gpu} 返回 412（同型号已有运行时），本次跳过该型号`);
+          skipped.add(gpu);
+          continue;
+        }
+        if (kind === "other") {
+          onLog?.(`[Colab 抢卡] ${gpu} 分配失败（非满载），本次跳过该型号：${lastErr}`);
+          skipped.add(gpu);
+          continue;
+        }
+        onLog?.(`[Colab 抢卡] ${gpu} 暂无空卡 (503)`);
+      }
+    }
+    if (gpuChain.every((g) => skipped.has(g))) {
+      throw new Error(`Colab ${gpuChain.join("/")} 均无法申请（被占用或分配失败）：${lastErr || "无可用型号"}`);
+    }
+    if (round < maxRounds) {
+      const waitUntil = now() + intervalSec * 1000;
+      onProgress?.(`抢卡 第 ${round}/${maxRounds} 轮未抢到 · 已等 ${fmtMmSs(now() - startedAt)} · ${intervalSec} 秒后下一轮`);
+      while (now() < waitUntil) await sleep(Math.min(5000, waitUntil - now()));
+    }
+  }
+  throw new ColabGrabExhaustedError(
+    `Colab ${gpuChain.join("/")} 抢卡 ${maxRounds} 轮（每 ${intervalSec} 秒一轮）均无空卡，已停止尝试。详情：${lastErr}`,
+    { rounds: maxRounds, gpuChain }
+  );
+}
+
+function runInLane(lane, fn, onWait) {
+  const prev = laneTails.get(lane) || Promise.resolve();
+  let release;
+  const tail = new Promise((r) => {
+    release = r;
+  });
+  laneTails.set(lane, tail);
+  const depth = (laneDepth.get(lane) || 0) + 1;
+  laneDepth.set(lane, depth);
+  return (async () => {
+    if (depth > 1) onWait?.();
+    await prev.catch(() => {});
+    try {
+      return await fn();
+    } finally {
+      laneDepth.set(lane, Math.max(0, (laneDepth.get(lane) || 1) - 1));
+      release();
+    }
+  })();
 }
 
 function resolveColabExe(config) {
@@ -302,50 +507,121 @@ function clearIdleStopTimer(sessionName) {
   }
 }
 
+function stopSessionNow(exe, sessionName, onLog, reason) {
+  clearIdleStopTimer(sessionName);
+  return runColabCmd(exe, ["stop", "-s", sessionName], { timeoutMs: 20000 })
+    .then(() => {
+      forgetSession(sessionName);
+      onLog?.(`[Colab CLI] ${reason}，已释放会话 ${sessionName}`);
+      return true;
+    })
+    .catch(() => {
+      forgetSession(sessionName);
+      return false;
+    });
+}
+
 function scheduleIdleStop(exe, sessionName, autoStopSec, onLog) {
   clearIdleStopTimer(sessionName);
+  setSessionBusy(sessionName, false);
   const sec = Number(autoStopSec ?? 180);
+  if (sessionAgeMs(sessionName) >= SESSION_MAX_AGE_MS) {
+    stopSessionNow(exe, sessionName, onLog, "会话接近 12 小时上限");
+    return;
+  }
   if (sec <= 0) {
-    runColabCmd(exe, ["stop", "-s", sessionName], { timeoutMs: 20000 })
-      .then(() => {
-        activeSessionNames.delete(sessionName);
-        onLog?.(`[Colab CLI] 已立即释放会话 ${sessionName}（零闲置扣费）`);
-      })
-      .catch(() => {});
+    stopSessionNow(exe, sessionName, onLog, "跑完即停（零闲置扣费）");
     return;
   }
   onLog?.(`[Colab CLI] 本轮执行结束，会话 ${sessionName} 将热保留 ${sec} 秒以供复用，超时自动停机释放算力`);
   const timer = setTimeout(() => {
     idleStopTimers.delete(sessionName);
-    runColabCmd(exe, ["stop", "-s", sessionName], { timeoutMs: 20000 })
-      .then(() => {
-        activeSessionNames.delete(sessionName);
-        onLog?.(`[Colab CLI] 空闲超时，已自动释放会话 ${sessionName}`);
-      })
-      .catch(() => {});
+    stopSessionNow(exe, sessionName, onLog, "空闲超时");
   }, sec * 1000);
   idleStopTimers.set(sessionName, timer);
 }
 
-export async function stopWorkbenchColabSessions(config) {
+function finishSessionUse(exe, sessionName, { keepWarm, autoStopSec, onLog }) {
+  if (keepWarm) {
+    clearIdleStopTimer(sessionName);
+    setSessionBusy(sessionName, false);
+    onLog?.(`[Colab CLI] 同批还有任务，会话 ${sessionName} 保持热机，整批结束后统一停机`);
+    return;
+  }
+  scheduleIdleStop(exe, sessionName, autoStopSec, onLog);
+}
+
+let lifetimeGuardTimer = null;
+function ensureLifetimeGuard(exe, onLog) {
+  if (lifetimeGuardTimer) return;
+  lifetimeGuardTimer = setInterval(() => {
+    for (const [name, info] of sessionInfo.entries()) {
+      if (!info.busy && sessionAgeMs(name) >= SESSION_MAX_AGE_MS) stopSessionNow(exe, name, onLog, "会话接近 12 小时上限");
+    }
+    if (!sessionInfo.size) {
+      clearInterval(lifetimeGuardTimer);
+      lifetimeGuardTimer = null;
+    }
+  }, SESSION_LIFETIME_CHECK_MS);
+  lifetimeGuardTimer.unref?.();
+}
+
+const LANE_SESSION_NAMES = { h3: ["mw_h3_g4"], mocap: ["mw_l4", "mw_a100", "mw_g4"] };
+
+export function releaseColabLane(config, lane, { autoStopSec = 0, onLog = null } = {}) {
+  const exe = resolveColabExe(config);
+  if (!exe || (laneDepth.get(lane) || 0) > 0) return;
+  for (const [name, info] of sessionInfo.entries()) {
+    if (info.lane === lane && !info.busy) scheduleIdleStop(exe, name, autoStopSec, onLog);
+  }
+}
+
+export async function stopWorkbenchColabSessions(config, { lane = null, onLog = null } = {}) {
   const exe = resolveColabExe(config);
   if (!exe) return { stopped: [] };
+  if (lane && (laneDepth.get(lane) || 0) > 0) {
+    onLog?.(`[Colab CLI] ${lane} 队列还有手动提交的任务在排队，暂不停机，由最后一条任务跑完后按空闲时长停机`);
+    return { stopped: [], deferred: true };
+  }
   const stopped = [];
-  const targets = new Set([...activeSessionNames, "mw_l4", "mw_a100", "mw_h3_g4"]);
+  const targets = new Set();
+  for (const [name, info] of sessionInfo.entries()) if (!lane || info.lane === lane) targets.add(name);
+  for (const [l, names] of Object.entries(LANE_SESSION_NAMES)) if (!lane || l === lane) names.forEach((n) => targets.add(n));
+  if (!lane) activeSessionNames.forEach((n) => targets.add(n));
   for (const name of targets) {
     clearIdleStopTimer(name);
     try {
       await runColabCmd(exe, ["stop", "-s", name], { timeoutMs: 15000 });
       stopped.push(name);
-      activeSessionNames.delete(name);
     } catch {
       // session might not exist
     }
+    forgetSession(name);
   }
+  if (stopped.length) onLog?.(`[Colab CLI] 已停机：${stopped.join(", ")}`);
   return { stopped };
 }
 
-export async function runColabMocapJob({
+async function listSessionsOrThrow(exe, onLog, tag) {
+  try {
+    return parseSessionsOutput(await runColabCmd(exe, ["sessions"], { timeoutMs: 12000 }));
+  } catch (err) {
+    const raw = String(err?.message || "");
+    if (classifyColabError(raw) === "auth") {
+      onLog?.(`[${tag}] 原始鉴权提示: ${raw.slice(0, 260)}`);
+      throw new Error("Colab CLI 尚未完成 Google 授权，请点击「去登录 Colab」完成首次授权后再重试。");
+    }
+    throw new Error(`Colab CLI 连接失败（请检查网络或代理）：${raw.slice(0, 200)}`);
+  }
+}
+
+export function runColabMocapJob(opts) {
+  return runInLane("mocap", () => runColabMocapJobInner(opts), () =>
+    opts.onProgress?.(4, "排队等待前一条提骨任务完成（完成后直接复用同一台热机）…")
+  );
+}
+
+async function runColabMocapJobInner({
   config,
   videoPath,
   stem,
@@ -354,93 +630,35 @@ export async function runColabMocapJob({
   onProgress,
   onTelemetry,
   onLog,
+  grabPolicy = null,
+  keepWarm = false,
 }) {
   const exe = resolveColabExe(config);
   if (!exe) throw new Error("未找到 colab.exe，请先安装 google-colab-cli");
 
   const isA100 = precisionPreset === "high_a100";
   const gpuChain = isA100 ? ["A100", "G4", "L4"] : ["L4", "A100", "G4"];
-  let activeGpu = gpuChain[0];
-  let sessionName = `mw_${activeGpu.toLowerCase()}`;
 
   await fsp.mkdir(outDir, { recursive: true });
 
   onProgress?.(5, "检查云端 GPU 会话");
-  let existingSessions = [];
-  try {
-    const sessOut = await runColabCmd(exe, ["sessions"], { timeoutMs: 12000 });
-    existingSessions = parseSessionsOutput(sessOut);
-  } catch (err) {
-    const raw = String(err?.message || "");
-    if (/Enter the authorization code|accounts\.google\.com\/o\/oauth2|not authorized|credentials/i.test(raw)) {
-      onLog?.(`[Colab CLI] 原始鉴权提示: ${raw.slice(0, 260)}`);
-      throw new Error("Colab CLI 尚未完成 Google 授权，请点击「去登录 Colab」完成首次授权后再重试。");
-    }
-    throw new Error(`Colab CLI 连接失败（请检查网络或代理）：${raw.slice(0, 200)}`);
-  }
-
-  // Prefer any existing warm session matching our GPU chain
-  const warmHit = gpuChain
-    .map((g) => ({ gpu: g, name: `mw_${g.toLowerCase()}` }))
-    .find((cand) => existingSessions.some((s) => s.name === cand.name));
-
-  if (warmHit) {
-    activeGpu = warmHit.gpu;
-    sessionName = warmHit.name;
-    clearIdleStopTimer(sessionName);
-    onProgress?.(14, `复用热机 ${activeGpu} GPU`);
-    onLog?.(`[Colab CLI] 复用热机 ${activeGpu} 会话：${sessionName}`);
-  } else {
-    let allocated = false;
-    let lastAllocErr = "";
-    for (let attempt = 1; attempt <= RETRY_503_MAX_ATTEMPTS && !allocated; attempt++) {
-      let saw503 = false;
-      for (let i = 0; i < gpuChain.length; i++) {
-        const tryGpu = gpuChain[i];
-        const trySession = `mw_${tryGpu.toLowerCase()}`;
-        clearIdleStopTimer(trySession);
-        onProgress?.(8 + i * 2, `申请 Colab ${tryGpu} GPU${attempt > 1 ? `（第 ${attempt}/${RETRY_503_MAX_ATTEMPTS} 次）` : ""}`);
-        onLog?.(`[Colab CLI] colab new --gpu ${tryGpu} -s ${trySession}${attempt > 1 ? ` [尝试 ${attempt}/${RETRY_503_MAX_ATTEMPTS}]` : ""}`);
-        const newArgs = ["new", "--gpu", tryGpu, "-s", trySession];
-        if (tryGpu === "A100") newArgs.push("--high-mem");
-        try {
-          await runColabCmd(exe, newArgs, {
-            timeoutMs: 150000,
-            envExtra: { COLAB_CLI_ASSIGN_RETRIES: "1", COLAB_CLI_RETRY_BACKOFF: "5" },
-          });
-          activeGpu = tryGpu;
-          sessionName = trySession;
-          activeSessionNames.add(sessionName);
-          onLog?.(`[Colab CLI] 已分配 ${tryGpu} GPU 运行时 (${trySession})`);
-          allocated = true;
-          break;
-        } catch (err) {
-          const cleanErr = String(err?.message || "").replace(/\x1b\[[0-9;]*[a-zA-Z]/g, "");
-          const is503 = isColab503Error(cleanErr) || /超时/i.test(cleanErr);
-          if (is503) saw503 = true;
-          const errTail = cleanErr.split(/\r?\n/).filter((l) => l.trim() && !/^[┌┐└┘│─\s]+$/.test(l)).slice(-2).join(" ");
-          lastAllocErr = errTail || cleanErr.slice(0, 180);
-          onLog?.(`[Colab CLI] ${tryGpu} 暂不可用 (${is503 ? "机房暂满/503" : "分配失败"}): ${lastAllocErr.slice(0, 160)}`);
-          if (i + 1 < gpuChain.length) {
-            onLog?.(`[Colab CLI] 自动切换备选 GPU → ${gpuChain[i + 1]}…`);
-          }
-        }
-      }
-      if (!allocated && saw503 && attempt < RETRY_503_MAX_ATTEMPTS) {
-        onLog?.(`[Colab CLI] 本轮 ${gpuChain.join("/")} 全部 503，等待 5 分钟后自动第 ${attempt + 1}/${RETRY_503_MAX_ATTEMPTS} 次重试…`);
-        await waitBefore503Retry({
-          attempt,
-          maxAttempts: RETRY_503_MAX_ATTEMPTS,
-          onTick: (msg) => onProgress?.(6, msg),
-        });
-      } else if (!allocated && !saw503) {
-        break;
-      }
-    }
-    if (!allocated) {
-      throw new Error(`Google Colab 当前 ${gpuChain.join("/")} GPU 均暂不可用（已尝试 ${RETRY_503_MAX_ATTEMPTS} 次、仍 503 满载），请稍后重试。详情：${lastAllocErr.slice(0, 180)}`);
-    }
-  }
+  const existingSessions = await listSessionsOrThrow(exe, onLog, "Colab CLI");
+  const grabbed = await acquireColabSession({
+    exe,
+    lane: "mocap",
+    gpuChain,
+    extraArgsFor: (gpu) => (gpu === "A100" ? ["--high-mem"] : []),
+    existingSessions,
+    policy: grabPolicy || grabPolicyFromConfig(config),
+    newTimeoutMs: 150000,
+    onProgress: (msg) => onProgress?.(8, msg),
+    onLog,
+  });
+  const activeGpu = grabbed.gpu;
+  const sessionName = grabbed.sessionName;
+  setSessionBusy(sessionName, true);
+  ensureLifetimeGuard(exe, onLog);
+  onProgress?.(14, grabbed.reused ? `复用热机 ${activeGpu} GPU` : `已抢到 ${activeGpu} GPU`);
 
   const jobKey = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
   const remoteIn = `/content/mw_${jobKey}_input.mp4`;
@@ -582,29 +800,14 @@ export async function runColabMocapJob({
     }
     return { files, summary, sessionName, gpuVariant: activeGpu };
   } finally {
-    scheduleIdleStop(exe, sessionName, config.colabAutoStopSec ?? 180, onLog);
+    finishSessionUse(exe, sessionName, { keepWarm, autoStopSec: config.colabAutoStopSec ?? 180, onLog });
   }
 }
 
-let h3QueueTail = Promise.resolve();
-
 export function runColabMiniMaxH3Job(opts) {
-  const prev = h3QueueTail;
-  let release;
-  h3QueueTail = new Promise((r) => {
-    release = r;
-  });
-  return (async () => {
-    if (prev) {
-      opts.onProgress?.("排队等待前一条 Colab G4 任务完成（完成后自动复用热机 61GB 权重）…");
-      await prev.catch(() => {});
-    }
-    try {
-      return await _runColabMiniMaxH3JobInner(opts);
-    } finally {
-      release();
-    }
-  })();
+  return runInLane("h3", () => _runColabMiniMaxH3JobInner(opts), () =>
+    opts.onProgress?.("排队等待前一条 Colab G4 任务完成（完成后自动复用热机 61GB 权重）…")
+  );
 }
 
 async function _runColabMiniMaxH3JobInner({
@@ -618,69 +821,29 @@ async function _runColabMiniMaxH3JobInner({
   onProgress,
   onTelemetry,
   onLog,
+  grabPolicy = null,
+  keepWarm = false,
 }) {
   const exe = resolveColabExe(config);
   if (!exe) throw new Error("未找到 colab.exe，请先安装 google-colab-cli");
 
-  const sessionName = "mw_h3_g4";
-  clearIdleStopTimer(sessionName);
   await fsp.mkdir(path.dirname(outMp4Path), { recursive: true });
 
   onProgress?.("检查 Colab 96G G4 会话（mw_h3_g4）…");
-  let hasWarm = false;
-  try {
-    const sessOut = await runColabCmd(exe, ["sessions"], { timeoutMs: 12000 });
-    hasWarm = parseSessionsOutput(sessOut).some((s) => s.name === sessionName);
-  } catch (err) {
-    const raw = String(err?.message || "");
-    if (/Enter the authorization code|accounts\.google\.com\/o\/oauth2|not authorized|credentials/i.test(raw)) {
-      onLog?.(`[MiniMax-H3] 原始鉴权提示: ${raw.slice(0, 260)}`);
-      throw new Error("Colab CLI 尚未完成 Google 授权，请点击「去登录 Colab」完成首次授权后再重试。");
-    }
-    throw new Error(`Colab CLI 连接失败：${raw.slice(0, 200)}`);
-  }
-
-  if (hasWarm) {
-    onLog?.("[MiniMax-H3] 复用热机 Colab 96G G4 会话：mw_h3_g4");
-  } else {
-    let allocated = false;
-    for (let attempt = 1; attempt <= RETRY_503_MAX_ATTEMPTS && !allocated; attempt++) {
-      onProgress?.(`申请 Colab 96G G4 GPU 运行时${attempt > 1 ? `（第 ${attempt}/${RETRY_503_MAX_ATTEMPTS} 次）` : ""}…`);
-      onLog?.(`[MiniMax-H3] colab new --gpu G4 -s mw_h3_g4${attempt > 1 ? ` [尝试 ${attempt}/${RETRY_503_MAX_ATTEMPTS}]` : ""}`);
-      try {
-        await runColabCmd(exe, ["new", "--gpu", "G4", "-s", sessionName], { timeoutMs: 240000 });
-        activeSessionNames.add(sessionName);
-        allocated = true;
-      } catch (err) {
-        const raw = String(err?.message || "");
-        onLog?.(`[MiniMax-H3] 原始错误：${raw.slice(-600)}`);
-        if (isColab503Error(raw) && attempt < RETRY_503_MAX_ATTEMPTS) {
-          onLog?.(`[MiniMax-H3] G4 返回 503/满载，等待 5 分钟后自动第 ${attempt + 1}/${RETRY_503_MAX_ATTEMPTS} 次重试…`);
-          await waitBefore503Retry({
-            attempt,
-            maxAttempts: RETRY_503_MAX_ATTEMPTS,
-            onTick: (msg) => onProgress?.(msg),
-          });
-          continue;
-        }
-        if (/Service Unavailable|503/i.test(raw)) {
-          throw new Error(`Google Colab 96G G4 分配接口返回 503 Service Unavailable（已尝试 ${attempt} 次仍满载），请稍后重试、切换代理节点，或改用 Seedance 引擎。`);
-        }
-        if (/ProxyError|SSLEOFError|SSLError|RemoteDisconnected|UNEXPECTED_EOF/i.test(raw)) {
-          throw new Error("连接 Google Colab 时本机代理/SSL 断开（ProxyError / SSLEOFError），请检查或切换代理节点后重试。");
-        }
-        if (/Enter the authorization code|accounts\.google\.com\/o\/oauth2|not authorized/i.test(raw)) {
-          throw new Error("Colab CLI 尚未完成 Google 授权，请点击「去登录 Colab」完成授权后重试。");
-        }
-        const errLine = raw
-          .split(/\r?\n/)
-          .map((l) => l.trim())
-          .filter((l) => l && !/^[┌┐└┘│─\s]+$/.test(l) && !/^\[colab\] Creating session/i.test(l))
-          .pop();
-        throw new Error(`申请 Colab 96G G4 失败：${(errLine || raw).slice(0, 220)}`);
-      }
-    }
-  }
+  const existingSessions = await listSessionsOrThrow(exe, onLog, "MiniMax-H3");
+  const { sessionName } = await acquireColabSession({
+    exe,
+    lane: "h3",
+    gpuChain: ["G4"],
+    sessionNameFor: () => "mw_h3_g4",
+    existingSessions,
+    policy: grabPolicy || grabPolicyFromConfig(config),
+    newTimeoutMs: 240000,
+    onProgress,
+    onLog,
+  });
+  setSessionBusy(sessionName, true);
+  ensureLifetimeGuard(exe, onLog);
 
   try {
     const remoteStart = "/content/mw_h3_start.png";
@@ -757,6 +920,6 @@ async function _runColabMiniMaxH3JobInner({
     return { localPath: outMp4Path, sizeBytes: st.size };
   } finally {
     // Release G4 immediately (or after idle window) so zero compute units are wasted
-    scheduleIdleStop(exe, sessionName, config.colabAutoStopSec ?? 0, onLog);
+    finishSessionUse(exe, sessionName, { keepWarm, autoStopSec: config.colabH3AutoStopSec ?? 0, onLog });
   }
 }

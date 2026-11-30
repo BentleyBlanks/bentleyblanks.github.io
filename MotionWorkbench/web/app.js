@@ -275,6 +275,12 @@ function populateConfigInputs() {
   $("#cfgMocapBackend").value = c.mocapBackend || "colab_cli";
   $("#cfgColabPath").value = c.colabCliPath || "";
   $("#cfgColabAutoStop").value = String(c.colabAutoStopSec ?? 180);
+  $("#cfgColabH3AutoStop").value = String(c.colabH3AutoStopSec ?? 0);
+  $("#cfgColabGrabInterval").value = String(c.colabGrabIntervalSec ?? 30);
+  $("#cfgColabGrabRounds").value = String(c.colabGrabMaxRounds ?? 10);
+  $("#cfgColabBurstRounds").value = String(c.colabBurstRounds ?? 20);
+  $("#cfgColabBurstRest").value = String(c.colabBurstRestMin ?? 30);
+  $("#cfgColabMaxBursts").value = String(c.colabMaxBurstsPerWindow ?? 3);
   $("#cfgModalUrl").value = c.modalBaseUrl || "";
   $("#cfgModalToken").value = c.modalApiToken || "";
   $("#cfgDreaminaPath").value = c.dreaminaCliPath || "";
@@ -524,7 +530,7 @@ function renderTaskList() {
     const schItems = (appState.schedule?.items || []).filter(
       (x) => x.taskId === task.id && (x.status === "pending" || x.status === "running")
     );
-    const schSlot = schItems[0]?.scheduledTime || appState.schedule?.runTime || "06:00";
+    const schSlot = slotText(schItems[0]?.scheduledTime || getNearestUpcomingSlot(appState.schedule));
     const schKinds = schItems.map((x) => (x.kind === "stage4_mocap" ? "提骨" : "H3 视频")).join(" + ");
     const schBadgeHtml = schItems.length
       ? `<div class="mwCoverSchRibbon" title="已加入定时队列"><span>⏱ 已入队 · ${escapeHtml(schSlot)}</span><span>${escapeHtml(schKinds)}</span></div>`
@@ -1087,11 +1093,11 @@ function renderTaskDetail() {
   if (s3Banner) {
     s3Banner.classList.toggle("hidden", !curH3Sch);
     if (curH3Sch) {
-      const slot = curH3Sch.scheduledTime || getNearestUpcomingSlot(appState.schedule);
+      const slot = slotText(curH3Sch.scheduledTime || getNearestUpcomingSlot(appState.schedule));
       $("#s3QueuedBannerText").textContent =
         curH3Sch.status === "running"
           ? `定时队列执行中 · MiniMax-H3（${curH3Sch.resolution || "720p"} ${curH3Sch.duration || 6}s）`
-          : `已排入 ${slot} 定时队列 · MiniMax-H3（${curH3Sch.resolution || "720p"} ${curH3Sch.duration || 6}s），到点自动开跑`;
+          : `已排入 ${slot} 时间窗 · MiniMax-H3（${curH3Sch.resolution || "720p"} ${curH3Sch.duration || 6}s），窗口内自动抢卡开跑`;
     }
   }
 
@@ -1099,7 +1105,7 @@ function renderTaskDetail() {
   const runCount = takes.filter((t) => t.status === "running").length;
   const failCount = takes.filter((t) => t.status === "failed").length;
   const titleParts = [];
-  if (curH3Sch) titleParts.push(`1 条定时排队（${curH3Sch.scheduledTime || getNearestUpcomingSlot(appState.schedule)}）`);
+  if (curH3Sch) titleParts.push(`1 条定时排队（${slotText(curH3Sch.scheduledTime || getNearestUpcomingSlot(appState.schedule))}）`);
   titleParts.push(`${readyCount} 条成片`);
   if (runCount) titleParts.push(`${runCount} 条生成中`);
   if (failCount) titleParts.push(`${failCount} 条失败`);
@@ -1111,7 +1117,7 @@ function renderTaskDetail() {
   const s3Box = $("#s3Takes");
   s3Box.innerHTML = "";
   if (curH3Sch) {
-    const slot = curH3Sch.scheduledTime || getNearestUpcomingSlot(appState.schedule);
+    const slot = slotText(curH3Sch.scheduledTime || getNearestUpcomingSlot(appState.schedule));
     const schTile = document.createElement("div");
     schTile.className = "mwTakeTile isScheduled";
     schTile.title = "点击打开错峰定时队列查看或调整时间";
@@ -1220,12 +1226,12 @@ function renderTaskDetail() {
   if (s4Banner) {
     s4Banner.classList.toggle("hidden", !curMocapSch);
     if (curMocapSch) {
-      const slot = curMocapSch.scheduledTime || getNearestUpcomingSlot(appState.schedule);
+      const slot = slotText(curMocapSch.scheduledTime || getNearestUpcomingSlot(appState.schedule));
       const gpuLabel = curMocapSch.precisionPreset === "high_a100" ? "A100" : "L4";
       $("#s4QueuedBannerText").textContent =
         curMocapSch.status === "running"
           ? `定时队列执行中 · Colab 提骨（${gpuLabel}）`
-          : `已排入 ${slot} 定时队列 · Colab 提骨（${gpuLabel}），到点自动开跑`;
+          : `已排入 ${slot} 时间窗 · Colab 提骨（${gpuLabel}），窗口内自动抢卡开跑`;
     }
   }
   const pPreset = task.stage4?.precisionPreset || "standard_l4";
@@ -1751,44 +1757,45 @@ function replaceTask(updated) {
   renderAll();
 }
 
-const DEFAULT_SLOTS = ["04:00", "06:00", "08:00", "12:00", "14:00", "16:00"];
+function getScheduleWindowsClient(sch) {
+  return Array.isArray(sch?.windows) && sch.windows.length ? sch.windows : [{ start: "06:00", end: "11:00" }, { start: "14:00", end: "20:00" }];
+}
 
-function parseSlotMinutes(slot) {
-  const [hh, mm] = String(slot || "").split(":").map(Number);
-  return Number.isFinite(hh) && Number.isFinite(mm) ? hh * 60 + mm : 360;
+function slotText(slot, sch = appState.schedule) {
+  const w = getScheduleWindowsClient(sch).find((x) => x.start === slot);
+  return w ? `${w.start}–${w.end}` : String(slot || "—");
 }
 
 function getNearestUpcomingSlot(sch) {
-  const now = new Date();
-  const nowMin = now.getHours() * 60 + now.getMinutes();
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  const triggered = sch?.lastTriggeredSlots || {};
-  const base = Array.isArray(sch?.cascadeSlots) && sch.cascadeSlots.length ? sch.cascadeSlots : DEFAULT_SLOTS;
-  const set = new Set(base.filter((s) => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(s || ""))));
-  if (sch?.runTime && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(sch.runTime)) set.add(sch.runTime);
-  const slots = [...set].sort((a, b) => parseSlotMinutes(a) - parseSlotMinutes(b));
-  for (const s of slots) {
-    if (parseSlotMinutes(s) > nowMin && triggered[s] !== today) return s;
-  }
-  return slots[0] || "04:00";
+  return sch?.nearestSlot || getScheduleWindowsClient(sch)[0].start;
 }
 
 function pickEarliestPendingSlot(pendingItems, fallbackSlot) {
   if (!pendingItems.length) return fallbackSlot;
-  const now = new Date();
-  const nowMin = now.getHours() * 60 + now.getMinutes();
-  let bestSlot = pendingItems[0].scheduledTime || fallbackSlot;
-  let bestDelta = Infinity;
-  for (const it of pendingItems) {
-    const s = it.scheduledTime || fallbackSlot;
-    let delta = parseSlotMinutes(s) - nowMin;
-    if (delta <= 0) delta += 1440;
-    if (delta < bestDelta) {
-      bestDelta = delta;
-      bestSlot = s;
-    }
-  }
-  return bestSlot;
+  const sorted = [...pendingItems].sort((a, b) =>
+    `${a.scheduledDate || ""} ${a.scheduledTime || ""}`.localeCompare(`${b.scheduledDate || ""} ${b.scheduledTime || ""}`)
+  );
+  return sorted[0].scheduledTime || fallbackSlot;
+}
+
+function renderLaneCards(sch) {
+  const box = $("#schLaneCards");
+  if (!box) return;
+  const lanes = sch.lanes || {};
+  const items = sch.items || [];
+  const g = sch.grabPolicy || {};
+  const card = (key, title, kind) => {
+    const lane = lanes[key];
+    const left = items.filter((x) => x.kind === kind && (x.status === "pending" || x.status === "running")).length;
+    const state = lane
+      ? `${lane.gpu} · ${lane.busy ? "运行中" : lane.idleStopPending ? "热机待停" : "热机空闲"} · 已开 ${lane.ageMin} 分`
+      : "未占卡";
+    return `<div class="mwSchLaneCard ${lane ? "isOn" : ""}"><strong>${title}</strong><span>${escapeHtml(state)}</span><span>剩 ${left} 条</span></div>`;
+  };
+  box.innerHTML =
+    card("h3", "MiniMax-H3 · G4", "stage3_h3") +
+    card("mocap", "提骨 · L4/A100", "stage4_mocap") +
+    `<div class="mwSchLaneHint">抢卡每 ${g.intervalSec || 30} 秒一轮 · 手动最多 ${g.manualRounds || 10} 轮 · 错峰每阵 ${g.burstRounds || 20} 轮、歇 ${g.restMin || 30} 分、每窗最多 ${g.maxBursts || 3} 阵</div>`;
 }
 
 function animateFlyToSchedule(fromEl, labelText) {
@@ -1858,7 +1865,7 @@ function renderScheduleUI() {
   const sch = appState.schedule;
   if (!sch) return;
   const nearestSlot = getNearestUpcomingSlot(sch);
-  const runTime = sch.runTime || nearestSlot;
+  const nearestText = slotText(nearestSlot, sch);
   const items = sch.items || [];
   const pendingItems = items.filter((x) => x.status === "pending" || x.status === "running");
   const pendingCount = pendingItems.length;
@@ -1873,7 +1880,7 @@ function renderScheduleUI() {
       ? "定时运行中"
       : pendingCount > 0
       ? `已排 ${nextPendingSlot}`
-      : `定时 ${nearestSlot}`;
+      : `错峰 ${nearestSlot}`;
   }
   const badge = $("#schCountBadge");
   if (badge) {
@@ -1888,33 +1895,50 @@ function renderScheduleUI() {
   if (s3q) {
     s3q.classList.toggle("isQueued", Boolean(curH3Item));
     s3q.textContent = curH3Item
-      ? `✓ 已排入 ${curH3Item.scheduledTime || nearestSlot} 队列 · 查看`
-      : `⏱ 加入 ${nearestSlot} 定时队列（H3）`;
+      ? `✓ 已排入 ${slotText(curH3Item.scheduledTime || nearestSlot, sch)} 时间窗 · 查看`
+      : `⏱ 加入错峰队列（下个窗口 ${nearestText}）· H3`;
   }
   const s4q = $("#btnStage4QueueSch");
   if (s4q) {
     s4q.classList.toggle("isQueued", Boolean(curMocapItem));
     s4q.textContent = curMocapItem
-      ? `✓ 已排入 ${curMocapItem.scheduledTime || nearestSlot} 队列 · 查看`
-      : `⏱ 加入 ${nearestSlot} 定时队列（提骨）`;
+      ? `✓ 已排入 ${slotText(curMocapItem.scheduledTime || nearestSlot, sch)} 时间窗 · 查看`
+      : `⏱ 加入错峰队列（下个窗口 ${nearestText}）· 提骨`;
   }
 
   if ($("#schEnabled")) $("#schEnabled").checked = Boolean(sch.enabled);
   if ($("#schAutoStop")) $("#schAutoStop").checked = sch.autoStopAfterBatch !== false;
   if ($("#schAutoDefer")) $("#schAutoDefer").checked = sch.autoDeferToAfternoon !== false;
-  if ($("#schRunTime") && document.activeElement !== $("#schRunTime")) $("#schRunTime").value = nearestSlot;
+  const windows = getScheduleWindowsClient(sch);
+  if ($("#schWindowsInput") && document.activeElement !== $("#schWindowsInput")) {
+    $("#schWindowsInput").value = windows.map((w) => `${w.start}-${w.end}`).join(", ");
+  }
   const activeSlotForHighlight = pendingCount > 0 ? nextPendingSlot : nearestSlot;
-  $$(".mwSchPreset").forEach((b) => b.classList.toggle("active", b.dataset.time === activeSlotForHighlight));
+  const grid = $("#schWindowGrid");
+  if (grid) {
+    const sig = windows.map((w) => `${w.start}-${w.end}`).join("|");
+    if (grid.dataset.sig !== sig) {
+      grid.dataset.sig = sig;
+      grid.innerHTML = windows
+        .map((w) => `<button class="mwSchSlotBtn mwSchPreset" data-time="${w.start}" type="button" title="把待执行任务改排到这个时间窗">${w.start}–${w.end}</button>`)
+        .join("");
+      grid.querySelectorAll(".mwSchPreset").forEach((b) => {
+        b.onclick = () => saveScheduleConfig({ moveTo: b.dataset.time, enabled: true });
+      });
+    }
+    grid.querySelectorAll(".mwSchPreset").forEach((b) => b.classList.toggle("active", b.dataset.time === activeSlotForHighlight));
+  }
+  renderLaneCards(sch);
 
   const heroTime = $("#schHeroTime");
   if (heroTime) {
-    heroTime.textContent = sch.runningBatch ? "执行中" : sch.enabled ? activeSlotForHighlight : "已暂停";
+    heroTime.textContent = sch.runningBatch ? "抢卡/执行中" : sch.enabled ? slotText(activeSlotForHighlight, sch) : "已暂停";
   }
   if ($("#schNextRunText")) {
     const serverTxt = sch.nextRunText || "";
     $("#schNextRunText").textContent =
       pendingCount === 0 && sch.enabled
-        ? `下次最近档位：${nearestSlot}（队列当前为空，入队即自动排入此档）`
+        ? `下个时间窗：${nearestText}（队列当前为空，入队即自动排入此窗口）`
         : serverTxt || "—";
   }
   if ($("#schQueueTitle")) $("#schQueueTitle").textContent = `排队任务 (${pendingCount} 待执行 / 共 ${items.length})`;
@@ -1929,7 +1953,7 @@ function renderScheduleUI() {
   if (!listEl) return;
   listEl.innerHTML = "";
   if (!items.length) {
-    listEl.innerHTML = `<div class="mwSchEmpty">暂无排队任务<br>可在 03/04 阶段点「加入 ${escapeHtml(nearestSlot)} 定时队列」，或点上方快捷批量入队</div>`;
+    listEl.innerHTML = `<div class="mwSchEmpty">暂无排队任务<br>可在 03/04 阶段点「加入错峰队列」，或点上方快捷批量入队</div>`;
     return;
   }
   for (const it of items) {
@@ -1944,7 +1968,7 @@ function renderScheduleUI() {
       it.kind === "stage4_mocap"
         ? `Colab 提骨 · ${it.precisionPreset === "high_a100" ? "A100" : "L4"}${it.fallbackToModal ? " → Modal" : ""}`
         : `MiniMax-H3 · ${it.resolution || "720p"} ${it.duration || 6}s`;
-    const itemSlot = it.scheduledTime || runTime;
+    const itemSlot = `${it.scheduledDate && it.scheduledDate !== sch.nearestDate ? `${it.scheduledDate.slice(5)} ` : ""}${slotText(it.scheduledTime || nearestSlot, sch)}`;
     const deferCnt = Array.isArray(it.deferHistory) ? it.deferHistory.length : it.deferredFrom ? 1 : 0;
     const stText = isRun
       ? "运行中"
@@ -1955,7 +1979,7 @@ function renderScheduleUI() {
       : deferCnt > 0
       ? `待 ${itemSlot} · 顺延 ${deferCnt} 次`
       : `待 ${itemSlot}`;
-    const showDetailMsg = isErr || isRun || deferCnt > 0 || isDone;
+    const showDetailMsg = isErr || isRun || deferCnt > 0 || isDone || it.triedInWindow;
     row.innerHTML = `
       <div class="mwSchItemMain">
         <div class="mwSchItemTop">
@@ -2597,6 +2621,12 @@ $("#btnSaveConfig").onclick = async () => {
         mocapBackend: $("#cfgMocapBackend").value,
         colabCliPath: $("#cfgColabPath").value.trim(),
         colabAutoStopSec: Math.max(0, Number($("#cfgColabAutoStop").value.trim() || 180)),
+        colabH3AutoStopSec: Math.max(0, Number($("#cfgColabH3AutoStop").value.trim() || 0)),
+        colabGrabIntervalSec: Math.max(5, Number($("#cfgColabGrabInterval").value.trim() || 30)),
+        colabGrabMaxRounds: Math.max(1, Math.round(Number($("#cfgColabGrabRounds").value.trim() || 10))),
+        colabBurstRounds: Math.max(1, Math.round(Number($("#cfgColabBurstRounds").value.trim() || 20))),
+        colabBurstRestMin: Math.max(1, Number($("#cfgColabBurstRest").value.trim() || 30)),
+        colabMaxBurstsPerWindow: Math.max(1, Math.round(Number($("#cfgColabMaxBursts").value.trim() || 3))),
         modalBaseUrl: $("#cfgModalUrl").value.trim(),
         modalApiToken: $("#cfgModalToken").value.trim(),
         dreaminaCliPath: $("#cfgDreaminaPath").value.trim(),
@@ -2657,9 +2687,11 @@ async function saveScheduleConfig(patch) {
     appState.schedule = res.schedule;
     renderAll();
     toast(
-      patch.runTime
-        ? `已将待执行队列改排至 ${res.schedule.runTime}`
-        : `定时策略已更新：${res.schedule.enabled ? `已开启自动触发` : "已暂停自动触发"}`
+      patch.moveTo
+        ? `已将待执行队列改排至 ${slotText(patch.moveTo, res.schedule)} 时间窗`
+        : patch.windows
+        ? `时间窗已更新：${getScheduleWindowsClient(res.schedule).map((w) => `${w.start}–${w.end}`).join("、")}`
+        : `错峰策略已更新：${res.schedule.enabled ? `已开启自动触发` : "已暂停自动触发"}`
     );
   } catch (err) {
     toast(err.message, 4000);
@@ -2668,12 +2700,9 @@ async function saveScheduleConfig(patch) {
 $("#schEnabled").onchange = (e) => saveScheduleConfig({ enabled: Boolean(e.target.checked) });
 $("#schAutoStop").onchange = (e) => saveScheduleConfig({ autoStopAfterBatch: Boolean(e.target.checked) });
 $("#schAutoDefer").onchange = (e) => saveScheduleConfig({ autoDeferToAfternoon: Boolean(e.target.checked) });
-$("#schRunTime").onchange = (e) => {
-  if (e.target.value) saveScheduleConfig({ runTime: e.target.value });
+$("#schWindowsInput").onchange = (e) => {
+  if (e.target.value.trim()) saveScheduleConfig({ windows: e.target.value.trim() });
 };
-$$(".mwSchPreset").forEach((b) => {
-  b.onclick = () => saveScheduleConfig({ runTime: b.dataset.time, enabled: true });
-});
 
 $("#btnStage3QueueSch").onclick = async (ev) => {
   const task = currentTask();
@@ -2700,8 +2729,8 @@ $("#btnStage3QueueSch").onclick = async (ev) => {
     appState.schedule = res.schedule;
     renderAll();
     if (res.addedCount > 0) {
-      animateFlyToSchedule(ev.currentTarget, `⏱ ${task.beatCode} → ${targetSlot}`);
-      toast(`已排入最近 ${targetSlot} 队列（MiniMax-H3）`);
+      animateFlyToSchedule(ev.currentTarget, `⏱ ${task.beatCode} → ${slotText(targetSlot)}`);
+      toast(`已排入最近 ${slotText(targetSlot)} 队列（MiniMax-H3）`);
     } else {
       setScheduleDrawer(true);
       toast("该动作已在定时队列中");
@@ -2735,8 +2764,8 @@ $("#btnStage4QueueSch").onclick = async (ev) => {
     appState.schedule = res.schedule;
     renderAll();
     if (res.addedCount > 0) {
-      animateFlyToSchedule(ev.currentTarget, `⏱ ${task.beatCode} → ${targetSlot}`);
-      toast(`已排入最近 ${targetSlot} 队列（Colab 提骨）`);
+      animateFlyToSchedule(ev.currentTarget, `⏱ ${task.beatCode} → ${slotText(targetSlot)}`);
+      toast(`已排入最近 ${slotText(targetSlot)} 队列（Colab 提骨）`);
     } else {
       setScheduleDrawer(true);
       toast("该动作已在定时队列中");
@@ -2755,7 +2784,7 @@ $("#btnSchAddAllH3").onclick = async () => {
     appState.schedule = res.schedule;
     renderAll();
     if (res.addedCount > 0) animateFlyToSchedule(null);
-    toast(res.addedCount > 0 ? `已批量排入 ${targetSlot} 队列（${res.addedCount} 个待出片任务）` : "没有新的待出片任务（需先有分镜图且尚无成片）");
+    toast(res.addedCount > 0 ? `已批量排入 ${slotText(targetSlot)} 队列（${res.addedCount} 个待出片任务）` : "没有新的待出片任务（需先有分镜图且尚无成片）");
   } catch (err) {
     toast(err.message, 4000);
   }
@@ -2770,7 +2799,7 @@ $("#btnSchAddAllMocap").onclick = async () => {
     appState.schedule = res.schedule;
     renderAll();
     if (res.addedCount > 0) animateFlyToSchedule(null);
-    toast(res.addedCount > 0 ? `已批量排入 ${targetSlot} 队列（${res.addedCount} 个待提骨任务）` : "没有新的待提骨任务（需先有成片视频且尚未提骨）");
+    toast(res.addedCount > 0 ? `已批量排入 ${slotText(targetSlot)} 队列（${res.addedCount} 个待提骨任务）` : "没有新的待提骨任务（需先有成片视频且尚未提骨）");
   } catch (err) {
     toast(err.message, 4000);
   }

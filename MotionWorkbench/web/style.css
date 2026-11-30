@@ -2330,7 +2330,15 @@ input[type="range"]:hover::-webkit-slider-thumb { transform: scale(1.14); }
   padding-top: 12px;
   border-top: 1px solid var(--border-subtle);
 }
-.mwSchSlotGrid { flex: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+.mwSchSlotsWrap:has(#schWindowGrid) { flex-wrap: wrap; }
+.mwSchSlotGrid { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 5px; }
+#schWindowGrid { flex: 1 1 100%; }
+.mwSchTimeInput.mwSchWindowsInput { flex: 1 1 100%; width: auto; min-width: 0; }
+.mwSchLaneRow { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+.mwSchLaneCard { display: flex; flex-direction: column; gap: 2px; padding: 7px 9px; border: 1px solid var(--border-strong); border-radius: 6px; font-size: 12px; color: var(--muted); }
+.mwSchLaneCard strong { color: var(--text-hi); font-size: 12px; }
+.mwSchLaneCard.isOn { border-color: var(--gold-border); }
+.mwSchLaneHint { grid-column: 1 / -1; font-size: 11px; color: var(--dim); }
 .mwSchSlotBtn {
   height: 32px;
   padding: 0;

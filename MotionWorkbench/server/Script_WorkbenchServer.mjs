@@ -28,6 +28,8 @@ import {
 } from "./Script_MocapBackend.mjs";
 import {
   checkColabCliHealth,
+  getColabLaneStatus,
+  releaseColabLane,
   runColabMiniMaxH3Job,
   runColabMocapJob,
   startColabOAuthFlow,
@@ -50,22 +52,25 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WORKBENCH_ROOT = path.resolve(__dirname, "..");
 const REPO_ROOT = path.resolve(WORKBENCH_ROOT, "..");
 const WEB_DIR = path.join(WORKBENCH_ROOT, "web");
-const WORKSPACE_DIR = path.join(WORKBENCH_ROOT, "_workspace");
+const WORKSPACE_DIR = process.env.MOTION_WORKBENCH_WORKSPACE ? path.resolve(process.env.MOTION_WORKBENCH_WORKSPACE) : path.join(WORKBENCH_ROOT, "_workspace");
 const CONFIG_PATH = path.join(WORKSPACE_DIR, "config.json");
 const TASKS_PATH = path.join(WORKSPACE_DIR, "tasks.json");
 const SCHEDULE_PATH = path.join(WORKSPACE_DIR, "schedule.json");
 
-const CASCADE_SCHEDULE_SLOTS = ["04:00", "06:00", "08:00", "12:00", "14:00", "16:00"];
+const HHMM_RE = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+// 美区半夜 = 北京时间 06:00–11:00 / 14:00–20:00；时间窗内按「阵」抢卡，窗口结束仍未抢到顺延到下一个时间窗
+const DEFAULT_SCHEDULE_WINDOWS = [
+  { start: "06:00", end: "11:00" },
+  { start: "14:00", end: "20:00" },
+];
 
 const DEFAULT_SCHEDULE = {
   enabled: true,
-  runTime: "04:00", // 默认从凌晨 04:00 起跑，失败沿 04:00→06:00→08:00→12:00→14:00→16:00 一路顺延
-  cascadeSlots: [...CASCADE_SCHEDULE_SLOTS],
-  fallbackRunTime: "16:00",
+  windows: DEFAULT_SCHEDULE_WINDOWS.map((w) => ({ ...w })),
   autoDeferToAfternoon: true,
+  maxDeferWindows: 4,
   autoStopAfterBatch: true,
-  lastTriggeredDate: null,
-  lastTriggeredSlots: {},
+  windowState: null,
   runningBatch: false,
   items: [],
 };
@@ -80,6 +85,12 @@ const DEFAULT_CONFIG = {
   mocapBackend: "colab_cli", // "colab_cli" | "modal_serverless"
   colabCliPath: path.join(os.homedir(), ".local", "bin", "colab.exe"),
   colabAutoStopSec: 180,
+  colabH3AutoStopSec: 0,
+  colabGrabIntervalSec: 30,
+  colabGrabMaxRounds: 10,
+  colabBurstRounds: 20,
+  colabBurstRestMin: 30,
+  colabMaxBurstsPerWindow: 3,
   colabAuthorized: false,
   modalBaseUrl: "",
   modalApiToken: "",
@@ -153,7 +164,7 @@ function sanitizeConfigForClient(cfg) {
 let state = {
   config: { ...DEFAULT_CONFIG },
   tasks: [],
-  schedule: { ...DEFAULT_SCHEDULE, items: [] },
+  schedule: { ...DEFAULT_SCHEDULE, windows: DEFAULT_SCHEDULE_WINDOWS.map((w) => ({ ...w })), items: [] },
 };
 
 const activePollers = new Map();
@@ -213,87 +224,210 @@ function parseHHMMToMinutes(str, fallbackMin = 360) {
   return hh * 60 + mm;
 }
 
-function getOrderedScheduleSlots(sch) {
-  const base = Array.isArray(sch?.cascadeSlots) && sch.cascadeSlots.length
-    ? sch.cascadeSlots
-    : CASCADE_SCHEDULE_SLOTS;
-  const set = new Set(base.filter((s) => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(s || ""))));
-  if (sch?.runTime && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(sch.runTime)) {
-    set.add(sch.runTime);
+function normalizeScheduleWindows(list) {
+  const valid = (Array.isArray(list) ? list : [])
+    .filter((w) => w && HHMM_RE.test(w.start) && HHMM_RE.test(w.end) && parseHHMMToMinutes(w.end) > parseHHMMToMinutes(w.start))
+    .map((w) => ({ start: w.start, end: w.end }))
+    .sort((a, b) => parseHHMMToMinutes(a.start) - parseHHMMToMinutes(b.start));
+  const out = [];
+  for (const w of valid) {
+    if (!out.length || parseHHMMToMinutes(w.start) >= parseHHMMToMinutes(out[out.length - 1].end)) out.push(w);
   }
-  return [...set].sort((a, b) => parseHHMMToMinutes(a) - parseHHMMToMinutes(b));
+  return out.length ? out : DEFAULT_SCHEDULE_WINDOWS.map((w) => ({ ...w }));
 }
 
-function getNearestUpcomingSlot(sch, now = new Date()) {
-  const slots = getOrderedScheduleSlots(sch);
-  if (!slots.length) return sch?.runTime || "06:00";
-  const nowMin = now.getHours() * 60 + now.getMinutes();
+function parseWindowsText(text) {
+  return String(text || "")
+    .split(/[,，;；\s]+/)
+    .map((seg) => /^(\d{1,2}:\d{2})\s*[-–~]\s*(\d{1,2}:\d{2})$/.exec(seg.trim()))
+    .filter(Boolean)
+    .map((m) => ({ start: m[1].padStart(5, "0"), end: m[2].padStart(5, "0") }));
+}
+
+function getScheduleWindows(sch) {
+  return normalizeScheduleWindows(sch?.windows);
+}
+
+function windowLabel(w) {
+  return w ? `${w.start}–${w.end}` : "—";
+}
+
+function findScheduleWindow(sch, start) {
+  return getScheduleWindows(sch).find((w) => w.start === start) || null;
+}
+
+function slotLabel(sch, start) {
+  const w = findScheduleWindow(sch, start);
+  return w ? windowLabel(w) : String(start || "—");
+}
+
+function addDaysToKey(dateKey, days) {
+  const [y, m, d] = String(dateKey).split("-").map(Number);
+  return localDateKey(new Date(y, m - 1, d + days));
+}
+
+function windowBoundsMs(dateKey, w) {
+  const [y, m, d] = String(dateKey).split("-").map(Number);
+  const base = new Date(y, m - 1, d).getTime();
+  return { startMs: base + parseHHMMToMinutes(w.start) * 60000, endMs: base + parseHHMMToMinutes(w.end) * 60000 };
+}
+
+function windowKeyOf(dateKey, start) {
+  return `${dateKey}@${start}`;
+}
+
+function itemWindowKey(it) {
+  return windowKeyOf(it.scheduledDate, it.scheduledTime);
+}
+
+function getCurrentScheduleWindow(sch, now = new Date()) {
   const today = localDateKey(now);
-  const triggeredSlots = sch?.lastTriggeredSlots || {};
-  for (const slot of slots) {
-    const slotMin = parseHHMMToMinutes(slot, -1);
-    if (slotMin > nowMin && triggeredSlots[slot] !== today) {
-      return slot;
-    }
+  const t = now.getTime();
+  for (const w of getScheduleWindows(sch)) {
+    const { startMs, endMs } = windowBoundsMs(today, w);
+    if (t >= startMs && t < endMs) return { date: today, window: w, key: windowKeyOf(today, w.start) };
   }
-  // All today's slots have passed -> wrap to tomorrow's earliest slot (04:00)
-  return slots[0];
+  return null;
+}
+
+function windowBurstsExhausted(sch, key) {
+  const max = Math.max(1, Number(state.config.colabMaxBurstsPerWindow) || 3);
+  return sch?.windowState?.key === key && sch.windowState.bursts >= max;
+}
+
+// Next window occurrence (current window counts while it still has bursts left)
+function getNextWindowOccurrence(sch, now = new Date()) {
+  const windows = getScheduleWindows(sch);
+  const today = localDateKey(now);
+  const t = now.getTime();
+  for (const w of windows) {
+    const { startMs, endMs } = windowBoundsMs(today, w);
+    if (t < startMs) return { date: today, window: w };
+    if (t < endMs && !windowBurstsExhausted(sch, windowKeyOf(today, w.start))) return { date: today, window: w };
+  }
+  return { date: addDaysToKey(today, 1), window: windows[0] };
+}
+
+function getWindowAfter(sch, dateKey, start) {
+  const windows = getScheduleWindows(sch);
+  const startMin = parseHHMMToMinutes(start, -1);
+  const later = windows.find((w) => parseHHMMToMinutes(w.start) > startMin);
+  const next = later ? { date: dateKey, window: later } : { date: addDaysToKey(dateKey, 1), window: windows[0] };
+  const nowMs = Date.now();
+  if (windowBoundsMs(next.date, next.window).endMs <= nowMs) return getNextWindowOccurrence(sch);
+  return next;
+}
+
+function assignItemWindow(sch, requestedStart, now = new Date()) {
+  const w = findScheduleWindow(sch, requestedStart);
+  if (w) {
+    const today = localDateKey(now);
+    const { endMs } = windowBoundsMs(today, w);
+    if (now.getTime() < endMs && !windowBurstsExhausted(sch, windowKeyOf(today, w.start))) return { date: today, window: w };
+    return { date: addDaysToKey(today, 1), window: w };
+  }
+  return getNextWindowOccurrence(sch, now);
+}
+
+function mapLegacySlotToWindow(sch, hhmm) {
+  const windows = getScheduleWindows(sch);
+  const min = parseHHMMToMinutes(hhmm, -1);
+  return (
+    windows.find((w) => min >= parseHHMMToMinutes(w.start) && min < parseHHMMToMinutes(w.end)) ||
+    windows.find((w) => parseHHMMToMinutes(w.start) > min) ||
+    windows[0]
+  ).start;
+}
+
+function migrateSchedule(raw) {
+  const sch = { ...DEFAULT_SCHEDULE, ...(raw || {}) };
+  sch.windows = normalizeScheduleWindows(raw?.windows);
+  for (const k of ["runTime", "cascadeSlots", "fallbackRunTime", "lastTriggeredDate", "lastTriggeredSlots"]) delete sch[k];
+  sch.items = Array.isArray(raw?.items) ? raw.items : [];
+  for (const it of sch.items) {
+    if (it.status !== "pending" && it.status !== "running") continue;
+    const validWindow = findScheduleWindow(sch, it.scheduledTime);
+    if (validWindow && /^\d{4}-\d{2}-\d{2}$/.test(String(it.scheduledDate || ""))) continue;
+    const start = validWindow ? it.scheduledTime : mapLegacySlotToWindow(sch, it.scheduledTime);
+    const occ = assignItemWindow(sch, start);
+    it.scheduledTime = occ.window.start;
+    it.scheduledDate = occ.date;
+    if (it.status === "pending") it.message = `等待 ${windowLabel(occ.window)} 时间窗自动开抢（已从旧定时档位迁移）`;
+  }
+  return sch;
+}
+
+function describeWhen(dateKey, w, now = new Date()) {
+  const { startMs } = windowBoundsMs(dateKey, w);
+  const today = localDateKey(now);
+  const dayText = dateKey === today ? "今天" : dateKey === addDaysToKey(today, 1) ? "明天" : dateKey;
+  const diffMin = Math.max(1, Math.round((startMs - now.getTime()) / 60000));
+  const dh = Math.floor(diffMin / 60);
+  const dm = diffMin % 60;
+  return `${dayText} ${windowLabel(w)}（约 ${dh > 0 ? `${dh} 小时 ` : ""}${dm} 分钟后`;
 }
 
 function computeNextRunText(sch) {
   if (!sch.enabled) return "已暂停自动触发（仍可手动点「立即执行队列」）";
-  const pendingItems = (sch.items || []).filter((x) => x.status === "pending");
-  if (sch.runningBatch) return "正在执行错峰队列…";
+  if (sch.runningBatch) return "正在执行错峰队列（时间窗内按阵抢卡）…";
   const now = new Date();
-  const today = localDateKey(now);
-  const triggeredSlots = sch.lastTriggeredSlots || {};
+  const pendingItems = (sch.items || []).filter((x) => x.status === "pending");
+  const cur = getCurrentScheduleWindow(sch, now);
+  const maxBursts = Math.max(1, Number(state.config.colabMaxBurstsPerWindow) || 3);
+  const restMin = Math.max(1, Number(state.config.colabBurstRestMin) || 30);
+  if (cur) {
+    const due = pendingItems.filter((x) => itemWindowKey(x) === cur.key);
+    if (due.length) {
+      const ws = sch.windowState?.key === cur.key ? sch.windowState : null;
+      if (ws && ws.bursts >= maxBursts) return `本窗口 ${windowLabel(cur.window)} 已抢 ${maxBursts} 阵未成功，窗口结束后顺延到下一个时间窗（${due.length} 项）`;
+      if (ws?.lastBurstEndAt) {
+        const leftMin = Math.max(0, Math.ceil((ws.lastBurstEndAt + restMin * 60000 - now.getTime()) / 60000));
+        if (leftMin > 0) return `本窗口第 ${ws.bursts}/${maxBursts} 阵未抢到，约 ${leftMin} 分钟后再抢（待跑 ${due.length} 项）`;
+      }
+      return `正处于时间窗 ${windowLabel(cur.window)}，即将开抢（待跑 ${due.length} 项）`;
+    }
+  }
   if (!pendingItems.length) {
-    const nearest = getNearestUpcomingSlot(sch, now);
-    const [hh, mm] = String(nearest).split(":").map(Number);
-    const target = new Date(now);
-    target.setHours(Number.isFinite(hh) ? hh : 4, Number.isFinite(mm) ? mm : 0, 0, 0);
-    if (target.getTime() <= now.getTime() || triggeredSlots[nearest] === today) {
-      target.setDate(target.getDate() + 1);
-    }
-    const diffMin = Math.max(1, Math.round((target.getTime() - now.getTime()) / 60000));
-    const dh = Math.floor(diffMin / 60);
-    const dm = diffMin % 60;
-    const isToday = target.getDate() === now.getDate();
-    return `最近档位：${isToday ? "今天" : "明天"} ${nearest}（约 ${dh > 0 ? `${dh} 小时 ` : ""}${dm} 分钟后，队列当前为空）`;
+    const occ = getNextWindowOccurrence(sch, now);
+    return `最近时间窗：${describeWhen(occ.date, occ.window, now)}，队列当前为空）`;
   }
-  const slotMap = new Map();
-  for (const it of pendingItems) {
-    const slot = it.scheduledTime || getNearestUpcomingSlot(sch, now);
-    slotMap.set(slot, (slotMap.get(slot) || 0) + 1);
-  }
-
   let best = null;
-  for (const [slot, cnt] of slotMap.entries()) {
-    const [hh, mm] = String(slot).split(":").map(Number);
-    const target = new Date(now);
-    target.setHours(Number.isFinite(hh) ? hh : 6, Number.isFinite(mm) ? mm : 0, 0, 0);
-    const alreadyTriggeredToday =
-      triggeredSlots[slot] === today || (!Object.keys(triggeredSlots).length && slot === sch.runTime && sch.lastTriggeredDate === today);
-    if (target.getTime() <= now.getTime() || alreadyTriggeredToday) {
-      target.setDate(target.getDate() + 1);
-    }
-    if (!best || target.getTime() < best.target.getTime()) {
-      best = { slot, cnt, target };
-    }
+  for (const it of pendingItems) {
+    const w = findScheduleWindow(sch, it.scheduledTime);
+    if (!w) continue;
+    const { startMs } = windowBoundsMs(it.scheduledDate, w);
+    if (!best || startMs < best.startMs) best = { startMs, date: it.scheduledDate, window: w };
   }
-  const diffMin = Math.max(1, Math.round((best.target.getTime() - now.getTime()) / 60000));
-  const dh = Math.floor(diffMin / 60);
-  const dm = diffMin % 60;
-  const isToday = best.target.getDate() === now.getDate();
-  const hasDeferred = pendingItems.some((x) => (x.scheduledTime || sch.runTime) === best.slot && x.deferredFrom);
-  return `下次触发：${isToday ? "今天" : "明天"} ${best.slot}（约 ${dh > 0 ? `${dh} 小时 ` : ""}${dm} 分钟后，待跑 ${best.cnt} 项${hasDeferred ? " · 含顺延" : ""}）`;
+  if (!best) return "—";
+  const cnt = pendingItems.filter((x) => x.scheduledDate === best.date && x.scheduledTime === best.window.start).length;
+  const hasDeferred = pendingItems.some((x) => x.scheduledDate === best.date && x.scheduledTime === best.window.start && x.deferHistory?.length);
+  return `下次时间窗：${describeWhen(best.date, best.window, now)}，待跑 ${cnt} 项${hasDeferred ? " · 含顺延" : ""}）`;
+}
+
+function getGrabPolicySummary() {
+  const c = state.config;
+  return {
+    intervalSec: Math.max(5, Number(c.colabGrabIntervalSec) || 30),
+    manualRounds: Math.max(1, Number(c.colabGrabMaxRounds) || 10),
+    burstRounds: Math.max(1, Number(c.colabBurstRounds) || 20),
+    restMin: Math.max(1, Number(c.colabBurstRestMin) || 30),
+    maxBursts: Math.max(1, Number(c.colabMaxBurstsPerWindow) || 3),
+  };
 }
 
 function hydrateScheduleForClient() {
-  const nearestSlot = getNearestUpcomingSlot(state.schedule);
+  const occ = getNextWindowOccurrence(state.schedule);
+  const windows = getScheduleWindows(state.schedule);
   return {
     ...state.schedule,
-    nearestSlot,
+    windows,
+    windowLabels: Object.fromEntries(windows.map((w) => [w.start, windowLabel(w)])),
+    nearestSlot: occ.window.start,
+    nearestDate: occ.date,
+    nearestLabel: windowLabel(occ.window),
+    currentWindow: getCurrentScheduleWindow(state.schedule)?.window || null,
+    grabPolicy: getGrabPolicySummary(),
+    lanes: getColabLaneStatus(),
     nextRunText: computeNextRunText(state.schedule),
     pendingCount: (state.schedule.items || []).filter((x) => x.status === "pending").length,
     serverTime: localTimeHHMM(),
@@ -310,7 +444,7 @@ function enforceOneTakeVideoPrompt(rawPrompt) {
   return `${ONE_TAKE_VIDEO_GUARD}${base}`;
 }
 
-function launchMiniMaxH3Take(task, { resolution, duration, prompt } = {}) {
+function launchMiniMaxH3Take(task, { resolution, duration, prompt, grabPolicy = null, keepWarm = false } = {}) {
   const shots = task.storyboard?.shots || [];
   const readyShots = shots.filter((s) => s.status === "succeeded" && s.localPath);
   const startShot = readyShots.find((s) => s.lockRole === "start") || readyShots[0] || null;
@@ -338,7 +472,7 @@ function launchMiniMaxH3Take(task, { resolution, duration, prompt } = {}) {
     const s = String(text || "");
     const prev = Number(entry.progress || 5);
     let next = prev;
-    if (/排队|等待上一条|申请.*GPU|colab new/i.test(s)) next = Math.max(next, 8);
+    if (/排队|等待上一条|申请.*GPU|抢卡|colab new/i.test(s)) next = Math.max(next, 8);
     else if (/已分配|复用热机|上传首帧|上传尾帧/i.test(s)) next = Math.max(next, 16);
     else if (/下载|aria2|safetensors|权重/i.test(s)) {
       const mPct = /\((\d{1,3})%\)/.exec(s);
@@ -388,6 +522,8 @@ function launchMiniMaxH3Take(task, { resolution, duration, prompt } = {}) {
     startImagePath: startShot?.localPath || null,
     endImagePath: endShot && endShot !== startShot ? endShot.localPath : null,
     outMp4Path: outPath,
+    grabPolicy,
+    keepWarm,
     onProgress: (msg) => {
       takeEntry.progressText = msg;
       updateH3Progress(takeEntry, msg);
@@ -426,7 +562,7 @@ function launchMiniMaxH3Take(task, { resolution, duration, prompt } = {}) {
   return { takeEntry, donePromise };
 }
 
-function launchColabMocapRun(task, { take, precisionPreset = "standard_l4" }) {
+function launchColabMocapRun(task, { take, precisionPreset = "standard_l4", grabPolicy = null, keepWarm = false }) {
   const jobId = `colab_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
   const outDir = path.join(WORKSPACE_DIR, "tasks", task.id, "mocap", jobId);
   const stem = path.basename(take.localPath, path.extname(take.localPath));
@@ -456,6 +592,8 @@ function launchColabMocapRun(task, { take, precisionPreset = "standard_l4" }) {
     stem,
     precisionPreset,
     outDir,
+    grabPolicy,
+    keepWarm,
     onProgress: (pct, label) => {
       run.progress = pct;
       run.stageLabel = label;
@@ -502,56 +640,179 @@ function launchColabMocapRun(task, { take, precisionPreset = "standard_l4" }) {
   return { run, donePromise };
 }
 
-async function runScheduledBatch(triggerReason = "定时触发", { targetSlot = null } = {}) {
-  if (state.schedule.runningBatch) return { started: false, reason: "定时队列已在执行中" };
-  const defaultSlot = state.schedule.runTime || "06:00";
-  const pendingAll = (state.schedule.items || []).filter((x) => {
-    if (x.status !== "pending") return false;
-    if (!targetSlot) return true;
-    return (x.scheduledTime || defaultSlot) === targetSlot;
-  });
-  if (!pendingAll.length) return { started: false, reason: "队列中没有等待执行的任务" };
+function burstGrabPolicy() {
+  const g = getGrabPolicySummary();
+  return { intervalSec: g.intervalSec, maxRounds: g.burstRounds };
+}
 
-  const slotsOrder = Array.isArray(state.schedule.cascadeSlots) && state.schedule.cascadeSlots.length
-    ? state.schedule.cascadeSlots
-    : CASCADE_SCHEDULE_SLOTS;
-  const findNextCascadeSlot = (item) => {
-    if (state.schedule.autoDeferToAfternoon === false) return null;
-    const itemSlot = targetSlot || item.scheduledTime || defaultSlot;
-    const itemMin = parseHHMMToMinutes(itemSlot, 4 * 60);
-    const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
-    const minCutoff = Math.max(itemMin, nowMin);
-    const next = slotsOrder.find((s) => parseHHMMToMinutes(s, -1) > minCutoff);
-    return next || null;
-  };
-  const deferItemToNextSlot = (item, nextSlot, reasonText) => {
-    const prevSlot = targetSlot || item.scheduledTime || defaultSlot;
-    item.status = "pending";
-    item.deferredFrom = prevSlot;
-    item.deferHistory = [...(item.deferHistory || []), prevSlot];
-    item.scheduledTime = nextSlot;
-    item.deferredAt = Date.now();
-    item.finishedAt = null;
-    item.message = `${prevSlot} 重试 3 次仍失败，已自动顺延至今日 ${nextSlot} 队列（已顺延 ${item.deferHistory.length} 次 · ${String(reasonText || "").slice(0, 110)}）`;
-    pushSystemLog(`[错峰定时队列] ${item.beatCode} (${item.kind}) 在 ${prevSlot} 批次失败，已自动顺延至今日 ${nextSlot} 队列`);
-  };
+function isGrabExhausted(err) {
+  return err?.code === "COLAB_GRAB_EXHAUSTED";
+}
+
+function deferItemToNextWindow(item, reasonText) {
+  const sch = state.schedule;
+  const prevLabel = slotLabel(sch, item.scheduledTime);
+  const maxDefer = Math.max(0, Number(sch.maxDeferWindows ?? 4));
+  const history = [...(item.deferHistory || []), `${item.scheduledDate} ${prevLabel}`];
+  if (sch.autoDeferToAfternoon === false || history.length > maxDefer) {
+    item.status = "failed";
+    item.finishedAt = Date.now();
+    item.message = `${sch.autoDeferToAfternoon === false ? "未开启自动顺延" : `已顺延 ${history.length - 1} 个时间窗`}，仍未完成：${String(reasonText || "").slice(0, 160)}`;
+    pushSystemLog(`[错峰定时队列] ${item.beatCode} (${item.kind}) 放弃：${item.message}`);
+    return false;
+  }
+  const next = getWindowAfter(sch, item.scheduledDate, item.scheduledTime);
+  item.status = "pending";
+  item.deferredFrom = prevLabel;
+  item.deferHistory = history;
+  item.scheduledDate = next.date;
+  item.scheduledTime = next.window.start;
+  item.triedInWindow = false;
+  item.deferredAt = Date.now();
+  item.finishedAt = null;
+  item.message = `${prevLabel} 未完成，已顺延至 ${next.date === localDateKey() ? "今天" : next.date} ${windowLabel(next.window)}（第 ${history.length} 次顺延 · ${String(reasonText || "").slice(0, 110)}）`;
+  pushSystemLog(`[错峰定时队列] ${item.beatCode} (${item.kind}) 顺延至 ${next.date} ${windowLabel(next.window)}`);
+  return true;
+}
+
+function syncItemWindow(dep, src, reasonText) {
+  dep.status = src.status === "failed" ? "failed" : "pending";
+  dep.scheduledDate = src.scheduledDate;
+  dep.scheduledTime = src.scheduledTime;
+  dep.deferHistory = [...(src.deferHistory || [])];
+  dep.triedInWindow = src.triedInWindow;
+  if (dep.status === "failed") dep.finishedAt = Date.now();
+  dep.message = reasonText;
+}
+
+function markGrabMissed(item, err, { windowKey, prefix = "本阵" } = {}) {
+  const g = getGrabPolicySummary();
+  item.status = "pending";
+  item.startedAt = null;
+  item.triedInWindow = Boolean(windowKey);
+  item.message = windowKey
+    ? `${prefix} ${err?.rounds || g.burstRounds} 轮（每 ${g.intervalSec} 秒）未抢到卡，${g.restMin} 分钟后在本窗口再抢；本窗口最多 ${g.maxBursts} 阵，仍抢不到则顺延到下一个时间窗`
+    : `${prefix} ${err?.rounds || g.burstRounds} 轮未抢到卡，仍按 ${slotLabel(state.schedule, item.scheduledTime)} 时间窗排队`;
+}
+
+async function fallbackMocapToModal(item, task, take) {
+  pushSystemLog(`[错峰定时队列] ${item.beatCode} Colab 抢不到卡，自动回退至 Modal Serverless GPU…`);
+  item.message = "Colab 抢不到卡，已自动切换 Modal Serverless GPU 提交提骨…";
+  await saveSchedule();
+  try {
+    const submitted = await submitModalMocapJob({
+      modalBaseUrl: state.config.modalBaseUrl,
+      apiToken: state.config.modalApiToken,
+      videoPath: take.localPath,
+      cameraMode: "static",
+      useContactIk: true,
+      exportFbxAndGlb: true,
+    });
+    const mRun = {
+      jobId: submitted.jobId,
+      backend: "modal_serverless",
+      takeId: take.id,
+      status: "queued",
+      stage: "queued",
+      stageLabel: "Colab 抢不到卡已自动回退至 Modal Serverless GPU，正在按需冷启…",
+      progress: 4,
+      createdAt: Date.now(),
+      files: {},
+      telemetry: null,
+      containerState: "starting_gpu",
+      logs: [`[错峰回退 Modal] ${path.basename(take.localPath)} -> Modal Job ${submitted.jobId}`],
+    };
+    task.stage4.runs.unshift(mRun);
+    task.stage4.activeRunId = mRun.jobId;
+    task.updatedAt = Date.now();
+    await saveTasks();
+    startModalPoller(task, mRun);
+    item.status = "succeeded";
+    item.message = `Colab 抢不到卡，已自动回退提交至 Modal (${submitted.jobId})`;
+    item.finishedAt = Date.now();
+    return true;
+  } catch (mErr) {
+    pushSystemLog(`[错峰定时队列] ${item.beatCode} Modal 回退失败：${mErr.message}`);
+    return false;
+  }
+}
+
+async function finishLane(lane, laneLabel) {
+  if (state.schedule.autoStopAfterBatch) {
+    pushSystemLog(`[错峰定时队列] ${laneLabel} 队列跑完，立即停掉这条队列的 GPU`);
+    await stopWorkbenchColabSessions(state.config, { lane, onLog: (l) => pushSystemLog(l) }).catch(() => {});
+  } else {
+    releaseColabLane(state.config, lane, {
+      autoStopSec: lane === "h3" ? state.config.colabH3AutoStopSec ?? 0 : state.config.colabAutoStopSec ?? 180,
+      onLog: (l) => pushSystemLog(l),
+    });
+  }
+}
+
+const batchLaunchers = {
+  h3: (task, opts) => launchMiniMaxH3Take(task, opts),
+  mocap: (task, opts) => launchColabMocapRun(task, opts),
+};
+
+// H3（G4）与提骨（L4/A100）是不同型号，两条队列并行；某个动作的 H3 成片一出来，其提骨立即进入提骨队列
+async function runScheduledBatch(triggerReason = "定时触发", { windowKey = null } = {}) {
+  if (state.schedule.runningBatch) return { started: false, reason: "定时队列已在执行中" };
+  const pendingAll = (state.schedule.items || []).filter(
+    (x) => x.status === "pending" && (!windowKey || itemWindowKey(x) === windowKey)
+  );
+  if (!pendingAll.length) return { started: false, reason: "队列中没有等待执行的任务" };
 
   state.schedule.runningBatch = true;
   await saveSchedule();
-  pushSystemLog(`[错峰定时队列] ${triggerReason}：开始执行 ${pendingAll.length} 项任务（按 MiniMax-H3 → Colab 提骨分组复用热机）`);
+  pushSystemLog(`[错峰定时队列] ${triggerReason}：开始执行 ${pendingAll.length} 项任务（MiniMax-H3 G4 与 Colab 提骨两条队列并行，同型号连续复用热机）`);
+  const grabPolicy = burstGrabPolicy();
 
-  (async () => {
-    const deferredH3SlotByTask = new Map();
+  const h3Items = pendingAll.filter((x) => x.kind === "stage3_h3");
+  const mocapItems = pendingAll.filter((x) => x.kind === "stage4_mocap");
+  const h3TaskIds = new Set(h3Items.map((x) => x.taskId));
+  const waitingOnH3 = new Map();
+  const mocapQueue = [];
+  for (const it of mocapItems) {
+    if (h3TaskIds.has(it.taskId)) waitingOnH3.set(it.taskId, it);
+    else mocapQueue.push(it);
+  }
+  let h3Done = h3Items.length === 0;
+  let wakeMocap = null;
+  const pushMocap = (it) => {
+    mocapQueue.push(it);
+    wakeMocap?.();
+  };
+  const nextMocap = async () => {
+    while (true) {
+      if (mocapQueue.length) return mocapQueue.shift();
+      if (h3Done) return null;
+      await new Promise((r) => {
+        wakeMocap = r;
+      });
+      wakeMocap = null;
+    }
+  };
+
+  const h3Lane = async () => {
+    let exhausted = null;
     try {
-      // Phase 1: All MiniMax-H3 video tasks together (reuse warm G4 96G weights across the entire batch)
-      const h3Items = pendingAll.filter((x) => x.kind === "stage3_h3");
-      for (const item of h3Items) {
+      for (let i = 0; i < h3Items.length; i++) {
+        const item = h3Items[i];
         if (item.status !== "pending") continue;
+        const dep = waitingOnH3.get(item.taskId);
+        if (dep) waitingOnH3.delete(item.taskId);
         const task = state.tasks.find((t) => t.id === item.taskId);
+        if (exhausted) {
+          markGrabMissed(item, exhausted, { windowKey });
+          if (dep) syncItemWindow(dep, item, "依赖的 MiniMax-H3 本阵未抢到卡，提骨随之等待");
+          await saveSchedule();
+          continue;
+        }
         if (!task) {
           item.status = "failed";
           item.message = "对应动作任务不存在";
           item.finishedAt = Date.now();
+          if (dep) syncItemWindow(dep, item, "对应动作任务不存在");
           await saveSchedule();
           continue;
         }
@@ -559,40 +820,47 @@ async function runScheduledBatch(triggerReason = "定时触发", { targetSlot = 
         item.startedAt = Date.now();
         item.message = "正在 Colab 96G G4 生成 MiniMax-H3 视频…";
         await saveSchedule();
+        const moreAfter = h3Items.slice(i + 1).some((x) => x.status === "pending");
         try {
-          const { donePromise } = launchMiniMaxH3Take(task, {
+          const { donePromise } = batchLaunchers.h3(task, {
             resolution: item.resolution || task.storyboard?.qualityPreset || "720p",
             duration: item.duration || task.durationSec || 6,
+            grabPolicy,
+            keepWarm: moreAfter,
           });
+          donePromise.catch(() => {});
           await saveTasks();
           await donePromise;
           item.status = "succeeded";
           item.message = "MiniMax-H3 视频已生成并回传本地";
           item.finishedAt = Date.now();
+          if (dep) pushMocap(dep);
         } catch (err) {
           const errMsg = String(err?.message || err);
-          const nextSlot = findNextCascadeSlot(item);
-          if (nextSlot) {
-            deferItemToNextSlot(item, nextSlot, errMsg);
-            deferredH3SlotByTask.set(item.taskId, nextSlot);
+          if (isGrabExhausted(err)) {
+            exhausted = err;
+            markGrabMissed(item, err, { windowKey });
+            if (dep) syncItemWindow(dep, item, "依赖的 MiniMax-H3 本阵未抢到卡，提骨随之等待");
           } else {
-            item.status = "failed";
-            item.message = `已顺延至末班 ${slotsOrder[slotsOrder.length - 1]} 且重试 3 次仍失败：${errMsg.slice(0, 180)}`;
-            item.finishedAt = Date.now();
+            deferItemToNextWindow(item, errMsg);
+            if (dep) syncItemWindow(dep, item, `依赖的 MiniMax-H3 失败，提骨同步${item.status === "failed" ? "放弃" : "顺延"}`);
           }
         }
         await saveSchedule();
       }
+    } finally {
+      h3Done = true;
+      wakeMocap?.();
+      if (h3Items.length) await finishLane("h3", "MiniMax-H3（G4）");
+    }
+  };
 
-      // Stop G4 immediately before starting Stage 04 mocap so 96G G4 never sits idle billing 10 units/hr
-      if (h3Items.length && state.schedule.autoStopAfterBatch) {
-        pushSystemLog("[错峰定时队列] MiniMax-H3 批次结束，立即停机释放 Colab G4 显卡…");
-        await stopWorkbenchColabSessions(state.config, (l) => pushSystemLog(l)).catch(() => {});
-      }
-
-      // Phase 2: All Stage 04 mocap tasks together (reuse warm L4/A100 across the batch)
-      const mocapItems = pendingAll.filter((x) => x.kind === "stage4_mocap");
-      for (const item of mocapItems) {
+  const mocapLane = async () => {
+    let exhausted = null;
+    let ranAny = false;
+    try {
+      let item;
+      while ((item = await nextMocap())) {
         if (item.status !== "pending") continue;
         const task = state.tasks.find((t) => t.id === item.taskId);
         if (!task) {
@@ -606,14 +874,15 @@ async function runScheduledBatch(triggerReason = "定时触发", { targetSlot = 
           task.stage3?.takes?.find((t) => t.id === task.stage3.selectedTakeId && t.status === "succeeded") ||
           task.stage3?.takes?.find((t) => t.status === "succeeded");
         if (!take?.localPath) {
-          const depNext = deferredH3SlotByTask.get(item.taskId) || findNextCascadeSlot(item);
-          if (deferredH3SlotByTask.has(item.taskId) && depNext) {
-            deferItemToNextSlot(item, depNext, `依赖的 MiniMax-H3 视频已顺延至今日 ${depNext}，提骨同步顺延`);
-          } else {
-            item.status = "failed";
-            item.message = "该任务尚无可用成片视频，跳过提骨";
-            item.finishedAt = Date.now();
-          }
+          item.status = "failed";
+          item.message = "该任务尚无可用成片视频，跳过提骨";
+          item.finishedAt = Date.now();
+          await saveSchedule();
+          continue;
+        }
+        const canModal = item.fallbackToModal && state.config.modalBaseUrl;
+        if (exhausted) {
+          if (!(canModal && (await fallbackMocapToModal(item, task, take)))) markGrabMissed(item, exhausted, { windowKey });
           await saveSchedule();
           continue;
         }
@@ -621,11 +890,16 @@ async function runScheduledBatch(triggerReason = "定时触发", { targetSlot = 
         item.startedAt = Date.now();
         item.message = "正在 Colab 云端执行 GEM-X 77 骨提取…";
         await saveSchedule();
+        ranAny = true;
+        const moreAfter = mocapQueue.some((x) => x.status === "pending") || (!h3Done && waitingOnH3.size > 0);
         try {
-          const { donePromise } = launchColabMocapRun(task, {
+          const { donePromise } = batchLaunchers.mocap(task, {
             take,
             precisionPreset: item.precisionPreset || task.stage4?.precisionPreset || "standard_l4",
+            grabPolicy,
+            keepWarm: moreAfter,
           });
+          donePromise.catch(() => {});
           await saveTasks();
           await donePromise;
           item.status = "succeeded";
@@ -633,67 +907,32 @@ async function runScheduledBatch(triggerReason = "定时触发", { targetSlot = 
           item.finishedAt = Date.now();
         } catch (err) {
           const errMsg = String(err?.message || err);
-          let handledByModal = false;
-          if (item.fallbackToModal && /503|暂不可用|满载|Service Unavailable|超时/i.test(errMsg) && state.config.modalBaseUrl) {
-            pushSystemLog(`[错峰定时队列] ${item.beatCode} Colab 满载，自动回退至 Modal Serverless GPU…`);
-            item.message = "Colab 满载，已自动切换 Modal Serverless GPU 提交提骨…";
-            await saveSchedule();
-            try {
-              const submitted = await submitModalMocapJob({
-                modalBaseUrl: state.config.modalBaseUrl,
-                apiToken: state.config.modalApiToken,
-                videoPath: take.localPath,
-                cameraMode: "static",
-                useContactIk: true,
-                exportFbxAndGlb: true,
-              });
-              const mRun = {
-                jobId: submitted.jobId,
-                backend: "modal_serverless",
-                takeId: take.id,
-                status: "queued",
-                stage: "queued",
-                stageLabel: "Colab 满载已自动回退至 Modal Serverless GPU，正在按需冷启…",
-                progress: 4,
-                createdAt: Date.now(),
-                files: {},
-                telemetry: null,
-                containerState: "starting_gpu",
-                logs: [`[错峰回退 Modal] ${path.basename(take.localPath)} -> Modal Job ${submitted.jobId}`],
-              };
-              task.stage4.runs.unshift(mRun);
-              task.stage4.activeRunId = mRun.jobId;
-              task.updatedAt = Date.now();
-              await saveTasks();
-              startModalPoller(task, mRun);
-              item.status = "succeeded";
-              item.message = `Colab 满载，已自动回退提交至 Modal (${submitted.jobId})`;
-              item.finishedAt = Date.now();
-              handledByModal = true;
-            } catch (mErr) {
-              pushSystemLog(`[错峰定时队列] ${item.beatCode} Modal 回退失败：${mErr.message}`);
-            }
-          }
+          const grabMiss = isGrabExhausted(err);
+          if (grabMiss) exhausted = err;
+          const handledByModal =
+            canModal && (grabMiss || /503|满载|Service Unavailable/i.test(errMsg)) && (await fallbackMocapToModal(item, task, take));
           if (!handledByModal) {
-            const nextSlot = findNextCascadeSlot(item);
-            if (nextSlot) {
-              deferItemToNextSlot(item, nextSlot, errMsg);
-            } else {
-              item.status = "failed";
-              item.message = `已顺延至末班 ${slotsOrder[slotsOrder.length - 1]} 且重试 3 次仍失败：${errMsg.slice(0, 180)}`;
-              item.finishedAt = Date.now();
-            }
+            if (grabMiss) markGrabMissed(item, err, { windowKey });
+            else deferItemToNextWindow(item, errMsg);
           }
         }
         await saveSchedule();
       }
     } finally {
-      if (state.schedule.autoStopAfterBatch) {
-        pushSystemLog("[错峰定时队列] 整批任务执行完毕，立即执行 colab stop 停表释放算力");
-        await stopWorkbenchColabSessions(state.config, (l) => pushSystemLog(l)).catch(() => {});
-      }
+      if (ranAny) await finishLane("mocap", "Colab 提骨（L4/A100）");
+    }
+  };
+
+  (async () => {
+    try {
+      await Promise.all([h3Lane(), mocapLane()]);
+    } catch (err) {
+      pushSystemLog(`[错峰定时队列] 执行异常：${err.message}`);
+    } finally {
       state.schedule.runningBatch = false;
+      if (windowKey && state.schedule.windowState?.key === windowKey) state.schedule.windowState.lastBurstEndAt = Date.now();
       await saveSchedule();
+      pushSystemLog("[错峰定时队列] 本阵执行完毕");
     }
   })();
 
@@ -701,38 +940,70 @@ async function runScheduledBatch(triggerReason = "定时触发", { targetSlot = 
 }
 
 let scheduleTickerStarted = false;
+function scheduleTick() {
+  const sch = state.schedule;
+  if (!sch || sch.runningBatch) return;
+  const nowMs = Date.now();
+  let dirty = false;
+  for (const it of sch.items || []) {
+    if (it.status !== "pending") continue;
+    const w = findScheduleWindow(sch, it.scheduledTime);
+    if (!w || !/^\d{4}-\d{2}-\d{2}$/.test(String(it.scheduledDate || ""))) {
+      const occ = assignItemWindow(sch, w ? it.scheduledTime : mapLegacySlotToWindow(sch, it.scheduledTime));
+      it.scheduledDate = occ.date;
+      it.scheduledTime = occ.window.start;
+      dirty = true;
+      continue;
+    }
+    if (windowBoundsMs(it.scheduledDate, w).endMs > nowMs) continue;
+    if (it.triedInWindow) {
+      deferItemToNextWindow(it, "时间窗结束仍未抢到卡");
+    } else {
+      const occ = getNextWindowOccurrence(sch);
+      it.scheduledDate = occ.date;
+      it.scheduledTime = occ.window.start;
+      it.message = `错过的时间窗未执行（工作台未运行或已暂停），改排 ${windowLabel(occ.window)}`;
+    }
+    dirty = true;
+  }
+  if (dirty) saveSchedule().catch(() => {});
+  if (!sch.enabled) return;
+  const cur = getCurrentScheduleWindow(sch);
+  if (!cur) return;
+  if (!(sch.items || []).some((x) => x.status === "pending" && itemWindowKey(x) === cur.key)) return;
+  const g = getGrabPolicySummary();
+  if (sch.windowState?.key !== cur.key) sch.windowState = { key: cur.key, bursts: 0, lastBurstEndAt: 0 };
+  const ws = sch.windowState;
+  if (ws.bursts >= g.maxBursts) return;
+  if (ws.lastBurstEndAt && nowMs - ws.lastBurstEndAt < g.restMin * 60000) return;
+  ws.bursts += 1;
+  saveSchedule().catch(() => {});
+  runScheduledBatch(`时间窗 ${windowLabel(cur.window)} 第 ${ws.bursts}/${g.maxBursts} 阵`, { windowKey: cur.key }).catch((err) => {
+    pushSystemLog(`[错峰定时队列] ${windowLabel(cur.window)} 触发异常：${err.message}`);
+  });
+}
+
+export const ScheduleTestHooks = {
+  get state() {
+    return state;
+  },
+  batchLaunchers,
+  DEFAULT_SCHEDULE,
+  migrateSchedule,
+  assignItemWindow,
+  getWindowAfter,
+  getNextWindowOccurrence,
+  parseWindowsText,
+  normalizeScheduleWindows,
+  scheduleTick,
+  runScheduledBatch,
+  hydrateScheduleForClient,
+};
+
 function startScheduleTicker() {
   if (scheduleTickerStarted) return;
   scheduleTickerStarted = true;
-  setInterval(() => {
-    const sch = state.schedule;
-    if (!sch?.enabled || sch.runningBatch) return;
-    const pendingItems = (sch.items || []).filter((x) => x.status === "pending");
-    if (!pendingItems.length) return;
-    const now = new Date();
-    const today = localDateKey(now);
-    const nowMin = now.getHours() * 60 + now.getMinutes();
-    sch.lastTriggeredSlots = sch.lastTriggeredSlots || {};
-    const defaultSlot = sch.runTime || "06:00";
-
-    const slots = [...new Set(pendingItems.map((x) => x.scheduledTime || defaultSlot))];
-    for (const slot of slots) {
-      const targetMin = parseHHMMToMinutes(slot, 360);
-      const alreadyTriggeredToday =
-        sch.lastTriggeredSlots[slot] === today ||
-        (!Object.keys(sch.lastTriggeredSlots).length && slot === defaultSlot && sch.lastTriggeredDate === today);
-      // 15-minute grace window so a brief timer drift or wake-up at 06:01 / 14:01 still fires reliably
-      if (nowMin >= targetMin && nowMin < targetMin + 15 && !alreadyTriggeredToday) {
-        sch.lastTriggeredDate = today;
-        sch.lastTriggeredSlots[slot] = today;
-        saveSchedule().catch(() => {});
-        runScheduledBatch(`定时 ${slot} 自动触发`, { targetSlot: slot }).catch((err) => {
-          pushSystemLog(`[错峰定时队列] ${slot} 触发异常：${err.message}`);
-        });
-        break;
-      }
-    }
-  }, 15_000);
+  setInterval(scheduleTick, 15_000);
 }
 
 async function saveTasks() {
@@ -1213,7 +1484,7 @@ async function handleApi(req, res, urlObj) {
     });
   }
 
-  // Off-peak Scheduled Batch Queue API (default 06:00 Beijing time for US Colab off-peak window)
+  // Off-peak Scheduled Batch Queue API (Beijing 06:00–11:00 / 14:00–20:00 = US night windows)
   if (method === "GET" && p === "/api/schedule") {
     return sendJson(res, 200, { ok: true, schedule: hydrateScheduleForClient() });
   }
@@ -1222,25 +1493,35 @@ async function handleApi(req, res, urlObj) {
     if (typeof body.enabled === "boolean") state.schedule.enabled = body.enabled;
     if (typeof body.autoStopAfterBatch === "boolean") state.schedule.autoStopAfterBatch = body.autoStopAfterBatch;
     if (typeof body.autoDeferToAfternoon === "boolean") state.schedule.autoDeferToAfternoon = body.autoDeferToAfternoon;
-    if (typeof body.runTime === "string") {
-      const t = body.runTime.trim();
-      if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t)) {
-        return sendJson(res, 400, { ok: false, error: "时间格式无效，请使用 HH:MM（如 06:00）" });
+    if (Array.isArray(body.windows) || typeof body.windows === "string") {
+      const parsed = typeof body.windows === "string" ? parseWindowsText(body.windows) : body.windows;
+      const normalized = normalizeScheduleWindows(parsed);
+      if (!parsed.length || normalized.length !== parsed.length) {
+        return sendJson(res, 400, { ok: false, error: "时间窗格式无效或有重叠，请写成 06:00-11:00, 14:00-20:00" });
       }
-      state.schedule.runTime = t;
-      state.schedule.lastTriggeredDate = null;
-      state.schedule.lastTriggeredSlots = { ...(state.schedule.lastTriggeredSlots || {}) };
-      delete state.schedule.lastTriggeredSlots[t];
-      // Also reschedule all currently pending items to the newly selected slot so clicking 04:00 / 06:00 / etc. takes immediate effect!
-      if (body.reschedulePending !== false) {
-        for (const it of state.schedule.items || []) {
-          if (it.status === "pending") {
-            it.scheduledTime = t;
-            it.message = `等待 ${t} 错峰自动启动`;
-            delete it.deferredFrom;
-            delete it.deferHistory;
-          }
-        }
+      state.schedule.windows = normalized;
+      state.schedule.windowState = null;
+      for (const it of state.schedule.items || []) {
+        if (it.status !== "pending" || findScheduleWindow(state.schedule, it.scheduledTime)) continue;
+        const occ = assignItemWindow(state.schedule, mapLegacySlotToWindow(state.schedule, it.scheduledTime));
+        it.scheduledDate = occ.date;
+        it.scheduledTime = occ.window.start;
+        it.message = `等待 ${windowLabel(occ.window)} 时间窗自动开抢`;
+      }
+    }
+    const moveTo = typeof body.moveTo === "string" ? body.moveTo : typeof body.runTime === "string" ? body.runTime : null;
+    if (moveTo) {
+      const t = moveTo.trim();
+      if (!HHMM_RE.test(t)) return sendJson(res, 400, { ok: false, error: "时间格式无效，请使用 HH:MM（如 06:00）" });
+      const occ = assignItemWindow(state.schedule, findScheduleWindow(state.schedule, t) ? t : mapLegacySlotToWindow(state.schedule, t));
+      for (const it of state.schedule.items || []) {
+        if (it.status !== "pending") continue;
+        it.scheduledDate = occ.date;
+        it.scheduledTime = occ.window.start;
+        it.triedInWindow = false;
+        it.message = `等待 ${windowLabel(occ.window)} 时间窗自动开抢`;
+        delete it.deferredFrom;
+        delete it.deferHistory;
       }
     }
     await saveSchedule();
@@ -1255,7 +1536,7 @@ async function handleApi(req, res, urlObj) {
         (x) => x.taskId === task.id && x.kind === kind && (x.status === "pending" || x.status === "running")
       );
       if (dup) return;
-      const targetSlot = opts.scheduledTime || getNearestUpcomingSlot(state.schedule);
+      const occ = assignItemWindow(state.schedule, opts.scheduledTime);
       const item = {
         id: `sch_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
         taskId: task.id,
@@ -1266,9 +1547,10 @@ async function handleApi(req, res, urlObj) {
         duration: Number(opts.duration || task.durationSec || 6),
         precisionPreset: opts.precisionPreset || task.stage4?.precisionPreset || "standard_l4",
         fallbackToModal: Boolean(opts.fallbackToModal),
-        scheduledTime: targetSlot,
+        scheduledTime: occ.window.start,
+        scheduledDate: occ.date,
         status: "pending",
-        message: `等待 ${targetSlot} 错峰自动启动`,
+        message: `等待 ${windowLabel(occ.window)} 时间窗自动开抢`,
         createdAt: Date.now(),
         startedAt: null,
         finishedAt: null,
@@ -1817,7 +2099,7 @@ async function handleApi(req, res, urlObj) {
         const s = String(text || "");
         const prev = Number(entry.progress || 5);
         let next = prev;
-        if (/排队|等待上一条|申请.*GPU|colab new/i.test(s)) next = Math.max(next, 8);
+        if (/排队|等待上一条|申请.*GPU|抢卡|colab new/i.test(s)) next = Math.max(next, 8);
         else if (/已分配|复用热机|上传首帧|上传尾帧/i.test(s)) next = Math.max(next, 16);
         else if (/下载|aria2|safetensors|权重/i.test(s)) {
           const mPct = /\((\d{1,3})%\)/.exec(s);
@@ -2332,23 +2614,16 @@ async function ensureWorkbenchBooted() {
       // Load persisted off-peak scheduled queue and start 15s ticker
       try {
         const loadedSch = JSON.parse(await fsp.readFile(SCHEDULE_PATH, "utf-8"));
-        state.schedule = {
-          ...DEFAULT_SCHEDULE,
-          ...loadedSch,
-          runningBatch: false,
-          items: Array.isArray(loadedSch.items) ? loadedSch.items : [],
-        };
-        let resetAny = false;
+        state.schedule = { ...migrateSchedule(loadedSch), runningBatch: false };
         for (const it of state.schedule.items) {
           if (it.status === "running") {
             it.status = "pending";
-            it.message = `上次服务重启中断，已重回 ${state.schedule.runTime} 等待队列`;
-            resetAny = true;
+            it.message = `上次服务重启中断，已重回 ${slotLabel(state.schedule, it.scheduledTime)} 时间窗等待`;
           }
         }
-        if (resetAny) await saveSchedule();
+        await saveSchedule().catch(() => {});
       } catch {
-        state.schedule = { ...DEFAULT_SCHEDULE, items: [] };
+        state.schedule = { ...DEFAULT_SCHEDULE, windows: DEFAULT_SCHEDULE_WINDOWS.map((w) => ({ ...w })), items: [] };
       }
       startScheduleTicker();
       getCachedProbes(true).catch(() => {});

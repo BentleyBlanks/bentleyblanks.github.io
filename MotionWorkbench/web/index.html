@@ -40,8 +40,8 @@
         <span class="mwSpinner mwSpinnerSm" aria-hidden="true"></span>
         <span id="topBusyText">加载中…</span>
       </button>
-      <button id="btnSchedule" class="mwSysBtn" type="button" aria-expanded="false" aria-controls="schDrawer" title="错峰定时队列（默认早 06:00 自动跑）">
-        <span id="schBtnLabel">定时 06:00</span>
+      <button id="btnSchedule" class="mwSysBtn" type="button" aria-expanded="false" aria-controls="schDrawer" title="错峰队列（北京时间 06:00–11:00 / 14:00–20:00 时间窗内自动抢卡）">
+        <span id="schBtnLabel">错峰 06:00</span>
         <span id="schCountBadge" class="mwSchBadge hidden">0</span>
       </button>
       <button id="btnSystem" class="mwSysBtn" type="button" aria-expanded="false" aria-controls="sysDrawer">
@@ -367,7 +367,7 @@
               <!-- ④ 主操作 CTA -->
               <div class="mwSec">
                 <button id="btnStage3Gen" class="mwBtnCta mwFull" type="button">生成 1 条视频</button>
-                <button id="btnStage3QueueSch" class="mwBtn mwFull" type="button">加入 06:00 错峰队列（MiniMax-H3）</button>
+                <button id="btnStage3QueueSch" class="mwBtn mwFull" type="button">加入错峰队列（MiniMax-H3）</button>
               </div>
             </div>
             <!-- 仅在已有可用视频时显示进入 04 提骨按钮 -->
@@ -533,7 +533,7 @@
               <!-- ③ 主操作 CTA -->
               <div class="mwSec">
                 <button id="btnStage4Run" class="mwBtnCta mwFull" type="button">提交云端提骨</button>
-                <button id="btnStage4QueueSch" class="mwBtn mwFull" type="button">加入 06:00 错峰队列（Colab 提骨）</button>
+                <button id="btnStage4QueueSch" class="mwBtn mwFull" type="button">加入错峰队列（Colab 提骨）</button>
               </div>
 
               <!-- ④ 历史批次（次要信息折叠收拢，不再抢占主配置区） -->
@@ -818,8 +818,32 @@
             </select>
           </div>
           <div class="mwPropCol">
-            <span class="mwLbl">空闲停表（秒，0=跑完即停）</span>
+            <span class="mwLbl">提骨手动单条跑完保留（秒，0=即停）</span>
             <input id="cfgColabAutoStop" type="text" placeholder="180">
+          </div>
+          <div class="mwPropCol">
+            <span class="mwLbl">H3 G4 手动单条跑完保留（秒，0=即停）</span>
+            <input id="cfgColabH3AutoStop" type="text" placeholder="0">
+          </div>
+          <div class="mwPropCol">
+            <span class="mwLbl">抢卡间隔（秒/轮）</span>
+            <input id="cfgColabGrabInterval" type="text" placeholder="30">
+          </div>
+          <div class="mwPropCol">
+            <span class="mwLbl">手动提交最多抢几轮</span>
+            <input id="cfgColabGrabRounds" type="text" placeholder="10">
+          </div>
+          <div class="mwPropCol">
+            <span class="mwLbl">错峰每阵轮数</span>
+            <input id="cfgColabBurstRounds" type="text" placeholder="20">
+          </div>
+          <div class="mwPropCol">
+            <span class="mwLbl">阵间歇（分钟）</span>
+            <input id="cfgColabBurstRest" type="text" placeholder="30">
+          </div>
+          <div class="mwPropCol">
+            <span class="mwLbl">每个时间窗最多几阵</span>
+            <input id="cfgColabMaxBursts" type="text" placeholder="3">
           </div>
         </div>
       </div>
@@ -909,7 +933,7 @@
     <div class="mwDrawerHead mwSchDrawerHead">
       <div class="mwSchHeadStack">
         <span class="mwDrawerTitle">错峰定时队列</span>
-        <span class="mwSchHeadSub">美区低峰窗口 · 同批热机复用 · 跑完自动停表</span>
+        <span class="mwSchHeadSub">美区半夜时间窗 · 两条队列并行 · 同型号连跑 · 跑完即停</span>
       </div>
       <button id="btnCloseSch" class="mwIconBtn" type="button" title="关闭">✕</button>
     </div>
@@ -919,7 +943,7 @@
       <section class="mwHeroCard mwSchHeroCard">
         <div class="mwSchHeroTop">
           <div class="mwSchHeroLeft">
-            <span class="mwEyebrow">下次自动开跑</span>
+            <span class="mwEyebrow">下个抢卡时间窗</span>
             <div id="schHeroTime" class="mwSchHeroTime mwMono">06:00</div>
             <div id="schNextRunText" class="mwSchHeroSub">—</div>
           </div>
@@ -931,16 +955,10 @@
         </div>
 
         <div class="mwSchSlotsWrap">
-          <div class="mwSchSlotGrid">
-            <button class="mwSchSlotBtn mwSchPreset" data-time="04:00" type="button">04:00</button>
-            <button class="mwSchSlotBtn mwSchPreset" data-time="06:00" type="button">06:00</button>
-            <button class="mwSchSlotBtn mwSchPreset" data-time="08:00" type="button">08:00</button>
-            <button class="mwSchSlotBtn mwSchPreset" data-time="12:00" type="button">12:00</button>
-            <button class="mwSchSlotBtn mwSchPreset" data-time="14:00" type="button">14:00</button>
-            <button class="mwSchSlotBtn mwSchPreset" data-time="16:00" type="button">16:00</button>
-          </div>
-          <input id="schRunTime" class="mwSchTimeInput" type="time" value="06:00" title="自定义起跑时间">
+          <div id="schWindowGrid" class="mwSchSlotGrid"></div>
+          <input id="schWindowsInput" class="mwSchTimeInput mwSchWindowsInput" type="text" value="06:00-11:00, 14:00-20:00" title="编辑时间窗（北京时间），逗号分隔，如 06:00-11:00, 14:00-20:00">
         </div>
+        <div id="schLaneCards" class="mwSchLaneRow"></div>
       </section>
 
       <!-- ② 排队任务主区（视觉焦点） -->
@@ -962,8 +980,8 @@
       <section class="mwSchPolicyList">
         <label class="mwSchPolicyRow">
           <div class="mwSchPolicyText">
-            <strong>整批跑完立刻停表</strong>
-            <span>结束后自动执行 colab stop 释放 GPU，避免空转扣算力点</span>
+            <strong>每条队列跑完立刻停表</strong>
+            <span>同型号任务连续复用热机，该队列最后一条跑完立即 colab stop，避免空转扣算力点</span>
           </div>
           <span class="mwSwitchWrap">
             <input id="schAutoStop" class="mwSwitchInput" type="checkbox" checked>
@@ -972,8 +990,8 @@
         </label>
         <label class="mwSchPolicyRow">
           <div class="mwSchPolicyText">
-            <strong>失败自动顺延至 16:00</strong>
-            <span>每档 503 重试 3 次仍失败时，沿 04→06→08→12→14→16 依次顺延</span>
+            <strong>抢不到自动顺延到下一个时间窗</strong>
+            <span>时间窗内按阵抢卡（每阵若干轮、阵间歇一会儿）；窗口结束仍没抢到或任务失败，顺延到下一个时间窗</span>
           </div>
           <span class="mwSwitchWrap">
             <input id="schAutoDefer" class="mwSwitchInput" type="checkbox" checked>
