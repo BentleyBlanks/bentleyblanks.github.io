@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v111
+## 当前交付版 v112
 
-游戏使用 `511-rear-disk-step-111`。近景 79,984 三角，普通 NPC 75,376 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-rear-surface-tone-112`。近景 79,984 三角，普通 NPC 75,376 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 尾盘侧面与木肩表面 · v112
+
+尾盘外缘中段收平，两端保留圆角。侧壁的短擦痕由钢材扫描纹理生成，同一处磨损分别影响底色、粗糙度和微法线。木肩的高光边降低红橙色饱和度，保留深色木纹。
 
 ## 尾盘厚边、凹口与短筒 · v111
 

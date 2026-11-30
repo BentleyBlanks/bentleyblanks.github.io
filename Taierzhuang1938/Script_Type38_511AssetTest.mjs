@@ -349,6 +349,21 @@ const shellWidth=shellBox.max.x-shellBox.min.x;
 // the widest point of the bulging sidewall allowed a smaller face to pass.
 const diskFaceBox=new THREE.Box2(),diskBaseBox=new THREE.Box2(),diskPoint=new THREE.Vector2();
 const facePositions=rearShell.attributes.position,faceUv=rearShell.attributes.uv;
+// Sample the straight side band between the two rounded ends of the UV strip.
+const sideBands=new Map();
+for(let i=0;i<facePositions.count;i++){
+ const u=faceUv.getX(i),v=faceUv.getY(i);
+ if(u<.77 || u>.85 || v>.87)continue;
+ const range=sideBands.get(u)??[Infinity,-Infinity];
+ const y=facePositions.getY(i);
+ sideBands.set(u,[Math.min(range[0],y),Math.max(range[1],y)]);
+}
+assert(sideBands.size>=3,'the side band must have interior samples');
+for(const end of [0,1]){
+ const edge=Array.from(sideBands.values(),range=>range[end]);
+ assert((Math.max(...edge)-Math.min(...edge))/shellRadius<.001,
+  'the straight section of each silhouette edge must remain level');
+}
 for(let index=0;index<facePositions.count;index++){
  diskPoint.set(facePositions.getX(index),facePositions.getY(index));
  if(faceUv.getX(index)<.74)diskFaceBox.expandByPoint(diskPoint);
