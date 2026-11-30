@@ -171,6 +171,7 @@ export async function LoadHairGroom(url) {
       guideTexture, strandAttributes, sphere, density, shellOpacity: H.shell.opacity ?? 1,
       cardGeometry: MeshGeometry(sec, 'hairCard'), shellGeometry: MeshGeometry(sec, 'hairShell', false),
       braidGeometry: MeshGeometry(sec, 'hairBraid', false),
+      bunGeometry: MeshGeometry(sec, 'hairBun', false),
       scalpGeometry: MeshGeometry(sec, 'hairScalp', !!H.referenceScalp), scalpTint: H.scalp?.tint ?? 0.6,
       referenceScalp: H.referenceScalp || null,
     };
@@ -193,7 +194,8 @@ export function DisposeHairGroomAsset(asset) {
   if (!asset || asset.disposed) return;
   asset.disposed = true;
   const h = asset.hair, b = asset.beard;
-  h?.guideTexture.dispose(); h?.density.texture.dispose(); h?.cardGeometry?.dispose(); h?.shellGeometry?.dispose(); h?.braidGeometry?.dispose(); h?.scalpGeometry?.dispose();
+  h?.guideTexture.dispose(); h?.density.texture.dispose(); h?.cardGeometry?.dispose(); h?.shellGeometry?.dispose();
+  h?.braidGeometry?.dispose(); h?.bunGeometry?.dispose(); h?.scalpGeometry?.dispose();
   b?.cardGeometry?.dispose(); b?.stubbleGeometry?.dispose();
   b?.density.texture.dispose();
 }
@@ -254,6 +256,7 @@ export class HairGroom {
         const braidLook = { ...h, render: { ...h.render, color: h.header.braid.color, roughness: .55, specular: .25, scatter: .25 } };
         this.meshes.braid = this.Mesh(h.braidGeometry, MakeShellMaterials(braidLook, this.shared, lightRig, this.braidSkin?.uniforms), 'Braid');
       }
+      if (h.bunGeometry) this.meshes.bun = this.Mesh(h.bunGeometry, MakeShellMaterials(h, this.shared, lightRig), 'Bun');
       if (h.scalpGeometry) this.meshes.scalp = this.Overlay(h.scalpGeometry, MakeScalpTintMaterial(h, referenceAtlases.get(atlas), lightRig, this.scalpSkin?.uniforms), 'ScalpTint', 1);
     }
     const b = asset.beard;
@@ -394,6 +397,7 @@ export class HairGroom {
     if (this.meshes.cards) this.meshes.cards.userData.hairUniforms.uAlphaScale.value = this.cardBaseAlpha *
       (this.shortGameUnderlay ? HAIR_LOD.shortCardUnderlayAlpha : 1);
     if (this.meshes.braid) this.meshes.braid.visible = this.showHair && this.current !== 'none';
+    if (this.meshes.bun) this.meshes.bun.visible = this.showHair && this.current !== 'none';
     // 头皮染色：发丝 / 发片档才要（头发壳自己盖住头皮）；淡入淡出跟着这两档
     if (this.meshes.scalp) {
       const w = (this.current === 'strands' || this.current === 'cards' ? this.fade : 0) + (this.previous === 'strands' || this.previous === 'cards' ? 1 - this.fade : 0);

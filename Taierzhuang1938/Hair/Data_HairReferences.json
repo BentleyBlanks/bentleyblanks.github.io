@@ -1768,6 +1768,7 @@
     },
     "clump": 0.13,
     "frizz": 0.09,
+    "referenceScalpTint": false,
     "scalpTint": 0.85,
     "color": {
      "melanin": 0.94,
@@ -3005,6 +3006,322 @@
     1568,
     1380
    ]
+  },
+  "ErYa": {
+   "source": "25_二丫/拆件图/原造型/Ref_ErYa_Head_2K_V1.png",
+   "sha256": "2d3f3fa14e0dc2e043a7d8191a6a2bd5437ed5b4dfacace832928c33269d6a55",
+   "baldSource": "25_二丫/拆件图/原造型/Ref_ErYa_HeadBald_2K_V1.png",
+   "baldSha256": "e771aef1956cb71dca8054275b6bea9e64d3c500cd3e03a76aeaac8042197905",
+   "compactTile": true,
+   "observations": [
+    "二丫：齐耳短发与刘海"
+   ],
+   "hair": {
+    "name": "二丫：齐耳短发与刘海",
+    "roughness": 0.49,
+    "specular": 0.37,
+    "length": {
+     "top": 0.184,
+     "front": 0.081,
+     "side": 0.134,
+     "back": 0.155
+    },
+    "lift": {
+     "top": 0.18,
+     "side": 0.18,
+     "back": 0.16
+    },
+    "lengthJitter": 0.067,
+    "gravity": 0.88,
+    "stiffness": 0.36,
+    "comb": {
+     "type": "bob",
+     "partX": 0.005,
+     "fringeClearance": 0.001,
+     "fringeMinLength": 0.02,
+     "hemOffset": 0.011,
+     "hemMinLength": 0.035,
+     "crownTravel": 0.038
+    },
+    "hairline": {
+     "front": 0.36,
+     "temple": 0.41,
+     "templeLow": 0.19,
+     "sideburn": 0.76,
+     "nape": 0.01,
+     "earArcDrop": 0.004,
+     "band": 0.006,
+     "reference": false
+    },
+    "strands": 44000,
+    "points": 16,
+    "clump": 0.27,
+    "frizz": 0.1,
+    "volume": 0.005,
+    "drapeOverEar": true,
+    "scalpTint": 0.68,
+    "referenceScalpTint": false,
+    "color": {
+     "melanin": 0.88,
+     "redness": 0.11,
+     "gray": 0
+    },
+    "cards": {
+     "spacing": 0.008,
+     "width": 0.016,
+     "layers": 3,
+     "tile": "Long"
+    }
+   },
+   "beard": {
+    "enabled": false,
+    "referenceParts": {}
+   },
+   "landmarks": {
+    "glabella": [
+     0,
+     0.16236,
+     -0.09468
+    ],
+    "subnasale": [
+     0,
+     0.10041
+    ],
+    "stomion": [
+     0,
+     0.08648
+    ],
+    "menton": [
+     0,
+     0.0617,
+     -0.1008
+    ]
+   },
+   "registration": {
+    "centerX": 0,
+    "reference": {
+     "centerX": 1042,
+     "browY": 823,
+     "noseY": 1201,
+     "mouthY": 1338,
+     "chinY": 1548,
+     "mouthHalfWidth": 145,
+     "faceHalfWidth": 456,
+     "skullTopY": 230,
+     "hairTopY": 168
+    },
+    "rows": [
+     {
+      "y": 0.2527,
+      "imageY": 230,
+      "innerX": 0.027,
+      "innerImageX": 145,
+      "outerX": 0.072,
+      "outerImageX": 456
+     },
+     {
+      "y": 0.16236,
+      "imageY": 823,
+      "innerX": 0.027,
+      "innerImageX": 145,
+      "outerX": 0.072,
+      "outerImageX": 456
+     },
+     {
+      "y": 0.10041,
+      "imageY": 1201,
+      "innerX": 0.027,
+      "innerImageX": 145,
+      "outerX": 0.072,
+      "outerImageX": 456
+     },
+     {
+      "y": 0.08648,
+      "imageY": 1338,
+      "innerX": 0.027,
+      "innerImageX": 145,
+      "outerX": 0.072,
+      "outerImageX": 456
+     },
+     {
+      "y": 0.0617,
+      "imageY": 1548,
+      "innerX": 0.027,
+      "innerImageX": 145,
+      "outerX": 0.072,
+      "outerImageX": 456
+     },
+     {
+      "y": 0.0397,
+      "imageY": 1668,
+      "innerX": 0.027,
+      "innerImageX": 145,
+      "outerX": 0.072,
+      "outerImageX": 456
+     }
+    ]
+   }
+  },
+  "TianSao": {
+   "source": "24_田嫂/拆件图/原造型/Ref_TianSao_Head_2K_V1.png",
+   "sha256": "7617c530e2e2c7ada00cea798ed252a7a0c01a786616591d76ffdc6fdbef5fe2",
+   "baldSource": "24_田嫂/拆件图/原造型/Ref_TianSao_HeadBald_2K_V1.png",
+   "baldSha256": "647cac544d413649efdeb8da0b9cb51e4490ad84c4588d8609c62013be3dcec9",
+   "compactTile": true,
+   "observations": [
+    "田嫂：微偏分低发髻"
+   ],
+   "hair": {
+    "name": "田嫂：微偏分低发髻",
+    "roughness": 0.52,
+    "specular": 0.37,
+    "length": {
+     "top": 0.15,
+     "front": 0.125,
+     "side": 0.065,
+     "back": 0.045
+    },
+    "lift": {
+     "top": 0.14,
+     "side": 0.08,
+     "back": 0.11
+    },
+    "lengthJitter": 0.19,
+    "gravity": 0.12,
+    "stiffness": 0.8,
+    "comb": {
+     "type": "tied",
+     "tieDrop": 0.044,
+     "tieBack": 0.011
+    },
+    "hairline": {
+     "front": 0.56,
+     "temple": 0.52,
+     "templeLow": 0.38,
+     "sideburn": 0.63,
+     "nape": 0.012,
+     "earFrontUpperDrop": 0.01,
+     "earArcDrop": 0.007,
+     "band": 0.006,
+     "reference": false
+    },
+    "strands": 40000,
+    "points": 14,
+    "clump": 0.21,
+    "frizz": 0.13,
+    "volume": 0.002,
+    "drapeOverEar": true,
+    "bun": {
+     "belowEar": 0.056,
+     "backOffset": 0.005,
+     "radii": [
+      0.042,
+      0.033,
+      0.031
+     ]
+    },
+    "scalpTint": 0.68,
+    "referenceScalpTint": false,
+    "color": {
+     "melanin": 0.965,
+     "redness": 0.11,
+     "gray": 0
+    },
+    "cards": {
+     "spacing": 0.008,
+     "width": 0.016,
+     "layers": 3,
+     "tile": "Long"
+    }
+   },
+   "beard": {
+    "enabled": false,
+    "referenceParts": {}
+   },
+   "landmarks": {
+    "glabella": [
+     0,
+     0.28665,
+     -0.09463
+    ],
+    "subnasale": [
+     0,
+     0.1998
+    ],
+    "stomion": [
+     0,
+     0.18213
+    ],
+    "menton": [
+     0,
+     0.15071,
+     -0.09787
+    ]
+   },
+   "registration": {
+    "centerX": 0,
+    "reference": {
+     "centerX": 1043,
+     "browY": 624,
+     "noseY": 963,
+     "mouthY": 1102,
+     "chinY": 1311,
+     "mouthHalfWidth": 132,
+     "faceHalfWidth": 391,
+     "skullTopY": 155,
+     "hairTopY": 98
+    },
+    "rows": [
+     {
+      "y": 0.36971,
+      "imageY": 155,
+      "innerX": 0.027,
+      "innerImageX": 132,
+      "outerX": 0.072,
+      "outerImageX": 391
+     },
+     {
+      "y": 0.28665,
+      "imageY": 624,
+      "innerX": 0.027,
+      "innerImageX": 132,
+      "outerX": 0.072,
+      "outerImageX": 391
+     },
+     {
+      "y": 0.1998,
+      "imageY": 963,
+      "innerX": 0.027,
+      "innerImageX": 132,
+      "outerX": 0.072,
+      "outerImageX": 391
+     },
+     {
+      "y": 0.18213,
+      "imageY": 1102,
+      "innerX": 0.027,
+      "innerImageX": 132,
+      "outerX": 0.072,
+      "outerImageX": 391
+     },
+     {
+      "y": 0.15071,
+      "imageY": 1311,
+      "innerX": 0.027,
+      "innerImageX": 132,
+      "outerX": 0.072,
+      "outerImageX": 391
+     },
+     {
+      "y": 0.12871000000000002,
+      "imageY": 1431,
+      "innerX": 0.027,
+      "innerImageX": 132,
+      "outerX": 0.072,
+      "outerImageX": 391
+     }
+    ]
+   }
   }
  }
 }

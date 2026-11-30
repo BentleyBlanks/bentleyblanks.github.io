@@ -224,7 +224,7 @@ class HeadFrame {
     const phi = this.Phi(p), ear = this.earMask?.marks || this.m.ear;
     const front = this.earMask?.front ?? this.earFront, back = this.earMask?.back ?? this.earBack;
     return phi > front - 4 && phi < back + 6 && p[1] > ear.yMin - .006 && p[1] < ear.yMax + topMargin
-      && Math.abs(p[0] - this.centerX) > ear.halfWidth * halfWidthFactor;
+      && Math.abs(p[0] - this.centerX) > (ear.innerWidth ?? ear.halfWidth * halfWidthFactor);
   }
   ScalpMask(p, hl) {
     const phi = this.Phi(p), y = p[1], band = hl.band ?? 0.008;
@@ -263,9 +263,13 @@ class HeadFrame {
     const phi = this.Phi(p), temple = Smooth(28, 78, phi);
     const ear = this.earMask.marks;
     const floor = Mix(this.gl + .010, ear.yMin + (ear.yMax-ear.yMin)*.44, temple);
+    // The crown of these caps sits higher over the ear. Follow the scalp
+    // above the ear root where the ordinary temple and nape masks separate.
+    const overEar = this.capBridge ? Smooth(65, 100, phi)*(1-Smooth(136, 160, phi))
+      * Smooth(ear.yMax-.009, ear.yMax+.001, p[1]) : 0;
     const depth = Mix(.007, .019, temple) + .0016 * Math.sin(phi * .44 + Math.sign(p[0]));
-    return Smooth(floor, floor + .005, p[1]) * (1-Smooth(105, 123, phi))
-      * (1-Smooth(depth-.005, depth, this.capSdf.Sample(p)));
+    return Smooth(floor, floor + .005, p[1]) * Math.max(1-Smooth(105, 123, phi), overEar)
+      * (1-Smooth(depth-.005, depth, this.capSdf.Sample(p) - overEar*.014));
   }
   // 头发分区权重：顶 / 前 / 后（侧面 = 都不是）
   Regions(p) {
@@ -496,6 +500,28 @@ function CombDir(style, frame, p, n) {
     return t;
   }
   return Norm(Project([0, -1, 0.3], n));
+}
+
+function BunCenter(frame, { belowEar, backOffset }) {
+  const ear = frame.earMask?.marks || frame.m.ear;
+  return [frame.centerX, ear.yMax - belowEar, frame.m.skullBack + backOffset];
+}
+
+// The tied hair takes the surface route to the bun. Recompute the tangent
+// after each step so long fibres turn around the skull instead of flying out.
+function GrowBunGuide(root, normal, center, length, count, sdf) {
+  const points = [root];
+  const step = Math.min(.006, length / (count-1));
+  for (let i = 1; i < count; i++) {
+    const point = points.at(-1), toBun = Sub(center, point);
+    const toward = Norm(Project(toBun, normal));
+    const next = Add(point, Scale(toward, Math.min(step, Len(toBun)*.35)));
+    const clearance = .0007 + .004 * Smooth(0, .3, i / (count-1));
+    const distance = sdf.Sample(next);
+    normal = sdf.Gradient(next);
+    points.push(Add(next, Scale(normal, clearance-distance)));
+  }
+  return points;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -825,10 +851,12 @@ function BuildHair(groomId, style, frame, mesh, sdf, sampler, tiles, exclude = n
   const roots = PoissonRoots(sampler, rng, style.guideSpacing, Weight, 9000);
   const guideSkin = mesh.boneJoints ? roots.map(root => SampleSkinWeights(mesh, root)) : null;
   const guides = [], guideRoots = [], guideNormals = [], guideComb = [];
+  const bunCenter = style.bun && BunCenter(frame, style.bun);
   for (const r of roots) {
     const comb = CombDir(style, frame, r.p, r.n);
     const len = LengthAt(r.p) * Mix(0.45, 1, r.w);
-    const pts = GrowGuide(r.p, r.n, comb, len, K, { lift: LiftAt(r.p), stiffness: style.stiffness, gravity: style.gravity, volume: style.volume }, sdf, rng);
+    const pts = bunCenter ? GrowBunGuide(r.p, r.n, bunCenter, len, K, sdf)
+      : GrowGuide(r.p, r.n, comb, len, K, { lift: LiftAt(r.p), stiffness: style.stiffness, gravity: style.gravity, volume: style.volume }, sdf, rng);
     if (style.comb.tipTuck) for (let k = 1; k < K; k++) {
       pts[k][0] -= Math.sign(pts[k][0]-frame.centerX) * style.comb.tipTuck * Smooth(.5, 1, k/(K-1));
       sdf.PushOut(pts[k], .0005);
@@ -1020,7 +1048,7 @@ function BuildHair(groomId, style, frame, mesh, sdf, sampler, tiles, exclude = n
       const weight = mesh.skinScore && frame.Phi(p) >= 100 ? rootWeights[i / 3] : ScalpWeight(p, null, scalp.sourceIndex[i / 3]);
       const blend = !frame.IsEar(p, hl.earMaskHalfWidth ?? .8) && (mesh.skinScore ? weight > 0 : !exclude || !exclude(p))
         ? (1 - Smooth(65, 85, frame.Phi(p))) * (1 - frame.CapFringe(p)) : 0;
-      scalp.data.push(weight, .00015, blend);
+      scalp.data.push(weight, .00015, style.referenceScalpTint === false ? 0 : blend);
     }
   }
   return { guides, open, strands, K, bmin, bmax, density, vn, vox, extMax, cards, shell, scalp, guideCount: guides.length };
@@ -1079,6 +1107,33 @@ function BindBraidSkin(braid, game) {
   }
   delete braid.progress;
   return { bones, attach: joints.map(joint => game.attachBones[joint]), maxDroppedWeight: 0 };
+}
+
+// A coiled low bun is rigid with the head. Its silhouette and the tangent
+// along the wrapped hair are shared by all three distance tiers.
+function BuildBun(frame, style) {
+  const center = BunCenter(frame, style), { radii } = style;
+  const rings = 22, sides = 48;
+  const bun = { pos: [], nrm: [], tan: [], data: [], idx: [] };
+  for (let ring = 0; ring <= rings; ring++) {
+    const latitude = Math.PI * ring / rings;
+    const width = Math.sin(latitude), z = Math.cos(latitude);
+    for (let side = 0; side < sides; side++) {
+      const angle = 2 * Math.PI * side / sides;
+      const x = Math.cos(angle), y = Math.sin(angle);
+      const coil = 1 + .036 * width * Math.sin(18*latitude - 3*angle);
+      const unit = [width*x, width*y, z];
+      bun.pos.push(...unit.map((value, axis) => center[axis]+value*radii[axis]*coil));
+      bun.nrm.push(...Norm(unit.map((value, axis) => value/radii[axis])));
+      bun.tan.push(...Norm([-radii[0]*y, radii[1]*x, -.16*radii[2]*width]));
+      bun.data.push(1, 0);
+      if (ring === rings) continue;
+      const a = ring*sides + side, b = ring*sides + (side+1)%sides;
+      if (ring > 0) bun.idx.push(a, a+sides, b);
+      if (ring < rings-1) bun.idx.push(b, a+sides, b+sides);
+    }
+  }
+  return bun;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1537,7 +1592,7 @@ async function GameHeadAssets(def) {
   const skin = Split(true), cap = Split(false, faceVertices);
   const hairMesh = fitHeadSurface ? Split(true, faceVertices) : fitHatSeam ? Split(true, hairV, true) : skin;
   const sdf = new MeshSdf(all);                         // 碰撞：皮肤 + 帽子（帽子是实心的，发丝推到帽子外面）
-  const capSdf = cap.idx.length ? new MeshSdf(cap, def.capFringe ? { band: .024 } : {}) : null;
+  const capSdf = cap.idx.length ? new MeshSdf(cap, def.capFringe ? { band: def.capBridge ? .036 : .024 } : {}) : null;
   const exclude = capSdf ? (p) => capSdf.Sample(p) < 0.003 || lab.sdf.Sample(p) < -0.004 : null;   // 帽子罩住的、被压进帽壳的头顶
   const hairExclude = fitHatSeam && capSdf ? (p) => {
     const rim = Smooth(lab.frame.m.ear.yMax - .005, lab.frame.m.ear.yMax + .005, p[1]);
@@ -1584,10 +1639,12 @@ async function BuildGroom(entry, tiles) {
   const frame = reference ? new HeadFrame(DeepMerge(baseFrame.m, reference.landmarks)) : baseFrame;
   if (reference) {
     frame.capSdf = game?.capSdf;
+    frame.capBridge = entry.capBridge;
     // Portrait registration may place the ear tens of millimetres below the
     // actual mesh. Use measured geometry for root exclusion, while keeping the
     // portrait landmarks for the authored hairline and facial projection.
-    frame.earMask = { marks: baseFrame.m.ear, front: baseFrame.earFront, back: baseFrame.earBack };
+    frame.earMask = entry.gameEar ? { marks: entry.gameEar, front: entry.gameEar.front, back: entry.gameEar.back }
+      : { marks: baseFrame.m.ear, front: baseFrame.earFront, back: baseFrame.earBack };
     frame.referenceProjection = new ReferenceProjection(REFERENCE_MASKS.looks[entry.referenceLook], frame, reference.beard.referenceParts);
     header.portrait = {center: [frame.centerX, (frame.top + frame.men) * .5, frame.zc], height: frame.top - frame.men};
   }
@@ -1597,6 +1654,7 @@ async function BuildGroom(entry, tiles) {
     const style = DeepMerge(DeepMerge(STYLES.hair[entry.hair], entry.hairOverrides), reference?.hair);
     const h = BuildHair(entry.id, style, frame, game?.hairMesh || mesh, sdf, game?.hairSampler || sampler, tiles, hairExclude, game?.scalpExclude || hairExclude);
     const braid = style.braid ? BuildBraid(frame, style.braid) : null;
+    const bun = style.bun ? BuildBun(frame, style.bun) : null;
     const braidSkin = braid && game ? BindBraidSkin(braid, game) : null;
     const G = h.guides.length, K = h.K;
     const guideData = new Float32Array(G * K * 4);
@@ -1627,6 +1685,7 @@ async function BuildGroom(entry, tiles) {
       ...MeshSections('hairShell', h.shell, { dataScale: [1, 0.05], skinning: weighted }),
       ...MeshSections('hairScalp', h.scalp, { uv: !!reference, dataScale: [1, 0.05, 1], skinning: weighted }),
       ...(braid ? MeshSections('hairBraid', braid, { dataScale: [1, 0.05], skinning: !!braidSkin }) : {}),
+      ...(bun ? MeshSections('hairBun', bun, { dataScale: [1, 0.05] }) : {}),
     });
     const measuredEar = frame.earMask || { marks: frame.m.ear, front: frame.earFront, back: frame.earBack };
     header.hair = {
@@ -1636,13 +1695,16 @@ async function BuildGroom(entry, tiles) {
       ...(game ? { earCut: { centerX: frame.centerX, centerZ: frame.zc,
         front: measuredEar.front, back: measuredEar.back,
         yMin: measuredEar.marks.yMin, yMax: measuredEar.marks.yMax,
-        halfWidth: measuredEar.marks.halfWidth } } : {}),
+        halfWidth: measuredEar.marks.halfWidth,
+        ...(measuredEar.marks.innerWidth ? { innerWidth: measuredEar.marks.innerWidth } : {}) } } : {}),
       bounds: { min: h.bmin, max: h.bmax }, density: { res: h.vn, voxel: h.vox, min: h.bmin, extinctionMax: h.extMax, encoding: 'sqrt' },
       cards: { count: h.cards.idx.length / 6 / (K - 1 || 1), triangles: h.cards.idx.length / 3 },
       shell: { kind: style.shell.kind, triangles: h.shell.idx.length / 3, opacity: style.shell.opacity, ...(h.shell.rootCapTriangles ? {rootCapTriangles: h.shell.rootCapTriangles} : {}) },
       scalp: { triangles: h.scalp.idx.length / 3, tint: style.scalpTint ?? { Short: 0.8, Medium: 0.6, Long: 0.55 }[style.family] ?? 0.6 },
       ...(braid ? { braid: { triangles: braid.idx.length / 3, length: style.braid.length, color: style.braid.color || style.color,
         ...(braidSkin ? { skinning: braidSkin, anchors: braid.anchors } : {}) } } : {}),
+      ...(bun ? { bun: { triangles: bun.idx.length / 3 } } : {}),
+      ...(style.drapeOverEar ? { drapeOverEar: true } : {}),
       render: { width: style.width, clump: style.clump, frizz: style.frizz, curl: style.curl, color: style.color,
         roughness: style.roughness, specular: style.specular, scatter: style.scatter, length: Math.max(...Object.values(style.length)) },
     };

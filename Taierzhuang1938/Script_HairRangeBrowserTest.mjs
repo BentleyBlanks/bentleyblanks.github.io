@@ -53,16 +53,18 @@ try {
   }
   for (const character of ['erya', 'tianSao']) {
     const station = result.lab.stations[indexFor(character)];
-    assert.equal(station.groom, null, character + ' uses the approved model appearance');
+    assert.ok(station.groom, character + ' has her own reference groom');
     const head = await page.evaluate(station => {
-      const object = Taierzhuang.scene.getObjectByName('HairHead_' + station.row + '_' + station.character);
-      return { triangles: object.geometry.index.count / 3, height: object.geometry.boundingBox.max.y };
+      const root = Taierzhuang.scene.getObjectByName('HairHead_' + station.row + '_' + station.groom);
+      const mesh = root?.getObjectByProperty('isMesh', true);
+      mesh?.geometry.computeBoundingBox();
+      return { triangles: (mesh?.geometry.index?.count ?? 0) / 3, height: mesh?.geometry.boundingBox?.max.y };
     }, station);
     assert.ok(head.triangles > 0 && head.height > .15 && head.height < .4, character + ' renders a head rather than a full body');
   }
   result.characterTiers = {};
   for (const [index,station] of result.lab.stations.entries()) {
-    if (!['donggua','yaowa','liuWencai','oldGeng','nier','taniHisao','ijaC','azumaShiro','interpreter'].includes(station.character)) continue;
+    if (!['donggua','yaowa','liuWencai','oldGeng','nier','erya','tianSao','taniHisao','ijaC','azumaShiro','interpreter'].includes(station.character)) continue;
     const tiers = {};
     await page.evaluate(index=>Taierzhuang.Debug.HairRange.Focus(index,'front'),index);
     for (const lod of ['strands','cards','shell']) {

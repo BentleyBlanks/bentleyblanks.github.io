@@ -160,7 +160,7 @@ try {
       }
       T.StepFrames(8, 1 / 60, true);
       const projected = focus.clone().project(T.camera);
-      return { kit: skin.kit.key, heightM: skin.actor.height, scale: skin.container.getWorldScale(new V()).toArray(),
+      return { kit: skin.kit.key, groom: skin.hair?.asset.id, heightM: skin.actor.height, scale: skin.container.getWorldScale(new V()).toArray(),
         clip: skin.current?.file, cameraDistanceM: T.camera.position.distanceTo(focus),
         actorId: T.Debug.Blockout.Units().find(unit => unit.id === "Girl")?.id,
         glError: T.renderer.getContext().getError(),
@@ -169,6 +169,7 @@ try {
     });
   }
   const editor = await GameInfo();
+  assert.equal(editor.groom, "Game_ErYa");
   assert.ok(Math.abs(editor.heightM - 1.30) < .00001);
   assert.ok(editor.scale.every(value => Math.abs(value - 1) < .0001));
   assert.equal(editor.actorId, "Girl");
@@ -180,6 +181,7 @@ try {
   await page.waitForFunction(() => window.Tengxian.Debug.Blockout.Play.Scene().variant === "play"
     && document.body.classList.contains("blockoutPlay"), null, { timeout: 180000 });
   const play = await GameInfo();
+  assert.equal(play.groom, "Game_ErYa");
   assert.equal(play.kit, "erya");
   assert.ok(Math.abs(play.heightM - 1.30) < .00001);
   assert.equal(play.actorId, "Girl");

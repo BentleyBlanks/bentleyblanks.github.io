@@ -23,8 +23,8 @@ export const HAIR_RANGE_ROWS = Object.freeze([
   ]),
   ROW('civilian', 0, [
     { character: 'nier', groom: 'Nier_Cast' },
-    { character: 'erya' },
-    { character: 'tianSao' },
+    { character: 'erya', groom: 'ErYa_Cast' },
+    { character: 'tianSao', groom: 'TianSao_Cast' },
   ]),
   ROW('ija', 2.4, [
     { character: 'ijaA', groom: 'SoldierA_Cast' },

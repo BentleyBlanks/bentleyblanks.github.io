@@ -68,9 +68,61 @@
   "Interpreter": {
    "file": "Heads/Model_HairHead_Interpreter.glb",
    "name": "翻译"
+  },
+  "ErYa": {
+   "file": "Heads/Model_HairHead_ErYa.glb",
+   "name": "二丫"
+  },
+  "TianSao": {
+   "file": "Heads/Model_HairHead_TianSao.glb",
+   "name": "田嫂"
   }
  },
  "grooms": [
+  {
+   "id": "ErYa_Cast",
+   "head": "ErYa",
+   "hair": "LongStraight",
+   "beard": null,
+   "reference": {
+    "look": "ErYa",
+    "source": "25_二丫/拆件图/原造型/Ref_ErYa_Head_2K_V1.png",
+    "sha256": "2d3f3fa14e0dc2e043a7d8191a6a2bd5437ed5b4dfacace832928c33269d6a55",
+    "version": 4,
+    "recipeSha256": "5a172fa1618f3935829c62302a055ee23684e07a55d0b0bb768fcd68bc2c49dd"
+   },
+   "row": "newCast",
+   "label": "二丫（个人参考）",
+   "model": null,
+   "file": "Grooms/Groom_ErYa_Cast.bin",
+   "bytes": 2870900,
+   "strands": 44000,
+   "guides": 1415,
+   "cardTriangles": 50250,
+   "shellTriangles": 34610
+  },
+  {
+   "id": "TianSao_Cast",
+   "head": "TianSao",
+   "hair": "LongStraight",
+   "beard": null,
+   "reference": {
+    "look": "TianSao",
+    "source": "24_田嫂/拆件图/原造型/Ref_TianSao_Head_2K_V1.png",
+    "sha256": "7617c530e2e2c7ada00cea798ed252a7a0c01a786616591d76ffdc6fdbef5fe2",
+    "version": 4,
+    "recipeSha256": "5fdea3dd63d0931dd389563be1e7d0905d7dce8d59b4fd88df7f5933c24d4d08"
+   },
+   "row": "newCast",
+   "label": "田嫂（个人参考）",
+   "model": null,
+   "file": "Grooms/Groom_TianSao_Cast.bin",
+   "bytes": 2503172,
+   "strands": 40000,
+   "guides": 1437,
+   "cardTriangles": 44616,
+   "shellTriangles": 23891
+  },
   {
    "id": "Shunzi_Cast",
    "head": "Shunzi",
@@ -455,7 +507,7 @@
     "source": "07_老耿/HairReference_20261107/Ref_OldGeng_HeadHair_1K_V1.png",
     "sha256": "875b43bcb65459cf49e4e238813155426feebc13f50bb9194cb007feec64545f",
     "version": 4,
-    "recipeSha256": "f316e1814df0bbe31dee711860b4a1bacca5230727a6f30f14aa05400360d0fa"
+    "recipeSha256": "a2680769767533ec6f1e7aaa6d517851fa4e1738c1ecd76eaa41afa6b6d35529"
    },
    "row": "newCast",
    "label": "老耿（个人参考）",
@@ -578,6 +630,50 @@
    "shellTriangles": 1323
   },
   {
+   "id": "Game_ErYa",
+   "head": "ErYa",
+   "hair": "LongStraight",
+   "beard": null,
+   "reference": {
+    "look": "ErYa",
+    "source": "25_二丫/拆件图/原造型/Ref_ErYa_Head_2K_V1.png",
+    "sha256": "2d3f3fa14e0dc2e043a7d8191a6a2bd5437ed5b4dfacace832928c33269d6a55",
+    "version": 4,
+    "recipeSha256": "5a172fa1618f3935829c62302a055ee23684e07a55d0b0bb768fcd68bc2c49dd"
+   },
+   "row": null,
+   "label": "二丫（游戏挂接）",
+   "model": "Model/Character/Model_ErYa.glb",
+   "file": "Grooms/Groom_Game_ErYa.bin",
+   "bytes": 1827108,
+   "strands": 44000,
+   "guides": 1416,
+   "cardTriangles": 50490,
+   "shellTriangles": 34810
+  },
+  {
+   "id": "Game_TianSao",
+   "head": "TianSao",
+   "hair": "LongStraight",
+   "beard": null,
+   "reference": {
+    "look": "TianSao",
+    "source": "24_田嫂/拆件图/原造型/Ref_TianSao_Head_2K_V1.png",
+    "sha256": "7617c530e2e2c7ada00cea798ed252a7a0c01a786616591d76ffdc6fdbef5fe2",
+    "version": 4,
+    "recipeSha256": "5fdea3dd63d0931dd389563be1e7d0905d7dce8d59b4fd88df7f5933c24d4d08"
+   },
+   "row": null,
+   "label": "田嫂（游戏挂接）",
+   "model": "Model/Character/Model_TianSao.glb",
+   "file": "Grooms/Groom_Game_TianSao.bin",
+   "bytes": 1604129,
+   "strands": 40000,
+   "guides": 1453,
+   "cardTriangles": 44798,
+   "shellTriangles": 23651
+  },
+  {
    "id": "Game_HeYoutian",
    "head": "HeYoutian",
    "hair": "Crew",
@@ -593,7 +689,7 @@
    "label": "何有田（游戏挂接）：碎寸头 + 细唇须下颌短须",
    "model": "Model/Character/Model_HeYoutian.glb",
    "file": "Grooms/Groom_Game_HeYoutian.bin",
-   "bytes": 791405,
+   "bytes": 791399,
    "strands": 46000,
    "guides": 561,
    "cardTriangles": 5620,
@@ -615,7 +711,7 @@
    "label": "日兵甲（游戏挂接）：短平头 + 浓短唇须淡下颌茬",
    "model": "Model/Character/Model_JapaneseSoldierJia.glb",
    "file": "Grooms/Groom_Game_JapaneseSoldierJia.bin",
-   "bytes": 857505,
+   "bytes": 857504,
    "strands": 46000,
    "guides": 601,
    "cardTriangles": 5678,
@@ -637,7 +733,7 @@
    "label": "罗班长（游戏挂接）：短寸头 + 下颌薄短须",
    "model": "Model/Character/Model_SquadLeaderLuo.glb",
    "file": "Grooms/Groom_Game_SquadLeaderLuo.bin",
-   "bytes": 932515,
+   "bytes": 932518,
    "strands": 46000,
    "guides": 1026,
    "cardTriangles": 9564,
@@ -659,7 +755,7 @@
    "label": "日军士兵A（游戏挂接）：短寸头 + 浓唇须尖下巴胡",
    "model": "Model/Character/Model_JapaneseSoldierA.glb",
    "file": "Grooms/Groom_Game_JapaneseSoldierA.bin",
-   "bytes": 1322758,
+   "bytes": 1322759,
    "strands": 46000,
    "guides": 2817,
    "cardTriangles": 27870,
@@ -681,7 +777,7 @@
    "label": "顺子（游戏挂接）：短寸头 + 淡短茬",
    "model": "Model/Character/Model_Shunzi.glb",
    "file": "Grooms/Groom_Game_Shunzi.bin",
-   "bytes": 809916,
+   "bytes": 809903,
    "strands": 46000,
    "guides": 1287,
    "cardTriangles": 10582,
@@ -703,7 +799,7 @@
    "label": "日兵乙（游戏挂接）：短寸头 + 宽唇须 U 形短须",
    "model": "Model/Character/Model_JapaneseSoldierYi.glb",
    "file": "Grooms/Groom_Game_JapaneseSoldierYi.bin",
-   "bytes": 936959,
+   "bytes": 936964,
    "strands": 46000,
    "guides": 1706,
    "cardTriangles": 15262,
@@ -725,7 +821,7 @@
    "label": "冬瓜（游戏挂接）",
    "model": "Model/Character/Model_Donggua.glb",
    "file": "Grooms/Groom_Game_Donggua.bin",
-   "bytes": 683340,
+   "bytes": 683344,
    "strands": 46000,
    "guides": 381,
    "cardTriangles": 3184,
@@ -747,7 +843,7 @@
    "label": "幺娃（游戏挂接）",
    "model": "Model/Character/Model_Yaowa.glb",
    "file": "Grooms/Groom_Game_Yaowa.bin",
-   "bytes": 729167,
+   "bytes": 729166,
    "strands": 46000,
    "guides": 668,
    "cardTriangles": 5280,
@@ -769,7 +865,7 @@
    "label": "刘文财（游戏挂接）",
    "model": "Model/Character/Model_LiuWencai.glb",
    "file": "Grooms/Groom_Game_LiuWencai.bin",
-   "bytes": 619644,
+   "bytes": 619645,
    "strands": 46000,
    "guides": 804,
    "cardTriangles": 6450,
@@ -785,13 +881,13 @@
     "source": "07_老耿/HairReference_20261107/Ref_OldGeng_HeadHair_1K_V1.png",
     "sha256": "875b43bcb65459cf49e4e238813155426feebc13f50bb9194cb007feec64545f",
     "version": 4,
-    "recipeSha256": "f316e1814df0bbe31dee711860b4a1bacca5230727a6f30f14aa05400360d0fa"
+    "recipeSha256": "a2680769767533ec6f1e7aaa6d517851fa4e1738c1ecd76eaa41afa6b6d35529"
    },
    "row": null,
    "label": "老耿（游戏挂接）",
    "model": "Model/Character/Model_OldGeng.glb",
    "file": "Grooms/Groom_Game_OldGeng.bin",
-   "bytes": 1207351,
+   "bytes": 1207189,
    "strands": 44000,
    "guides": 1898,
    "cardTriangles": 22740,
@@ -835,11 +931,11 @@
    "label": "谷寿夫（游戏挂接）",
    "model": "Model/Character/Model_TaniHisao.glb",
    "file": "Grooms/Groom_Game_TaniHisao.bin",
-   "bytes": 868029,
+   "bytes": 868336,
    "strands": 46000,
-   "guides": 542,
-   "cardTriangles": 5194,
-   "shellTriangles": 569
+   "guides": 642,
+   "cardTriangles": 5914,
+   "shellTriangles": 720
   },
   {
    "id": "Game_JapaneseSoldierC",
@@ -857,11 +953,11 @@
    "label": "日军士兵C（游戏挂接）",
    "model": "Model/Character/Model_JapaneseSoldierC.glb",
    "file": "Grooms/Groom_Game_JapaneseSoldierC.bin",
-   "bytes": 843805,
+   "bytes": 892873,
    "strands": 46000,
-   "guides": 524,
-   "cardTriangles": 19858,
-   "shellTriangles": 387
+   "guides": 639,
+   "cardTriangles": 21550,
+   "shellTriangles": 454
   },
   {
    "id": "Game_AzumaShiro",

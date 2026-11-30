@@ -126,7 +126,7 @@ def BeardCoverage(coverage, detail, reference):
     return np.maximum(coverage*central, side) * Ramp((width-x)/.12) * Ramp((1.20-lower)/.16)
 
 
-def Bake(reference, tile_index, atlasRows):
+def Bake(reference):
     source_path = REFERENCE_ROOT / reference["source"]
     bald_path = REFERENCE_ROOT / reference["baldSource"]
     source_bytes, bald_bytes = source_path.read_bytes(), bald_path.read_bytes()
@@ -208,7 +208,6 @@ def Bake(reference, tile_index, atlasRows):
     tile = Image.fromarray(tile_pixels)
     sampling = tile.resize((GRID_SIZE, GRID_SIZE), Image.Resampling.BOX)
     classification = region.crop(crop).resize((GRID_SIZE, GRID_SIZE), Image.Resampling.NEAREST)
-    tx, ty = tile_index % ATLAS_COLUMNS, tile_index // ATLAS_COLUMNS
     output = {
         "coverageVersion": COVERAGE_VERSION,
         "regionDensities": [reference["beard"]["referenceParts"].get(part, {}).get("density", 0) for part in PARTS],
@@ -219,7 +218,7 @@ def Bake(reference, tile_index, atlasRows):
         "coverageWeights": reference["beard"].get("coverageWeights", {}),
         "beardLuminance": reference["beard"].get("referenceLuminance", False),
         "portraitLuminance": reference["beard"].get("portraitLuminance", False),
-        "crop": list(crop), "tile": [tx/ATLAS_COLUMNS, ty/atlasRows, 1/ATLAS_COLUMNS, 1/atlasRows],
+        "crop": list(crop),
         "projection": registration,
         "grid": {"size": GRID_SIZE,
                  "alpha": base64.b64encode(sampling.tobytes()).decode(),
@@ -285,7 +284,13 @@ def SameCoverageInputs(cached, reference):
 
 def Main():
     references = json.loads((HAIR / "Data_HairReferences.json").read_text(encoding="utf8"))
-    atlasRows = max(2, (len(references["looks"])+ATLAS_COLUMNS-1)//ATLAS_COLUMNS)
+    # Keep the existing 15 full tiles. Two clean-shaven portraits share the
+    # empty last slot, each with its own UV rectangle and mip edge padding.
+    full_tiles = sum(not look.get("compactTile") for look in references["looks"].values())
+    compact_tiles = len(references["looks"]) - full_tiles
+    atlasRows = max(2, (full_tiles+(compact_tiles+1)//2+ATLAS_COLUMNS-1)//ATLAS_COLUMNS)
+    if atlasRows > 4:
+        raise ValueError("Hair reference atlas exceeds the 2048-pixel publication limit")
     atlas = Image.new("RGB", (ATLAS_COLUMNS*TILE_SIZE, atlasRows*TILE_SIZE))
     luminanceAtlas = Image.new("RGB", atlas.size)
     metadataPath = HAIR / "Data_HairReferenceMasks.json"
@@ -300,22 +305,32 @@ def Main():
     if oldLuminance is not None and Hash(luminancePath.read_bytes()) != old.get("luminanceAtlasSha256"):
         raise ValueError("Cached beard luminance atlas checksum changed")
     looks = {}
-    for index, (key, reference) in enumerate(references["looks"].items()):
+    next_full, next_half = 0, 0
+    for key, reference in references["looks"].items():
+        compact = reference.get("compactTile", False)
+        if compact and reference["beard"].get("enabled", True):
+            raise ValueError(f"{key}: compact tile reserved for scalp-only references")
+        index = full_tiles + next_half//2 if compact else next_full
+        width = TILE_SIZE//2 if compact else TILE_SIZE
+        pos = (index % ATLAS_COLUMNS * TILE_SIZE + (next_half % 2)*width*compact,
+               index // ATLAS_COLUMNS * TILE_SIZE)
+        next_half += int(compact)
+        next_full += int(not compact)
         cached = old.get("looks", {}).get(key)
         if oldAtlas is not None and SameCoverageInputs(cached, reference) and (not reference["beard"].get("referenceLuminance") or oldLuminance is not None):
             x, y, w, h = cached["tile"]
             tile = oldAtlas.crop(tuple(round(value) for value in (x*oldAtlas.width, y*oldAtlas.height, (x+w)*oldAtlas.width, (y+h)*oldAtlas.height)))
             luminance = oldLuminance.crop(tuple(round(value) for value in (x*oldLuminance.width, y*oldLuminance.height, (x+w)*oldLuminance.width, (y+h)*oldLuminance.height))) if oldLuminance is not None else Image.new("L", (TILE_SIZE,TILE_SIZE))
             looks[key] = dict(cached)
-            looks[key]["tile"] = [(index % ATLAS_COLUMNS)/ATLAS_COLUMNS, (index // ATLAS_COLUMNS)/atlasRows, 1/ATLAS_COLUMNS, 1/atlasRows]
             print(f"{key}: verified unchanged coverage reused", flush=True)
         else:
-            tile, looks[key], luminance = Bake(reference, index, atlasRows)
+            tile, looks[key], luminance = Bake(reference)
             print(f"{key}: original-reference coverage baked", flush=True)
         looks[key]["beardEnabled"] = reference["beard"].get("enabled", True)
-        atlas.paste(tile.convert("RGB"), ((index % ATLAS_COLUMNS)*TILE_SIZE, (index // ATLAS_COLUMNS)*TILE_SIZE))
+        looks[key]["tile"] = [pos[0]/atlas.width, pos[1]/atlas.height, width/atlas.width, TILE_SIZE/atlas.height]
+        atlas.paste(tile.convert("RGB").resize((width,TILE_SIZE), Image.Resampling.LANCZOS), pos)
         if reference["beard"].get("referenceLuminance"):
-            luminanceAtlas.paste(luminance.convert("RGB"), ((index % ATLAS_COLUMNS)*TILE_SIZE, (index // ATLAS_COLUMNS)*TILE_SIZE))
+            luminanceAtlas.paste(luminance.convert("RGB"), pos)
     atlas.save(atlas_path, optimize=True)
     luminanceAtlas.save(luminancePath, optimize=True)
     definition_text = (HAIR / "Data_HairReferences.json").read_text(encoding='utf8')

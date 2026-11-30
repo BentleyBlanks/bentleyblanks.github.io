@@ -72,7 +72,7 @@ export const XBOT_CHARACTERS = Object.freeze({
     }) }),
   // 二丫 Dirty：用户下载的六部件绑骨版，恢复原 1.30 米尺寸并合并为游戏图集。
   erya: Object.freeze({ name: "二丫", file: "./Model/Character/Model_ErYa.glb", hipsScale: 0.6258, heightM: 1.30, ownMaterial: true,
-    report: "./Model/Character/Data_ErYa.json",
+    report: "./Model/Character/Data_ErYa.json", groom: "./Hair/Grooms/Groom_Game_ErYa.bin",
     clipOverrides: Object.freeze({
       "Animation_Mixamo_UnarmedRunForward_V1.glb": "./Animation/ErYa/Animation_ErYa_UnarmedRunForward_V1.glb",
       "Animation_Mixamo_KneelingIdle_V1.glb": "./Animation/ErYa/Animation_ErYa_KneelingIdle_V1.glb",
@@ -87,9 +87,9 @@ export const XBOT_CHARACTERS = Object.freeze({
       "Derived/Animation_XBot_InterpreterFlee.glb": "./Animation/Interpreter/Animation_Interpreter_Flee.glb",
       "Derived/Animation_XBot_InterpreterShotStagger.glb": "./Animation/Interpreter/Animation_Interpreter_ShotStagger.glb",
     }) }),
-  // 田嫂：用户的 V6 绑骨件合入 V7 左右鞋修正，按成年女性 1.65 米等比转换，采用光头外观。
+  // 田嫂：V6 绑骨件合入 V7 左右鞋修正，按 1.65 米等比转换，发髻随头骨。
   tianSao: Object.freeze({ name: "田嫂", file: "./Model/Character/Model_TianSao.glb", hipsScale: 0.8499, heightM: 1.65, ownMaterial: true,
-    report: "./Model/Character/Data_TianSao.json",
+    report: "./Model/Character/Data_TianSao.json", groom: "./Hair/Grooms/Groom_Game_TianSao.bin",
     clipOverrides: Object.freeze({
       "Animation_Mixamo_NeutralIdle_V1.glb": "./Animation/TianSao/Animation_TianSao_NeutralIdle_V1.glb",
       "Animation_Mixamo_LookingAround_V2.glb": "./Animation/TianSao/Animation_TianSao_LookingAround_V2.glb",

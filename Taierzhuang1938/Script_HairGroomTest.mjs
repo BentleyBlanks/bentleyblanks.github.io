@@ -186,9 +186,9 @@ for (const g of manifest.grooms) {
             `${g.id}: ${part} has normalized weights for each root/vertex`);
         }
       }
-      const ear = H.earCut, measured = heads[entry.head].ear;
+      const ear = H.earCut, measured = entry.gameEar || heads[entry.head].ear;
       Check(!!ear && ear.yMin === measured.yMin && ear.yMax === measured.yMax
-        && ear.halfWidth === measured.halfWidth && ear.front < ear.back
+        && ear.halfWidth === measured.halfWidth && ear.innerWidth === measured.innerWidth && ear.front < ear.back
         && [ear.centerX, ear.centerZ, ear.front, ear.back].every(Number.isFinite),
       `${g.id}：运行时耳廓裁剪基于本人头模量尺`);
     } else Check(!H.earCut, `${g.id}：展示样本不施加游戏耳廓裁剪`);
@@ -197,18 +197,18 @@ for (const g of manifest.grooms) {
     let finite = true; for (const v of guides) if (!Number.isFinite(v)) { finite = false; break; }
     Check(finite, `${g.id}：导向发丝坐标都是有限数`);
     if (entry.referenceLook) {
-      const measured = heads[entry.head], ear = measured.ear, look = references.looks[entry.referenceLook];
+      const measured = heads[entry.head], ear = entry.gameEar || measured.ear, look = references.looks[entry.referenceLook];
       const centerX = look.landmarks?.centerX ?? measured.centerX ?? 0;
       const zc = ((look.landmarks?.glabella?.[2] ?? measured.glabella[2]) + measured.skullBack) * .5;
       const measuredZc = (measured.glabella[2] + measured.skullBack) * .5;
       const angle = z => Math.atan2(ear.halfWidth, -(z - measuredZc)) * 180 / Math.PI;
-      const front = angle(ear.zFront) - 4, back = angle(ear.zBack) + 6;
+      const front = (ear.front ?? angle(ear.zFront)) - 4, back = (ear.back ?? angle(ear.zBack)) + 6;
       const factor = look.hair.hairline?.earMaskHalfWidth ?? entry.hairOverrides?.hairline?.earMaskHalfWidth
         ?? styles.hair[entry.hair].hairline.earMaskHalfWidth ?? .8;
       const OnEar = (x, y, z, widthFactor, topMargin) => {
         const phi = Math.atan2(Math.abs(x - centerX), -(z - zc)) * 180 / Math.PI;
         return phi > front && phi < back && y > ear.yMin - .006 && y < ear.yMax + topMargin
-          && Math.abs(x - centerX) > ear.halfWidth * widthFactor;
+          && Math.abs(x - centerX) > (ear.innerWidth ?? ear.halfWidth * widthFactor);
       };
       let earRoots = 0;
       for (let i = 0; i < G; i++) if (OnEar(guides[4 * i * K], guides[4 * i * K + 1], guides[4 * i * K + 2], factor, .006)) earRoots++;
@@ -263,6 +263,14 @@ for (const g of manifest.grooms) {
       if (pos && idx) CheckIndex(`${g.id} ${part}`, idx, pos.length / 3);
     }
     const braid = references.looks[entry.referenceLook]?.hair?.braid;
+    const bun = references.looks[entry.referenceLook]?.hair?.bun;
+    Check(!!H.bun === !!bun, `${g.id}：低发髻与本人三视图配方一致`);
+    if (bun) {
+      const pos = sec('hairBunPos'), idx = sec('hairBunIndex'), box = header.sections.hairBunPos?.quant;
+      Check(pos && idx && H.bun.triangles === idx.length/3 && box.max[2] > heads[entry.head].skullBack + .02,
+        `${g.id}：发髻从后脑凸出并保持独立轮廓`);
+      if (pos && idx) CheckIndex(`${g.id} hairBun`, idx, pos.length / 3);
+    }
     Check(!!H.braid === !!braid, `${g.id}：长辫与本人三视图配方一致`);
     if (braid) {
       const pos = sec('hairBraidPos'), idx = sec('hairBraidIndex');

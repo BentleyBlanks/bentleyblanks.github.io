@@ -113,7 +113,8 @@ assert.equal(XBOT_CAST_CHARACTERS.tiansao, "tianSao", "田嫂使用专属绑骨�
 assert.equal(XBotLook({ faction: "civilian", castId: "tiansao" }).key, "tiansao");
 assert.equal(XBotLook({ faction: "civilian", unitId: "TianSao" }).key, "tiansao");
 assert.equal(XBOT_CHARACTERS.tianSao.heightM, 1.65);
-assert.equal(XBOT_CHARACTERS.tianSao.groom, undefined, "田嫂采用用户确认的光头外观");
+assert.equal(XBOT_CHARACTERS.tianSao.groom, "./Hair/Grooms/Groom_Game_TianSao.bin", "田嫂使用原定妆的低发髻");
+assert.equal(XBOT_CHARACTERS.erya.groom, "./Hair/Grooms/Groom_Game_ErYa.bin", "二丫使用原定妆的齐耳短发");
 const tianSaoReport = JSON.parse(fs.readFileSync(path.join(here, XBOT_CHARACTERS.tianSao.report), "utf8"));
 assert.equal(tianSaoReport.preparation.restoredGeometry, "V7 shoes");
 assert.equal(tianSaoReport.preparation.skinWeightsUnchanged, true);

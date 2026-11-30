@@ -38,6 +38,8 @@ HEADS = {
     "SoldierC":  {"name": "日军士兵C", "src": "12_日军士兵C/bald man bust 3d model.glb"},
     "AzumaShiro": {"name": "东史郎", "src": "13_东史郎/bald man 3d model.glb"},
     "Interpreter": {"name": "翻译", "src": "16_翻译/tripo_convert_5da2338f-4861-4513-961c-bce86690937e.glb"},
+    "ErYa":    {"name": "二丫", "src": "25_二丫/拆件模型/风尘与战损/tripo_convert_c74919d4-d7a4-41bf-9c71-beea75b72095.glb", "heightM": 0.191},
+    "TianSao": {"name": "田嫂", "src": "24_田嫂/拆件模型/原造型/Model_TianSao_HeadBald.glb", "heightM": 0.219},
 }
 
 

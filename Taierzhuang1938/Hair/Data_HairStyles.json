@@ -783,6 +783,8 @@
   }
  },
  "grooms": [
+  { "id": "ErYa_Cast", "head": "ErYa", "hair": "LongStraight", "beard": null, "row": "newCast", "label": "二丫（个人参考）", "referenceLook": "ErYa" },
+  { "id": "TianSao_Cast", "head": "TianSao", "hair": "LongStraight", "beard": null, "row": "newCast", "label": "田嫂（个人参考）", "referenceLook": "TianSao" },
   {
    "id": "Shunzi_Cast",
    "head": "Shunzi",
@@ -1008,6 +1010,10 @@
   }
  ],
  "gameGrooms": [
+  { "id": "Game_ErYa", "head": "ErYa", "labHead": "ErYa", "model": "Model/Character/Model_ErYa.glb",
+    "hairRootFit": "headSurface", "hair": "LongStraight", "beard": null, "label": "二丫（游戏挂接）", "referenceLook": "ErYa" },
+  { "id": "Game_TianSao", "head": "TianSao", "labHead": "TianSao", "model": "Model/Character/Model_TianSao.glb",
+    "hairRootFit": "headSurface", "hair": "LongStraight", "beard": null, "label": "田嫂（游戏挂接）", "referenceLook": "TianSao" },
   {
    "id": "Game_HeYoutian",
    "hairRootFit": "headSurface",
@@ -1140,6 +1146,8 @@
   },
   {
    "id": "Game_TaniHisao",
+   "capBridge": true,
+   "gameEar": { "front": 121, "back": 144, "yMin": 0.178, "yMax": 0.244, "halfWidth": 0.095, "innerWidth": 0.079 },
    "beardFit": { "mouth": [0.0008, 0.169], "noseBase": [-0.0104, 0.1986], "chin": [0.0104, 0.1002], "mouthHalfWidth": 0.0335, "rollDegrees": 7.5 },
    "hairRootFit": "headSurface",
    "capFringe": true,
@@ -1153,6 +1161,8 @@
   },
   {
    "id": "Game_JapaneseSoldierC",
+   "capBridge": true,
+   "gameEar": { "front": 109, "back": 132, "yMin": 0.237, "yMax": 0.285, "halfWidth": 0.103, "innerWidth": 0.084 },
    "beardFit": { "mouth": [-0.0058, 0.193], "noseBase": [-0.0074, 0.221], "chin": [-0.0042, 0.141], "mouthHalfWidth": 0.028, "rollDegrees": 0 },
    "hairRootFit": "headSurface",
    "capFringe": true,

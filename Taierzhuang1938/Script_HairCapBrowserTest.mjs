@@ -29,6 +29,15 @@ function SkinFraction(data, info, [x0, x1, y0, y1]) {
   }
   return skin / count;
 }
+
+function ChangedFraction([withLayer, withoutLayer], [x0,y0,x1,y1], threshold) {
+  let changed = 0;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const i = (1280*y+x)*3;
+    if ([0,1,2].some(c => Math.abs(withLayer[i+c]-withoutLayer[i+c]) > threshold)) changed++;
+  }
+  return changed / ((x1-x0)*(y1-y0));
+}
 try {
   await page.goto(`${base}/Taierzhuang1938/AdvancedTools/Tool_MixamoAnimationPreview.html?who=luo`, { waitUntil: 'load', timeout: 180000 });
   await page.waitForFunction(() => window.__preview?.hair?.asset.id === 'Game_SquadLeaderLuo' && window.__preview?.action, null, { timeout: 180000 });
@@ -141,14 +150,45 @@ try {
     ['cheek', 480, 420, 610, 575, 0, .02],
     ['ear', 716, 357, 777, 423, 0, .08],
   ]) {
-    let changed = 0;
-    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-      const i = (1280*y+x)*3;
-      if ([0,1,2].some(c => Math.abs(skinSamples[0][i+c]-skinSamples[1][i+c]) > 10)) changed++;
-    }
-    const fraction = changed / ((x1-x0)*(y1-y0));
+    const fraction = ChangedFraction(skinSamples, [x0,y0,x1,y1], 10);
     assert.ok(fraction >= min && fraction <= max, `Donggua ${region}: changed pixel fraction ${fraction}`);
     measurements.push({ view: 'Donggua_' + region, changedFraction: fraction });
+  }
+  for (const [key, yaw, region, min, max] of [
+    ['oldGeng', .95, [554,321,620,388], 0, .04],
+    ['ijaC', 1.1, [743,345,807,370], .72, 1],
+    ['taniHisao', 1.1, [750,331,776,342], .72, 1],
+  ]) {
+    await page.locator('#who').selectOption(key, { force: true });
+    await page.waitForFunction(key => window.__preview.hair?.root.name === 'Hair_' + key, key);
+    await page.evaluate(async yaw => {
+      const T = await import('three'), p = window.__preview;
+      await p.SelectFile('Animation_Mixamo_NeutralIdle_V1.glb');
+      const scrub = document.querySelector('#scrub');
+      scrub.value = 0; scrub.dispatchEvent(new Event('input'));
+      p.character.updateMatrixWorld(true);
+      const h = p.hair;
+      h.SetLod('strands'); h.Update(1, p.camera, p.renderer);
+      document.querySelector('#follow').checked = false;
+      p.orbit.pan.set(0,0,0);
+      p.orbit.target.fromArray(h.asset.header.portrait.center).applyMatrix4(h.root.matrixWorld);
+      const direction = new T.Vector3(0,0,-1).transformDirection(h.root.matrixWorld);
+      p.orbit.yaw = Math.atan2(direction.x,direction.z)+yaw;
+      p.orbit.dist = .57; p.orbit.pitch = .01;
+    }, yaw);
+    const samples = [];
+    for (const visible of [true, false]) {
+      await page.evaluate(({ key, visible }) => {
+        const hair = window.__preview.hair;
+        if (key === 'oldGeng') hair.meshes.scalp.material.visible = visible;
+        else hair.root.visible = visible;
+        return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      }, { key, visible });
+      samples.push(await sharp(await page.screenshot()).removeAlpha().raw().toBuffer());
+    }
+    const fraction = ChangedFraction(samples, region, 14);
+    assert.ok(fraction >= min && fraction <= max, `${key}: cheek or temple changed pixel fraction ${fraction}`);
+    measurements.push({ view: key + '_sidePatch', changedFraction: fraction });
   }
   assert.deepEqual(errors, []);
   assert.deepEqual(failedRequests, []);

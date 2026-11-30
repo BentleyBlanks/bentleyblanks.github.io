@@ -472,7 +472,7 @@ export const testDefs = {
   LiuWencaiCharacterBrowserTest: { file: "Script_LiuWencaiCharacterBrowserTest.mjs", timeoutMs: 600000, desc: "刘文财 Dirty V1：共用骨架、代表动作逐帧、头帽刚性、净面短发和实际场景角色" },
   LiuWencaiEncounterBrowserTest: { file: "Script_LiuWencaiEncounterBrowserTest.mjs", timeoutMs: 600000, desc: "刘文财战损版在正常遭遇 Play 入口的角色映射、实际蒙皮网格和高画质渲染" },
   InterpreterCharacterBrowserTest: { file: "Script_InterpreterCharacterBrowserTest.mjs", timeoutMs: 600000, desc: "翻译 V6：短发挂件、十条动作逐帧蒙皮、骨长、腕部和第一关实际角色与试玩" },
-  TianSaoCharacterBrowserTest: { file: "Script_TianSaoCharacterBrowserTest.mjs", timeoutMs: 600000, desc: "田嫂：光头、V7 左右鞋、六条动作贴地、独立转头与场景角色加载" },
+  TianSaoCharacterBrowserTest: { file: "Script_TianSaoCharacterBrowserTest.mjs", timeoutMs: 600000, desc: "田嫂：低发髻、V7 左右鞋、六条动作贴地、独立转头与场景角色加载" },
   JapaneseSoldierYiBrowserTest: { file: "Script_JapaneseSoldierYiBrowserTest.mjs", timeoutMs: 600000, desc: "日兵乙 V2：65 骨真实蒙皮、17 条代表性动作逐帧、贴地与握枪、正背面及护颈布/手部 720p 取证" },
   JapaneseSoldierCBrowserTest: { file: "Script_JapaneseSoldierCBrowserTest.mjs", timeoutMs: 600000, desc: "日军士兵C V4：65骨蒙皮、代表动作逐帧、头帽与手脚近景、普通日军实际混用" },
   EditorBlockoutPrevizPlanTest: { file: "Script_EditorBlockoutPrevizPlanTest.mjs", desc: "白盒编辑器预演（§14）：校验器正反例、演员键到达时刻与阶跃字段、镜头 eye / from-look 采样、提交的 previz 文件过校验（纯 Node，秒级）" },

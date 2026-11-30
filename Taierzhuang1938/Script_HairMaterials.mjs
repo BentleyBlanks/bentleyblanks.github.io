@@ -402,7 +402,7 @@ vec2 ReferenceHairDetail(vec3 p) {
 const GLSL_EAR_CUT = /* glsl */`
 uniform float uEarCutEnabled;
 uniform vec4 uEarCutAnglesY;
-uniform vec3 uEarCutCenterWidth;
+uniform vec4 uEarCutCenterWidth;
 float HairEarKeep(vec3 p) {
   if (uEarCutEnabled < 0.5) return 1.0;
   float side = abs(p.x - uEarCutCenterWidth.x);
@@ -411,7 +411,9 @@ float HairEarKeep(vec3 p) {
     * (1.0 - smoothstep(uEarCutAnglesY.y - 2.0, uEarCutAnglesY.y + 8.0, phi));
   float height = smoothstep(uEarCutAnglesY.z - 0.01, uEarCutAnglesY.z + 0.003, p.y)
     * (1.0 - smoothstep(uEarCutAnglesY.w - 0.003, uEarCutAnglesY.w + 0.012, p.y));
-  float outer = smoothstep(uEarCutCenterWidth.z * 0.58, uEarCutCenterWidth.z * 0.82, side);
+  float outer = uEarCutCenterWidth.w > 0.0
+    ? smoothstep(uEarCutCenterWidth.w, uEarCutCenterWidth.w + .007, side)
+    : smoothstep(uEarCutCenterWidth.z * 0.58, uEarCutCenterWidth.z * 0.82, side);
   return 1.0 - azimuth * height * outer;
 }
 `;
@@ -837,10 +839,10 @@ function ColorUniforms(color) {
   return { uMelanin: { value: color.melanin }, uRedness: { value: color.redness }, uGray: { value: color.gray ?? 0 } };
 }
 function EarCutUniforms(part) {
-  const ear = part.header?.earCut;
+  const ear = part.header?.drapeOverEar ? null : part.header?.earCut;
   return { uEarCutEnabled: { value: ear ? 1 : 0 },
     uEarCutAnglesY: { value: new THREE.Vector4(ear?.front ?? 0, ear?.back ?? 0, ear?.yMin ?? 0, ear?.yMax ?? 0) },
-    uEarCutCenterWidth: { value: new THREE.Vector3(ear?.centerX ?? 0, ear?.centerZ ?? 0, ear?.halfWidth ?? 0) } };
+    uEarCutCenterWidth: { value: new THREE.Vector4(ear?.centerX ?? 0, ear?.centerZ ?? 0, ear?.halfWidth ?? 0, ear?.innerWidth ?? 0) } };
 }
 function ReferenceFrontUniforms(center) {
   return {

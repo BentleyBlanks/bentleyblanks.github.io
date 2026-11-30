@@ -6,7 +6,7 @@
 
 准备阶段逐字节核对鞋子以外的顶点与下载件的蒙皮权重，转换报告保存实际输入哈希和映射误差。转换器随后采用共用 65 骨架，并为下颌到头颅整理 Head 权重及颈根过渡，浏览器通过独立转头检查实际蒙皮。
 
-游戏模型为 `Model/Character/Model_TianSao.glb`，38,256 三角面，三张 4K 内嵌 WebP 贴图。游戏成年女性身高默认取 1.65 米，采用整体等比换算。胯高比为 0.8499。模型外观为光头。
+游戏模型为 `Model/Character/Model_TianSao.glb`，38,256 三角面，三张 4K 内嵌 WebP 贴图。游戏成年女性身高默认取 1.65 米，采用整体等比换算。胯高比为 0.8499。底模为光头，游戏按原定妆图和三视图挂接低发髻。
 
 ## 角色入口
 
@@ -25,7 +25,7 @@ node Taierzhuang1938/Script_TestRunner.mjs --profile=prepush --domain-only=tianS
 
 `Script_BakeTianSaoContacts.mjs` 重采样站立待机、张望和坐姿的骨盆高度，按实际蒙皮最低点修正贴地。派生件由 `clipOverrides` 供动作预览和场景共用，记录见 `Animation/TianSao/Data_TianSaoContacts.json`。
 
-`XBotCharactersTest` 核对完整骨架、绑定姿势、权重、下颌刚性与动作来源哈希。`ModelFacingTest` 用鞋子顶点云核对源 +Z 和角色 -Z 桥接。`TianSaoCharacterBrowserTest` 覆盖六条动作、左右独立转头、光头外观、场景加载与试玩。
+`XBotCharactersTest` 核对完整骨架、绑定姿势、权重、下颌刚性与动作来源哈希。`ModelFacingTest` 用鞋子顶点云核对源 +Z 和角色 -Z 桥接。`TianSaoCharacterBrowserTest` 覆盖六条动作、左右独立转头、低发髻挂接、场景加载与试玩。
 
 ## 创作来源
 

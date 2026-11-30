@@ -46,7 +46,7 @@ try {
   });
   assert.equal(info.bones, 65);
   assert.match(info.material, /TianSao/);
-  assert.equal(info.hair, false);
+  assert.equal(info.hair, true);
   assert.ok(info.faceVertices > 2000);
   for (const name of clips) {
     const file = `Animation_Mixamo_${name}.glb`;
@@ -164,7 +164,7 @@ try {
     T.StepFrames(8, 1 / 60, true);
     return { kit: skin.kit.key, height: skin.actor.height, hair: Boolean(skin.hair), movementRate, expectedRate, probe: skin.Probe() };
   });
-  assert.equal(game.kit, "tianSao"); assert.ok(Math.abs(game.height - 1.65) < .0001); assert.equal(game.hair, false);
+  assert.equal(game.kit, "tianSao"); assert.ok(Math.abs(game.height - 1.65) < .0001); assert.equal(game.hair, true);
   assert.ok(Math.abs(game.movementRate - game.expectedRate) < .0001);
   await Capture(page, "Scene_TianSao.jpg");
   await page.evaluate(() => window.Tengxian.Debug.Blockout.Play.Start({
