@@ -74,9 +74,9 @@ export const ENV_COMPONENTS = Object.freeze([
     type: "Ambient", label: "环境光", category: "light", icon: "◐",
     summary: "天光底子：全局 SH 探针的强度，加一盏很弱的环境底色托住最暗处。",
     params: Object.freeze([
-      P({ key: "probe", label: "天光探针", kind: "number", min: 0, max: 2, step: 0.01, default: 0.42, lerp: "log", out: "shProbeIntensity" }),
+      P({ key: "probe", label: "天光探针", kind: "number", min: 0, max: 2, step: 0.01, default: 0.08, lerp: "log", out: "shProbeIntensity" }),
       P({ key: "color", label: "底色", kind: "color", default: "#e5e2dc", out: "ambientColor" }),
-      P({ key: "intensity", label: "底色强度", kind: "number", min: 0, max: 2, step: 0.005, default: 0.18, lerp: "log", out: "ambientIntensity" }),
+      P({ key: "intensity", label: "底色强度", kind: "number", min: 0, max: 2, step: 0.005, default: 0, lerp: "log", out: "ambientIntensity" }),
     ]),
     off: Object.freeze({ probe: 0, intensity: 0 }),
   }),
@@ -84,7 +84,7 @@ export const ENV_COMPONENTS = Object.freeze([
     type: "Reflection", label: "反射", category: "reflection", icon: "◇",
     summary: "从天穹烘出的环境贴图（IBL）有多强；同一个数也乘在探针体 GI 上。",
     params: Object.freeze([
-      P({ key: "intensity", label: "环境反射", kind: "number", min: 0, max: 3, step: 0.01, default: 0.34, lerp: "log", out: "envIntensity" }),
+      P({ key: "intensity", label: "环境反射", kind: "number", min: 0, max: 3, step: 0.01, default: 0.8, lerp: "log", out: "envIntensity" }),
     ]),
     off: Object.freeze({ intensity: 0 }),
   }),

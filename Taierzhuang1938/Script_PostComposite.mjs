@@ -539,7 +539,7 @@ vec3 ApplyExposureTonemap(vec3 color, vec2 uv, float r2) {
     float evShift = relLog < 0.0
       ? min(-relLog * uLocalTonemap.x, uLocalTonemap.z)
       : -min(relLog * uLocalTonemap.y, uLocalTonemap.w);
-    float darkGuard = smoothstep(0.002, 0.025, Luma(color));
+    float darkGuard = smoothstep(0.0004, 0.006, Luma(color));
     color *= exp2(evShift * (0.45 + 0.55 * edgeGuard) * darkGuard);
   }
   // 暗视觉 Purkinje 偏移：仅极暗线性区（< 0.032）偏向视杆细胞冷银蓝，白天与中灰（0.18）精确为 0。
@@ -678,10 +678,6 @@ vec3 LensEffects(vec3 color, vec2 uv, float r2, float gradedLuma) {
     color = mix(color, vec3(.20, .012, .01) * (.3 + .7 * Luma(color)) + vec3(.02, 0.0, 0.0), blood);
   }
 
-  // 暗角：别做成一圈发灰的环，压的是亮度不是加黑纱
-  float vig = 1.0 - uVignette * smoothstep(0.02, 0.50, r2);
-  color *= vig;
-
   // 眼皮、透光、火光残影（Script_EyelidMask.EyeView）；都没有时就是原样。
   return EyeView(color, uv, uEyeClosure, uLidGlow) * (1.0 - uFade);
 }
@@ -730,6 +726,9 @@ void main() {
   color = ApplyFog(color, uv, nd);
   color += texture2D(uBloom, uv).rgb * uBloomStrength;
   color += texture2D(uGod, uv).rgb * uGodStrength;
+  // 物理前置光学渐晕（线性 HDR 域、曝光与色调映射之前；贴近 f/8–f/11 自然边缘衰减）
+  float vig = 1.0 - clamp(uVignette, 0.0, 0.95) * smoothstep(0.08, 0.60, r2);
+  color *= vig;
   color = ApplyExposureTonemap(color, uv, r2);
   float gradedLuma;
   color = ColorGrade(color, gradedLuma);
@@ -765,7 +764,7 @@ export class CompositePass {
       uLocalTonemap: { value: new THREE.Vector4(0, 0, 0, 0) },
       uPurkinje: { value: 0 },
       uBloomStrength: { value: 0.55 }, uGodStrength: { value: 0.0 },
-      uVignette: { value: 0.42 }, uAberration: { value: 0.0022 }, uChromaKeep: { value: 0 },
+      uVignette: { value: 0.18 }, uAberration: { value: 0.0022 }, uChromaKeep: { value: 0 },
       uFrame: { value: 0 }, uSaturation: { value: 0.94 }, uContrast: { value: 1.06 },
       uContrastCurve: { value: 0 }, uFilmLook: { value: 0 },
       uLift: { value: new THREE.Vector3().fromArray(GRADE_DEFAULTS.lift) },
@@ -932,7 +931,7 @@ export class CompositePass {
     U.uExposure.value = (options.exposure ?? 1.0) * (options.eyeAdapt ?? 1);
     U.uBloomStrength.value = options.bloom ?? 0.5;
     U.uGodStrength.value = ctx.godStrength;
-    U.uVignette.value = options.vignette ?? 0.42;
+    U.uVignette.value = options.vignette ?? 0.18;
     U.uAberration.value = options.aberration ?? 0.0022;
     U.uChromaKeep.value = Math.max(0, Math.min(1, options.chromaKeep || 0));
     U.uSaturation.value = options.saturation ?? 0.94;
@@ -1043,9 +1042,8 @@ export class CompositePass {
       U.uLocalTonemap.value.set(0, 0, 0, 0);
     }
     const isNight = options.skyPreset === "night" || options.skyPreset === "firstLevelNight";
-    const purkinjeValue = Number.isFinite(options.purkinje)
-      ? options.purkinje
-      : (isNight ? LOCAL_TONEMAP.nightPurkinje : LOCAL_TONEMAP.purkinje);
+    const basePurkinje = Number.isFinite(options.purkinje) ? options.purkinje : LOCAL_TONEMAP.purkinje;
+    const purkinjeValue = basePurkinje > 0 ? basePurkinje : (isNight ? LOCAL_TONEMAP.nightPurkinje : 0);
     U.uPurkinje.value = (this.pipeline.localTonemapEnabled && ctx.preset.localTonemap !== false)
       ? purkinjeValue : 0;
 

@@ -195,7 +195,7 @@ export function SkyExposureFor(skyName, anchorKey = null) {
  * 免得哪天换成内置 tonemapping 时观感突变。
  */
 export const TONEMAP_MODES = ["aces", "agx"];
-export const TONEMAP = { default: "aces" };
+export const TONEMAP = { default: "agx" };
 
 /**
  * 3D LUT 分级。
@@ -341,7 +341,7 @@ export const LOCAL_TONEMAP = {
   highlightCompress: 0.20,
   maxLiftEv: 0.55,
   maxCompressEv: 0.48,
-  purkinje: 0.22,
+  purkinje: 0,
   nightPurkinje: 0.36,
 };
 
@@ -353,7 +353,7 @@ export const LOCAL_TONEMAP = {
  *   kodak2383  Kodak 2383 经典电影印片（深青影、暖琥珀高光、饱满银盐密度）
  */
 export const FILM_LOOK_MODES = ["standard", "cod14", "bleach", "kodak2383"];
-export const FILM_LOOK = { default: "cod14" };
+export const FILM_LOOK = { default: "standard" };
 
 /**
  * 镜头光学质感与战争动态扰动（零额外全屏渲染靶，合入 CompositePass）：

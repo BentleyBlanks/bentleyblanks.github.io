@@ -16,7 +16,7 @@ import { ManagedGLTFLoader } from "../Script_ModelImports.mjs";
 import { Mulberry32 } from "../Script_Noise.mjs";
 import { SetTextureImportRenderer } from "../Script_TextureImports.mjs";
 import {
-  CreateStandardCameraPost, BuildStandardPostOptions, ApplyEditorLiteCameraProfile,
+  CAMERA_PROFILES, CreateStandardCameraPost, BuildStandardPostOptions, ApplyEditorLiteCameraProfile,
 } from "../Script_CameraProfile.mjs";
 import {
   CreateGameEnvironmentLighting, DEFAULT_ENVIRONMENT_PRESET_NAME,
@@ -629,14 +629,22 @@ export class WeaponInspectionScene {
       }
     } else if (this.channel.value !== CHANNELS.beauty) {
       // 诊断通道（法线/切线/底色/粗糙/金属/AO/反射/阴影）直接输出数值，不经标准后处理；
-      // 反射通道单独启用 editorLite ACESFilmic 映射，用完还原线性态。
+      // 反射通道沿用标准档案的色调映射（AgX 下避免 ACES Hill 硬切死黑，否则退回 editorLite），用完还原线性态。
       this.renderer.setRenderTarget(null);
       this.renderer.setClearColor(0x000000, 0);
       const savedTone = this.renderer.toneMapping;
       const savedExp = this.renderer.toneMappingExposure;
       const savedSpace = this.renderer.outputColorSpace;
       try {
-        if (this.channel.value === CHANNELS.reflection) ApplyEditorLiteCameraProfile(this.renderer);
+        if (this.channel.value === CHANNELS.reflection) {
+          if (CAMERA_PROFILES.standard.tonemap === "agx") {
+            this.renderer.toneMapping = THREE.AgXToneMapping;
+            this.renderer.toneMappingExposure = CAMERA_PROFILES.standard.exposure;
+            this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+          } else {
+            ApplyEditorLiteCameraProfile(this.renderer);
+          }
+        }
         this.renderer.render(this.scene, camera);
       } finally {
         this.renderer.toneMapping = savedTone;

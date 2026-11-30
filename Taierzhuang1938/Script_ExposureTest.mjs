@@ -124,7 +124,7 @@ async function ProbeSection(page) {
       U.uDirtStrength.value = 0;
       U.uDither.value = 0;
       U.uLutAmount.value = 0;
-      U.uTonemap.value = 0;
+      U.uTonemap.value = exposure.tonemap === "agx" ? 1 : 0;
       U.uResolution.value.set(post.width, post.height);
       U.uBloomStrength.value = 0;
       U.uGodStrength.value = 0;

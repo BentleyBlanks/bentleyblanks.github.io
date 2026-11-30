@@ -67,8 +67,8 @@ const StripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|
   const preset = ComposeEnvironment(states);
   Check(preset.profile === CAMERA_PROFILES.standard.skyPreset,
     `EnvPreset_FirstLevel @ 12:00 后期档案与 standard 基线一致（${preset.profile}）`);
-  Check(preset.lightIntensity > 0 && preset.shProbeIntensity > 0 && preset.ambientIntensity > 0 && preset.envIntensity > 0,
-    "EnvPreset_FirstLevel @ 12:00 具备完整太阳光、全局 SH、环境底色与 IBL 强度");
+  Check(preset.lightIntensity > 0 && preset.shProbeIntensity > 0 && preset.ambientIntensity >= 0 && preset.envIntensity > 0,
+    "EnvPreset_FirstLevel @ 12:00 具备完整太阳光、全局 SH、非负环境底色与物理 IBL 强度");
 }
 
 // ===========================================================================

@@ -391,17 +391,16 @@ export const SKY_PRESETS = {
     cloudDeck: { structure: 0.95, underside: 0.5, gap: 1.40, silver: 0.35,
       scale: 1.1, coverage: 0.62, softness: 0.5, warp: 0.35, shade: [0.50, 0.50, 0.52] },
     lightColor: 0xfff2df, lightIntensity: 4.6,
-    envIntensity: 0.34, shProbeIntensity: 0.42, ambientColor: 0xe5e2dc, ambientIntensity: 0.18,
+    envIntensity: 0.8, shProbeIntensity: 0.08, ambientColor: 0xe5e2dc, ambientIntensity: 0,
     fog: { density: 0.0032, falloff: 45, max: 0.72,
       sky: [0.60, 0.60, 0.59], ground: [0.45, 0.43, 0.40], sunGain: 0.08,
       desat: 0.16, flatten: 0.03,
-      // contrastCurve "soft"：对比 1.10 走幂形 S 曲线 —— 线性拉伸会把 sRGB < 0.045 整块裁成 0
-      //（掩蔽部 SB01 实拍 7–10% 的像素死黑），S 曲线在中灰斜率相同、两端只压不裁。
+      // contrastCurve "soft"：对比 1.0 下保持无硬裁渐近路径，统一物理 P1 消除三层 S 曲线叠加（AgX 单层胶片曲线）。
       // lift 归零（2026-09-28 第二轮）：出厂 lift (0.006, 0.004, 0.012) 是一层蓝紫底（G 最低、B 最高），
       // 亮画面里看不出，屋里一压暗它就成了主色 —— 灶屋全零间接光时读回还有 sRGB 13/10/23 的品红底。
       // shadow 0.45 → 0.3：暗部的冷偏再收一点，室内暗部交给暖反弹（参考暗部 R > G > B）。
       grade: { lift: [0, 0, 0], shadow: 0.3, highlight: 0.25, shadowTint: [0.93, 0.98, 1.08], contrastCurve: "soft" } },
-    exposure: 0.78, godStrength: 0, bloom: 0.04, lensFlare: 0, saturation: 0.92, contrast: 1.10,
+    exposure: 0.65, godStrength: 0, bloom: 0.04, lensFlare: 0, saturation: 0.92, contrast: 1.0,
     atmosphere: { mie: 8, rayleigh: 0.30, groundAlbedo: 0.2, sunIrradiance: 12,
       skyTint: [0.97, 0.97, 1.0], skyFloor: [0.95, 0.95, 0.92],
       aerialBlend: 0.5, aerialGain: 0.4, artGlow: 0.15 },
