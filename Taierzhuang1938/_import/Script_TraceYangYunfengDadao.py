@@ -44,6 +44,13 @@ GRIP_JOINT = (
     (164, 1256, 1271.5), (170, 1264, 1273), (176, 1273, 1278),
 )
 
+# Read along the front of the photographed guard where it laps over the blade heel.
+BLADE_SEAT = (
+    (43, 1229.5), (48, 1225.5), (55, 1218.8), (64, 1215.7),
+    (75, 1212.0), (88, 1209.3), (101, 1208.3), (119, 1207.6),
+    (135, 1206.6), (146, 1206.8), (154, 1207.9), (162, 1211.3),
+    (168, 1214.9), (174, 1221.1),
+)
 
 def ReadReference(source):
     with Image.open(source) as image:
@@ -78,12 +85,29 @@ def PartMasks(photo):
     }
 
 
-def GripJointRegion(shape, frame, joint, margin=0):
-    if not joint:
-        return np.zeros(shape, dtype=bool)
+def RegisteredGrid(shape, frame):
     y, x = np.indices(shape, dtype=np.float32)
     u = x * frame["cos"] + y * frame["sin"]
     v = -x * frame["sin"] + y * frame["cos"]
+    return u, v
+
+
+def SeatBladeMasks(masks, frame, seat):
+    if not seat:
+        return
+    u, v = RegisteredGrid(masks["Blade"].shape, frame)
+    across, leading = np.asarray(seat).T
+    region = (masks["Blade"] | masks["Guard"]) & (v >= across[0]) & (v <= across[-1]) & (u >= 1194) & (u < 1244)
+    seam = np.interp(v, across, leading)
+    masks["Blade"][region] = u[region] < seam[region]
+    masks["Guard"][region] = ~masks["Blade"][region]
+    return region
+
+
+def GripJointRegion(shape, frame, joint, margin=0):
+    if not joint:
+        return np.zeros(shape, dtype=bool)
+    u, v = RegisteredGrid(shape, frame)
     positions, steel, _ = np.asarray(joint).T
     border = np.interp(v, positions, steel)
     return (v >= positions[0]) & (v <= positions[-1]) & (u >= border - margin)
@@ -240,13 +264,22 @@ def Fit(source):
     photo = ReadReference(source)
     masks = PartMasks(photo)
     frame, atlas = Register(masks)
+    bladeSeat = SeatBladeMasks(masks, frame, BLADE_SEAT)
     silhouette = np.logical_or.reduce(list(masks.values()))
     # Keep a small overlap at the fittings without growing the outer silhouette.
     kernel = np.ones((5, 5), np.uint8)
     joined = {name: silhouette & (cv2.dilate(np.uint8(part), kernel) > 0) for name, part in masks.items()}
+    # Keep the blade's buried overlap, but stop the exposed guard at the traced seam.
+    joined["Guard"] &= ~(bladeSeat & masks["Blade"])
     joined["Guard"] &= ~GripJointRegion(photo.shape[:2], frame, GRIP_JOINT)
     blade = PlateSamples(joined["Blade"], .82, (20, 16))
     blade["loops"][0] = CleanBladeOutline(blade["loops"][0])
+    across, leading = np.asarray(BLADE_SEAT).T
+    for v in range(57, 160, 14):
+        u = float(np.interp(v, across, leading)) - 3.8
+        x = frame["cos"] * u - frame["sin"] * v
+        y = frame["sin"] * u + frame["cos"] * v
+        blade["surface"].append([x, y, 4.1])
     return {
         "reference": {"sha256": hashlib.sha256(source.read_bytes()).hexdigest(), "width": 1700, "height": 872},
         "frame": frame,
@@ -257,6 +290,7 @@ def Fit(source):
             "Pommel": RefineFitting(PlateSamples(joined["Pommel"], .63, (7, 8)), 1.22, .39),
         },
         "grip": GripRows(joined["Grip"], frame, atlas),
+        "bladeSeat": BLADE_SEAT,
         "gripJoint": GRIP_JOINT,
         "clothLaps": CLOTH_LAPS,
     }, masks

@@ -12,7 +12,8 @@ from PIL import Image, ImageOps
 from scipy.ndimage import distance_transform_edt, gaussian_filter
 
 from Script_BakeDadaoPbr import BASE_SIZE, DATA_SIZE, LUMA, PackStrips, Smoothstep
-from Script_TraceYangYunfengDadao import DEFAULT_FIT, GripJointRegion, PartMasks, ReadReference, ROOT
+from Script_TraceYangYunfengDadao import (DEFAULT_FIT, GripJointRegion, PartMasks, ReadReference,
+                                        RegisteredGrid, ROOT, SeatBladeMasks)
 
 sys.path.insert(0, str(ROOT / "_blender"))
 from Script_YangYunfengDadaoUv import (BLADE_FACE, FACES, GRIP, RIMS, FaceBounds, GripJointEdges,
@@ -108,7 +109,7 @@ def SteelShade(luma):
     return .567 + .58 * np.clip(luma - .49, -.32, .28)
 
 
-def BladeSteel(color, u, v, steel, field, ambient, factor):
+def BladeSteel(color, u, v, steel, field, ambient, factor, hasBladeSeat):
     neutral = Patina(color)
     luma = neutral @ LUMA
     low = gaussian_filter(luma, (3.8 * factor, 7.2 * factor))
@@ -126,6 +127,11 @@ def BladeSteel(color, u, v, steel, field, ambient, factor):
     tint = SteelShade(low) + .49 * marks + .31 * pitRim + (.77 + .36 * wear) * grit + 2.45 * abrasion - .041 * pit
     base = tint[..., None] * (1.014, 1, .969) + .25 * np.clip(neutral - luma[..., None], -.10, .10)
     if factor > 1:
+        if hasBladeSeat:
+            # Match the darker, warmer tarnish next to the guard under the registered studio light.
+            heel = Smoothstep(1132, 1176, u)
+            base *= 1 - heel[..., None] * (.107, .153, .23)
+            base += heel[..., None] * .19 * np.clip(marks[..., None], -.11, .11)
         return (np.clip(base, 0, 1),)
 
     groove, tracePit = SteelCavities(luma)
@@ -165,7 +171,7 @@ def BladeAtlas(photo, labels, fit, steel, field, geometry, factor):
         mask = masks[strip]
         ambient = geometry[strip * 256 + 20:strip * 256 + 236, 16:1008, 0].astype(np.float32) / 255
         if strip == 0:
-            maps = BladeSteel(broad, u, v, steelLuma, field, ambient, factor)
+            maps = BladeSteel(broad, u, v, steelLuma, field, ambient, factor, "bladeSeat" in fit)
             if factor > 1:
                 mask = np.repeat(np.repeat(mask, factor, axis=0), factor, axis=1)
             for atlas, tile in zip(atlases, Pad(maps, FILLS[:1] if factor > 1 else FILLS[1:], mask, factor)):
@@ -229,10 +235,7 @@ def ClothLaps(fit, u, v):
 def GripJointPalette(fit, photo):
     if "gripJoint" not in fit:
         return None
-    frame = fit["frame"]
-    y, x = np.indices(photo.shape[:2], dtype=np.float32)
-    u = x * frame["cos"] + y * frame["sin"]
-    v = -x * frame["sin"] + y * frame["cos"]
+    u, v = RegisteredGrid(photo.shape[:2], fit["frame"])
     steel, wrap = GripJointEdges(fit, v)
     r, g, b = np.moveaxis(photo.astype(np.float32) / 255, -1, 0)
     strip = (v >= 61) & (v <= 153) & (u > steel + 1) & (u < wrap - 1)
@@ -534,6 +537,7 @@ def Bake(reference, fitFile, textileSource, diffuseFit, out, aoSource=GEOMETRY_A
     photo = ReadReference(reference)
     collarColor = GripJointPalette(fit, photo)
     masks = PartMasks(photo)
+    SeatBladeMasks(masks, fit["frame"], fit.get("bladeSeat"))
     transfer = masks["Guard"] & GripJointRegion(photo.shape[:2], fit["frame"], fit.get("gripJoint"))
     masks["Guard"] &= ~transfer
     masks["Grip"] |= transfer

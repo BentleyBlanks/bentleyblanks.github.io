@@ -14,7 +14,7 @@ from mathutils.geometry import delaunay_2d_cdt
 
 from TzmCore import AUTHORED_NORMAL_LAYER, Node
 from Script_YangYunfengDadaoUv import (BLADE_FACE, FACES, GRIP, RIMS, RIM_DEPTH, AtlasUv,
-                                    ClosestOnRim, FaceBounds, GripJointEdges, GripRange, GripStart, GuardProfiles,
+                                    BladeSeatEdge, ClosestOnRim, FaceBounds, GripJointEdges, GripRange, GripStart, GuardProfiles,
                                     PhotoPosition, Plane, RimPaths)
 
 
@@ -239,6 +239,13 @@ def BuildPlate(fit, name):
             t = min(1, max(0, (AcrossBlade(u, v, outline) - .71) / .22))
             # Preserve the engine's +Y visual edge orientation and the photo projection.
             depths[i] *= 1 - .84 * t * t * (3 - 2 * t)
+            if "bladeSeat" in fit and 45 < v < 173 and u > 1184:
+                distance = u - BladeSeatEdge(fit, v)
+                transition = min(1., max(0., (distance + 13) / 8))
+                across = min(1., (v - 45) / 10, (173 - v) / 12)
+                # Keep the blade face level at the join, then tuck its end below the steel lip.
+                floor = 4.52 * (1 - .46 * t) - .66 * max(0., distance)
+                depths[i] += across * transition * max(0., floor - depths[i])
     elif name == "Pommel":
         aperture = [Plane(frame, *p) for loop in fit["parts"][name]["loops"][1:] for p in loop]
         left, right = min(u for u, _ in aperture), max(u for u, _ in aperture)

@@ -44,6 +44,11 @@ def GripJointEdges(fit, across):
     return np.interp(across, positions, steel), np.interp(across, positions, fabric)
 
 
+def BladeSeatEdge(fit, across):
+    stations, leading = np.asarray(fit["bladeSeat"]).T
+    return np.interp(across, stations, leading)
+
+
 def GripStart(fit):
     end = max(Plane(fit["frame"], *point)[0] for point in fit["parts"]["Guard"]["loops"][0])
     return next(i for i, row in enumerate(fit["grip"]) if row[0] > end + 3)
@@ -104,6 +109,14 @@ def GuardProfiles(fit):
             seat = np.clip((points[:, 0] - 1250) / 10, 0, 1)
         bearing = .59 * shoulder * seat
         flat = np.maximum(.31 * (1 - curl), bearing)
+        if "bladeSeat" in fit and not index:
+            joint = BladeSeatEdge(fit, across)
+            section = np.clip((across - 43) / 10, 0, 1) * np.clip((174 - across) / 12, 0, 1)
+            lip = section * (1 - np.clip(np.abs(points[:, 0] - joint) / 4, 0, 1))
+            # Lay the lip flatter at the blade so its roll blends into the heel.
+            flat *= 1 - .92 * lip
+            radius *= 1 + .19 * lip
+            depth *= 1 - .13 * lip
         bend = np.maximum(0, (np.abs(angles) - flat) / (np.pi / 2 - flat)) * (np.pi / 2)
         inset = radius * (1 - np.cos(bend))
         uv = points[None, :] + inward[None, :] * inset[..., None]

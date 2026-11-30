@@ -16,44 +16,44 @@
       "file": "Texture_DadaoBase.webp",
       "width": 2048,
       "height": 2048,
-      "bytes": 234602,
-      "sha256": "dd5188639c418d43d332a6001a647bdd260d71a5690041c7d5e2c4f0a73399d7"
+      "bytes": 234654,
+      "sha256": "53c56216d8018c4e458383ee2774fb71b979036189e522c81909b78325be6b31"
     },
     {
       "channel": "Normal",
       "file": "Texture_DadaoNormal.webp",
       "width": 1024,
       "height": 1024,
-      "bytes": 208788,
-      "sha256": "2b35cf1ec7ef7f2a08aecd33bc3d0bf64eab17acd140236f871131a08e165d95"
+      "bytes": 208248,
+      "sha256": "6ababa35716dac0b942e4796565b0e13a075bb31c0a2d0144e4e671764af3bb2"
     },
     {
       "channel": "Orm",
       "file": "Texture_DadaoOrm.webp",
       "width": 1024,
       "height": 1024,
-      "bytes": 161992,
-      "sha256": "af93f1332a1010d076a9d6aba7cfbeb22b009289f552e679aa4deeda89ad9b29"
+      "bytes": 162678,
+      "sha256": "f53111a94d1512c5b5c7f1b9674ac392b22be43eda95d010cef87d39f3a2ebdc"
     }
   ],
-  "totalBytes": 605382,
+  "totalBytes": 605580,
   "metrics": {
     "meanSrgb": [
-      0.5425,
-      0.4811,
-      0.4393
+      0.5422,
+      0.4806,
+      0.4385
     ],
-    "luma": 0.4877,
-    "lumaStd": 0.1061,
-    "sat": 0.1903,
+    "luma": 0.4871,
+    "lumaStd": 0.1058,
+    "sat": 0.1913,
     "clipLow": 0.0,
     "clipHigh": 0.0,
-    "lowFreq": 0.1338,
-    "seam": 0.0068,
-    "interior": 0.008,
-    "seamRatio": 0.858,
+    "lowFreq": 0.1329,
+    "seam": 0.007,
+    "interior": 0.0081,
+    "seamRatio": 0.865,
     "border": 0.0,
-    "swing": 0.1038,
+    "swing": 0.1068,
     "texelsPerMeter": null
   },
   "gateProblems": []

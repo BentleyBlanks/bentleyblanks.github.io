@@ -422,6 +422,8 @@
 
 ## 条目
 
+- **川军大刀刀根与护手交接（2026-11-30）**。按照片重描刀根入护手的弧线，收平接缝附近的刀根表面，校准暖灰氧化色。成品 9,910 三角。 [材质与模型重建记录](../_import/Reference/SichuanDadao/Data_SichuanDadaoReferences.md)
+
 - **川军大刀接口对照（2026-11-30）**。用同投影复核钢沿和布柄接口，从原照取样深绿窄带，补第一道浅布斜搭接及钢面的暖灰斑驳。成品 9,822 三角。 [材质与模型重建记录](../_import/Reference/SichuanDadao/Data_SichuanDadaoReferences.md)
 
 - **川军大刀首圈布带（2026-11-30）**。按杨云峰原照分别追踪钢沿和第一圈浅布的边界，重建深色底布与隆起搭接，重烘接触遮蔽。4K 外观与法线研究图归档在 Blender 素材目录。成品 9,822 三角。 [材质与模型重建记录](../_import/Reference/SichuanDadao/Data_SichuanDadaoReferences.md)
