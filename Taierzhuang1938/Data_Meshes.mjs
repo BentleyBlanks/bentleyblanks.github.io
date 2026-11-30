@@ -179,10 +179,10 @@ export const MESHES = {
   },
   Dadao: {
     file: "Model_Dadao.tzm.json", category: "weapon",
-    version: "yangyunfeng-dadao-material-refine-20261128",
-    triangles: 9896, meshBlocks: 1, nodes: 5, joints: 0,
+    version: "yangyunfeng-dadao-guard-curls-20261130",
+    triangles: 9854, meshBlocks: 1, nodes: 5, joints: 0,
     materials: ["dadao"], mounts: ["muzzle", "gripR", "gripL"],
-    span: [0.02690, 0.14825, 0.90008], lengthM: 0.900, bladeM: 0.599,
+    span: [0.02690, 0.14802, 0.90008], lengthM: 0.900, bladeM: 0.599,
     draws: { high: 1, medium: 1, low: 1 },
     note: "按确认的杨云峰大刀加宽参考图重建刀头孔、卷护手、布柄和红线尾环。"
       + "资料与游戏复原见 _import/Reference/SichuanDadao/。",

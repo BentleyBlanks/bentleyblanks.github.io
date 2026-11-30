@@ -14,7 +14,7 @@ from mathutils.geometry import delaunay_2d_cdt
 
 from TzmCore import AUTHORED_NORMAL_LAYER, Node
 from Script_YangYunfengDadaoUv import (BLADE_FACE, FACES, GRIP, RIMS, RIM_DEPTH, AtlasUv,
-                                    ClosestOnRim, FaceBounds, GripRange, PhotoPosition, Plane, RimPaths)
+                                    ClosestOnRim, FaceBounds, GripRange, GuardProfiles, PhotoPosition, Plane, RimPaths)
 
 
 FIT_FILE = Path(__file__).with_name("Data_YangYunfengDadaoFit.json")
@@ -85,7 +85,7 @@ def TriangulatePlate(part):
 
 def PlateDepth(part, distance):
     # Rounded, shaded exterior surfaces for the prop's oblique views.
-    border, volume, fade = {"Blade": (2.3, 7.0, 8.5), "Guard": (4.6, 13.5, 9.5), "Pommel": (5.8, 21, 17)}[part]
+    border, volume, fade = {"Blade": (2.3, 7.0, 8.5), "Pommel": (5.8, 21, 17)}[part]
     return border + volume * (1 - math.exp(-distance / fade)) ** .72
 
 
@@ -172,6 +172,59 @@ def FittingUv(mesh, fit, name, rim):
             loop[layer].uv = AtlasUv(RIMS[name][index], station, width)
 
 
+def BuildGuard(fit):
+    frame = fit["frame"]
+    left, right, top, bottom = FaceBounds(fit, "Guard")
+    profiles = tuple(GuardProfiles(fit))
+    shoulder = [profile[-1, :, :2].tolist() for _, profile in profiles]
+    source = [(u, v, relief) for x, y, relief in fit["parts"]["Guard"]["surface"] for u, v in [Plane(frame, x, y)]]
+    coordinates, shell, relief = TriangulatePlate({"loops": shoulder, "surface": source})
+    borderDepth = {tuple(Vector((u, v))): depth for _, profile in profiles for u, v, depth in profile[-1]}
+
+    mesh = bmesh.new()
+    front, back = {}, {}
+    for i in sorted({index for face in shell for index in face}):
+        u, v = coordinates[i]
+        span = max(0., relief[i] - 4.5)
+        end = max(0., min(1., (73 - min(v - top, bottom - v)) / 34))
+        crown = 6.35 + 10.25 * (1 - math.exp(-span / 10)) ** 1.27
+        depth = borderDepth.get((u, v), crown * (1 - .22 * end) + 1.55 * end)
+        front[(u, v)] = mesh.verts.new(World(frame, u, v, depth))
+        back[(u, v)] = mesh.verts.new(World(frame, u, v, -depth))
+
+    uv = mesh.loops.layers.uv.new()
+    for side in (front, back):
+        for triangle in shell:
+            points = [tuple(coordinates[i]) for i in triangle]
+            face = mesh.faces.new([side[point] for point in (reversed(points) if side is front else points)])
+            face.smooth = True
+            for loop in face.loops:
+                u, v, _ = PhotoPosition(frame, loop.vert.co)
+                loop[uv].uv = AtlasUv(FACES["Guard"], (u - left) / (right - left), (v - top) / (bottom - top))
+
+    # The perforated bar and both curls share the same welded boundary loop.
+    # Six cross sections roll the thick edge into the face while keeping the bores open.
+    for (length, profile), cap, chart in zip(profiles, shoulder, RIMS["Guard"]):
+        rings = [[back[tuple(Vector(point))] for point in cap]]
+        rings.extend([mesh.verts.new(World(frame, u, v, depth)) for u, v, depth in row] for row in profile[1:-1])
+        rings.append([front[tuple(Vector(point))] for point in cap])
+        for depthIndex, (lower, upper) in enumerate(zip(rings, rings[1:])):
+            for i in range(len(cap)):
+                j = (i + 1) % len(cap)
+                vertices = (lower[i], lower[j], upper[j], upper[i])
+                face = mesh.faces.new(vertices)
+                face.smooth = True
+                a, b = length[i] / length[-1], length[i + 1] / length[-1]
+                uvByVert = dict(zip(vertices, ((a, depthIndex / 6), (b, depthIndex / 6),
+                                               (b, (depthIndex + 1) / 6), (a, (depthIndex + 1) / 6))))
+                for loop in face.loops:
+                    loop[uv].uv = AtlasUv(chart, *uvByVert[loop.vert])
+    bmesh.ops.recalc_face_normals(mesh, faces=list(mesh.faces))
+    mesh.normal_update()
+    StoreCornerNormals(mesh)
+    return mesh
+
+
 def BuildPlate(fit, name):
     coordinates, shell, relief = TriangulatePlate(fit["parts"][name])
     mesh = bmesh.new()
@@ -213,7 +266,7 @@ def BuildPlate(fit, name):
         SmoothBladeWall(mesh, wall)
     else:
         bmesh.ops.recalc_face_normals(mesh, faces=list(mesh.faces))
-        rim = RoundFitting(mesh, wall, frame["scale"], 2 if name == "Guard" else 1)
+        rim = RoundFitting(mesh, wall, frame["scale"], 1)
         FittingUv(mesh, fit, name, rim)
         StoreCornerNormals(mesh)
     return mesh
@@ -256,16 +309,14 @@ def SeatUpperGrip(mesh, fit, section, profile, guard):
     surface = BVHTree.FromBMesh(guard)
     origin, towards = .12, Vector((-1, 0, 0))
     rows = []
-    # The wrap stays compressed through the guard's rounded rear edge. It
-    # regains its oval cross section over the exposed length of the collar.
-    for offset, width, depthScale in ((-9.0, .88, .32), (-4.0, .97, .24), (0, 1, .145),
-                                       (2.7, 1, .24), (7.8, 1, .49)):
+    # Taper the same cloth body out of the guard over the entire visible collar.
+    for offset, width, depthScale in ((-9., .91, .24), (-4., .98, .17), (-.68, 1, .085),
+                                      (.27, 1, .20), (.66, 1, .54)):
         row = []
         for side, depth in section:
             v = center + radius * width * side
             edge = GuardBack(outline, v)
-            out = min(1, (first - edge - .95) / 7.8)
-            u = edge + offset * (out if offset > 0 else 1)
+            u = edge + offset * (first - edge if offset > 0 else 1)
             x, y, z = World(frame, u, v, .34 * radius * depth * depthScale)
             hit = surface.ray_cast(Vector((origin, y, z)), towards, 2 * origin)[0]
             if hit is not None:
@@ -370,7 +421,7 @@ def ReadFit():
 def BuildParts(fit=None):
     if fit is None:
         fit = ReadFit()
-    guard = BuildPlate(fit, "Guard")
+    guard = BuildGuard(fit)
     return [("Blade", BuildPlate(fit, "Blade")), ("Guard", guard),
             ("Grip", BuildGrip(fit, guard)), ("Pommel", BuildPlate(fit, "Pommel"))]
 

@@ -15,7 +15,7 @@ from Script_BakeDadaoPbr import BASE_SIZE, DATA_SIZE, LUMA, PackStrips, Smoothst
 from Script_TraceYangYunfengDadao import DEFAULT_FIT, PartMasks, ReadReference, ROOT
 
 sys.path.insert(0, str(ROOT / "_blender"))
-from Script_YangYunfengDadaoUv import BLADE_FACE, FACES, GRIP, RIMS, FaceBounds, GripRange, Plane, RimPaths
+from Script_YangYunfengDadaoUv import BLADE_FACE, FACES, GRIP, RIMS, FaceBounds, GripRange, GuardProfiles, Plane, RimPaths
 
 
 REFERENCE = ROOT / "_import/Reference/SichuanDadao"
@@ -319,26 +319,41 @@ def RedYarn(fit, u, v, color, swatch, factor, side=None):
     return base, height * dyed + 1.95 * linenDetail * (1 - dyed), 1 - dyed * (1 - yarnAo), roughness, np.zeros_like(u)
 
 
-def GuardSteel(fit, v, color, steel, factor, side=None):
-    height, width = color.shape[:2]
-    swatch = Sample(steel, (width, height), (.57 if side is None else .38, .44)) @ LUMA
-    grain = gaussian_filter(swatch, .52 * factor) - gaussian_filter(swatch, 2.2 * factor)
-    pits = Smoothstep(.012, .105, np.minimum(Valley(swatch, 0, factor), Valley(swatch, 1, factor)))
+def GuardPhoto(photo, mask):
+    r, g, b = np.moveaxis(photo.astype(np.float32) / 255, -1, 0)
+    cloth = ((r - b > .125) & (r - g > .035) & (g - b > .058)) | ((g - r > .017) & (g - b > .065))
+    steel = PartColor(photo, mask & ~cloth)
+    # Reconstruct the contact strip from adjacent metal. Nearest-pixel dilation
+    # alone stretches narrow photographic marks across the wrapped cloth.
+    region = cv2.dilate(np.uint8(mask & cloth), np.ones((7, 7), np.uint8))
+    repaired = cv2.inpaint(np.uint8(np.clip(np.rint(steel * 255), 0, 255)), region, 5, cv2.INPAINT_NS)
+    blend = gaussian_filter(region.astype(np.float32), 1.5)[..., None]
+    filtered = gaussian_filter(repaired.astype(np.float32) / 255, (1.8, 1.8, 0))
+    return steel + blend * (filtered - steel)
+
+
+def GuardSteel(fit, u, v, depth, color, swatch, factor):
+    steel, field = swatch
+    surface = Remap(steel, 628 + 4.7 * (u - 1240) + 1.53 * v + 1.7 * depth, 412 + 2.82 * v + depth)
+    polish = Remap(field, 780 + 5.8 * (u - 1240) + .95 * v + 2.3 * depth, 277 + 3.6 * v + 1.1 * depth)
+    grain = gaussian_filter(surface, .51 * factor) - gaussian_filter(surface, 2.45 * factor)
+    stroke = gaussian_filter(polish, (.55 * factor, 1.6 * factor)) - gaussian_filter(polish, 2.8 * factor)
+    pits = Smoothstep(.019, .135, gaussian_filter(surface, 2.4 * factor) - surface)
     color = Patina(color)
     luma = color @ LUMA
     _, _, top, bottom = FaceBounds(fit, "Guard")
     curl = 1 - Smoothstep(39, 72, np.minimum(v - top, bottom - v))
     smooth = gaussian_filter(luma, (.9 * factor, 2.1 * factor))
     # Match the shoulders of each curl to its wall and remove photographed glints before lighting.
-    match = .20 + .69 * curl if side is None else .76 + .13 * curl
-    tone = .395 + .62 * np.clip(smooth - .395, -.26, .28)
-    base = color + match[..., None] * (tone[..., None] * (1.046, 1, .950) - color)
-    base += (.76 * grain - .044 * pits)[..., None]
-    rust = 1 - Smoothstep(.28, .60, luma + .49 * grain)
-    surfaceHeight = .91 * grain - .36 * pits
-    if side is None:
-        surfaceHeight += .65 * (gaussian_filter(luma, .60 * factor) - gaussian_filter(luma, 2.5 * factor))
-    return base, surfaceHeight, 1 - .24 * pits, .46 + .22 * rust - .24 * grain, .91 - .30 * rust
+    highlight = .485 + .40 * np.clip(smooth - .46, -.25, .27)
+    tone = luma + (.15 + .71 * curl) * (highlight - luma)
+    tone += .63 * grain + .97 * stroke - .032 * pits
+    base = tone[..., None] * (1.019, 1, .974)
+    oxidation = 1 - Smoothstep(.24, .59, smooth + .35 * stroke)
+    surfaceHeight = .68 * grain + 1.24 * stroke - .215 * pits
+    surfaceHeight += (.38 - .29 * curl) * (gaussian_filter(luma, .61 * factor) - gaussian_filter(luma, 2.5 * factor))
+    roughness = np.clip(.37 + .25 * oxidation + .045 * pits - .65 * stroke, .35, .70)
+    return base, surfaceHeight, 1 - .13 * pits, roughness, .93 - .265 * oxidation
 
 
 def FitFace(fit, name, grid, source, swatch, factor):
@@ -347,12 +362,26 @@ def FitFace(fit, name, grid, source, swatch, factor):
     u, v = left + x * (right - left), top + y * (bottom - top)
     color = Remap(source, *PhotoMaps(fit, u, v))
     if name == "Guard":
-        return GuardSteel(fit, v, color, swatch, factor)
+        return GuardSteel(fit, u, v, 7.5, color, swatch, factor)
     return RedYarn(fit, u, v, color, swatch, factor)
 
 
 def FitRim(fit, name, pathIndex, grid, source, swatch, factor):
     station, width = grid
+    if name == "Guard":
+        length, profile = tuple(GuardProfiles(fit))[pathIndex]
+        along = station * length[-1]
+        column = np.searchsorted(length, along, side="right") - 1
+        nextColumn = (column + 1) % profile.shape[1]
+        x = ((along - length[column]) / (length[column + 1] - length[column]))[..., None]
+        elevation = width * (len(profile) - 1)
+        row = elevation.astype(int)
+        y = (elevation - row)[..., None]
+        low = profile[row, column] + x * (profile[row, nextColumn] - profile[row, column])
+        high = profile[row + 1, column] + x * (profile[row + 1, nextColumn] - profile[row + 1, column])
+        u, v, depth = np.moveaxis(low + y * (high - low), -1, 0)
+        color = Remap(source, *PhotoMaps(fit, u, v))
+        return GuardSteel(fit, u, v, np.abs(depth), color, swatch, factor)
     points, distance = tuple(RimPaths(fit, name))[pathIndex]
     a, b = np.asarray(points, dtype=np.float32), np.roll(np.asarray(points, dtype=np.float32), -1, axis=0)
     distance = np.asarray(distance, dtype=np.float32)
@@ -368,8 +397,6 @@ def FitRim(fit, name, pathIndex, grid, source, swatch, factor):
     inset = 4.5 + 2.0 * (1 - side * side)
     u, v = np.moveaxis(centre + inward * inset[..., None], -1, 0)
     color = Remap(source, *PhotoMaps(fit, u, v))
-    if name == "Guard":
-        return GuardSteel(fit, v, color, swatch, factor, side)
     # Match the yarn phase at the bevel before bending the fibres across the wall.
     u, v = np.moveaxis(centre + 1.05 * inward, -1, 0)
     return RedYarn(fit, u, v, color, swatch, factor, side)
@@ -399,14 +426,14 @@ def Finish(geometry, rect, channels, factor):
 
 
 def BakeFittings(atlases, photo, masks, fit, swatches, geometry, factor):
-    steel, linen, red = swatches
+    steel, field, linen, red = swatches
     cloth = PartColor(photo, masks["Grip"])
     tiles = Finish(geometry, GRIP, Cotton(fit, Grid(GRIP, factor), cloth, linen, factor), factor)
     for atlas, tile in zip(atlases, tiles):
         Place(atlas, GRIP, tile, factor, periodic=0)
 
-    for name, swatch in (("Guard", steel), ("Pommel", (red, linen))):
-        source = PartColor(photo, masks[name])
+    for name, swatch in (("Guard", (steel, field)), ("Pommel", (red, linen))):
+        source = GuardPhoto(photo, masks[name]) if name == "Guard" else PartColor(photo, masks[name])
         rect = FACES[name]
         face = FitFace(fit, name, Grid(rect, factor), source, swatch, factor)
         for atlas, tile in zip(atlases, Finish(geometry, rect, face, factor)):
@@ -470,7 +497,7 @@ def Bake(reference, fitFile, textileSource, diffuseFit, out, aoSource=GEOMETRY_A
         w, h = image.size
         linen = np.asarray(image.convert("RGB").crop((26, 14, round(w * .639), h - 14)), dtype=np.float32) / 255
         red = np.asarray(image.convert("RGB").crop((round(w * .691), 14, w - 24, h - 14)), dtype=np.float32) / 255
-    swatches = (steel, linen, red)
+    swatches = (np.asarray(steel, dtype=np.float32) @ LUMA / 255, field, linen, red)
     with Image.open(aoSource) as image:
         if image.size != (DATA_SIZE, DATA_SIZE):
             raise ValueError("The geometry AO must have the same resolution as ORM")

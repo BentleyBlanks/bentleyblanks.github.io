@@ -3,16 +3,18 @@
 from itertools import accumulate
 import math
 
+import numpy as np
+
 
 ATLAS_SIZE = 1024
 BLADE_FACE = (16, 20, 992, 216)
 GRIP = (16, 276, 608, 216)
 FACES = {"Guard": (640, 276, 128, 216), "Pommel": (784, 276, 224, 216)}
 RIMS = {
-    "Guard": ((716, 532, 284, 54), (716, 603, 134, 43), (866, 603, 134, 43), (716, 663, 284, 53)),
+    "Guard": ((716, 532, 284, 54), (716, 603, 232, 43), (716, 663, 232, 53)),
     "Pommel": ((716, 788, 284, 54), (716, 859, 134, 47), (866, 859, 134, 47)),
 }
-RIM_DEPTH = {"Guard": 7, "Pommel": 8}
+RIM_DEPTH = {"Pommel": 8}
 
 
 def Plane(frame, x, y):
@@ -47,6 +49,47 @@ def RimPaths(fit, name):
         contour = contour[first:] + contour[:first]
         lengths = [math.dist(a, b) for a, b in zip(contour, contour[1:] + contour[:1])]
         yield contour, [0, *accumulate(lengths)]
+
+
+def GuardProfiles(fit):
+    paths = tuple(RimPaths(fit, "Guard"))
+    contours = [np.asarray(points) for points, _ in paths]
+    starts = np.concatenate(contours)
+    edges = np.concatenate([np.roll(points, -1, axis=0) - points for points in contours])
+    groups = np.repeat(np.arange(len(contours)), [len(points) for points in contours])
+    _, _, top, bottom = FaceBounds(fit, "Guard")
+    angles = np.linspace(-np.pi / 2, np.pi / 2, 7)[:, None]
+    for index, ((_, stations), points) in enumerate(zip(paths, contours)):
+        forward = np.roll(points, -1, axis=0) - points
+        unit = forward / np.linalg.norm(forward, axis=1, keepdims=True)
+        tangent = unit + np.roll(unit, 1, axis=0)
+        tangent /= np.linalg.norm(tangent, axis=1, keepdims=True)
+        sign = np.sign(np.sum(np.linalg.det(np.stack((points, forward), axis=1)))) * (-1 if index else 1)
+        inward = tangent[:, ::-1] * (-sign, sign)
+        delta = starts[None, :] - points[:, None]
+        det = inward[:, None, 0] * edges[:, 1] - inward[:, None, 1] * edges[:, 0]
+        valid = np.abs(det) > 1e-7
+        det = np.where(valid, det, 1)
+        hit = (delta[..., 0] * edges[:, 1] - delta[..., 1] * edges[:, 0]) / det
+        station = (delta[..., 0] * inward[:, None, 1] - delta[..., 1] * inward[:, None, 0]) / det
+        span = np.min(np.where(valid & (hit > .05) & (station >= 0) & (station <= 1), hit, 28), axis=1)
+        # Two facing rims must leave room for both shoulders at a narrow neck.
+        fraction = np.clip(np.sum(delta * edges, axis=2) / np.sum(edges * edges, axis=1), 0, 1)
+        gap = np.linalg.norm(delta - fraction[..., None] * edges, axis=2)
+        nearest = np.min(np.where(groups != index, gap, 28), axis=1)
+        across = points[:, 1]
+        curl = np.clip((74 - np.minimum(across - top, bottom - across)) / 34, 0, 1)
+        radius = np.minimum(4.5 + 2.9 * curl, .36 * np.minimum(span, nearest))
+        depth = 4.55 + .40 * radius + curl
+        # Keep a narrow bearing surface under the bar where the cloth seats.
+        # The rims at either end still turn through the whole roll.
+        shoulder = np.clip((across - 28) / 5, 0, 1) * np.clip((174 - across) / 7, 0, 1)
+        bearing = .59 * shoulder * np.clip((points[:, 0] - 1250) / 10, 0, 1)
+        flat = np.maximum(.31 * (1 - curl), bearing)
+        bend = np.maximum(0, (np.abs(angles) - flat) / (np.pi / 2 - flat)) * (np.pi / 2)
+        inset = radius * (1 - np.cos(bend))
+        uv = points[None, :] + inward[None, :] * inset[..., None]
+        yield np.asarray(stations), np.dstack((uv, np.sin(angles) * depth))
 
 
 def ClosestOnRim(u, v, path):

@@ -177,6 +177,26 @@ def RefineFitting(part, sigma, tolerance):
     return part
 
 
+def SmoothGuardLoops(part, frame):
+    for index, outline in enumerate(part["loops"]):
+        samples, step = SampleOutline(np.asarray(outline, dtype=np.float64))
+        sigma = 2.6 if index else 2.35
+        radius = math.ceil(3.5 * sigma / step)
+        border = np.pad(samples, ((radius, radius), (0, 0)), mode="wrap")
+        curve = cv2.GaussianBlur(border, (1, 2 * radius + 1), 0, sigmaY=sigma / step)[radius:-radius]
+        closed = np.vstack((curve, curve[0]))
+        weights = np.linalg.norm(np.diff(closed, axis=0), axis=1)
+        if not index:
+            across = -curve[:, 0] * frame["sin"] + curve[:, 1] * frame["cos"]
+            nearEnd = np.minimum(across - across.min(), across.max() - across)
+            # The outside silhouette needs more samples on the two small turns than on the straight bar.
+            weights *= .72 + .70 * np.clip((81 - nearEnd) / 58, 0, 1)
+        length = np.r_[0, np.cumsum(weights)]
+        positions = np.linspace(0, length[-1], 26 if index else 95, endpoint=False)
+        part["loops"][index] = np.stack([np.interp(positions, length, axis) for axis in closed.T], axis=1).round(6).tolist()
+    return part
+
+
 def GripRows(mask, frame, atlas):
     sine, cosine = frame["sin"], frame["cos"]
     u = np.arange(atlas["left"], atlas["right"] + 1, dtype=np.float32)
@@ -210,7 +230,7 @@ def Fit(source):
         "atlas": atlas,
         "parts": {
             "Blade": blade,
-            "Guard": RefineFitting(PlateSamples(joined["Guard"], .65, (7, 8)), 1.13, .31),
+            "Guard": SmoothGuardLoops(PlateSamples(joined["Guard"], .49, (12, 10), minHole=15), frame),
             "Pommel": RefineFitting(PlateSamples(joined["Pommel"], .63, (7, 8)), 1.22, .39),
         },
         "grip": GripRows(joined["Grip"], frame, atlas),

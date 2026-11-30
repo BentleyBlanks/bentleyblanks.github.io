@@ -1,6 +1,6 @@
 {
   "generator": "audit",
-  "date": "2026-11-28",
+  "date": "2026-11-30",
   "name": "Dadao",
   "preset": null,
   "source": null,
@@ -16,44 +16,44 @@
       "file": "Texture_DadaoBase.webp",
       "width": 2048,
       "height": 2048,
-      "bytes": 231108,
-      "sha256": "1466221b82df9cdf2058460d5d8d388f6edc72e8ae745b445695da73a668e6ba"
+      "bytes": 231744,
+      "sha256": "9ce17cc8c49d556cea0564f7171b703cca6950dae0b782b66b81be1937d3cbc5"
     },
     {
       "channel": "Normal",
       "file": "Texture_DadaoNormal.webp",
       "width": 1024,
       "height": 1024,
-      "bytes": 198310,
-      "sha256": "c90adcd03bda64f17e33c8c68767fea58f9e8c7cd94aec566c4f4a8bcd4d9aeb"
+      "bytes": 209378,
+      "sha256": "0bd13429b4150f3e6c2e23a0cd0a735c7a6af462d21a19aa90cc68592705e9db"
     },
     {
       "channel": "Orm",
       "file": "Texture_DadaoOrm.webp",
       "width": 1024,
       "height": 1024,
-      "bytes": 161304,
-      "sha256": "53cd74f9676f1ce62b8618f40c309ac287649239d4b21ab538dd466c3b5d164d"
+      "bytes": 162102,
+      "sha256": "07945f8fb473e2725cd79318677f0ce6abad7c67b65ad52c8f8d13cc10617ab6"
     }
   ],
-  "totalBytes": 590722,
+  "totalBytes": 603224,
   "metrics": {
     "meanSrgb": [
-      0.5398,
-      0.4772,
-      0.4357
+      0.5432,
+      0.4818,
+      0.4413
     ],
-    "luma": 0.4842,
-    "lumaStd": 0.1104,
-    "sat": 0.1928,
+    "luma": 0.4888,
+    "lumaStd": 0.1057,
+    "sat": 0.1877,
     "clipLow": 0.0,
     "clipHigh": 0.0,
-    "lowFreq": 0.1407,
+    "lowFreq": 0.1314,
     "seam": 0.0068,
-    "interior": 0.0078,
-    "seamRatio": 0.881,
+    "interior": 0.0077,
+    "seamRatio": 0.887,
     "border": 0.0,
-    "swing": 0.0918,
+    "swing": 0.0883,
     "texelsPerMeter": null
   },
   "gateProblems": []

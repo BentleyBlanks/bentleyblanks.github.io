@@ -544,7 +544,7 @@ export const TEXTURE_MANIFEST = Object.freeze([
     bake: "_import/Script_BakeYangYunfengDadaoPbr.py",
     bakeRecord: "_import/TextureBakes/Texture_Dadao.json",
     source: { provider: "openaiImageApi", date: "2026-11-27",
-      ref: "杨云峰大刀照片提供磨痕形态、布带搭接和尾环参考。刀面按轮廓范围铺 UV，OpenAI API 钢面样片提供顺向细磨痕和点蚀，织物样片用于布柄经纬及尾环线股。接触遮蔽由 Blender 烘焙。",
+      ref: "杨云峰大刀照片提供磨痕、卷护手和织物参考。护手圆弧按网格断面连续采样锻钢，接缝处修复照片中的布料串色。OpenAI API 样片提供钢面磨纹、点蚀及织物纤维，Blender 烘焙接触遮蔽。",
       prompt: "_import/Reference/SichuanDadao/Prompt_YangYunfengTextiles.txt" },
     consumers: [{ file: "Script_Main.mjs", token: "Texture_DadaoBase" },
       { file: "AdvancedTools/Data_ToolStudioPbrSets.mjs", token: "Texture_DadaoBase" }],
