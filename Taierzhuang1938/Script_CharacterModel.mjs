@@ -1556,7 +1556,7 @@ export class LugouCharacterRig {
     if (!this.headVisible && this.bones.head) this.bones.head.scale.setScalar(0.001);
     this.speakerHead?.Apply(dt, state);
     this.facial?.Update(dt, state);
-    if (this.hair && this.headVisible && this.root.visible) {
+    if (this.hair && this.headVisible && this.root.visible && this.hair.root.visible) {
       const view = this.actor.factory.view;
       this.hair.maxLod = HAIR_QUALITY[this.actor.quality];
       this.hair.Update(dt, view.camera, view.renderer);

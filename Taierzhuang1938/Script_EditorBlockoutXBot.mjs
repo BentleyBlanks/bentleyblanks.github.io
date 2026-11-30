@@ -901,6 +901,9 @@ export class XBotSkin {
       : this.source ? this.source.headY / this.kit.headY : 0.97;
     this.hidden = [];
     this.rig.root.traverse(o => { if (o.isSkinnedMesh) { o.visible = false; this.hidden.push(o); } });
+    // 原身体自己的头发（HairGroom 是普通 Mesh，不在上面的蒙皮里）也得藏：不然原身体的头发
+    // 跟着原骨架飘在 X Bot 头上方 / 与 X Bot 的头发叠成两层哈希发丝（开场翻译头上那团黑点）。
+    this._HideRigHair();
     this.srcBones = this.source ? this.source.rest.bones.map(b => this.rig.root.getObjectByName(b.name)) : [];
     this.srcQ = this.srcBones.map(() => new THREE.Quaternion());
     this.outQ = skins.rest.bones.map(() => new THREE.Quaternion());
@@ -1078,6 +1081,7 @@ export class XBotSkin {
     const visible = actor.root.visible !== false && rig.root.visible !== false;
     this.container.visible = visible;
     for (const mesh of this.hidden) mesh.visible = false;
+    this._HideRigHair();
     // 藏起来过：再出来时没人看见它之前的样子，直接摆当前姿势（不从藏起来那一刻的姿势淡）
     if (!visible) {
       this.shownValid = false; this.blend = null; this._EndRifleSwap(); this.rifleShown = null;
@@ -2630,6 +2634,14 @@ export class XBotSkin {
     return { gripR: +right.distanceTo(palmR).toFixed(3), gripL: front ? +front.distanceTo(palmL).toFixed(3) : null };
   }
 
+  /** 原身体的 HairGroom 根节点藏起来（原身体的头发可能晚于 Attach 才建，所以每帧补一次）。 */
+  _HideRigHair() {
+    const root = this.rig.hair?.root;
+    if (!root) return;
+    root.visible = false;
+    this.hiddenRigHair = root;
+  }
+
   Dispose() {
     this._RestoreWeaponVisualOrigin();
     this._EndRifleSwap();
@@ -2640,6 +2652,7 @@ export class XBotSkin {
     this.hair?.Dispose();
     this.container.removeFromParent();
     for (const mesh of this.hidden) mesh.visible = true;
+    if (this.hiddenRigHair) { this.hiddenRigHair.visible = true; this.hiddenRigHair = null; }
     for (const a of this.attachments) {
       if (a.intended) { a.object.matrix.copy(a.intended); a.object.matrix.decompose(a.object.position, a.object.quaternion, a.object.scale); }
       if (a.slingRest) for (const [c, m] of a.slingRest) { c.matrix.copy(m); c.matrix.decompose(c.position, c.quaternion, c.scale); }
