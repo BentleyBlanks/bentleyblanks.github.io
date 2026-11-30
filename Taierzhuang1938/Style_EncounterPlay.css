@@ -29,7 +29,15 @@
 .encounterOpeningRoot[hidden]{display:none}
 .encounterOpeningRoot .boPrevizOverlay{position:absolute;inset:0;pointer-events:none}
 .encounterOpeningRoot .boPrevizBlack,.encounterOpeningRoot .boPrevizFlash{position:absolute;inset:0;opacity:0}
-.encounterOpeningRoot .boPrevizBlack{background:#000}
+.encounterOpeningRoot .boPrevizBlack{background:radial-gradient(ellipse 82% 72% at 50% 48%,#11100d 0%,#060605 56%,#010101 100%);overflow:hidden}
+.encounterOpeningRoot .boPrevizBlack::before{content:"";position:absolute;inset:-24%;opacity:0.065;pointer-events:none;background-image:repeating-radial-gradient(circle at 22% 31%,rgba(235,226,204,0.35) 0 1px,transparent 1px 4px),repeating-radial-gradient(circle at 74% 68%,rgba(210,198,176,0.28) 0 1px,transparent 1px 5px);animation:boFilmGrain 0.45s steps(3) infinite}
+.encounterOpeningRoot .boPrevizBlack::after{content:"";position:absolute;inset:-12%;pointer-events:none;background:radial-gradient(ellipse 46% 32% at 38% 58%,rgba(148,136,112,0.065) 0%,transparent 72%),radial-gradient(ellipse 40% 28% at 68% 42%,rgba(128,118,98,0.055) 0%,transparent 70%);animation:boFilmDust 14s ease-in-out infinite alternate}
+@keyframes boFilmGrain{0%{transform:translate3d(0,0,0)}33%{transform:translate3d(-1.5%,1%,0)}66%{transform:translate3d(1%,-1.2%,0)}100%{transform:translate3d(0,0,0)}}
+@keyframes boFilmDust{0%{transform:translate3d(-2%,1%,0) scale(1)}100%{transform:translate3d(2.5%,-1.5%,0) scale(1.06)}}
+.encounterOpeningRoot .boPrevizLetterboxTop,.encounterOpeningRoot .boPrevizLetterboxBottom{position:absolute;left:0;right:0;height:8.2vh;min-height:42px;max-height:84px;background:#020202;z-index:4;pointer-events:none;transition:transform 0.65s ease-out}
+.encounterOpeningRoot .boPrevizLetterboxTop{top:0;transform:translate3d(0,-100%,0)}
+.encounterOpeningRoot .boPrevizLetterboxBottom{bottom:0;transform:translate3d(0,100%,0)}
+.encounterOpeningRoot.cinemaLetterbox .boPrevizLetterboxTop,.encounterOpeningRoot.cinemaLetterbox .boPrevizLetterboxBottom{transform:translate3d(0,0,0)}
 .encounterOpeningRoot .boPrevizFlash{background:#fffdf6}
 .encounterOpeningRoot .boPrevizCredits{position:absolute;inset:0 0 185px 0;z-index:2;overflow:hidden;pointer-events:none;mask-image:linear-gradient(to bottom,transparent 0%,#000 18%,#000 82%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 18%,#000 82%,transparent 100%)}
 .encounterOpeningRoot .boPrevizCredits[hidden]{display:none}
@@ -48,6 +56,17 @@
 .encounterOpeningRoot .boPrevizCredits.filmCrawl{inset:6% 0 185px 0;mask-image:linear-gradient(to bottom,transparent 0%,#000 22%,#000 78%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 22%,#000 78%,transparent 100%);font-family:system-ui,-apple-system,"Microsoft YaHei","PingFang SC",sans-serif}
 .encounterOpeningRoot .boPrevizCredits.filmCrawl .boPrevizCreditsTrack{top:100%;width:min(720px,84vw);align-items:center;gap:18px;text-align:center;padding:0;border:none;background:none}
 .encounterOpeningRoot .boPrevizCrawlLine{color:#ece8dc;font-size:20px;font-weight:400;line-height:1.75;letter-spacing:0.08em;text-shadow:0 2px 10px rgba(0,0,0,0.85)}
+.encounterOpeningRoot .boPrevizCredits.titleCard{inset:0;mask-image:none;-webkit-mask-image:none;font-family:"Noto Serif SC","Songti SC","STSong",serif}
+.encounterOpeningRoot .boPrevizCredits.titleCard .boPrevizCreditsTrack{top:48%;width:min(780px,82vw);align-items:center;gap:0;text-align:center;padding:0;border:none;background:none}
+.encounterOpeningRoot .boPrevizCardGroup{display:flex;flex-direction:column;align-items:center;gap:16px}
+.encounterOpeningRoot .boPrevizCardTop{color:#c4bba6;font-size:15px;font-weight:400;line-height:1.4;letter-spacing:0.34em;text-shadow:0 1px 12px rgba(0,0,0,0.9)}
+.encounterOpeningRoot .boPrevizCardRule{width:116px;height:1px;background:linear-gradient(to right,transparent,rgba(218,208,186,0.52),transparent);transform-origin:center}
+.encounterOpeningRoot .boPrevizCardMain{color:#f5f1e7;font-size:29px;font-weight:500;line-height:1.45;letter-spacing:0.24em;text-shadow:0 2px 24px rgba(0,0,0,0.92)}
+.encounterOpeningRoot .boPrevizCardSub{max-width:620px;color:#dfd9ca;font-size:18px;font-weight:400;line-height:1.85;letter-spacing:0.12em;text-shadow:0 1px 14px rgba(0,0,0,0.9)}
+.encounterOpeningRoot.duringTitleCard .boPrevizSubs{bottom:calc(8.2vh + 12px);width:min(780px,78vw)}
+.encounterOpeningRoot.duringTitleCard .boPrevizSub{padding:2px 10px;background:transparent;border-left:none;color:rgba(216,210,196,0.50);font-size:13px;line-height:1.45;letter-spacing:0.05em;text-shadow:0 1px 6px rgba(0,0,0,0.9)}
+.encounterOpeningRoot.duringTitleCard .boPrevizWho{color:rgba(216,210,196,0.42);font-size:0.9em;letter-spacing:0.08em}
+.encounterOpeningRoot.duringTitleCard .boPrevizWho::after{color:rgba(216,210,196,0.28);margin-left:8px}
 .encounterOpeningRoot .boPrevizCaption{position:absolute;left:50%;bottom:168px;transform:translateX(-50%);max-width:min(760px,70vw);padding:4px 12px;color:#d6d0c0;background:#0c0d0acc;border-radius:3px;font-size:15px;line-height:1.5;text-align:center;letter-spacing:0.06em}
 .encounterOpeningRoot .boPrevizSubs{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);width:min(880px,76vw);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
 .encounterOpeningRoot .boPrevizSub{display:inline-flex;align-items:baseline;gap:10px;max-width:100%;padding:6px 16px 7px;background:#0c0d0ae0;border-left:2px solid #cdb77b;color:#f4f0e4;font-size:18px;line-height:1.5;letter-spacing:0.04em}

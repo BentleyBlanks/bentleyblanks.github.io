@@ -1288,7 +1288,9 @@ export class TimelineDirector {
     overlay.className = "boPrevizOverlay";
     this.elBlack = document.createElement("i"); this.elBlack.className = "boPrevizBlack";
     this.elFlash = document.createElement("i"); this.elFlash.className = "boPrevizFlash";
-    overlay.append(this.elBlack, this.elFlash);
+    this.elLetterboxTop = document.createElement("div"); this.elLetterboxTop.className = "boPrevizLetterboxTop";
+    this.elLetterboxBottom = document.createElement("div"); this.elLetterboxBottom.className = "boPrevizLetterboxBottom";
+    overlay.append(this.elBlack, this.elFlash, this.elLetterboxTop, this.elLetterboxBottom);
 
     this.elEyelids = document.createElement("div");
     this.elEyelids.className = "boPrevizEyelids";
@@ -1339,6 +1341,9 @@ export class TimelineDirector {
     if (!this.domBuilt) return;
     this.elFlash.style.opacity = o.flash > 0.001 ? o.flash.toFixed(3) : "0";
     this.elBlack.style.opacity = o.black > 0.001 ? o.black.toFixed(3) : "0";
+    this.root?.classList.toggle("duringTitleCard", o.black > 0.7);
+    const showLetterbox = this.active && this.doc?.mode !== "setpiece" && this.eyelid.close < 0.08;
+    this.root?.classList.toggle("cinemaLetterbox", showLetterbox);
     if (this.elCredits) {
       const cr = o.credits || null;
       if (!cr || !(cr.items?.length)) {
@@ -1346,16 +1351,50 @@ export class TimelineDirector {
       } else {
         const isBriefing = cr.layout === "briefing";
         const isFilmCrawl = cr.layout === "filmCrawl";
+        const isTitleCard = cr.layout === "titleCard";
+        const smooth01 = (x) => { const c = Math.max(0, Math.min(1, x)); return c * c * (3 - 2 * c); };
+        const easedAlpha = isTitleCard ? smooth01(cr.alpha) : cr.alpha;
         this.elCredits.hidden = false;
         this.elCredits.classList.toggle("briefing", isBriefing);
         this.elCredits.classList.toggle("filmCrawl", isFilmCrawl);
-        this.elCredits.style.opacity = cr.alpha.toFixed(3);
+        this.elCredits.classList.toggle("titleCard", isTitleCard);
+        this.elCredits.style.opacity = easedAlpha.toFixed(3);
         const renderKey = `${cr.id}:${cr.layout || "crawl"}`;
         if (this.creditsId !== renderKey) {
           this.creditsId = renderKey;
           this.elCreditsTrack.replaceChildren(...cr.items.map((item) => {
             const block = document.createElement("div");
-            if (isFilmCrawl) {
+            if (isTitleCard) {
+              block.className = "boPrevizCardGroup";
+              if (item.top) {
+                const top = document.createElement("div");
+                top.className = "boPrevizCardTop";
+                top.textContent = item.top;
+                block.append(top);
+              }
+              if (item.top && item.rule) {
+                const rule = document.createElement("div");
+                rule.className = "boPrevizCardRule";
+                block.append(rule);
+              }
+              if (item.main || item.text) {
+                const main = document.createElement("div");
+                main.className = "boPrevizCardMain";
+                main.textContent = item.main || item.text || "";
+                block.append(main);
+              }
+              if (!item.top && item.rule) {
+                const rule = document.createElement("div");
+                rule.className = "boPrevizCardRule";
+                block.append(rule);
+              }
+              if (item.sub) {
+                const sub = document.createElement("div");
+                sub.className = "boPrevizCardSub";
+                sub.textContent = item.sub;
+                block.append(sub);
+              }
+            } else if (isFilmCrawl) {
               block.className = "boPrevizCrawlLine";
               block.textContent = item.text || item.name || "";
             } else if (isBriefing) {
@@ -1392,8 +1431,41 @@ export class TimelineDirector {
             return block;
           }));
         }
-        // Deterministic scroll purely as a function of cr.progress (Seek-safe!)
-        if (isFilmCrawl) {
+        // Deterministic transform & staggered beat-by-beat reveal purely from cr.progress (Seek-safe!)
+        if (isTitleCard) {
+          const p = cr.progress;
+          const scale = 1 + p * 0.022;
+          this.elCreditsTrack.style.transform = `translate3d(-50%, -50%, 0) scale(${scale.toFixed(4)})`;
+          const group = this.elCreditsTrack.firstElementChild;
+          if (group) {
+            const topEl = group.querySelector(".boPrevizCardTop");
+            const ruleEl = group.querySelector(".boPrevizCardRule");
+            const mainEl = group.querySelector(".boPrevizCardMain");
+            const subEl = group.querySelector(".boPrevizCardSub");
+            const hasTop = !!topEl;
+            if (topEl) {
+              const a = smooth01(p / 0.24);
+              topEl.style.opacity = a.toFixed(3);
+              topEl.style.transform = `translate3d(0, ${((1 - a) * 6).toFixed(1)}px, 0)`;
+            }
+            if (ruleEl) {
+              const a = smooth01((p - 0.10) / 0.24);
+              ruleEl.style.opacity = a.toFixed(3);
+              ruleEl.style.transform = `scaleX(${a.toFixed(3)})`;
+            }
+            if (mainEl) {
+              const start = hasTop ? 0.16 : 0.0;
+              const a = smooth01((p - start) / 0.26);
+              mainEl.style.opacity = a.toFixed(3);
+              mainEl.style.transform = `translate3d(0, ${((1 - a) * 8).toFixed(1)}px, 0)`;
+            }
+            if (subEl) {
+              const a = smooth01((p - 0.18) / 0.28);
+              subEl.style.opacity = a.toFixed(3);
+              subEl.style.transform = `translate3d(0, ${((1 - a) * 7).toFixed(1)}px, 0)`;
+            }
+          }
+        } else if (isFilmCrawl) {
           const boxH = this.elCredits.clientHeight || 460;
           const trackH = this.elCreditsTrack.offsetHeight || 180;
           const yPx = -20 - cr.progress * (boxH + trackH - 40);
