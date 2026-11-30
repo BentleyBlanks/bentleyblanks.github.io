@@ -51,6 +51,13 @@ try {
     assert.equal(await menu.getAttribute('open'),null,'camera action closes its menu');
   }
   await page.goto(`${base}AdvancedTools/Tool_LevelFlow.html?t=424`);await page.waitForFunction(()=>window.LevelFlow, {}, {timeout:180000});
+  const startupLayout=await page.evaluate(()=>LevelFlow.Inspect().viewports);
+  assert.equal(startupLayout.count,2,'the editor opens with two viewports');
+  assert.equal(startupLayout.active,0,'the 2D battle viewport is active on startup');
+  assert.deepEqual(startupLayout.views.map(view=>view.type),['battle','scene']);
+  assert.equal(startupLayout.views[0].mode,'follow');
+  assert.equal(await page.locator('#viewportLayout').inputValue(),'2');
+  assert.equal(await page.locator('.lfViewPane:visible').count(),2);
   const terrainLoading=await page.evaluate(async()=>{
     clearInterval(encounterLoadTimer);
     const pulse={...encounterLoadPulse};
@@ -522,13 +529,13 @@ try {
   assert.deepEqual(perspectiveLandmarks.off,[]);
   assert.deepEqual(perspectiveLandmarks.on,perspectiveLandmarks.initial);
   assert.ok(perspectiveLandmarks.changed&&perspectiveLandmarks.restored,'3D scene names toggle and invalidate the background cache');
-  const initialLayout=await page.evaluate(()=>LevelFlow.Inspect().viewports);
-  assert.equal(initialLayout.count,1,'the editor opens with a single viewport');
-  assert.deepEqual(initialLayout.views.map(view=>view.type),['scene']);
-  assert.equal(await page.locator('#viewportLayout').inputValue(),'1');
-  assert.equal(await page.locator('.lfViewPane:visible').count(),1);
+  await page.selectOption('#viewportLayout','1');
+  await page.evaluate(()=>LevelFlow.SetViewType(0,'scene'));
   assert.equal(await page.locator('.lfViewFraming').count(),0,'framing actions share the top-bar camera menu');
   const cameraMenu=page.locator('.lfViewPane[data-viewport="0"] .lfViewCamera');
+  await cameraMenu.locator('summary').click();
+  await cameraMenu.getByRole('button',{name:'重置镜头',exact:true}).click();
+  const initialLayout=await page.evaluate(()=>LevelFlow.Inspect().viewports);
   await cameraMenu.locator('summary').click();
   assert.deepEqual(await cameraMenu.locator('button').allTextContents(),['重置镜头','当前剧情范围','整个关卡','自动跟随','恢复默认参数']);
   const ReadCameraSettings=()=>page.evaluate(()=> {
@@ -634,7 +641,7 @@ try {
     {label:'3D',options:[['scene','Scene 自由视角'],['chase','跟拍'],['eye','玩家视线']]},
   ],'every viewport exposes only the four requested views under 2D and 3D');
   assert.ok(defaults.views.every(view=>view.mode==='manual'&&view.freeCamera));
-  assert.ok(defaults.views[0].freeCamera.pitch<-0.5&&defaults.views[1].focusDistance<defaults.views[0].focusDistance/2,'the default pair provides an aerial and a near-ground Scene camera');
+  assert.ok(defaults.views[0].freeCamera.pitch<-0.5&&defaults.views[1].focusDistance<defaults.views[0].focusDistance/2,'the Scene reset presets provide aerial and near-ground cameras');
   const sceneBefore=await page.evaluate(()=>LevelFlow.Inspect());
   await FrameViewport(1,'follow');
   const sceneFollowing=await page.evaluate(()=>LevelFlow.Inspect());

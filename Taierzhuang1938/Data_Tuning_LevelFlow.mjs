@@ -59,9 +59,9 @@ export const FLOW_FIELD_COLORS = {
   sandy: "#bfb193",
 };
 
-// Screenshot reference supplied by the user on 2026-11-13.
+// Editor startup views and Scene camera reset presets by viewport.
 export const FLOW_DEFAULT_VIEWS = [
-  {type:"scene", distance:48, yaw:-2.6, pitch:-0.72, lookHeight:0.8},
+  {type:"battle", distance:48, yaw:-2.6, pitch:-0.72, lookHeight:0.8},
   {type:"scene", distance:6, yaw:-1.5707963267948966, pitch:-0.06, lookHeight:1.6},
 ];
 

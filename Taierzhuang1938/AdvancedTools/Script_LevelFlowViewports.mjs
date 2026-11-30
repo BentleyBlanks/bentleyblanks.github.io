@@ -78,7 +78,7 @@ export class EncounterViewports {
         if(saved) Object.assign(sceneCamera,ReadSceneCamera(JSON.parse(saved)));
       } catch { /* Camera settings still work without browser storage. */ }
       const entry={index,pane,bar,canvas,select,target,legend,type,layers,layerMenu,cameraMenu,sceneCamera,
-        mode:type==="scene"?"manual":"follow",map:this.MakeView(canvas,type,sceneCamera),size:null,defaultCamera:index<2};
+        mode:type==="scene"?"manual":"follow",map:this.MakeView(canvas,type,sceneCamera),size:null,defaultCamera:type==="scene"};
       this.entries.push(entry);
       this.CreateCameraSettings(entry,cameraOptions);
       this.CreateGizmo(entry);
@@ -98,7 +98,7 @@ export class EncounterViewports {
       if(event.target.closest(".lfViewCamera, .lfViewLayers")) return;
       for(const entry of this.entries) {entry.cameraMenu.open=false;entry.layerMenu.open=false;}
     });
-    this.SetLayout(1);
+    this.SetLayout(2);
   }
 
   CreateCameraSettings(entry,container) {
