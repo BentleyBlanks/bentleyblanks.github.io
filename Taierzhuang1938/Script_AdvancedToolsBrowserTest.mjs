@@ -867,13 +867,22 @@ try {
     Check("旧摄影棚链接保留参数直达第一人称持枪检查独立窗口", true);
     await legacyFp.close();
 
-    const { page, errors } = await OpenPage(`${base}Tool_FirstPersonInspection.html?audio=0&quality=low&scale=small`);
+    const { page, errors } = await OpenPage(`${base}Tool_FirstPersonInspection.html?audio=0&quality=low&scale=small&manual=1`);
     await page.waitForFunction(() => window.FirstPersonInspection?.ready, null, { timeout: 180000 });
     await page.evaluate(() => window.FirstPersonInspection.StepFrames(4));
     const snap = await page.evaluate(() => window.FirstPersonInspection.Snapshot());
-    Check("第一人称检查独立窗口载入昼光靶场与汉阳造",
-      snap.sky === "firstLevelBattleDay" && snap.weaponId === "HanYang" && snap.ammo === 5 && snap.mode === "range",
+    Check("第一人称检查默认载入空白 Agent、晴天与汉阳造",
+      snap.scene === "agentBlank" && snap.sky === "testSceneDay" && snap.weaponId === "HanYang" && snap.ammo === 5 && snap.mode === "range",
       JSON.stringify(snap));
+    const gunMelee = await page.evaluate(() => window.FirstPersonInspection.Trigger("melee"));
+    Check("枪械不开放白刃且上刺刀可见但禁用",
+      gunMelee === false && await page.locator('[data-act="melee"]').isHidden()
+      && await page.locator("#bayonetBtn").isVisible() && await page.locator("#bayonetBtn").isDisabled());
+    await page.locator("#volumeSlider").fill("27");
+    Check("音量滑杆同步浏览器 API 和高级工具存档", await page.evaluate(() =>
+      window.FirstPersonInspection.Snapshot().volume === 0.27
+      && JSON.parse(localStorage.getItem("tengxian1938_tools_volume_v1")).volume === 0.27));
+    await page.locator("#volumeSlider").fill("0");
     // 右键禁止弹出浏览器菜单并触发开镜
     const ctxPrevented = await page.evaluate(() => {
       const ev = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 });
@@ -905,6 +914,67 @@ try {
     Check("切回靶场恢复靶场几何与默认昼光",
       backRange.snap.scene === "range" && backRange.snap.sky === "firstLevelBattleDay" && backRange.rangeVisible === true,
       JSON.stringify(backRange));
+    await page.locator('[data-scene="agentBlank"]').click();
+    await page.locator('.controls [data-mode="animation"]').click();
+    await page.locator("#animationSelect").selectOption("emptyReload");
+    await page.locator("#actionScrub").fill("38");
+    const pose = () => {
+      const { app, Snapshot } = window.FirstPersonInspection;
+      const bones = [];
+      app.vm.riggedArms.root.traverse(object => {
+        if (object.isBone) bones.push(...object.quaternion.toArray());
+      });
+      const { action, animation, paused } = Snapshot();
+      return { action, animation, paused, bones };
+    };
+    const fromSlider = await page.evaluate(pose);
+    await page.locator("#stepBackBtn").click();
+    const prev = await page.evaluate(pose);
+    await page.locator("#stepFwdBtn").click();
+    const next = await page.evaluate(pose);
+    const change = Math.max(...prev.bones.map((value, i) => Math.abs(value - fromSlider.bones[i])));
+    const error = Math.max(...next.bones.map((value, i) => Math.abs(value - fromSlider.bones[i])));
+    Check("时间轴按 60 fps 拖动和前后逐帧，回到同帧可重现骨骼姿态",
+      fromSlider.animation?.frame === 38 && fromSlider.animation.fps === 60 && fromSlider.paused
+      && prev.animation?.frame === 37 && prev.action?.t < fromSlider.action?.t
+      && next.animation?.frame === 38 && next.action?.t === fromSlider.action?.t && change > 1e-4 && error < 1e-4,
+      `相邻帧最大差 ${change}，回到同帧最大差 ${error}`);
+    if (shots) await page.screenshot({ path: path.join(shotDir, "FirstPersonAnimationTimeline.png") });
+    const playback = await page.evaluate(() => {
+      const api = window.FirstPersonInspection;
+      const end = api.Snapshot().animation.lastFrame;
+      api.SeekFrame(end - 1);
+      api.SetPlaybackSpeed(0.25);
+      api.SetPlayback(true);
+      api.StepFrames(3);
+      const slow = api.Snapshot();
+      api.StepFrames();
+      const ended = api.Snapshot();
+      api.StepAnimation(-1);
+      const rewound = api.Snapshot();
+      return { end, slow, ended, rewound };
+    });
+    Check("Agent 可慢放到末帧并在播完后继续回看",
+      playback.slow.animation?.frame === playback.end - 1 && !playback.slow.paused
+      && playback.ended.animation?.frame === playback.end && playback.ended.paused && playback.ended.ammo === 5
+      && playback.rewound.animation?.frame === playback.end - 1, JSON.stringify(playback));
+    const otherActions = await page.evaluate(() => {
+      const api = window.FirstPersonInspection;
+      const fire = api.SelectAnimation("fire");
+      const fireEnd = api.Snapshot().animation?.lastFrame;
+      api.SeekFrame(Math.floor(fireEnd / 2));
+      const inShot = api.Snapshot();
+      api.SetWeapon("Dadao");
+      const melee = api.SelectAnimation("melee");
+      api.StepAnimation(1);
+      const dadao = api.Snapshot();
+      api.SetWeapon("OfficerSwordSet");
+      return { fire, inShot, melee, dadao, sword: api.SelectAnimation("melee") };
+    });
+    Check("开火覆盖自动拉栓，白刃仅大刀可播",
+      otherActions.fire && otherActions.inShot.action?.kind === "bolt"
+      && otherActions.melee && otherActions.dadao.action?.kind === "melee" && !otherActions.sword,
+      JSON.stringify(otherActions));
     Check("第一人称独立窗口没有浏览器错误", errors.length === 0, errors.slice(0, 3).join(" | "));
     await page.close();
   }

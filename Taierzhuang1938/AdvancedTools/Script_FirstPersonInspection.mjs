@@ -29,6 +29,12 @@ const ADS_NEAR_DOF_MAX_PX = 4.5;
 const FIRE_PUNCH_DECAY_S = 0.085;
 const FIRE_PUNCH_FOV_DEG = 1.9;
 const PLAYER_BOLT_VOLUME = 0.42;
+const ANIMATION_FPS = 60;
+const FRAME_S = 1 / ANIMATION_FPS;
+const DEFAULT_SCENE = "agentBlank";
+const ANIMATION_LABELS = Object.freeze({
+  fire: "开火", bolt: "拉栓", emptyReload: "空仓换弹", tacReload: "战术换弹", melee: "白刃", throw: "投掷",
+});
 
 const WEAPON_LIGHT_BY_SKY = Object.freeze({
   testSceneDay: Object.freeze({ fill: 0.62, spec: 0.30, color: "#ffffff", ambient: 1.0, sun: 1.0 }),
@@ -98,7 +104,7 @@ function CanAction(w, action) {
   if (action === "bolt") return w.kind === "boltRifle" && !!w.boltTimeS;
   if (action === "reload") return !!w.reloadKind && !!w.reloadTimeS;
   if (action === "throw") return w.kind === "throwable";
-  if (action === "melee") return w.kind !== "throwable";
+  if (action === "melee") return w.id === "Dadao";
   if (action === "auto") return !!w.rpm && CanAction(w, "fire");
   return false;
 }
@@ -163,10 +169,10 @@ class FirstPersonInspectionApp {
     this.range = new FirstPersonRangeScene(base);
 
     // 核心状态
-    this.mode = "range"; // "range" | "bolt" | "inertia"
+    this.mode = "range"; // "range" | "animation" | "bolt" | "inertia"
     this.profile = "after"; // "before" | "after"
-    this.sceneKind = "range"; // "range" | "agentBlank"
-    this.skyName = "firstLevelBattleDay";
+    this.sceneKind = DEFAULT_SCENE;
+    this.skyName = DEFAULT_SKY_BY_SCENE[DEFAULT_SCENE];
     this.skyManual = false;
     this.hudVisible = true;
     this.view = "player"; // "player" | "inspect"
@@ -181,7 +187,6 @@ class FirstPersonInspectionApp {
     this.rmbHeld = false;
     this.lmbHeld = false;
     this.autoFire = false;
-    this.bayonetFixed = false;
     this.aimYaw = 0;
     this.aimPitch = 0;
     this.prevAimYaw = 0;
@@ -209,6 +214,9 @@ class FirstPersonInspectionApp {
     // 慢放与逐帧
     this.timeScale = 1;
     this.paused = false;
+    this.animation = null;
+    this.animationCarry = 0;
+    this.animationSampling = false;
 
     // 外部环绕相机
     this.orbit = { yaw: 0.62, pitch: 0.16, dist: 1.56, target: new THREE.Vector3(0.05, 1.48, -0.36) };
@@ -262,7 +270,7 @@ class FirstPersonInspectionApp {
 
     // URL 参数初始化
     const params = new URLSearchParams(location.search);
-    const paramScene = NormalizeSceneKind(params.get("scene")) || "range";
+    const paramScene = NormalizeSceneKind(params.get("scene")) || DEFAULT_SCENE;
     const paramSky = NormalizeSkyName(params.get("sky"));
     this.skyManual = !!paramSky;
     this.SetScene(paramScene, { preserveSky: !!paramSky });
@@ -276,8 +284,7 @@ class FirstPersonInspectionApp {
     if (paramProfile === "before" || paramProfile === "after") this.SetProfile(paramProfile, false);
 
     const paramMode = params.get("mode");
-    if (paramMode === "bolt" || paramMode === "inertia") this.SetMode(paramMode);
-    else this.SetMode("range");
+    if (!this.SetMode(paramMode)) this.SetMode("range");
 
     const paramView = params.get("view");
     if (paramView === "inspect" || paramView === "player") this.SetView(paramView);
@@ -320,7 +327,7 @@ class FirstPersonInspectionApp {
       boltFeedback: $("boltFeedback"),
       mountLabels: $("mountLabels"),
       stageHint: $("stageHint"),
-      muteToggle: $("muteToggle"),
+      volumeSlider: $("volumeSlider"),
       compareCard: $("compareCard"),
       compareCardTitle: $("compareCardTitle"),
       boltControls: $("boltControls"),
@@ -340,11 +347,16 @@ class FirstPersonInspectionApp {
       autoFireBtn: $("autoFireBtn"),
       bayonetBtn: $("bayonetBtn"),
       clearHolesBtn: $("clearHolesBtn"),
-      speedChips: $("speedChips"),
+      playbackSpeed: $("playbackSpeed"),
+      animationSelect: $("animationSelect"),
+      timelineBody: $("timelineBody"),
+      timelineRuler: $("timelineRuler"),
+      timelineClip: $("timelineClip"),
       pauseBtn: $("pauseBtn"),
+      firstFrameBtn: $("firstFrameBtn"),
       stepBackBtn: $("stepBackBtn"),
       stepFwdBtn: $("stepFwdBtn"),
-      scrubWrap: $("scrubWrap"),
+      lastFrameBtn: $("lastFrameBtn"),
       actionScrub: $("actionScrub"),
       actionStatusText: $("actionStatusText"),
     };
@@ -353,14 +365,14 @@ class FirstPersonInspectionApp {
   WireViewmodelCallbacks() {
     const audio = this.base.audio;
     this.vm.onBoltStart = (weapon) => {
-      if (!weapon?.boltCue) return;
+      if (this.animationSampling || !weapon?.boltCue) return;
       this.vm.MuzzleWorld(_boltAt);
       audio.Play(weapon.boltCue, {
         position: _boltAt.clone(), volume: PLAYER_BOLT_VOLUME, priority: true, firstPerson: true,
       });
     };
     this.vm.onBoltCue = (weapon, cue) => {
-      if (!weapon?.boltCue) return;
+      if (this.animationSampling || !weapon?.boltCue) return;
       this.vm.MuzzleWorld(_boltAt);
       audio.Play(weapon.boltCue, {
         position: _boltAt.clone(), volume: PLAYER_BOLT_VOLUME, priority: true, firstPerson: true,
@@ -374,7 +386,7 @@ class FirstPersonInspectionApp {
         this.ammo = WEAPONS[this.weaponId]?.magazine || 0;
         this.RefreshAmmoHud();
       }
-      if (event.cue) {
+      if (event.cue && !this.animationSampling) {
         audio.Play(event.cue, {
           volume: event.volume ?? 0.6,
           offset: event.offset ?? 0,
@@ -397,11 +409,15 @@ class FirstPersonInspectionApp {
   ApplyToolsVolume() {
     const level = ToolsVolumeLevel(this.toolsVolume);
     this.base.audio?.SetMasterVolume?.(level);
-    if (this.dom?.muteToggle) {
-      const muted = this.toolsVolume.muted || level <= 0.001;
-      this.dom.muteToggle.setAttribute("aria-pressed", String(muted));
-      this.dom.muteToggle.textContent = muted ? "静音" : "声音";
-    }
+    this.dom.volumeSlider.value = String(Math.round(level * 100));
+  }
+
+  SetVolume(level) {
+    if (!Number.isFinite(level)) return false;
+    this.toolsVolume = { volume: Clamp01(level), muted: false };
+    SaveToolsVolume(this.toolsVolume);
+    this.ApplyToolsVolume();
+    return true;
   }
 
   ApplySky(name, { manual = false } = {}) {
@@ -546,12 +562,7 @@ class FirstPersonInspectionApp {
     for (const btn of document.querySelectorAll("[data-sky]")) {
       btn.addEventListener("click", () => this.ApplySky(btn.dataset.sky, { manual: true }));
     }
-    // 静音开关
-    this.dom.muteToggle.addEventListener("click", () => {
-      this.toolsVolume = { ...this.toolsVolume, muted: !this.toolsVolume.muted };
-      SaveToolsVolume(this.toolsVolume);
-      this.ApplyToolsVolume();
-    });
+    this.dom.volumeSlider.addEventListener("input", () => this.SetVolume(this.dom.volumeSlider.valueAsNumber / 100));
     // 返回控制中心（由控制中心弹出时切回原窗口并关闭自己）
     const backLink = document.getElementById("controlCenter");
     backLink?.addEventListener("click", (event) => {
@@ -604,11 +615,7 @@ class FirstPersonInspectionApp {
     for (const btn of this.dom.stanceChips.querySelectorAll("[data-stance]")) {
       btn.addEventListener("click", () => this.SetStance(btn.dataset.stance));
     }
-    this.dom.adsToggleBtn.addEventListener("click", () => {
-      this.adsLocked = !this.adsLocked;
-      if (this.adsLocked && this.stancePreset === "sprint") this.stancePreset = "stand";
-      this.SyncStanceButtons();
-    });
+    this.dom.adsToggleBtn.addEventListener("click", () => this.SetAds(!this.adsLocked));
 
     // 动作按钮
     for (const btn of this.dom.actionGrid.querySelectorAll("[data-act]")) {
@@ -618,35 +625,16 @@ class FirstPersonInspectionApp {
       this.autoFire = !this.autoFire;
       this.dom.autoFireBtn.setAttribute("aria-pressed", String(this.autoFire));
     });
-    this.dom.bayonetBtn.addEventListener("click", () => {
-      this.bayonetFixed = !this.bayonetFixed;
-      this.vm.SetBayonetFixed?.(this.bayonetFixed && CanBayonet(this.weaponId));
-      this.dom.bayonetBtn.setAttribute("aria-pressed", String(this.bayonetFixed));
-    });
     this.dom.clearHolesBtn.addEventListener("click", () => this.range.ClearBulletHoles());
 
-    // 慢放与逐帧
-    for (const btn of this.dom.speedChips.querySelectorAll("[data-speed]")) {
-      btn.addEventListener("click", () => {
-        this.timeScale = parseFloat(btn.dataset.speed) || 1;
-        for (const b of this.dom.speedChips.querySelectorAll("[data-speed]")) {
-          b.setAttribute("aria-pressed", String(b === btn));
-        }
-      });
-    }
-    this.dom.pauseBtn.addEventListener("click", () => this.SetPaused(!this.paused));
-    this.dom.stepFwdBtn.addEventListener("click", () => {
-      this.SetPaused(true);
-      this.StepSimulation(1 / 60);
-    });
-    this.dom.stepBackBtn.addEventListener("click", () => {
-      this.SetPaused(true);
-      this.StepActionBackward();
-    });
-    this.dom.actionScrub.addEventListener("input", () => {
-      const t = parseFloat(this.dom.actionScrub.value);
-      if (Number.isFinite(t)) this.ScrubActiveAction(t);
-    });
+    this.dom.playbackSpeed.addEventListener("change", () => this.SetPlaybackSpeed(Number(this.dom.playbackSpeed.value)));
+    this.dom.animationSelect.addEventListener("change", () => this.SelectAnimation(this.dom.animationSelect.value));
+    this.dom.pauseBtn.addEventListener("click", () => this.SetPlayback(this.paused));
+    this.dom.firstFrameBtn.addEventListener("click", () => this.SeekFrame(0));
+    this.dom.lastFrameBtn.addEventListener("click", () => this.SeekFrame(this.animation?.lastFrame));
+    this.dom.stepFwdBtn.addEventListener("click", () => this.StepAnimation(1));
+    this.dom.stepBackBtn.addEventListener("click", () => this.StepAnimation(-1));
+    this.dom.actionScrub.addEventListener("input", () => this.SeekFrame(this.dom.actionScrub.valueAsNumber));
 
     // 鼠标在 3D 画布上的交互（对标主游戏 Script_Main：第一人称下默认移动鼠标即控视角，点击画布自动进指针锁；
     // 按住 Alt 立即释放指针锁并显示鼠标指针供操作面板，松开 Alt 或再次点画布恢复锁定；外部视角：左键环绕、右键平移、滚轮缩放）
@@ -654,6 +642,7 @@ class FirstPersonInspectionApp {
     let lastX = 0;
     let lastY = 0;
     const requestLock = () => {
+      if (this.mode === "animation" || navigator.webdriver) return;
       if (this.view !== "player" || this.altMouseFree) return;
       if (document.pointerLockElement === this.dom.canvas) return;
       try {
@@ -697,6 +686,7 @@ class FirstPersonInspectionApp {
         dragMode = e.button === 2 ? "pan" : "orbit";
         return;
       }
+      if (this.mode === "animation") return;
       if (!this.altMouseFree && document.pointerLockElement !== this.dom.canvas) {
         requestLock();
       }
@@ -717,6 +707,7 @@ class FirstPersonInspectionApp {
     });
 
     window.addEventListener("mousemove", (e) => {
+      if (this.mode === "animation" && this.view === "player") return;
       if (this.altMouseFree) {
         this.hoverAimReady = false;
         return;
@@ -792,11 +783,12 @@ class FirstPersonInspectionApp {
         return;
       }
       if (e.target.closest?.("input, select, textarea")) return;
-      if (e.code === "Tab" && this.mode !== "range") {
+      if (e.code === "Tab" && (this.mode === "bolt" || this.mode === "inertia") && e.target === this.dom.canvas) {
         e.preventDefault();
         this.SetProfile(this.profile === "after" ? "before" : "after", true);
         return;
       }
+      if (this.mode === "animation") return;
       if (e.code === "KeyR" && !e.repeat) {
         e.preventDefault();
         this.TriggerRuntimeReload();
@@ -843,7 +835,11 @@ class FirstPersonInspectionApp {
 
   // ------------------------------------------------------------------ 模式与武器
   SetMode(mode) {
-    if (mode !== "range" && mode !== "bolt" && mode !== "inertia") return false;
+    if (!["range", "animation", "bolt", "inertia"].includes(mode)) return false;
+    const wasAnimation = this.mode === "animation";
+    this.animation = null;
+    this.animationCarry = 0;
+    if (wasAnimation) this.ResetAnimationPose();
     this.mode = mode;
     // 切换模式时清空未完结动作与虚拟键位，避免跨模式残留拉栓或亮键
     this.vm.action = null;
@@ -852,11 +848,12 @@ class FirstPersonInspectionApp {
     this.reloadContext = null;
     this.virtualKeys.clear();
     this.boltCadence.Reset();
+    this.autoFire = false;
 
     for (const btn of document.querySelectorAll("[data-mode]")) {
-      btn.setAttribute("aria-selected", String(btn.dataset.mode === mode));
+      btn.setAttribute("aria-pressed", String(btn.dataset.mode === mode));
     }
-    const isCompare = mode !== "range";
+    const isCompare = mode === "bolt" || mode === "inertia";
     this.dom.abFloat.hidden = !isCompare;
     this.dom.compareCard.hidden = !isCompare;
     this.dom.boltControls.hidden = mode !== "bolt";
@@ -899,6 +896,14 @@ class FirstPersonInspectionApp {
     this.SyncStanceButtons();
     this.SyncCompareChips();
     this.SyncStageHint();
+    this.dom.lockMouseToggle.hidden = mode === "animation";
+    this.dom.keycaps.hidden = mode === "animation";
+    if (mode === "animation" && document.pointerLockElement === this.dom.canvas) document.exitPointerLock();
+    this.RefreshActionButtons();
+    if (mode === "animation") this.ResetAnimationPose();
+    this.RefreshAmmoHud();
+    this.SetPaused(mode === "animation");
+    this.RefreshAnimationChoices();
     return true;
   }
 
@@ -923,10 +928,10 @@ class FirstPersonInspectionApp {
     const w = WEAPONS[id];
     const prevRig = this.vm.riggedArms;
     this.vm.Equip(id, 0);
+    this.vm.pendingBoltAt = -1;
     this.vm.SetComparisonProfile?.(this.mode === "range" ? "after" : this.profile);
     this.ammo = w.magazine || 0;
     this.reloadContext = null;
-    this.bayonetFixed = false;
     this.vm.SetBayonetFixed?.(false);
     this.autoFire = false;
     this.recoilPitch = 0;
@@ -943,11 +948,19 @@ class FirstPersonInspectionApp {
     }
     this.dom.weaponMeta.textContent = w.magazine ? `${w.magazine} 发` : KindTag(w);
     this.RefreshActionButtons();
+    this.SyncStanceButtons();
     this.RefreshAmmoHud();
     this.SyncCompareChips();
     this.SyncReticleVisibility();
     if (this.mode === "bolt" && w.kind === "boltRifle") this.ResetBoltBench(this.boltAuto);
     else if (this.mode === "inertia") this.ResetInertiaBench();
+    if (this.mode === "animation") {
+      this.animation = null;
+      this.ResetAnimationPose();
+      this.SetPaused(true);
+      this.RefreshAnimationChoices();
+      this.RenderFrame(0);
+    }
     return true;
   }
 
@@ -1017,13 +1030,21 @@ class FirstPersonInspectionApp {
     this.stancePreset = stance;
     if (stance === "sprint") this.adsLocked = false;
     this.SyncStanceButtons();
+    this.RefreshAnimationPose();
+  }
+
+  SetAds(on) {
+    this.adsLocked = !!on && HasIronSight(this.weaponId);
+    if (this.adsLocked && this.stancePreset === "sprint") this.stancePreset = "stand";
+    this.SyncStanceButtons();
+    this.RefreshAnimationPose();
   }
 
   SyncStanceButtons() {
     for (const btn of this.dom.stanceChips.querySelectorAll("[data-stance]")) {
       btn.setAttribute("aria-pressed", String(btn.dataset.stance === this.stancePreset));
     }
-    const adsOn = this.adsLocked || this.rmbHeld;
+    const adsOn = HasIronSight(this.weaponId) && (this.adsLocked || this.rmbHeld);
     this.dom.adsToggleBtn.setAttribute("aria-pressed", String(adsOn));
   }
 
@@ -1039,6 +1060,8 @@ class FirstPersonInspectionApp {
       this.dom.stageHint.textContent = "左键扣扳机 · 右键按住瞄准 · Tab 切换改前/改后";
     } else if (this.mode === "inertia") {
       this.dom.stageHint.textContent = "WASD 移动 · Shift 冲刺 · C 蹲伏 · Tab 切换改前/改后";
+    } else if (this.mode === "animation") {
+      this.dom.stageHint.textContent = "在时间轴选择动作 · 拖动播放头逐帧检查";
     } else {
       this.dom.stageHint.textContent = "移动鼠标瞄准（点画布锁定 · 按住 Alt 呼出指针）· 左键开火 · 右键开镜 · WASD 移动 · R 换弹";
     }
@@ -1057,10 +1080,10 @@ class FirstPersonInspectionApp {
     for (const btn of this.dom.actionGrid.querySelectorAll("[data-act]")) {
       btn.hidden = !showMap[btn.dataset.act];
     }
-    this.dom.autoFireBtn.hidden = !CanAction(w, "auto");
+    this.dom.autoFireBtn.hidden = this.mode === "animation" || !CanAction(w, "auto");
     this.dom.autoFireBtn.setAttribute("aria-pressed", String(this.autoFire));
     this.dom.bayonetBtn.hidden = !CanBayonet(this.weaponId);
-    this.dom.bayonetBtn.setAttribute("aria-pressed", String(this.bayonetFixed));
+    this.dom.adsToggleBtn.disabled = !HasIronSight(this.weaponId);
   }
 
   RefreshAmmoHud() {
@@ -1084,11 +1107,18 @@ class FirstPersonInspectionApp {
     });
     const empty = this.ammo <= 0;
     this.dom.ammoText.classList.toggle("empty", empty);
-    this.dom.ammoText.textContent = empty ? "空仓 · R 换弹" : `${this.ammo} / ${mag}`;
+    this.dom.ammoText.textContent = empty
+      ? (this.mode === "animation" ? "空仓" : "空仓 · R 换弹")
+      : `${this.ammo} / ${mag}`;
   }
 
   // ------------------------------------------------------------------ 实战开火与真实装填
   TriggerAction(act) {
+    if (this.mode === "animation") return this.SelectAnimation(act) && this.SetPlayback(true);
+    return this.TriggerRuntimeAction(act);
+  }
+
+  TriggerRuntimeAction(act) {
     const w = WEAPONS[this.weaponId];
     if (!w) return false;
     if (act === "fire") return this.TryPlayerFire(true);
@@ -1100,8 +1130,8 @@ class FirstPersonInspectionApp {
     }
     if (act === "emptyReload") return this.StartReload("empty");
     if (act === "tacReload") return this.StartReload("tactical");
-    if (act === "melee") return !!this.vm.TriggerMelee();
-    if (act === "throw") return !!this.vm.TriggerThrow(1);
+    if (act === "melee") return CanAction(w, act) && !!this.vm.TriggerMelee();
+    if (act === "throw") return CanAction(w, act) && !!this.vm.TriggerThrow(1);
     return false;
   }
 
@@ -1200,31 +1230,37 @@ class FirstPersonInspectionApp {
     this.recoilYaw = Clamp(this.recoilYaw + _kick.y, -0.16, 0.16);
     this.recoilRecoverS = w.recoil?.recoverS ?? 0.4;
 
+    if (this.animation) return true;
+
     // 枪口焰、实弹弹道与靶面弹孔/钢靶受击
     this.vm.MuzzleWorld(_muzzle);
     this.camera.getWorldDirection(_aimDir);
     this.base.vfx?.MuzzleFlash?.(_muzzle, _aimDir, { scale: 1.0, player: true, kind: w.kind });
+    this.PlayShotAudio(w, _muzzle);
 
+    const hit = this.sceneKind === "agentBlank" ? null : this.range.RaycastShot(this.camera.position, _aimDir);
+    if (hit) {
+      this.base.vfx?.Impact?.(hit.point, hit.normal, hit.surface, { weaponKind: w.kind, hardSparks: hit.surface === "metal" });
+      this.base.audio?.Play?.(IMPACT_CUE[hit.surface] || "impactBrick", { position: hit.point.clone(), volume: 0.5 });
+      if (hit.targetLabel) this.FlashHitmarker();
+    }
+    return true;
+  }
+
+  PlayShotAudio(w, muzzle) {
     const audio = this.base.audio;
     const shotCue = w.shotCue || "rifleNra";
-    const shotOpts = { position: _muzzle.clone(), priority: true, firstPerson: true, weaponClass: WeaponClassOf(this.weaponId), burst: 1 };
+    const shotOpts = { position: muzzle.clone(), priority: true, firstPerson: true, weaponClass: WeaponClassOf(this.weaponId), burst: 1 };
     if (audio?.PlayGunshot) audio.PlayGunshot(shotCue, shotOpts);
     else audio?.Play?.(shotCue, shotOpts);
 
     if (w.kind === "boltRifle" && !w.boltCue) {
-      audio?.Play?.("bolt", { position: _muzzle.clone(), volume: PLAYER_BOLT_VOLUME, delay: 0.24 });
+      audio?.Play?.("bolt", { position: muzzle.clone(), volume: PLAYER_BOLT_VOLUME, delay: 0.24 });
     }
     if (!w.boltCue) {
       audio?.Play?.("shellDrop", { volume: 0.52, pan: 0.35, delay: w.kind === "boltRifle" ? 0.62 : 0.38 });
     }
 
-    const hit = this.sceneKind === "agentBlank" ? null : this.range.RaycastShot(this.camera.position, _aimDir);
-    if (hit) {
-      this.base.vfx?.Impact?.(hit.point, hit.normal, hit.surface, { weaponKind: w.kind, hardSparks: hit.surface === "metal" });
-      audio?.Play?.(IMPACT_CUE[hit.surface] || "impactBrick", { position: hit.point.clone(), volume: 0.5 });
-      if (hit.targetLabel) this.FlashHitmarker();
-    }
-    return true;
   }
 
   FlashHitmarker() {
@@ -1457,39 +1493,215 @@ class FirstPersonInspectionApp {
   // ------------------------------------------------------------------ 慢放、暂停、逐帧
   SetPaused(on) {
     this.paused = !!on;
-    this.dom.pauseBtn.setAttribute("aria-pressed", String(this.paused));
-    this.dom.pauseBtn.textContent = this.paused ? "▶ 继续" : "⏸ 暂停";
+    this.animationCarry = 0;
+    this.SyncPlaybackHud();
   }
 
-  StepActionBackward() {
-    const a = this.vm.action;
-    if (!a || !a.duration) return;
-    const prevT = Math.max(0, a.t - (1 / 60) / a.duration);
-    this.ScrubActiveAction(prevT);
+  SetPlayback(playing) {
+    const clip = this.animation;
+    if (this.mode === "animation" && !clip) return false;
+    if (playing && clip && clip.frame === clip.lastFrame) this.SeekFrame(0);
+    this.SetPaused(!playing);
+    return true;
   }
 
-  ScrubActiveAction(normT) {
-    const a = this.vm.action;
-    if (!a || !a.duration) return;
+  SetPlaybackSpeed(speed) {
+    if (![1, 0.5, 0.25].includes(speed)) return false;
+    this.timeScale = speed;
+    this.dom.playbackSpeed.value = String(speed);
+    this.SyncPlaybackHud();
+    return true;
+  }
+
+  AnimationChoices() {
+    const weapon = WEAPONS[this.weaponId];
+    return Object.keys(ANIMATION_LABELS).filter(id =>
+      CanAction(weapon, id === "emptyReload" || id === "tacReload" ? "reload" : id));
+  }
+
+  RefreshAnimationChoices() {
+    const enabled = this.mode === "animation";
+    const select = this.dom.animationSelect;
+    select.replaceChildren(new Option(enabled ? "选择动作" : "实时模式", ""));
+    select.options[0].disabled = true;
+    if (enabled) for (const id of this.AnimationChoices()) select.add(new Option(ANIMATION_LABELS[id], id));
+    select.disabled = !enabled;
+    select.value = this.animation?.id || "";
+    this.RefreshTimeline();
+  }
+
+  // 从确定的持枪姿势重播实机 Viewmodel 的固定步长，倒退时弹簧、弹壳和装填事件也随帧复位。
+  ResetAnimationPose() {
+    const vm = this.vm;
+    vm.Equip(this.weaponId, 0, { instant: true });
+    vm.pendingBoltAt = -1;
+    vm.boltCycleState = null;
+    vm.shotIndex = 0;
+    vm.cameraKick.set(0, 0);
+    vm.lookSway.Reset();
+    vm.adsLookSway.Reset();
+    vm.aimIdleSway.Reset();
+    vm.bobPhase = 0;
+    vm.meleeSprintMute = 0;
+    vm.landSpring.Set(0);
+    for (const slot of vm.debris) {
+      slot.alive = 0;
+      slot.releaseSource = null;
+      slot.mesh.visible = false;
+    }
+    this.time = 0;
+    this.posX = this.posZ = this.velRight = this.velForward = 0;
+    this.aimYaw = this.aimPitch = this.prevAimYaw = this.prevAimPitch = 0;
+    this.firePunch = this.recoilPitch = this.recoilYaw = 0;
+    this.rmbHeld = this.lmbHeld = false;
+    this.keys.clear();
+    this.queuedBoltShot = this.reloadContext = null;
+    this.boltCadence.Reset();
+    this.ammo = WEAPONS[this.weaponId].magazine || 0;
+    this.RefreshAmmoHud();
+    this.crouchT = Number(this.stancePreset === "crouch");
+    const sprint = Number(this.stancePreset === "sprint");
+    const ads = Number(this.adsLocked && HasIronSight(this.weaponId));
+    vm.sprintSpring.Set(sprint);
+    vm.crouchSpring.Set(this.crouchT);
+    vm.adsSpring.Set(ads);
+    vm.adsGripSpring.Set(ads);
+    this.adsFovT = ads;
+    this.eyeY = THREE.MathUtils.lerp(PLAYER_BASE_EYE.y, CROUCH_EYE_Y, this.crouchT);
+    this.ApplyCamera();
+    this.camera.updateMatrixWorld(true);
+    vm.Update(0, this.BuildViewmodelInput(0, sprint, ads));
+    this.UpdatePostureHud(sprint, ads);
+  }
+
+  StartAnimationPose() {
+    this.ResetAnimationPose();
+    this.animation.frame = 0;
+    if (!this.TriggerRuntimeAction(this.animation.id)) return false;
+    const sprint = Number(this.stancePreset === "sprint");
+    this.vm.Update(0, this.BuildViewmodelInput(0, sprint, this.adsFovT));
+    return true;
+  }
+
+  AdvanceAnimationFrame() {
+    this.animation.frame += 1;
+    this.StepSimulation(FRAME_S);
+    // 回放途中也更新相机，保持抛壳的世界出点与实际渲染帧一致。
+    this.ApplyCamera();
+    this.camera.updateMatrixWorld(true);
+  }
+
+  SelectAnimation(id) {
+    if (!this.AnimationChoices().includes(id)) return false;
+    if (this.mode !== "animation") this.SetMode("animation");
+    this.animation = { id, frame: 0, lastFrame: 0 };
+    this.animationSampling = true;
+    try {
+      if (!this.StartAnimationPose()) {
+        this.animation = null;
+        this.RefreshAnimationChoices();
+        return false;
+      }
+      const clip = this.animation;
+      // 以实机的收招帧为末帧。开火先等后坐回稳，也包括自动拉栓和回镜。
+      const recoilFrames = id === "fire" ? Math.ceil(this.recoilRecoverS * 1.8 * ANIMATION_FPS) : 0;
+      while (clip.frame < recoilFrames || this.vm.action || this.vm.pendingBoltAt > 0) this.AdvanceAnimationFrame();
+      clip.lastFrame = clip.frame;
+      this.StartAnimationPose();
+    } finally {
+      this.animationSampling = false;
+    }
     this.SetPaused(true);
-    a.t = Clamp01(normT);
-    // 强制 viewmodel 以极小步长按当前 a.t 重算所有骨骼/部件变换
-    this.vm.Update(1e-5, this.BuildViewmodelInput(1e-5, 0, 0));
+    this.RefreshAnimationChoices();
+    this.RenderFrame(0);
+    return true;
+  }
+
+  SeekFrame(frame, reset = false) {
+    const clip = this.animation;
+    if (!clip || !Number.isFinite(frame)) return false;
+    const target = Clamp(Math.round(frame), 0, clip.lastFrame);
+    this.animationSampling = true;
+    try {
+      if (reset || target < clip.frame) this.StartAnimationPose();
+      while (clip.frame < target) this.AdvanceAnimationFrame();
+    } finally {
+      this.animationSampling = false;
+    }
+    this.SetPaused(true);
+    this.RenderFrame(0);
+    return true;
+  }
+
+  RefreshAnimationPose() {
+    if (this.mode !== "animation") return;
+    if (this.animation) this.SeekFrame(this.animation.frame, true);
+    else {
+      this.ResetAnimationPose();
+      this.RenderFrame(0);
+    }
+  }
+
+  StepAnimation(delta = 1) {
+    if (!Number.isSafeInteger(delta)) return false;
+    if (this.animation) return this.SeekFrame(this.animation.frame + delta);
+    if (this.mode === "animation" || delta !== 1) return false;
+    this.StepSimulation(FRAME_S);
+    this.SetPaused(true);
+    this.RenderFrame(0);
+    return true;
+  }
+
+  AdvanceAnimationPlayback(dt) {
+    const clip = this.animation;
+    this.animationCarry += dt * this.timeScale;
+    while (this.animationCarry >= FRAME_S && clip.frame < clip.lastFrame) {
+      if (clip.frame === 0 && clip.id === "fire") {
+        this.vm.MuzzleWorld(_muzzle);
+        this.PlayShotAudio(WEAPONS[this.weaponId], _muzzle);
+      }
+      this.AdvanceAnimationFrame();
+      this.animationCarry -= FRAME_S;
+    }
+    if (clip.frame === clip.lastFrame) this.SetPaused(true);
+    else this.SyncPlaybackHud();
+  }
+
+  RefreshTimeline() {
+    const clip = this.animation;
+    const { timelineBody, timelineRuler, timelineClip, actionScrub } = this.dom;
+    const end = clip?.lastFrame || ANIMATION_FPS;
+    const interval = end <= 60 ? 10 : end <= 140 ? 20 : end <= 300 ? 30 : 60;
+    timelineBody.style.setProperty("--tick-width", `${100 * interval / end}%`);
+    timelineRuler.replaceChildren();
+    const AddTick = (frame) => {
+      const mark = document.createElement("span");
+      mark.style.left = `${100 * frame / end}%`;
+      mark.textContent = `${frame}f`;
+      timelineRuler.append(mark);
+    };
+    AddTick(0);
+    for (let frame = interval; frame < end - interval * 0.55; frame += interval) AddTick(frame);
+    AddTick(end);
+    timelineClip.textContent = clip ? ANIMATION_LABELS[clip.id] : "";
+    actionScrub.max = String(end);
     this.SyncPlaybackHud();
   }
 
   SyncPlaybackHud() {
-    const a = this.vm.action;
-    const labels = { reload: "换弹", bolt: "拉栓", melee: "白刃", throw: "投掷" };
-    if (a && a.duration > 0) {
-      const pct = Math.round(Clamp01(a.t) * 100);
-      this.dom.actionStatusText.textContent = `${labels[a.kind] || a.kind} ${pct}%`;
-      this.dom.scrubWrap.hidden = false;
-      this.dom.actionScrub.value = Clamp01(a.t).toFixed(3);
-    } else {
-      this.dom.actionStatusText.textContent = this.paused ? "已暂停" : (this.timeScale < 1 ? `${this.timeScale}× 慢放` : "实时运行");
-      this.dom.scrubWrap.hidden = true;
-    }
+    const clip = this.animation;
+    const isAnimation = this.mode === "animation";
+    const { pauseBtn, firstFrameBtn, lastFrameBtn, stepBackBtn, stepFwdBtn, actionScrub, actionStatusText } = this.dom;
+    pauseBtn.disabled = isAnimation && !clip;
+    pauseBtn.textContent = this.paused ? "播放" : "暂停";
+    firstFrameBtn.disabled = stepBackBtn.disabled = !clip || clip.frame <= 0;
+    lastFrameBtn.disabled = !clip || clip.frame >= clip.lastFrame;
+    stepFwdBtn.disabled = isAnimation && lastFrameBtn.disabled;
+    actionScrub.disabled = !clip;
+    actionScrub.value = String(clip?.frame ?? 0);
+    actionStatusText.textContent = clip
+      ? `${clip.frame} / ${clip.lastFrame} 帧 · ${(clip.frame / ANIMATION_FPS).toFixed(3)} s · ${ANIMATION_FPS} fps`
+      : isAnimation ? "请选择动作" : this.paused ? "已暂停" : "实时运行";
   }
 
   // ------------------------------------------------------------------ 骨骼调试（默认关闭）
@@ -1778,18 +1990,20 @@ class FirstPersonInspectionApp {
     else this.adsFovT = Math.max(adsWanted, this.adsFovT - adsStep);
 
     // 靶场与特效更新
-    this.range.Update(dt);
-    this.base.vfx?.Update?.(dt);
+    if (!this.animation) {
+      this.range.Update(dt);
+      this.base.vfx?.Update?.(dt);
+    }
 
     // 更新 HUD
-    this.UpdatePostureHud(sprintEff, adsWanted);
+    if (!this.animationSampling) this.UpdatePostureHud(sprintEff, adsWanted);
     if (this.mode === "inertia") this.DrawInertiaDial(phaseLabel);
-    this.SyncPlaybackHud();
   }
 
   UpdatePostureHud(sprintEff, adsWanted) {
     const speed = Math.hypot(this.velRight, this.velForward);
-    const stance = this.crouchT > 0.45 ? "crouch" : (sprintEff > 0.35 && speed > 0.5 ? "sprint" : "stand");
+    const sprinting = sprintEff > 0.35 && (speed > 0.5 || this.mode === "animation");
+    const stance = this.crouchT > 0.45 ? "crouch" : (sprinting ? "sprint" : "stand");
     const isAds = adsWanted > 0.5;
     const isMoving = speed > 0.25;
 
@@ -1804,7 +2018,7 @@ class FirstPersonInspectionApp {
     this.dom.reticle.classList.toggle("ads", isAds);
     const hasMag = (WEAPONS[this.weaponId]?.magazine ?? 0) > 0;
     const reloading = this.vm?.action?.kind === "reload";
-    const showReloadPrompt = this.view === "player" && hasMag && this.ammo <= 0 && !reloading;
+    const showReloadPrompt = this.mode !== "animation" && this.view === "player" && hasMag && this.ammo <= 0 && !reloading;
     this.dom.reloadPrompt?.classList.toggle("on", showReloadPrompt);
 
     // 实时键位高亮（支持真实按键 + 自动演示虚拟按键）
@@ -1864,7 +2078,8 @@ class FirstPersonInspectionApp {
 
   RenderFrame(dt) {
     if (!this.paused && dt > 0) {
-      this.StepSimulation(dt * this.timeScale);
+      if (this.animation) this.AdvanceAnimationPlayback(dt);
+      else this.StepSimulation(dt * this.timeScale);
     }
     this.ApplyCamera();
     this.camera.updateMatrixWorld(true);
@@ -2083,6 +2298,9 @@ class FirstPersonInspectionApp {
       } : null,
       paused: this.paused,
       timeScale: this.timeScale,
+      volume: ToolsVolumeLevel(this.toolsVolume),
+      availableAnimations: this.AnimationChoices(),
+      animation: this.animation ? { ...this.animation, fps: ANIMATION_FPS } : null,
     };
   }
 }
@@ -2097,8 +2315,8 @@ async function Main() {
   };
   const canvas = document.getElementById("view");
   const params = new URLSearchParams(location.search);
-  const bootScene = NormalizeSceneKind(params.get("scene")) || "range";
-  const bootSky = NormalizeSkyName(params.get("sky")) || DEFAULT_SKY_BY_SCENE[bootScene] || "firstLevelBattleDay";
+  const bootScene = NormalizeSceneKind(params.get("scene")) || DEFAULT_SCENE;
+  const bootSky = NormalizeSkyName(params.get("sky")) || DEFAULT_SKY_BY_SCENE[bootScene];
   try {
     const base = await CreateStudioBase({
       canvas,
@@ -2140,9 +2358,15 @@ async function Main() {
       SetSky: (s, opts) => app.ApplySky(s, opts),
       SetHudVisible: (on) => app.SetHudVisible(on),
       SetStance: (s) => app.SetStance(s),
-      SetAds: (on) => { app.adsLocked = !!on; app.SyncStanceButtons(); },
+      SetAds: (on) => app.SetAds(on),
+      SetVolume: (level) => app.SetVolume(level),
       Trigger: (act) => app.TriggerAction(act),
-      StepFrames(count = 1, dt = 1 / 60) { for (let i = 0; i < count; i += 1) app.RenderFrame(dt); },
+      SelectAnimation: (id) => app.SelectAnimation(id),
+      SetPlayback: (playing) => app.SetPlayback(playing),
+      SetPlaybackSpeed: (speed) => app.SetPlaybackSpeed(speed),
+      SeekFrame: (frame) => app.SeekFrame(frame),
+      StepAnimation: (delta) => app.StepAnimation(delta),
+      StepFrames(count = 1, dt = FRAME_S) { for (let i = 0; i < count; i += 1) app.RenderFrame(dt); },
       Snapshot: () => app.Snapshot(),
       warmReport: app.warmReport,
     };

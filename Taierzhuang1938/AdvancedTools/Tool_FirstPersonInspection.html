@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./Icon_TabSeal32.png">
   <link rel="stylesheet" data-interface-theme href="./Style_Interface.css?v=20261124TimedGrenade">
   <link rel="stylesheet" href="./Style_Editor.css?v=20261125ToolsDecouple">
-  <link rel="stylesheet" href="./AdvancedTools/Style_FirstPersonInspection.css?v=20261127AgentBlankScene">
+  <link rel="stylesheet" href="./AdvancedTools/Style_FirstPersonInspection.css?v=20261130AnimationTimeline">
   <script>
     (function () {
       var map = '{"imports":{"three":"./vendor/three/build/three.module.js"}}';
@@ -25,32 +25,38 @@
       document.currentScript.after(script);
     })();
   </script>
-  <script type="module" src="./AdvancedTools/Script_FirstPersonInspection.mjs"></script>
+  <script type="module" src="./AdvancedTools/Script_FirstPersonInspection.mjs?v=20261130AnimationTimeline"></script>
 </head>
 <body class="uiToolSurface edThemedSurface">
+  <svg class="icon-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="icon-range" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 11v2"/></symbol>
+    <symbol id="icon-blank" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><path d="M10 12h4m-2-2v4"/></symbol>
+    <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></symbol>
+    <symbol id="icon-daylight" viewBox="0 0 24 24"><path d="M4 17h16M6 21h12M7 14a5 5 0 1 1 10 0M12 3v2M4 6l2 2m12 0 2-2"/></symbol>
+    <symbol id="icon-dusk" viewBox="0 0 24 24"><path d="M3 17h18M6 21h12M7 17a5 5 0 0 1 10 0m-5-13v6m-3-3 3 3 3-3"/></symbol>
+    <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M20.5 15.1A8.8 8.8 0 0 1 8.9 3.5a9 9 0 1 0 11.6 11.6Z"/></symbol>
+    <symbol id="icon-stand" viewBox="0 0 24 24"><circle cx="12" cy="4" r="2"/><path d="M8 13V9l4-1 4 1v4m-4-5v8m0 0-3 5m3-5 3 5"/></symbol>
+    <symbol id="icon-crouch" viewBox="0 0 24 24"><circle cx="14" cy="6" r="2"/><path d="m18 13-4-3-4 2-3 4 5 1-2 4H6m1-5 1 5H4"/></symbol>
+    <symbol id="icon-sprint" viewBox="0 0 24 24"><circle cx="16" cy="4" r="2"/><path d="m20 12-4-1-3-4-5 1-2 3m7-4-3 7 5 2-2 5m-3-7-4 5H3"/></symbol>
+    <symbol id="icon-aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/></symbol>
+  </svg>
   <header class="tool-header">
     <div class="tool-title">
       <h1>第一人称持枪检查</h1>
     </div>
 
-    <nav class="mode-tabs" role="tablist" aria-label="检查模式">
-      <button type="button" role="tab" data-mode="range" aria-selected="true">靶场试射</button>
-      <button type="button" role="tab" data-mode="bolt" aria-selected="false">连射拉栓对比</button>
-      <button type="button" role="tab" data-mode="inertia" aria-selected="false">移动惯性对比</button>
-    </nav>
-
     <div class="header-right">
-      <div class="seg-group scene-group" role="group" aria-label="检查场景">
-        <button type="button" data-scene="range" aria-pressed="true">靶场</button>
-        <button type="button" data-scene="agentBlank" aria-pressed="false" title="Agent 专用空白场景：隐藏靶场建筑与靶标，默认晴天光照以便看清枪支与第一人称手部细节">空白 · Agent</button>
+      <div class="seg-group" role="group" aria-label="检查场景">
+        <button type="button" data-scene="range" aria-pressed="false" aria-label="靶场" title="靶场"><svg aria-hidden="true"><use href="#icon-range"/></svg></button>
+        <button type="button" data-scene="agentBlank" aria-pressed="true" aria-label="空白 · Agent" title="空白 · Agent"><svg aria-hidden="true"><use href="#icon-blank"/></svg></button>
       </div>
-      <div class="seg-group lighting-group" role="group" aria-label="光照环境">
-        <button type="button" data-sky="testSceneDay" aria-pressed="false">晴天</button>
-        <button type="button" data-sky="firstLevelBattleDay" aria-pressed="true">昼光</button>
-        <button type="button" data-sky="dusk" aria-pressed="false">黄昏</button>
-        <button type="button" data-sky="firstLevelNight" aria-pressed="false">夜晚</button>
+      <div class="seg-group" role="group" aria-label="光照环境">
+        <button type="button" data-sky="testSceneDay" aria-pressed="true" aria-label="晴天" title="晴天"><svg aria-hidden="true"><use href="#icon-sun"/></svg></button>
+        <button type="button" data-sky="firstLevelBattleDay" aria-pressed="false" aria-label="昼光" title="昼光"><svg aria-hidden="true"><use href="#icon-daylight"/></svg></button>
+        <button type="button" data-sky="dusk" aria-pressed="false" aria-label="黄昏" title="黄昏"><svg aria-hidden="true"><use href="#icon-dusk"/></svg></button>
+        <button type="button" data-sky="firstLevelNight" aria-pressed="false" aria-label="夜晚" title="夜晚"><svg aria-hidden="true"><use href="#icon-moon"/></svg></button>
       </div>
-      <button type="button" id="muteToggle" class="icon-btn" title="切换工具音效静音" aria-pressed="false">声</button>
+      <label class="volume-control">音量 <input type="range" id="volumeSlider" min="0" max="100" step="1" value="0"></label>
       <a id="controlCenter" class="edMenuMainMenu" href="./AdvancedTools/ControlCenter.html">← 控制中心</a>
     </div>
   </header>
@@ -187,6 +193,15 @@
     </section>
 
     <aside class="controls" aria-label="检查控制面板">
+      <section class="card">
+        <h2 id="modeHeading">测试动作模式</h2>
+        <div class="chip-grid cols-2" role="group" aria-labelledby="modeHeading">
+          <button type="button" class="chip" data-mode="range" aria-pressed="true">靶场试射</button>
+          <button type="button" class="chip" data-mode="animation" aria-pressed="false">动画检查</button>
+          <button type="button" class="chip" data-mode="bolt" aria-pressed="false">连射拉栓对比</button>
+          <button type="button" class="chip" data-mode="inertia" aria-pressed="false">移动惯性对比</button>
+        </div>
+      </section>
       <!-- 对比专属卡片（仅 #3 / #4 模式可见） -->
       <section class="card compare-card" id="compareCard" hidden>
         <h2 id="compareCardTitle">对比演示</h2>
@@ -222,11 +237,11 @@
       <!-- 姿态与实战动作 -->
       <section class="card action-card">
         <h2>姿态与动作</h2>
-        <div class="chip-grid cols-4" id="stanceChips">
-          <button type="button" class="chip" data-stance="stand" aria-pressed="true">站立</button>
-          <button type="button" class="chip" data-stance="crouch" aria-pressed="false">蹲伏</button>
-          <button type="button" class="chip" data-stance="sprint" aria-pressed="false">冲刺</button>
-          <button type="button" class="chip" id="adsToggleBtn" aria-pressed="false">开镜</button>
+        <div class="chip-grid cols-4" id="stanceChips" role="group" aria-label="姿态">
+          <button type="button" class="chip" data-stance="stand" aria-pressed="true" aria-label="站立" title="站立"><svg aria-hidden="true"><use href="#icon-stand"/></svg></button>
+          <button type="button" class="chip" data-stance="crouch" aria-pressed="false" aria-label="蹲伏" title="蹲伏"><svg aria-hidden="true"><use href="#icon-crouch"/></svg></button>
+          <button type="button" class="chip" data-stance="sprint" aria-pressed="false" aria-label="冲刺" title="冲刺"><svg aria-hidden="true"><use href="#icon-sprint"/></svg></button>
+          <button type="button" class="chip" id="adsToggleBtn" aria-pressed="false" aria-label="开镜" title="开镜"><svg aria-hidden="true"><use href="#icon-aim"/></svg></button>
         </div>
         <div class="action-grid" id="actionGrid">
           <button type="button" class="ctrl-btn primary" data-act="fire">开火</button>
@@ -238,32 +253,36 @@
         </div>
         <div class="btn-row compact-row">
           <button type="button" id="autoFireBtn" class="ctrl-btn toggle" aria-pressed="false" hidden>按住连发</button>
-          <button type="button" id="bayonetBtn" class="ctrl-btn toggle" aria-pressed="false" hidden>上刺刀</button>
+          <button type="button" id="bayonetBtn" class="ctrl-btn" title="上刺刀暂不可用" disabled hidden>上刺刀</button>
           <button type="button" id="clearHolesBtn" class="ctrl-btn">清弹孔</button>
         </div>
       </section>
 
-      <!-- 慢放与逐帧（取代隐晦的“动作帧检”下拉菜单） -->
-      <section class="card playback-card">
-        <div class="card-head">
-          <h2>慢放与逐帧</h2>
-          <span class="muted mono" id="actionStatusText">实时运行</span>
-        </div>
-        <div class="chip-grid cols-3" id="speedChips">
-          <button type="button" class="chip" data-speed="1" aria-pressed="true">1×</button>
-          <button type="button" class="chip" data-speed="0.5" aria-pressed="false">0.5×</button>
-          <button type="button" class="chip" data-speed="0.25" aria-pressed="false">0.25×</button>
-        </div>
-        <div class="btn-row">
-          <button type="button" id="pauseBtn" class="ctrl-btn" aria-pressed="false">⏸ 暂停</button>
-          <button type="button" id="stepBackBtn" class="ctrl-btn" title="当前动作回退一帧">◀ 单帧</button>
-          <button type="button" id="stepFwdBtn" class="ctrl-btn" title="步进一帧">单帧 ▶</button>
-        </div>
-        <div class="scrub-wrap" id="scrubWrap" hidden>
-          <input type="range" id="actionScrub" min="0" max="1" step="0.002" value="0" aria-label="当前动作进度">
-        </div>
-      </section>
     </aside>
+    <section class="timeline" aria-labelledby="timelineHeading">
+      <div class="timeline-toolbar">
+        <h2 id="timelineHeading">动画时间轴</h2>
+        <select id="animationSelect" class="ctrl-btn" aria-label="检查动作" disabled></select>
+        <div class="timeline-transport" role="group" aria-label="播放控制">
+          <button type="button" id="firstFrameBtn" class="ctrl-btn" aria-label="首帧" title="首帧">|◀</button>
+          <button type="button" id="stepBackBtn" class="ctrl-btn" aria-label="上一帧" title="上一帧">◀</button>
+          <button type="button" id="pauseBtn" class="ctrl-btn">暂停</button>
+          <button type="button" id="stepFwdBtn" class="ctrl-btn" aria-label="下一帧" title="下一帧">▶</button>
+          <button type="button" id="lastFrameBtn" class="ctrl-btn" aria-label="末帧" title="末帧">▶|</button>
+        </div>
+        <select id="playbackSpeed" class="ctrl-btn" aria-label="播放速度">
+          <option value="1">1×</option><option value="0.5">0.5×</option><option value="0.25">0.25×</option>
+        </select>
+        <span class="timeline-status muted mono" id="actionStatusText">实时运行</span>
+      </div>
+      <div class="timeline-body" id="timelineBody">
+        <div class="timeline-ruler mono" id="timelineRuler" aria-hidden="true"></div>
+        <div class="timeline-track">
+          <span class="timeline-clip" id="timelineClip" aria-hidden="true"></span>
+          <input type="range" id="actionScrub" min="0" max="1" step="1" value="0" aria-label="当前帧" disabled>
+        </div>
+      </div>
+    </section>
   </main>
 </body>
 </html>
