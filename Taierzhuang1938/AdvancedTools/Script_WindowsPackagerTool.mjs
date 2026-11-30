@@ -1,8 +1,7 @@
 // Windows 打包工具前端控制器（Tool_WindowsPackager.html）。
-// 仅依赖零副作用配置模块 ../../scripts/Data_WindowsPackagerProfiles.mjs 与本机预览接口 /__winpack/*。
+// 仅依赖纯配置模块 ../../scripts/Data_WindowsPackagerProfiles.mjs 与本机预览接口 /__winpack/*。
 
 import {
-  BUILD_MODES,
   DEFAULT_ELECTRON_VERSION,
   FindBuiltinProfile,
   FormatCliCommand,
@@ -13,6 +12,11 @@ const API_BASE = "/__winpack";
 const POLL_MS = 900;
 const PHASE_ORDER = ["stage", "assets", "bundle", "electron", "assemble", "zip"];
 
+const MODES = [
+  { id: "fast", label: "快速试玩", spec: "工作区 · 免重编" },
+  { id: "release", label: "正式发布", spec: "HEAD · GPU 压缩" },
+];
+
 const state = {
   ready: false,
   online: false,
@@ -21,15 +25,17 @@ const state = {
   activeJobId: null,
   currentJob: null,
   pollTimer: null,
+  logOpen: false,
+  drawerOpen: false,
 };
 window.WindowsPackagerTool = state;
 
 const $ = (id) => document.getElementById(id);
 
-function FormatBytes(bytes) {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "—";
-  if (bytes >= 1073741824) return `${(bytes / 1073741824).toFixed(2)} GiB`;
-  return `${(bytes / 1048576).toFixed(1)} MiB`;
+function FormatSize(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "";
+  if (bytes >= 1073741824) return `${(bytes / 1073741824).toFixed(2)} GB`;
+  return `${(bytes / 1048576).toFixed(0)} MB`;
 }
 
 function FormatTime(iso) {
@@ -37,23 +43,42 @@ function FormatTime(iso) {
   try {
     const d = new Date(iso);
     const pad = (n) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   } catch {
-    return iso;
+    return "";
   }
 }
 
-function ShowBanner(text, tone = "") {
-  const el = $("banner");
+let toastTimer = null;
+function ShowToast(text, tone = "", autoHideMs = 0) {
+  if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+  const el = $("toast");
   if (!text) {
     el.hidden = true;
     el.textContent = "";
-    el.className = "wp-banner";
+    el.className = "wpToast";
     return;
   }
   el.hidden = false;
   el.textContent = text;
-  el.className = `wp-banner${tone ? ` ${tone}` : ""}`;
+  el.className = `wpToast${tone ? ` ${tone}` : ""}`;
+  if (autoHideMs > 0) {
+    toastTimer = setTimeout(() => ShowToast(""), autoHideMs);
+  }
+}
+
+function SetDrawerOpen(open) {
+  state.drawerOpen = Boolean(open);
+  $("advancedDrawer").hidden = !state.drawerOpen;
+  $("drawerBackdrop").hidden = !state.drawerOpen;
+  $("advancedToggleBtn").classList.toggle("on", state.drawerOpen);
+  $("advancedToggleBtn").setAttribute("aria-expanded", String(state.drawerOpen));
+}
+
+function SetLogOpen(open) {
+  state.logOpen = Boolean(open);
+  $("logBox").hidden = !state.logOpen;
+  $("toggleLogBtn").textContent = state.logOpen ? "收起日志" : "日志";
 }
 
 function ReadFormPayload() {
@@ -81,38 +106,31 @@ function ReadFormPayload() {
 }
 
 function UpdateCliPreview() {
-  const payload = ReadFormPayload();
-  const checked = ValidateAndNormalizePackageConfig(payload);
+  const checked = ValidateAndNormalizePackageConfig(ReadFormPayload());
   $("cliPreview").textContent = checked.ok
     ? FormatCliCommand(checked.config)
-    : `# 配置待修正：${checked.errors.join("；")}`;
+    : checked.errors.join("\n");
 }
 
-function RenderModeCards() {
-  const container = $("modeCards");
-  container.replaceChildren();
-  for (const mode of BUILD_MODES) {
+function RenderModes() {
+  const box = $("modeCards");
+  box.replaceChildren();
+  for (const mode of MODES) {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = `wp-modeBtn${state.mode === mode.id ? " on" : ""}`;
+    btn.className = `wpModeBtn${state.mode === mode.id ? " on" : ""}`;
     btn.dataset.mode = mode.id;
     btn.setAttribute("role", "radio");
     btn.setAttribute("aria-checked", String(state.mode === mode.id));
 
-    const title = document.createElement("div");
-    title.className = "wp-modeTitle";
     const name = document.createElement("span");
+    name.className = "wpModeName";
     name.textContent = mode.label;
-    const tag = document.createElement("span");
-    tag.className = "wp-modeTag";
-    tag.textContent = mode.id === "fast" ? "FAST" : "RELEASE";
-    title.append(name, tag);
+    const spec = document.createElement("span");
+    spec.className = "wpModeSpec";
+    spec.textContent = mode.spec;
 
-    const hint = document.createElement("div");
-    hint.className = "wp-modeHint";
-    hint.textContent = mode.hint;
-
-    btn.append(title, hint);
+    btn.append(name, spec);
     btn.addEventListener("click", () => {
       state.mode = mode.id;
       if (mode.id === "release") {
@@ -121,222 +139,200 @@ function RenderModeCards() {
       } else {
         $("sourceModeSelect").value = "worktree";
       }
-      RenderModeCards();
+      RenderModes();
       UpdateCliPreview();
     });
-    container.append(btn);
+    box.append(btn);
   }
 }
 
-function RenderEnvBadges(env) {
-  const box = $("envBadges");
+function RenderEnv(env) {
+  const box = $("envStatus");
   box.replaceChildren();
+  const Add = (text, tone = "") => {
+    const item = document.createElement("span");
+    item.className = "wpStatusItem";
+    const dot = document.createElement("span");
+    dot.className = `wpDot${tone ? ` ${tone}` : ""}`;
+    const label = document.createElement("span");
+    label.textContent = text;
+    item.append(dot, label);
+    box.append(item);
+  };
   if (!env) {
-    const b = document.createElement("span");
-    b.className = "wp-badge warn";
-    b.textContent = "仅配置预览（需通过本地预览服启动）";
-    box.append(b);
+    Add("未连接本地服务", "warn");
+    $("gitRevText").textContent = "";
     return;
   }
-  const Add = (text, tone = "") => {
-    const s = document.createElement("span");
-    s.className = `wp-badge${tone ? ` ${tone}` : ""}`;
-    s.textContent = text;
-    box.append(s);
-  };
-  Add(`Git ${env.gitRevision || "local"}`);
   const eReady = env.electronCache?.unpackedReady || env.electronCache?.zipCached;
-  Add(`Electron v${env.electronVersion} ${eReady ? "已缓存" : "首次自动下载"}`, eReady ? "good" : "warn");
+  Add(`Electron ${env.electronVersion}`, eReady ? "ok" : "warn");
   const depsOk = env.dependencies?.esbuild && env.dependencies?.sharp;
-  Add(depsOk ? "esbuild / sharp 就绪" : "依赖缺失", depsOk ? "good" : "bad");
-  if (env.gpuCache?.entries > 0) Add(`GPU 纹理缓存 ${env.gpuCache.entries} 项`, "good");
-  if (!$("outputDirInput").placeholder.includes(env.defaultOutputDir)) {
-    $("outputDirInput").placeholder = `默认：${env.defaultOutputDir}`;
+  if (!depsOk) Add("依赖缺失", "bad");
+  $("gitRevText").textContent = env.gitRevision ? `#${env.gitRevision}` : "";
+  if (env.defaultOutputDir) {
+    $("outputDirInput").placeholder = env.defaultOutputDir;
   }
 }
 
 function RenderJob(job) {
   state.currentJob = job || null;
   const running = job?.state === "running";
-  $("buildBtn").disabled = running || !state.online;
-  $("prewarmBtn").disabled = running || !state.online;
+  $("buildBtn").hidden = running;
+  $("buildBtn").disabled = !state.online;
   $("cancelBtn").hidden = !running;
+  $("prewarmBtn").disabled = running || !state.online;
 
-  const stateMap = { running: "打包进行中", succeeded: "已完成", failed: "失败", cancelled: "已取消" };
-  $("jobStateLabel").textContent = job ? `${stateMap[job.state] || job.state}${job.kind === "verify" ? " · 冒烟验收" : job.kind === "electron-cache" ? " · Electron 缓存" : ""}` : "空闲";
+  const area = $("progressArea");
+  if (!job) {
+    area.hidden = true;
+    return;
+  }
+  area.hidden = false;
 
-  const pct = job ? Math.max(0, Math.min(100, Number(job.percent) || 0)) : 0;
+  const pct = Math.max(0, Math.min(100, Number(job.percent) || 0));
   const fill = $("progressFill");
   fill.style.width = `${pct}%`;
-  fill.className = `wp-progressFill${job?.state === "succeeded" ? " done" : job?.state === "failed" ? " fail" : ""}`;
+  fill.className = `wpFill${job.state === "succeeded" ? " ok" : job.state === "failed" ? " bad" : ""}`;
   $("progressPct").textContent = `${pct}%`;
-  $("progressMessage").textContent = job?.message || "就绪，点击左侧「一键打包 Windows 包体」开始构建。";
+  $("progressMessage").textContent = job.message || "";
 
-  const phaseKey = job?.phase === "verify" ? "zip" : job?.phase;
+  const phaseKey = job.phase === "verify" ? "zip" : job.phase;
   const activeIdx = PHASE_ORDER.indexOf(phaseKey);
-  for (const stepEl of $("stageSteps").querySelectorAll(".wp-step")) {
-    const idx = PHASE_ORDER.indexOf(stepEl.dataset.phase);
-    stepEl.className = "wp-step";
-    if (!job || job.kind !== "build") continue;
-    if (job.state === "succeeded") stepEl.classList.add("done");
-    else if (job.state === "failed" && idx === activeIdx) stepEl.classList.add("fail");
+  for (const el of $("stageSteps").querySelectorAll(".wpPhase")) {
+    const idx = PHASE_ORDER.indexOf(el.dataset.phase);
+    el.className = "wpPhase";
+    if (job.kind !== "build") continue;
+    if (job.state === "succeeded") el.classList.add("done");
+    else if (job.state === "failed" && idx === activeIdx) el.classList.add("fail");
     else if (idx >= 0 && activeIdx >= 0) {
-      if (idx < activeIdx) stepEl.classList.add("done");
-      else if (idx === activeIdx) stepEl.classList.add("active");
+      if (idx < activeIdx) el.classList.add("done");
+      else if (idx === activeIdx) el.classList.add("active");
     }
   }
+
+  if (job.state === "failed" && !state.logOpen) SetLogOpen(true);
 
   const logBox = $("logBox");
   logBox.replaceChildren();
-  const logs = job?.logs || [];
-  if (!logs.length) {
+  for (const entry of job.logs || []) {
     const line = document.createElement("div");
-    line.textContent = "等待构建输出…";
-    line.style.color = "var(--text-3)";
+    if (entry.level === "warn" || entry.level === "error") line.className = entry.level;
+    const t = entry.at ? entry.at.slice(11, 19) : "";
+    line.textContent = `[${t}] ${entry.text}`;
     logBox.append(line);
-  } else {
-    for (const entry of logs) {
-      const line = document.createElement("div");
-      if (entry.level === "warn" || entry.level === "error") line.className = entry.level;
-      const t = entry.at ? entry.at.slice(11, 19) : "";
-      line.textContent = `[${t}] ${entry.text}`;
-      logBox.append(line);
-    }
-    logBox.scrollTop = logBox.scrollHeight;
   }
+  logBox.scrollTop = logBox.scrollHeight;
 }
 
 async function PostJson(endpoint, body = {}) {
-  const response = await fetch(`${API_BASE}${endpoint}`, {
+  const res = await fetch(`${API_BASE}${endpoint}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  const data = await response.json().catch(() => ({ ok: false, error: `HTTP ${response.status}` }));
-  if (!response.ok || !data.ok) {
-    throw new Error(data.error || `请求失败（HTTP ${response.status}）`);
-  }
+  const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+  if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
   return data;
 }
 
 function RenderBuilds(builds = []) {
   const list = $("buildsList");
   list.replaceChildren();
-  $("buildsCount").textContent = `${builds.length} 个包体`;
+  $("buildsCount").textContent = String(builds.length);
   if (!builds.length) {
-    const p = document.createElement("p");
-    p.className = "wp-empty";
-    p.textContent = "暂无已打包记录，点击左侧「一键打包 Windows 包体」即可生成。";
-    list.append(p);
+    const empty = document.createElement("div");
+    empty.className = "wpEmpty";
+    empty.textContent = "暂无包体";
+    list.append(empty);
     return;
   }
 
   for (const item of builds) {
-    const card = document.createElement("article");
-    card.className = "wp-buildItem";
+    const row = document.createElement("article");
+    row.className = "wpBuildRow";
 
-    const top = document.createElement("div");
-    top.className = "wp-buildTop";
-    const name = document.createElement("span");
-    name.className = "wp-buildName mono";
-    name.textContent = item.folderName || item.buildId;
+    const info = document.createElement("div");
+    info.className = "wpBuildInfo";
 
-    const badges = document.createElement("div");
-    badges.className = "wp-badges";
-    const modeBadge = document.createElement("span");
-    modeBadge.className = `wp-badge ${item.mode === "release" ? "good" : ""}`;
-    modeBadge.textContent = item.mode === "release" ? "完整发布" : "快速试玩";
-    badges.append(modeBadge);
+    const main = document.createElement("div");
+    main.className = "wpBuildMain";
 
-    if (item.smokeVerified === true) {
-      const sb = document.createElement("span");
-      sb.className = "wp-badge good";
-      sb.textContent = "冒烟通过";
-      badges.append(sb);
-    } else if (item.smokeVerified === false) {
-      const sb = document.createElement("span");
-      sb.className = "wp-badge bad";
-      sb.textContent = "冒烟未过";
-      badges.append(sb);
-    }
-    if (!item.exists) {
-      const mb = document.createElement("span");
-      mb.className = "wp-badge warn";
-      mb.textContent = "目录已移走";
-      badges.append(mb);
-    }
-    top.append(name, badges);
+    const ver = document.createElement("span");
+    ver.className = "wpBuildVer";
+    ver.textContent = `v${item.version || "0.1.0"}`;
 
-    const meta = document.createElement("div");
-    meta.className = "wp-buildMeta";
-    meta.textContent = [
-      `v${item.version || "?"}`,
-      `目录 ${FormatBytes(item.sizeBytes)}`,
-      item.zipSizeBytes ? `ZIP ${FormatBytes(item.zipSizeBytes)}` : "未打 ZIP",
-      `耗时 ${item.durationMs ? `${(item.durationMs / 1000).toFixed(1)}s` : "—"}`,
-      `提交 ${item.gitRevision || "local"}`,
+    const mode = document.createElement("span");
+    mode.className = `wpBuildMode${item.mode === "release" ? " release" : ""}`;
+    mode.textContent = item.mode === "release" ? "正式发布" : "快速试玩";
+
+    const stats = document.createElement("span");
+    stats.className = "wpBuildStats mono";
+    stats.textContent = [
+      FormatSize(item.sizeBytes),
+      item.zipSizeBytes ? `ZIP ${FormatSize(item.zipSizeBytes)}` : "",
       FormatTime(item.builtAt),
-    ].join(" · ");
+    ].filter(Boolean).join(" · ");
 
-    const pathLine = document.createElement("div");
-    pathLine.className = "wp-buildPath mono";
-    pathLine.textContent = item.exePath || item.packageDir || "";
+    main.append(ver, mode);
+    if (item.smokeVerified === true) {
+      const dot = document.createElement("span");
+      dot.className = "wpDot ok";
+      dot.title = "冒烟通过";
+      main.append(dot);
+    } else if (item.smokeVerified === false) {
+      const dot = document.createElement("span");
+      dot.className = "wpDot bad";
+      dot.title = "冒烟未过";
+      main.append(dot);
+    }
+    main.append(stats);
 
-    const btns = document.createElement("div");
-    btns.className = "wp-buildBtns";
-    const MakeBtn = (label, onClick, { disabled = false, primary = false } = {}) => {
+    const sub = document.createElement("div");
+    sub.className = "wpBuildSub mono";
+    sub.textContent = item.folderName || item.buildId;
+    sub.title = item.exePath || item.packageDir || "";
+
+    info.append(main, sub);
+
+    const ops = document.createElement("div");
+    ops.className = "wpBuildOps";
+    const Btn = (label, fn, { disabled = false, primary = false } = {}) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = `wp-btn small${primary ? " primary" : ""}`;
+      b.className = `wpOpBtn${primary ? " primary" : ""}`;
       b.textContent = label;
       b.disabled = disabled || !state.online;
-      b.addEventListener("click", onClick);
+      b.addEventListener("click", fn);
       return b;
     };
 
-    btns.append(
-      MakeBtn("启动试玩", async () => {
+    ops.append(
+      Btn("启动", async () => {
         try {
           await PostJson("/launch", { buildId: item.buildId, outputDir: item.outputRoot });
-          ShowBanner(`已启动：${item.exePath}`, "good");
-        } catch (err) {
-          ShowBanner(err.message, "bad");
-        }
+          ShowToast(`已启动 ${item.exeName}.exe`, "ok", 3000);
+        } catch (err) { ShowToast(err.message, "bad"); }
       }, { disabled: !item.exeExists, primary: true }),
-      MakeBtn("打开目录", async () => {
+      Btn("目录", async () => {
         try {
           await PostJson("/open-dir", { buildId: item.buildId, outputDir: item.outputRoot });
-        } catch (err) {
-          ShowBanner(err.message, "bad");
-        }
+        } catch (err) { ShowToast(err.message, "bad"); }
       }, { disabled: !item.exists }),
-      MakeBtn("定位 ZIP", async () => {
+      Btn("ZIP", async () => {
         try {
           await PostJson("/open-dir", { buildId: item.buildId, outputDir: item.outputRoot, selectZip: true });
-        } catch (err) {
-          ShowBanner(err.message, "bad");
-        }
+        } catch (err) { ShowToast(err.message, "bad"); }
       }, { disabled: !item.zipExists }),
-      MakeBtn("冒烟验收", async () => {
+      Btn("验收", async () => {
         try {
           const res = await PostJson("/verify", { buildId: item.buildId, outputDir: item.outputRoot });
           StartPolling(res.job);
-        } catch (err) {
-          ShowBanner(err.message, "bad");
-        }
-      }, { disabled: !item.exeExists || state.currentJob?.state === "running" }),
-      MakeBtn("复制 CLI", async () => {
-        try {
-          await navigator.clipboard.writeText(item.cliCommand || "");
-          ShowBanner("已复制该包体的等价 CLI 打包命令", "good");
-        } catch {
-          ShowBanner(item.cliCommand || "无可复制命令");
-        }
-      }, { disabled: !item.cliCommand })
+        } catch (err) { ShowToast(err.message, "bad"); }
+      }, { disabled: !item.exeExists || state.currentJob?.state === "running" })
     );
 
-    card.append(top, meta, pathLine, btns);
-    list.append(card);
+    row.append(info, ops);
+    list.append(row);
   }
 }
 
@@ -358,13 +354,9 @@ async function PollJobOnce(jobId) {
       state.pollTimer = setTimeout(() => PollJobOnce(jobId), POLL_MS);
     } else {
       state.activeJobId = null;
-      if (data.job.state === "succeeded") {
-        ShowBanner(data.job.message || "任务已完成", "good");
-      } else if (data.job.state === "failed") {
-        ShowBanner(data.job.error || "任务失败", "bad");
-      } else if (data.job.state === "cancelled") {
-        ShowBanner("任务已取消", "warn");
-      }
+      if (data.job.state === "succeeded") ShowToast(data.job.message || "完成", "ok", 5000);
+      else if (data.job.state === "failed") ShowToast(data.job.error || "失败", "bad");
+      else if (data.job.state === "cancelled") ShowToast("已取消", "warn", 3000);
       await RefreshStatus({ keepJob: true });
     }
   } catch {
@@ -392,10 +384,10 @@ async function RefreshStatus({ keepJob = false } = {}) {
     const res = await fetch(`${API_BASE}/status?${qs.toString()}`, { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    if (!data.ok) throw new Error(data.error || "获取状态失败");
+    if (!data.ok) throw new Error(data.error || "状态读取失败");
     state.online = true;
     state.env = data.env;
-    RenderEnvBadges(data.env);
+    RenderEnv(data.env);
     RenderBuilds(data.env?.recentBuilds || []);
     if (data.activeJob) {
       StartPolling(data.activeJob);
@@ -408,19 +400,16 @@ async function RefreshStatus({ keepJob = false } = {}) {
   } catch {
     state.online = false;
     state.env = null;
-    RenderEnvBadges(null);
+    RenderEnv(null);
     RenderBuilds([]);
     RenderJob(null);
-    ShowBanner("未连接到本机打包接口（/__winpack/status）。请通过本地预览服打开控制中心，或直接复制下方 CLI 命令在终端运行。", "warn");
+    ShowToast("请通过本地控制中心预览服打开本页以执行打包。", "warn");
   }
 }
 
-function DownloadReusableConfig() {
+function DownloadConfigJson() {
   const checked = ValidateAndNormalizePackageConfig(ReadFormPayload());
-  if (!checked.ok) {
-    ShowBanner(`配置校验未通过：${checked.errors.join("；")}`, "bad");
-    return;
-  }
+  if (!checked.ok) { ShowToast(checked.errors.join("；"), "bad"); return; }
   const blob = new Blob([JSON.stringify(checked.config, null, 2) + "\n"], { type: "application/json;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -437,7 +426,7 @@ function Init() {
     $("exeNameInput").value = profile.exeName;
     $("versionInput").value = profile.version;
   }
-  RenderModeCards();
+  RenderModes();
   UpdateCliPreview();
 
   for (const id of [
@@ -449,19 +438,28 @@ function Init() {
     $(id).addEventListener("change", UpdateCliPreview);
   }
 
+  $("advancedToggleBtn").addEventListener("click", () => SetDrawerOpen(!state.drawerOpen));
+  $("drawerCloseBtn").addEventListener("click", () => SetDrawerOpen(false));
+  $("drawerBackdrop").addEventListener("click", () => SetDrawerOpen(false));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && state.drawerOpen) SetDrawerOpen(false);
+  });
+
+  $("toggleLogBtn").addEventListener("click", () => SetLogOpen(!state.logOpen));
+
   $("buildBtn").addEventListener("click", async () => {
     const payload = ReadFormPayload();
     const checked = ValidateAndNormalizePackageConfig(payload);
     if (!checked.ok) {
-      ShowBanner(`请先修正配置：\n${checked.errors.join("\n")}`, "bad");
+      ShowToast(checked.errors.join("；"), "bad");
       return;
     }
-    ShowBanner("");
+    ShowToast("");
     try {
       const res = await PostJson("/build", payload);
       StartPolling(res.job);
     } catch (err) {
-      ShowBanner(err.message, "bad");
+      ShowToast(err.message, "bad");
     }
   });
 
@@ -469,21 +467,22 @@ function Init() {
     if (!state.activeJobId) return;
     try {
       await PostJson(`/jobs/${encodeURIComponent(state.activeJobId)}/cancel`, {});
-      ShowBanner("已发送取消请求…", "warn");
+      ShowToast("正在取消…", "warn", 3000);
     } catch (err) {
-      ShowBanner(err.message, "bad");
+      ShowToast(err.message, "bad");
     }
   });
 
   $("prewarmBtn").addEventListener("click", async () => {
-    ShowBanner("");
+    SetDrawerOpen(false);
+    ShowToast("");
     try {
       const res = await PostJson("/download-electron", {
         electronVersion: $("electronVersionInput").value.trim() || DEFAULT_ELECTRON_VERSION,
       });
       StartPolling(res.job);
     } catch (err) {
-      ShowBanner(err.message, "bad");
+      ShowToast(err.message, "bad");
     }
   });
 
@@ -492,12 +491,12 @@ function Init() {
     const cmd = $("cliPreview").textContent.trim();
     try {
       await navigator.clipboard.writeText(cmd);
-      ShowBanner("已复制 CLI 打包命令到剪贴板", "good");
+      ShowToast("已复制 CLI 命令", "ok", 2500);
     } catch {
-      ShowBanner("浏览器未开放剪贴板写入，请直接选中下方命令复制");
+      ShowToast("请手动选中命令复制", "warn", 2500);
     }
   });
-  $("exportConfigBtn").addEventListener("click", DownloadReusableConfig);
+  $("exportConfigBtn").addEventListener("click", DownloadConfigJson);
 
   state.ready = true;
   RefreshStatus();
