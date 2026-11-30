@@ -39,19 +39,27 @@ def RestoreDisplaySource(doc, views, source):
         Store(doc, views, targetRange, sourceFrames)
 
 
-def OrientDisplayFace(doc, views, frame):
-    center, halfSpan, _, _ = frame
+def OrientDisplayFace(doc, views, frame, angle=DISPLAY_TURN, preserveSeat=False):
+    center, halfSpan, front, depth = frame
     _, (vertices, _, _) = Track(doc, views, DISK)
     mins, maxs = vertices[:, :2].min(axis=0), vertices[:, :2].max(axis=0)
-    angle = DISPLAY_TURN
     rotation = np.array([[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]])
     rotated = ((vertices[:, :2] - center[:2]) / halfSpan) @ rotation.T
     low, span = rotated.min(axis=0), np.ptp(rotated, axis=0)
+    if preserveSeat:
+        upperScale = (maxs - center[:2]) / rotated.max(axis=0)
+        lowerScale = (mins - center[:2]) / low
 
     def Shape(points):
         result = points.copy()
         xy = ((points[:, :2] - center[:2]) / halfSpan) @ rotation.T
-        result[:, :2] = mins + (xy - low) * ((maxs - mins) / span)
+        remapped = mins + (xy - low) * ((maxs - mins) / span)
+        if preserveSeat:
+            phase = (points[:, 2] - front) / depth
+            # Keep the displayed centre aligned with the neighboring trim.
+            remapped = center[:2] + xy * np.where(xy < 0, lowerScale, upperScale)
+            remapped = points[:, :2] + Ramp(.02, .42, phase)[:, None] * (remapped - points[:, :2])
+        result[:, :2] = remapped
         return result
 
     return ApplyContour(doc, views, DISK, Shape)
