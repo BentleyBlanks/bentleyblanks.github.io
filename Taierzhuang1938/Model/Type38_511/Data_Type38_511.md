@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v92
+## 当前交付版 v93
 
-游戏使用 `511-groove-roundovers-92`。近景 79,984 三角，普通 NPC 75,376 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-band-steel-wear-93`。近景 79,984 三角，普通 NPC 75,376 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 前箍、中箍的旧钢细纹 · v93
+
+用实物第 5、7、64、66 张核对两道箍的侧面和圆边。沿曲面投射已采用的钢材扫描，细分钢面的底色和粗糙度变化。对容易磨亮的圆边加入局部磨痕，用固定机位在近轴光和掠光下复拍。用 `Script_Type38BandSteelWear.py --input <v92 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [钢箍材质重建](../../_blender/Script_Type38BandSteelWear.py)
 
 ## 左右木槽圆端的弧面与接触阴影 · v92
 

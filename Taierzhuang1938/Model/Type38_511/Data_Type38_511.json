@@ -1,9 +1,9 @@
 {
   "schema": "Type38_511RuntimeSource",
-  "version": 159,
+  "version": 161,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "f5a93e1bf027a5597e61cbfe1a8be7a1089dc430da101f29234a3de3a9e0fd6a",
+  "runtimeSha256": "24c87927d7a208b7cfcad479868dc9547d27abb331b2607f9234a1c846054ccc",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
   "triangles": 79984,
@@ -52,26 +52,26 @@
     {
       "index": 3,
       "name": "Texture_Type38_BodyBatch02_baseColorTexture",
-      "bytes": 2675146,
-      "sha256": "c1bf4a7752bed58a3567ebbbf3c20c8567dd834d8dc88d28383fefaa905e4d0d"
+      "bytes": 2685080,
+      "sha256": "d32ce222de8130f002a16c2f5f96049182963c16ae59e16f86de7a39c10fbdbb"
     },
     {
       "index": 4,
       "name": "Texture_Type38_BodyBatch02_metallicRoughnessTexture",
-      "bytes": 2333862,
-      "sha256": "0b6122c31a243218a4234878ca45f1724ec98d7e0e1c6840f1d5b9878178af75"
+      "bytes": 2347333,
+      "sha256": "b8f42c1e14d714c178771711353c5299695cebe04945b649e8f3f8ad2a856844"
     },
     {
       "index": 5,
       "name": "Texture_Type38_BodyBatch03_baseColorTexture",
-      "bytes": 1457931,
-      "sha256": "aa3dd0bae47a62f126ea421f70fc040f25860c965efc8aef5defd80bce95e8b5"
+      "bytes": 1470372,
+      "sha256": "1d293c6cd96d897051f2ba9299174a64ac571f426cdba32e76aec19535aa7682"
     },
     {
       "index": 6,
       "name": "Texture_Type38_BodyBatch03_metallicRoughnessTexture",
-      "bytes": 1523418,
-      "sha256": "7cda5688791ca08107fc765ed723545c15ef0d624e1a917641ad59b2acdcbf05"
+      "bytes": 1538751,
+      "sha256": "f62007096935de92eaf59a86e058c7eb09b53d41d33b1b4996b3ee09fe3450a3"
     },
     {
       "index": 7,
@@ -1954,6 +1954,20 @@
     "referencePhotos": [
       8,
       67
+    ]
+  },
+  "bandSteelWear": {
+    "images": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "referencePhotos": [
+      5,
+      7,
+      64,
+      66
     ]
   }
 }
