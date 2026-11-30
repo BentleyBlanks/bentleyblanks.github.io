@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v103
+## 当前交付版 v104
 
-游戏使用 `511-cover-satin-103`。近景 79,984 三角，普通 NPC 75,376 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-rear-display-shape-104`。近景 79,984 三角，普通 NPC 75,376 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## 红圈内栓尾的外观轮廓 · v104
+
+对照第 44 张斜后近照和第 40 张较低视点，重做尾盘端面接向侧壁的平肩、后环的圆转与下方钢面的外形。用固定机位的灰模和分件轮廓核对变化，并采样检查下方钢面覆盖。相关贴图随新转折收边。可用 `Script_Type38RearDisplayShape.py --input <v103 资产目录> --output <输出目录>` 重建。 [实物相册](https://imageevent.com/badgerdog/japaneseservicerifles/type38japaneserifle48508?n=0) · [尾部外观重建](../../_blender/Script_Type38RearDisplayShape.py)
 
 ## 左侧钢板与右侧覆壳的磨亮区 · v103
 
