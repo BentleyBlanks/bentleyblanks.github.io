@@ -10,7 +10,7 @@ export async function ReadCastLibrary() {
 
 export async function LoadEncounterCast(loader,file) {
   index??=ReadCastLibrary().catch(()=>null);
-  const library=await index, item=library?.data.models[file];
+  const library=await index, item=library?.data.models[file.split(/[?#]/,1)[0]];
   if(!item||!/^[a-f0-9]{64}\.glb$/.test(item.file))return loader.loadAsync(file);
   const url=new URL("Cast/"+item.file,indexUrl);
   try {

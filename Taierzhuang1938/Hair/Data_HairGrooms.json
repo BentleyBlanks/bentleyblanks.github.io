@@ -821,11 +821,11 @@
    "label": "冬瓜（游戏挂接）",
    "model": "Model/Character/Model_Donggua.glb",
    "file": "Grooms/Groom_Game_Donggua.bin",
-   "bytes": 683344,
+   "bytes": 566528,
    "strands": 46000,
-   "guides": 381,
-   "cardTriangles": 3184,
-   "shellTriangles": 452
+   "guides": 462,
+   "cardTriangles": 3222,
+   "shellTriangles": 757
   },
   {
    "id": "Game_Yaowa",

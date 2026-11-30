@@ -4,6 +4,16 @@ import { XBOT_CHARACTERS, XBOT_FACTION_CHARACTERS } from "./Data_XBotCharacters.
 /** 阵营表里这个阵营的人物键（写一个或几个都行），数据表本身保持可序列化。 */
 export function FactionCharacterKeys(faction) { return [].concat(XBOT_FACTION_CHARACTERS[faction] || []); }
 
+/** Keep the physical path stable for asset manifests while invalidating browsers on a rebake. */
+export function CharacterModelUrl(character) {
+  return character.modelRevision ? character.file + "?v=" + character.modelRevision : character.file;
+}
+
+export function CharacterGroomUrl(character) {
+  const { groom, modelRevision } = character;
+  return groom && modelRevision ? groom + "?model=" + modelRevision : groom;
+}
+
 const converted = new WeakMap();
 
 /** 动作换到这个人身上：X Bot 原样；别的身材去掉 Hips 以外的位移轨、Hips 位移按 hipsScale 缩（每条动作每个人一份，缓存）。 */

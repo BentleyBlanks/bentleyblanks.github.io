@@ -246,7 +246,9 @@ class HeadFrame {
       const dx = (Height([p[0]+.001,y,p[2]])-Height([p[0]-.001,y,p[2]]))/.002;
       const dz = (Height([p[0],y,p[2]+.001])-Height([p[0],y,p[2]-.001]))/.002;
       const portrait = Smooth(0, band, (y-h0)/Math.hypot(1,dx,dz));
-      return Math.max(portrait, this.CapFringe(p));
+      const measured = this.capRim?.(p);
+      const fade = measured ? measured.clearance * (1 - Smooth(.017, measured.limit, measured.gap)) : 1;
+      return Math.max(portrait, this.CapFringe(p)) * fade;
     }
     const inside = y > h0;
     let d = Math.abs(y - h0);
@@ -259,6 +261,10 @@ class HeadFrame {
     return inside ? Smooth(0, band, d) : 0;
   }
   CapFringe(p) {
+    if (this.capRim) {
+      const { angle, gap } = this.capRim(p);
+      return Smooth(44, 65, angle) * Smooth(-.009, -.002, gap);
+    }
     if (!this.capSdf) return 0;
     const phi = this.Phi(p), temple = Smooth(28, 78, phi);
     const ear = this.earMask.marks;
@@ -1452,7 +1458,7 @@ function TrimmedIcp(src, dst, init, { iterations = 40, keep = 0.6, affine = fals
 // These replacement heads have their own closed skin surface. Follow it
 // across UV seams from the registered nose; a nearby cap belongs to a
 // different component even where the two surfaces touch in projection.
-function FaceComponent(mesh, nose) {
+function FaceComponent(mesh, nose, weldScale = 1e6) {
   const { pos, idx } = mesh, count = pos.length / 3;
   const parents = Int32Array.from({ length: count }, (_, i) => i);
   function Find(i) {
@@ -1468,7 +1474,7 @@ function FaceComponent(mesh, nose) {
   let seed = 0, closest = Infinity;
   for (let i = 0; i < count; i++) {
     const p = pos.subarray(i * 3, i * 3 + 3);
-    const key = Array.from(p, x => Math.round(x * 1e6)).join(',');
+    const key = Array.from(p, x => Math.round(x * weldScale)).join(',');
     if (seams.has(key)) parents[Find(i)] = Find(seams.get(key));
     else seams.set(key, i);
     const distance = Len(Sub(p, nose));
@@ -1476,6 +1482,28 @@ function FaceComponent(mesh, nose) {
   }
   const face = Find(seed);
   return Uint8Array.from(parents, (_, i) => Find(i) === face ? 1 : 0);
+}
+// Imported cloth caps can be open shells, so their signed distance does
+// not always tell which scalp points lie underneath. For a measured rim,
+// classify roots in the model's rest frame, including its temple slope.
+function FitMeasuredCapRim(definition, toModel) {
+  if (!definition) return null;
+  const { centerX, centerZ, heights, earClearance } = definition;
+  return point => {
+    const [x, y, z] = M4.Apply(toModel, point);
+    const angle = Math.atan2(Math.abs(x - centerX), z - centerZ) * 180 / Math.PI;
+    const upper = Math.max(1, heights.findIndex(([degrees]) => degrees >= angle));
+    const [a, low] = heights[upper - 1], [b, high] = heights[upper];
+    const rim = Mix(low, high, Clamp((angle - a) / (b - a), 0, 1));
+    let clearance = 1;
+    if (earClearance) {
+      const { innerX, frontZ, backZ, topY } = earClearance;
+      const across = Smooth(innerX - .008, innerX + .003, Math.abs(x - centerX));
+      const depth = Smooth(backZ - .009, backZ + .003, z) * (1 - Smooth(frontZ - .006, frontZ + .012, z));
+      clearance -= across * depth * (1 - Smooth(topY - .005, topY + .004, y));
+    }
+    return { angle, gap: rim - y, clearance, limit: Mix(.033, .044, Smooth(115, 150, angle)) };
+  };
 }
 async function GameHeadAssets(def) {
   const t0 = Date.now();
@@ -1495,8 +1523,12 @@ async function GameHeadAssets(def) {
     work.push(M4.Apply(W, [g.pos[3 * i], g.pos[3 * i + 1], g.pos[3 * i + 2]]));
     if (wh >= 0.2 || wn >= 0.35) sel[i] = 1;
   }
-  // 头部这一块的工作坐标点（ICP 目标）
-  const dst = []; for (let i = 0; i < V; i++) if (sel[i]) dst.push(work[i]);
+  // A hand-registered nose on a replacement face prevents the hat brim
+  // from becoming its own ICP target or the seed of the scalp component.
+  const faceSeed = def.faceSeedM;
+  const measuredFace = faceSeed && FaceComponent({ pos: Float64Array.from(work.flat()), idx: g.idx }, faceSeed, 1e5);
+  const dst = [];
+  for (let i = 0; i < V; i++) if (sel[i] && (!measuredFace || measuredFace[i])) dst.push(work[i]);
   // 实验室光头的脸（眉骨以下、前半面）当 ICP 源：脸上没有帽子
   const m = lab.frame.m, src = [];
   for (let i = 0; i < lab.mesh.pos.length; i += 3) {
@@ -1511,8 +1543,12 @@ async function GameHeadAssets(def) {
     const q = [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)];
     const R = M4.FromTRS([0, 0, 0], q, [1, 1, 1]);
     const fwd = M4.ApplyDir(R, [0, 0, -1]);
-    let nose = null, nd = -Infinity;
-    for (const p of dst) { if (p[1] < gTop - 0.30 || p[1] > gTop - 0.12) continue; const d = Dot(p, fwd); if (d > nd) { nd = d; nose = p; } }
+    let nose = faceSeed, nd = -Infinity;
+    if (!faceSeed) for (const p of dst) {
+      if (p[1] < gTop - 0.30 || p[1] > gTop - 0.12) continue;
+      const d = Dot(p, fwd);
+      if (d > nd) { nd = d; nose = p; }
+    }
     const labNose = Scale(M4.Apply(R, [0, m.noseTip[1], m.noseTip[2]]), k0);
     const init = M4.FromTRS(Add(Sub(nose, labNose), [0, dy, 0]), q, [k0, k0, k0]);
     const r = TrimmedIcp(src, dst, init, { iterations: 25 });
@@ -1588,7 +1624,8 @@ async function GameHeadAssets(def) {
       boneJoints: Uint16Array.from(joints2), boneWeights: Float32Array.from(weights2),
       ...(fitHatSeam ? {skinScore: Float32Array.from(color2)} : {}) };
   };
-  const faceVertices = fitHeadSurface ? FaceComponent(all, lab.frame.m.noseTip) : skinV;
+  const faceVertices = measuredFace ? Uint8Array.from(sourceIds, i => measuredFace[i])
+    : fitHeadSurface ? FaceComponent(all, lab.frame.m.noseTip) : skinV;
   const skin = Split(true), cap = Split(false, faceVertices);
   const hairMesh = fitHeadSurface ? Split(true, faceVertices) : fitHatSeam ? Split(true, hairV, true) : skin;
   const sdf = new MeshSdf(all);                         // 碰撞：皮肤 + 帽子（帽子是实心的，发丝推到帽子外面）
@@ -1607,11 +1644,15 @@ async function GameHeadAssets(def) {
   const attachBones = g.jointNames.map((_, i) => M4.Mul(Array.from(g.ibm.slice(16 * i, 16 * i + 16)), base));
   const attach = attachBones[head];
   console.log(`  game head ${def.id}: ${dst.length} head verts, ICP ${(best.err * 1000).toFixed(2)} mm, scale ${Math.cbrt(Math.abs(S[0] * (S[5] * S[10] - S[9] * S[6]) - S[4] * (S[1] * S[10] - S[9] * S[2]) + S[8] * (S[1] * S[6] - S[5] * S[2]))).toFixed(3)}, skin ${skin.idx.length / 3} tri, hair scalp ${hairMesh.idx.length / 3} tri, cap ${cap.idx.length / 3} tri (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
-  const capOccludes = capSdf ? p => capSdf.Sample(p) < .001 : null;
+  const capRim = FitMeasuredCapRim(def.capRimM, S);
+  const capOccludes = capRim ? p => {
+    const { angle, gap, clearance, limit } = capRim(p);
+    return clearance < .025 || angle < 42 || gap < -.009 || gap > limit;
+  } : capSdf ? p => capSdf.Sample(p) < .001 : null;
   const sampler = new SurfaceSampler(skin);
   return { mesh: skin, hairMesh, sdf, sampler, hairSampler: hairMesh === skin ? sampler : new SurfaceSampler(hairMesh),
     frame: lab.frame, exclude, hairExclude: fitHeadSurface ? capOccludes : hairExclude,
-    scalpExclude: fitHeadSurface ? capOccludes : scalpExclude, capSdf: def.capFringe ? capSdf : null, attach, attachBones,
+    scalpExclude: fitHeadSurface ? capOccludes : scalpExclude, capSdf: def.capFringe ? capSdf : null, capRim, attach, attachBones,
     jointNames: g.jointNames, icpErrorM: best.err, bone: 'Head' };
 }
 
@@ -1639,6 +1680,7 @@ async function BuildGroom(entry, tiles) {
   const frame = reference ? new HeadFrame(DeepMerge(baseFrame.m, reference.landmarks)) : baseFrame;
   if (reference) {
     frame.capSdf = game?.capSdf;
+    frame.capRim = game?.capRim;
     frame.capBridge = entry.capBridge;
     // Portrait registration may place the ear tens of millimetres below the
     // actual mesh. Use measured geometry for root exclusion, while keeping the
@@ -1652,6 +1694,9 @@ async function BuildGroom(entry, tiles) {
     recipeSha256: createHash('sha256').update(JSON.stringify(reference)).digest('hex')};
   if (entry.hair) {
     const style = DeepMerge(DeepMerge(STYLES.hair[entry.hair], entry.hairOverrides), reference?.hair);
+    if (entry.capRimM) {
+      style.length = Object.fromEntries(Object.entries(style.length).map(([region, length]) => [region, Math.min(length, entry.capRimM.maxLength)]));
+    }
     const h = BuildHair(entry.id, style, frame, game?.hairMesh || mesh, sdf, game?.hairSampler || sampler, tiles, hairExclude, game?.scalpExclude || hairExclude);
     const braid = style.braid ? BuildBraid(frame, style.braid) : null;
     const bun = style.bun ? BuildBun(frame, style.bun) : null;

@@ -21,7 +21,7 @@ export const XBOT_CHARACTERS = Object.freeze({
   shunzi: Object.freeze({ name: "顺子", file: "./Model/Character/Model_Shunzi.glb", hipsScale: 0.9398, ownMaterial: true,
     report: "./Model/Character/Data_Shunzi.json", groom: "./Hair/Grooms/Groom_Game_Shunzi.bin" }),
   // 冬瓜 V3：保留帽壳和袖口修复，用户下载的绑骨模型转换为共用骨架。
-  donggua: Object.freeze({ name: "冬瓜", file: "./Model/Character/Model_Donggua.glb", hipsScale: 0.8833, ownMaterial: true,
+  donggua: Object.freeze({ name: "冬瓜", file: "./Model/Character/Model_Donggua.glb", modelRevision: "battleworn-20261201", hipsScale: 0.8833, ownMaterial: true,
     report: "./Model/Character/Data_Donggua.json", groom: "./Hair/Grooms/Groom_Game_Donggua.bin" }),
   // 幺娃 V6：用户下载的完整绑骨件，保留修复后的颈部、手指和脚踝比例。
   yaowa: Object.freeze({ name: "幺娃", file: "./Model/Character/Model_Yaowa.glb", hipsScale: 0.8394, ownMaterial: true,

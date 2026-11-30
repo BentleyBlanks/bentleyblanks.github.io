@@ -24,7 +24,7 @@ import { CHARACTER_LIGHT_PATCH } from "./Script_CharacterLight.mjs";
 import { XBOT_PREVIZ_CLIPS, XBOT_NATIVE, XBOT_LOCOMOTION_4WAY, XBOT_TURN_IN_PLACE, XBOT_AIM_OFFSET, XBOT_DEATHS, XBOT_DEATH_FALLS, XBOT_LOOKS, XBOT_CHARACTER_LOOKS, XBOT_CHARACTER_UNITS, XBOT_MELEE } from "./Data_BlockoutXBotClips.mjs";
 import { AimAt, AimBandFor, PrepareRifleTrack, RifleTrackPose, DropPose, MeasureWeaponVisualOrigin } from "./Script_MixamoProps.mjs";
 import { XBOT_CHARACTERS, XBOT_FACTION_CHARACTERS, XBOT_CAST_CHARACTERS } from "./Data_XBotCharacters.mjs";
-import { ClipForCharacter, FactionCharacterKeys } from "./Script_XBotCharacters.mjs";
+import { CharacterGroomUrl, CharacterModelUrl, ClipForCharacter, FactionCharacterKeys } from "./Script_XBotCharacters.mjs";
 import { CharacterScaleHeight } from "./Script_CharacterModel.mjs";
 import { LoadHairGroom, LoadHairAtlas, HairGroom, DisposeHairGroomAsset } from "./Script_HairGroom.mjs";
 import { CharacterWounds } from "./Script_CharacterWounds.mjs";
@@ -433,7 +433,8 @@ export class XBotSkins {
   async _LoadKit(key) {
     const def = this.customCharacters?.[key] || XBOT_CHARACTERS[key];
     if (!def) return;
-    const loadModel = () => (this.loadCast && def.ownMaterial ? this.loadCast(this.loader, def.file) : this.loader.loadAsync(def.file));
+    const modelUrl = CharacterModelUrl(def);
+    const loadModel = () => (this.loadCast && def.ownMaterial ? this.loadCast(this.loader, modelUrl) : this.loader.loadAsync(modelUrl));
     try {
       let gltf;
       try { gltf = await loadModel(); }
@@ -458,7 +459,7 @@ export class XBotSkins {
       if (def.groom) {
         try {
           this.hairAtlas ||= LoadHairAtlas("./Hair/Textures/Texture_HairCardAtlas.png");
-          const [g, a] = await Promise.allSettled([LoadHairGroom(def.groom), this.hairAtlas]);
+          const [g, a] = await Promise.allSettled([LoadHairGroom(CharacterGroomUrl(def)), this.hairAtlas]);
           if (g.status === "fulfilled") groom = g.value;
           if (a.status === "fulfilled") this.hairAtlasTexture = a.value;
           if (g.status === "rejected" || a.status === "rejected" || this.hairDisposed) {

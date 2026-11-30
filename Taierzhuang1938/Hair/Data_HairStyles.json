@@ -1090,7 +1090,15 @@
   {
    "id": "Game_Donggua",
    "hairRootFit": "headSurface",
+   "faceSeedM": [0.0037, 1.6454, 0.1204],
    "capFringe": true,
+   "capRimM": {
+    "centerX": 0.003,
+    "centerZ": -0.004,
+    "heights": [[0, 1.724], [35, 1.706], [50, 1.702], [70, 1.701], [92, 1.697], [112, 1.683], [135, 1.670], [155, 1.655], [180, 1.646]],
+    "earClearance": {"innerX": 0.060, "frontZ": -0.008, "backZ": -0.064, "topY": 1.694},
+    "maxLength": 0.0105
+   },
    "model": "Model/Character/Model_Donggua.glb",
    "head": "Donggua",
    "labHead": "Donggua",

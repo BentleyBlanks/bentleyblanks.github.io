@@ -7,6 +7,7 @@ import { Panel } from './Script_UiWidgets.mjs';
 import { HAIR_CAMERA as CAMERA } from './Data_Tuning_Hair.mjs';
 import { HAIR_RANGE_ROWS, HAIR_RANGE_PEDESTAL } from './Data_HairRange.mjs';
 import { XBOT_CHARACTERS } from './Data_XBotCharacters.mjs';
+import { CharacterModelUrl } from './Script_XBotCharacters.mjs';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const HAIR_ROOT = './Hair/';
@@ -96,7 +97,7 @@ export class HairRange {
       const loader = new ManagedGLTFLoader();
       await Batch([
         ...headIds.map((id) => Keep(loader.loadAsync(HairAssetUrl(`${HAIR_ROOT}${manifest.heads[id].file}`)), (head) => this.heads.set(id, head), DisposeHead)),
-        ...modelIds.map((id) => Keep(loader.loadAsync(XBOT_CHARACTERS[id].file), (model) => this.heads.set(id, model), DisposeHead)),
+        ...modelIds.map((id) => Keep(loader.loadAsync(CharacterModelUrl(XBOT_CHARACTERS[id])), (model) => this.heads.set(id, model), DisposeHead)),
       ]);
       if (this.disposed) return;
       await Batch(groomIds.map(async (id) => {

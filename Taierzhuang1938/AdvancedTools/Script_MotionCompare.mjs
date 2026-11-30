@@ -17,7 +17,7 @@ import { LoadModel } from "../Script_MeshLoad.mjs";
 import { ConfigureHanYang173R, LoadHanYang173R, InstantiateHanYang173R } from "../Script_HanYang173R.mjs";
 import { AimAt } from "../Script_MixamoProps.mjs";
 import { XBOT_CHARACTERS } from "../Data_XBotCharacters.mjs";
-import { ClipForCharacter } from "../Script_XBotCharacters.mjs";
+import { CharacterGroomUrl, CharacterModelUrl, ClipForCharacter } from "../Script_XBotCharacters.mjs";
 import { LoadHairGroom, LoadHairAtlas, HairGroom } from "../Script_HairGroom.mjs";
 import { XBOT_NATIVE, XBOT_LOCOMOTION_4WAY, XBOT_TURN_IN_PLACE, XBOT_AIM_OFFSET } from "../Data_BlockoutXBotClips.mjs";
 import {
@@ -658,7 +658,7 @@ class CompareAssetBank {
   async LoadCharacterSource(key) {
     if (!this.charSources.has(key)) {
       const def = XBOT_CHARACTERS[key];
-      const url = key === "xbot" ? BASE + "Model_MixamoXBot.glb" : def.file;
+      const url = key === "xbot" ? BASE + "Model_MixamoXBot.glb" : CharacterModelUrl(def);
       this.charSources.set(key, this.loader.loadAsync(url).then((g) => g.scene));
     }
     return this.charSources.get(key);
@@ -668,8 +668,9 @@ class CompareAssetBank {
     if (!def?.groom) return null;
     try {
       this.hairAtlas ||= LoadHairAtlas("./Hair/Textures/Texture_HairCardAtlas.png");
-      if (!this.groomCache.has(def.groom)) this.groomCache.set(def.groom, LoadHairGroom(def.groom));
-      const [g, a] = await Promise.all([this.groomCache.get(def.groom), this.hairAtlas]);
+      const groomUrl = CharacterGroomUrl(def);
+      if (!this.groomCache.has(groomUrl)) this.groomCache.set(groomUrl, LoadHairGroom(groomUrl));
+      const [g, a] = await Promise.all([this.groomCache.get(groomUrl), this.hairAtlas]);
       return { groom: g, atlas: a };
     } catch {
       return null;

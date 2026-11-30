@@ -129,7 +129,7 @@ import { LoadModel } from "./Script_MeshLoad.mjs";
 import { AimAt, AimBandFor, PrepareRifleTrack, RifleTrackPose } from "./Script_MixamoProps.mjs";
 import { FIRST_LEVEL_OPENING_REVISION } from "./Data_FirstLevelCampaign.mjs";
 import { XBOT_CHARACTERS } from "./Data_XBotCharacters.mjs";
-import { ClipForCharacter } from "./Script_XBotCharacters.mjs";
+import { CharacterGroomUrl, CharacterModelUrl, ClipForCharacter } from "./Script_XBotCharacters.mjs";
 import { LoadHairGroom, LoadHairAtlas, HairGroom, DisposeHairGroomAsset } from "./Script_HairGroom.mjs";
 import { CreateStandardCameraPost, BuildStandardPostOptions } from "./Script_CameraProfile.mjs";
 import { MarkNoPrepass } from "./Script_Post.mjs";
@@ -235,15 +235,16 @@ const characterCache = new Map();
 const groomCache = new Map();
 let hairAtlas = null, activeGroom = null, characterSwitch = 0;
 function GroomAsset(def) {
-  if (!def.groom) return null;
-  if (!groomCache.has(def.groom)) groomCache.set(def.groom, LoadHairGroom(def.groom));
+  const url = CharacterGroomUrl(def);
+  if (!url) return null;
+  if (!groomCache.has(url)) groomCache.set(url, LoadHairGroom(url));
   hairAtlas ||= LoadHairAtlas("./Hair/Textures/Texture_HairCardAtlas.png");
-  return Promise.all([groomCache.get(def.groom), hairAtlas]);
+  return Promise.all([groomCache.get(url), hairAtlas]);
 }
 async function LoadCharacter(key) {
   const def = XBOT_CHARACTERS[key];
   const serial = ++characterSwitch;
-  if (!characterCache.has(key)) characterCache.set(key, loader.loadAsync(key === "xbot" ? BASE + manifest.character : def.file).then(gltf => gltf.scene));
+  if (!characterCache.has(key)) characterCache.set(key, loader.loadAsync(key === "xbot" ? BASE + manifest.character : CharacterModelUrl(def)).then(gltf => gltf.scene));
   const [next, hair] = await Promise.all([characterCache.get(key), GroomAsset(def)]);
   if (serial !== characterSwitch) return false;
   const head = hair && next.getObjectByName("Head");

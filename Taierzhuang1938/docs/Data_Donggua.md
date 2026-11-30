@@ -1,40 +1,40 @@
-# 冬瓜 V3 角色接入
+# 冬瓜「风尘与战损」
 
-## 输入与转换
+## 外观制作
 
-采用用户重新下载的完整绑骨文件 `角色/Tripo/03_冬瓜/Donggua_Merged_V3_Local_Bones.glb`。SHA-256 为 `c1a62de50316288d5b7baec3b94e74892108bcc010651e6594bc9d0f9257d011`。该文件包含一套蒙皮、关节编号和顶点权重。
+模型从冬瓜战损 V8 的服装、头部、手脚和草鞋网格开始。Blender 中收了下颌和鼻唇附近的体积，修整胸袋下的尖面，并在袖口和衣摆补出立体断线。
 
-`Script_BuildDonggua.mjs` 调用已有 `Script_BuildXBotRigCharacter.mjs`，恢复1.835米帽顶，转换为 X Bot 的骨名、顺序、层级和初始朝向，并补齐末端骨。运行时包含65根骨骼，胯高比为0.8833。底色、法线和粗糙度贴图保持4K分辨率，转换为 WebP。
+- 布料把斜纹织物、修补布、针脚、积尘和旧扣件分别做进底色、法线与粗糙度。服装各裁片的织纹方向按模型表面调整。
+- 皮肤在模型表面制作色素、毛孔、眼睑、眉毛、唇线和指甲。鼻尖、脸颊、手背的粗糙度按部位调整。
+- 擦痕沿网格表面定位。基色、干痂粗糙度、凹槽和薄边的起伏分别进入三个 PBR 通道。
 
-运行时为 `Model/Character/Model_Donggua.glb`，约8.48 MB、43,628三角面、一个网格和一个材质。输入、输出哈希及转换数值记录在同目录 `Data_Donggua.json`。
+「三视图」「拆件图」的风尘与战损版用于比对造型、材料和磨损位置。材质脚本的位图输入包括旧网格自身的切线法线以及两张无人物特征的材质小样。布料样片和皮肤毛孔样片由第一级内置 imagegen 生成，使用时提取微观纹理。输入文件和哈希记录在 [Data_Donggua.json](../Model/Character/Data_Donggua.json)。
 
-## 消费入口
+## 绑定与接入
 
-`Data_XBotCharacters.mjs` 登记 `donggua`，`XBOT_CAST_CHARACTERS.comrade` 将现有冬瓜身份映射至此模型。动作预览、白盒预演和场景试玩沿用共同角色加载与动作换算。
+沿用冬瓜的 1.835 米帽顶高度、65 根 X Bot 骨骼和 0.8833 胯高比。Blender 将旧骨架权重转移到战损网格，并对腰腹、胯部和大腿交界重新分配权重。UV 接缝的重合顶点共享权重，衣摆断线跟随各自根部蒙皮。
 
-动作预览地址为 `Tool_MixamoAnimationPreview.html?who=donggua`。
+游戏头发按新版头部和软军帽重烘，为冬瓜保留独立的发际和帽下裁剪。
 
-## 验收
+游戏由 [Data_XBotCharacters.mjs](../Data_XBotCharacters.mjs) 将冬瓜身份映射为专属网格。游戏源 GLB 内嵌三张 4096 × 4096 图集。Pages 的底色和切线法线保留 4K，粗糙度使用 2K。三张发布贴图走既有 GPU 压缩管线。
 
-`XBotCharactersTest` 检查骨架、逆绑定、权重归一化、头帽刚性及胯高比例。
+## 源工程与重建
 
-`DongguaCharacterBrowserTest` 通过真实动作预览检查空手待机、端枪、行走、跑步、蹲伏、卧姿射击、倒地和坐姿，共328帧，并检查场景中的冬瓜实例。代表动作及场景截图保存在本地忽略目录 `tmp/Donggua/`。
+制作源工程位于 OneDrive 的 Blender 目录下，路径是 Taierzhuang1938/DongguaReference_20261201/Scene_DongguaBattleworn.blend。该目录的 Inputs 保存棉布与皮肤小样，Rebuild 保存带骨架与材质的导出源。
 
-角色静态、模块图、数据登记、史实标注、文字和资产规范共7项检查通过。运动矢量、发布资源、浏览器打包和菜单启动4项检查通过。白盒高档采样器检查的252个程序全部链接成功，最高14/16，20帧无GL错误。
-
-广泛 quick 回归在本机保留端口的 `EACCES` 处中断。原保存口测试重试通过190条断言，其余检查按本次角色的消费入口选测。
-
-## 重建
-
-从独占 worktree 根目录执行
+从独占 worktree 根目录运行以下命令。第一条从已导出的制作源重建游戏 GLB。需要从战损 V8 和原绑定完整复建时运行带 --prepare 的命令。完整复建使用本机 Blender 与带 NumPy、Pillow、SciPy 的 Python。
 
 ~~~powershell
 node Taierzhuang1938/_import/Script_BuildDonggua.mjs
+node Taierzhuang1938/_import/Script_BuildDonggua.mjs --prepare
+node Taierzhuang1938/_import/Script_HairGroomBuild.mjs Game_Donggua
 node Taierzhuang1938/Script_TestRunner.mjs --only=XBotCharactersTest,DongguaCharacterBrowserTest --fail-fast
 ~~~
 
-输入保存在其他位置时，将完整 GLB 路径作为重建命令的第一个参数。
+## 验收
+
+场景和动作预览器使用同一游戏 GLB。回归覆盖 14 个动作，每个采样 41 帧，包含蹲起、蹲姿转身、卧倒、坐姿和冬瓜的开场表演。检查包括共享骨架和逆绑定、腰部边长比例、UV 接缝间距、头帽刚性、实际角色映射及内嵌贴图大小。蹲转卧倒的腰部最大边长比从 3.91 倍降到 1.80 倍，腰部重合顶点在采样中没有错开。分段的布料、皮肤、伤痕实拍以及游戏截图保存在本地忽略目录。
 
 ## 史实与创作
 
-冬瓜的脸型、灰色旧军服、补丁、软军帽、绑腿与草鞋按参考图设计，属于本作创作外观。骨架和动作适配属于游戏表现。此标注已同步至 Notion 对照表、上级说明页和游戏资料馆。
+冬瓜的脸型、灰色旧军服、补丁、软军帽、绑腿与草鞋按参考设计，属于本作创作外观。骨架和动作适配属于游戏表现。该创作外观已在角色原版接入时同步到 Notion 对照表和游戏资料馆。
