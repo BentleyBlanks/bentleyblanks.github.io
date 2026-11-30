@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Windows 打包工具 · 血战滕县</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="../Icon_TabSeal32.png">
+  <!-- 独立控制中心工具：只与本机预览服 /__winpack/* 及纯配置模块通信，不加载游戏主程序与渲染管线。 -->
+  <link rel="stylesheet" href="./Style_WindowsPackager.css?v=20261201Init">
+  <script type="module" src="./Script_WindowsPackagerTool.mjs?v=20261201Init"></script>
+</head>
+<body>
+  <header class="wp-top">
+    <div class="wp-brand">
+      <h1>Windows 打包工具</h1>
+      <p>一键生成独立 Electron Windows 游戏包体（.exe 绿色目录 + 可选 .zip） · 复用 PC 发布裁剪与打包管线</p>
+    </div>
+    <div class="wp-badges" id="envBadges" aria-label="本机打包环境状态">
+      <span class="wp-badge">检测环境中…</span>
+    </div>
+    <div class="wp-actions">
+      <button type="button" id="prewarmBtn" class="wp-btn" title="提前下载并缓存 Electron Windows 运行时，后续打包离线复用">预下载 Electron</button>
+      <button type="button" id="refreshBtn" class="wp-btn">刷新</button>
+      <a class="wp-link" href="./ControlCenter.html">← 控制中心</a>
+    </div>
+  </header>
+
+  <p id="banner" class="wp-banner" role="status" hidden></p>
+
+  <main class="wp-layout">
+    <section class="wp-col" aria-label="打包配置">
+      <div class="wp-card">
+        <div class="wp-cardHead">
+          <h2>打包方案</h2>
+          <span id="profileSummary">《台儿庄：血战滕县》 · Electron win32-x64</span>
+        </div>
+
+        <div class="wp-modes" id="modeCards" role="radiogroup" aria-label="打包模式"></div>
+
+        <div class="wp-actionBar">
+          <button type="button" id="buildBtn" class="wp-btn primary hero">一键打包 Windows 包体</button>
+          <button type="button" id="cancelBtn" class="wp-btn danger hero" hidden>取消打包</button>
+          <button type="button" id="copyCliBtn" class="wp-btn">复制 CLI 命令</button>
+          <button type="button" id="exportConfigBtn" class="wp-btn">导出复用 JSON</button>
+        </div>
+
+        <div class="wp-grid">
+          <div class="wp-field">
+            <label for="appNameInput">应用显示名（窗口标题 / 文件属性）</label>
+            <input id="appNameInput" type="text" value="台儿庄：血战滕县">
+          </div>
+          <div class="wp-field">
+            <label for="exeNameInput">可执行文件名（自动追加 .exe）</label>
+            <input id="exeNameInput" type="text" value="Taierzhuang1938">
+          </div>
+          <div class="wp-field">
+            <label for="versionInput">包体版本号</label>
+            <input id="versionInput" type="text" value="0.1.0" placeholder="0.1.0">
+          </div>
+          <div class="wp-field">
+            <label for="sourceModeSelect">源码来源</label>
+            <select id="sourceModeSelect">
+              <option value="worktree">当前工作区（含未提交改动）</option>
+              <option value="git-head">Git HEAD 快照（干净可复现）</option>
+            </select>
+          </div>
+          <div class="wp-field">
+            <label for="windowModeSelect">默认窗口模式</label>
+            <select id="windowModeSelect">
+              <option value="windowed">窗口模式（可 F11 / Alt+Enter 全屏）</option>
+              <option value="maximized">最大化窗口</option>
+              <option value="fullscreen">启动即全屏</option>
+            </select>
+          </div>
+          <div class="wp-field">
+            <label for="windowSizeSelect">窗口初始分辨率</label>
+            <select id="windowSizeSelect">
+              <option value="1280x720">1280 × 720 (HD)</option>
+              <option value="1600x900">1600 × 900 (HD+)</option>
+              <option value="1920x1080">1920 × 1080 (Full HD)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="wp-checks">
+          <label class="wp-check">
+            <input id="stripDevToolsCheck" type="checkbox" checked>
+            <div>
+              <strong>剔除开发与调试工具</strong>
+              <span>正式玩家包推荐开启（--strip-dev-tools）</span>
+            </div>
+          </label>
+          <label class="wp-check">
+            <input id="createZipCheck" type="checkbox" checked>
+            <div>
+              <strong>同时生成 .zip 压缩包</strong>
+              <span>绿色目录外另出一份单文件分发包</span>
+            </div>
+          </label>
+          <label class="wp-check">
+            <input id="verifyExeCheck" type="checkbox">
+            <div>
+              <strong>打包后自动冒烟验收 .exe</strong>
+              <span>静音拉起打出的 .exe 验证开机与零报错</span>
+            </div>
+          </label>
+          <label class="wp-check">
+            <input id="portableDataCheck" type="checkbox">
+            <div>
+              <strong>绿色便携存档（./UserData）</strong>
+              <span>关闭时存档默认保存在 %APPDATA%</span>
+            </div>
+          </label>
+        </div>
+
+        <details class="wp-advanced">
+          <summary>高级与路径配置（输出目录 / Electron 版本 / 离线包）</summary>
+          <div class="wp-grid">
+            <div class="wp-field full">
+              <label for="outputDirInput">输出根目录（留空使用默认目录，须在仓库外或 tmp/ 下）</label>
+              <input id="outputDirInput" type="text" placeholder="默认：%LOCALAPPDATA%\BlanksTools\WindowsBuilds">
+            </div>
+            <div class="wp-field">
+              <label for="electronVersionInput">Electron 版本</label>
+              <input id="electronVersionInput" type="text" value="45.5.0">
+            </div>
+            <div class="wp-field">
+              <label for="electronZipInput">离线 Electron 包路径（选填）</label>
+              <input id="electronZipInput" type="text" placeholder="本地 .zip 或已解压目录">
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="wp-card">
+        <div class="wp-cardHead">
+          <h2>命令行与跨项目复用接口</h2>
+          <span>CLI / JS API / JSON 配置共用同一引擎</span>
+        </div>
+        <pre id="cliPreview" class="wp-cliBox"></pre>
+        <p style="font-size:12px;color:var(--text-3);line-height:1.55;">
+          后续项目复用：传入自定义 <code>--config=MyGame.winpack.json</code>（<code>pipeline: "static"</code>）或直接
+          <code>import { PackageWindowsGame } from "./scripts/Script_WindowsPackager.mjs"</code> 即可复用同一套
+          Electron 桌面壳、图标/PE 属性修补、ZIP 归档与冒烟验收流程。
+        </p>
+      </div>
+    </section>
+
+    <section class="wp-col" aria-label="打包进度与历史包体">
+      <div class="wp-card">
+        <div class="wp-cardHead">
+          <h2>实时构建状态</h2>
+          <span id="jobStateLabel">空闲</span>
+        </div>
+        <div class="wp-steps" id="stageSteps">
+          <div class="wp-step" data-phase="stage">1. 裁剪源码</div>
+          <div class="wp-step" data-phase="assets">2. 纹理编译</div>
+          <div class="wp-step" data-phase="bundle">3. 模块打包</div>
+          <div class="wp-step" data-phase="electron">4. 桌面壳</div>
+          <div class="wp-step" data-phase="assemble">5. 组装 .exe</div>
+          <div class="wp-step" data-phase="zip">6. 验收/ZIP</div>
+        </div>
+        <div class="wp-progressBar" aria-label="打包进度">
+          <div id="progressFill" class="wp-progressFill"></div>
+        </div>
+        <div class="wp-progressMeta">
+          <span id="progressMessage">就绪，点击左侧「一键打包 Windows 包体」开始构建。</span>
+          <span id="progressPct" class="mono">0%</span>
+        </div>
+        <div id="logBox" class="wp-log" aria-live="polite"></div>
+      </div>
+
+      <div class="wp-card">
+        <div class="wp-cardHead">
+          <h2>已打包历史产物</h2>
+          <span id="buildsCount">0 个包体</span>
+        </div>
+        <div id="buildsList" class="wp-builds">
+          <p class="wp-empty">暂无已打包记录。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

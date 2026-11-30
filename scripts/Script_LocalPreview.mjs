@@ -46,6 +46,7 @@ import { HandleMotionWorkbenchRequest } from "../MotionWorkbench/server/Script_W
 import { PrepareEncounterLibraryRequest } from "./Script_EncounterLibraryServer.mjs";
 import { CreateReloadableEncounterCodexHandler, PreviewRuntimeRevision } from "./Script_LocalPreviewRuntime.mjs";
 import { CreateModelWorkbenchHandler } from "./Script_ModelWorkbenchServer.mjs";
+import { CreateWindowsPackagerHandler } from "./Script_WindowsPackagerServer.mjs";
 // 白盒关卡编辑器的「记下当前机位」。配置模块是纯的（node 与浏览器共用），导入时不抛错：
 //   GET  /__blockout/status → { writable, root, revisions: { <Level>: sha1 | null } }
 //   POST /__blockout/save   { level, doc, revision } → 写 Taierzhuang1938/Blockout/<Level>.json
@@ -479,6 +480,7 @@ function ShutdownAllServers(primaryServer) {
 function CreateServer(rootDir, context) {
   const handleEncounterCodex = CreateReloadableEncounterCodexHandler(rootDir);
   const handleModelWorkbench = CreateModelWorkbenchHandler(rootDir);
+  const handleWindowsPackager = CreateWindowsPackagerHandler(rootDir);
   const runtimeRevision = PreviewRuntimeRevision(rootDir);
   const libraryRequest = path.resolve(rootDir) === DEFAULT_ROOT ? PrepareEncounterLibraryRequest(rootDir) : null;
   const server=http.createServer(async (request, response) => {
@@ -541,6 +543,7 @@ function CreateServer(rootDir, context) {
     }
     if (route.startsWith("/__encounter/codex/")) { await handleEncounterCodex(request, response); return; }
     if (route.startsWith("/__model-workbench/")) { await handleModelWorkbench(request, response); return; }
+    if (route.startsWith("/__winpack/")) { await handleWindowsPackager(request, response); return; }
     if (route === "/__character-workbench/open") { await OpenCharacterWorkbench(request, response, rootDir); return; }
     if (route.startsWith("/__textures/")) { await HandleTextureImportRequest(request, response, rootDir); return; }
     if (route === "/__motion-workbench") {

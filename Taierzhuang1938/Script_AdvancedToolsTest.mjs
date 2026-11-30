@@ -62,12 +62,12 @@ Check("菜单 13 项且三类互不重叠", menuIds.length === 13 && new Set([..
 Check("只在控制中心的独立工具与摄影棚工具不进游戏清单与拆分边界",
   [...STANDALONE_TOOLS, ...STUDIO_TOOLS].every((tool) => !TOOL_INFO[tool.id] && !menuIds.includes(tool.id)
     && ![...WINDOW_TOOL_IDS, ...GAME_TOOL_IDS].includes(tool.id))
-  && !/PropLibrary|AssetStandards|AudioPreview|EditorActor|EditorFacial/.test(fs.readFileSync(path.join(projectDir, "Script_DevToolsSplit.mjs"), "utf8"))
-  && !/PropLibrary|PlaceableCatalog|AssetStandards|AssetPipeline|EditorAudio|AudioPreview|EditorActor|EditorFacial|FacialReview/.test(fs.readFileSync(path.join(projectDir, "index.html"), "utf8")));
+  && !/PropLibrary|AssetStandards|AudioPreview|EditorActor|EditorFacial|WindowsPackager/.test(fs.readFileSync(path.join(projectDir, "Script_DevToolsSplit.mjs"), "utf8"))
+  && !/PropLibrary|PlaceableCatalog|AssetStandards|AssetPipeline|EditorAudio|AudioPreview|EditorActor|EditorFacial|FacialReview|WindowsPackager/.test(fs.readFileSync(path.join(projectDir, "index.html"), "utf8")));
 
 // --- 2. 搬家 ---------------------------------------------------------------------
 const pages = ["SceneEditor.html", "Tool_LevelFlow.html", "Tool_MixamoAnimationPreview.html", "Tool_MotionCompare.html", "Tool_MotionWorkbench.html",
-  "TextureManager.html", "Tool_WeaponInspection.html", "Tool_FirstPersonInspection.html", "Tool_Studio.html", "ControlCenter.html", "TestScenes.html", "Tool_PropLibrary.html", "Tool_AssetStandards.html", "Tool_SquadSplinePreview.html"];
+  "TextureManager.html", "Tool_WeaponInspection.html", "Tool_FirstPersonInspection.html", "Tool_Studio.html", "ControlCenter.html", "TestScenes.html", "Tool_PropLibrary.html", "Tool_AssetStandards.html", "Tool_SquadSplinePreview.html", "Tool_WindowsPackager.html"];
 Check("页面都在 AdvancedTools/", pages.every((page) => fs.existsSync(path.join(toolsDir, page))));
 Check("旧位置不留跳转壳", pages.slice(0, 6).every((page) => !fs.existsSync(path.join(projectDir, page))));
 Check("摄影棚编辑器与独立窗口入口都在 AdvancedTools/", ["Actor", "Facial", "FirstPerson", "FirstPersonEntry", "Vfx", "Audio",
@@ -186,7 +186,7 @@ Check("持枪移动观察工具与专用测试已删除", ["Script_EditorFirstPe
   Check("标题是 AdvancedTool ControlCenter", CONTROL_CENTER_TITLE === "AdvancedTool ControlCenter");
   const controlCenterOnlyIds = [...STUDIO_TOOL_IDS, ...STANDALONE_TOOLS.map((tool) => tool.id)];
   const gameMenuCards = cards.filter((card) => !controlCenterOnlyIds.includes(card.id));
-  Check("卡片 22 张、六组、游戏工具顺序同 TOOL_MENUS", cards.length === 22 && new Set(cards.map((card) => card.group)).size === 6
+  Check("卡片 23 张、六组、游戏工具顺序同 TOOL_MENUS", cards.length === 23 && new Set(cards.map((card) => card.group)).size === 6
     && JSON.stringify(gameMenuCards.map((card) => card.id)) === JSON.stringify(menuIds));
   Check("游戏工具文案取 TOOL_INFO 的 label / hint", gameMenuCards.every((card) => card.label === TOOL_INFO[card.id].label && card.hint === TOOL_INFO[card.id].hint));
   const character = cards.filter((card) => card.group === "character").map((card) => card.id);
@@ -211,11 +211,13 @@ Check("持枪移动观察工具与专用测试已删除", ["Script_EditorFirstPe
       && new URL(card.href).pathname.endsWith("/AdvancedTools/Tool_AudioPreview.html")),
     media.join(","));
   const assets = cards.filter((card) => card.group === "assets").map((card) => card.id);
-  Check("构件库预览、资产规范是控制中心资产组前两张独立窗口卡片", assets[0] === "props" && assets[1] === "assetStandards" && assets.at(-1) === "modelWorkbench"
+  Check("构件库预览、资产规范、模型工作台与 Windows 打包工具位于控制中心资产组", assets[0] === "props" && assets[1] === "assetStandards" && assets.at(-2) === "modelWorkbench" && assets.at(-1) === "windowsPackager"
     && cards.some((card) => card.id === "props" && card.kind === "window" && card.target === "TengxianPropLibrary"
       && new URL(card.href).pathname.endsWith("/AdvancedTools/Tool_PropLibrary.html"))
     && cards.some((card) => card.id === "assetStandards" && card.kind === "window" && card.target === "TengxianAssetStandards"
-      && new URL(card.href).pathname.endsWith("/AdvancedTools/Tool_AssetStandards.html")), assets.join(","));
+      && new URL(card.href).pathname.endsWith("/AdvancedTools/Tool_AssetStandards.html"))
+    && cards.some((card) => card.id === "windowsPackager" && card.kind === "window" && card.target === "TengxianWindowsPackager"
+      && new URL(card.href).pathname.endsWith("/AdvancedTools/Tool_WindowsPackager.html")), assets.join(","));
   Check("所有独立工具都不配置 popup features（以普通标签页打开）",
     STANDALONE_TOOLS.every((tool) => !tool.window.features)
     && WINDOW_TOOL_IDS.every((id) => !TOOL_INFO[id].window.features)
@@ -332,6 +334,7 @@ const Run = (args) => execFileSync(process.execPath, [launcher, ...args], { enco
       Check("新起的服务服的正是本仓库", path.resolve(ping.root) === REPO_ROOT, ping.root);
       Check("新起的服务具有当前运行时版本", ping.runtimeRevision === PreviewRuntimeRevision(REPO_ROOT));
       Check("控制中心连接的预览具有 Codex 会话接口", (await fetch(`http://127.0.0.1:${port}/__encounter/codex/sessions`)).ok);
+      Check("控制中心连接的预览具有 Windows 打包状态接口", (await fetch(`http://127.0.0.1:${port}/__winpack/status`)).ok);
       Check("静态文件入口保护会话私有目录", (await fetch(`http://127.0.0.1:${port}/tmp/EncounterCodex/`)).status === 403);
       Check("静态入口限制在当前仓库内", (await fetch(`http://127.0.0.1:${port}/%2e%2e%2f${path.basename(REPO_ROOT)}Leak/Example.txt`)).status === 403);
       const page = await fetch(ControlCenterUrl(port));
