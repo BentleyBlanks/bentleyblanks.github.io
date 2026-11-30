@@ -157,7 +157,7 @@ function MissionArt(entry) { return MISSION_ART[entry?.artId || entry?.id] || ""
 // 偷偷持有玩家、物理世界或弹药账本。
 // id 与 Script_DebugOptions.DEBUG_OPTIONS_DEFAULTS 同一套，名字与那行小字
 //（**玩家看得见**，不是注释）在 Data_Text_Menu 的 `menu.debug.<id>.label / .note`。
-const DEBUG_ITEMS = ["noCollision", "fastMove", "invincible", "infiniteAmmo", "infiniteGrenades"];
+const DEBUG_ITEMS = ["noCollision", "fastMove", "invincible", "infiniteAmmo", "infiniteGrenades", "infiniteMedkits"];
 
 export class MainMenu {
   /**
@@ -1175,6 +1175,38 @@ export class MainMenu {
       control.append(input, state);
       row.append(copy, control);
       row.classList.toggle("on", input.checked);
+      wrap.appendChild(row);
+    }
+    {
+      const inPause = (this.settingsReturnMode || this.panelReturnMode) === "pause";
+      const status = inPause ? (this.host.KillAllJapaneseStatus?.() || { count: 0 }) : { count: 0 };
+      const row = document.createElement("div");
+      row.className = "mnDebugRow";
+      row.dataset.action = "killAllJapanese";
+      const copy = document.createElement("span");
+      copy.className = "mnDebugCopy";
+      const name = document.createElement("b");
+      name.textContent = T("menu.debug.killAllJapanese.label");
+      const note = document.createElement("small");
+      note.textContent = !inPause
+        ? T("menu.debug.killAllJapanese.pauseHint")
+        : status.count > 0
+          ? T("menu.debug.killAllJapanese.note", { count: status.count })
+          : T("menu.debug.killAllJapanese.none");
+      copy.append(name, note);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "mnDebugAdvance";
+      button.textContent = T("menu.debug.killAllJapanese.action");
+      button.disabled = !inPause || status.count <= 0;
+      button.addEventListener("click", () => {
+        const result = this.host.KillAllJapanese?.() || { killed: 0, remaining: 0 };
+        note.textContent = result.killed > 0
+          ? T("menu.debug.killAllJapanese.done", { killed: result.killed })
+          : T("menu.debug.killAllJapanese.none");
+        button.disabled = (result.remaining ?? 0) <= 0;
+      });
+      row.append(copy, button);
       wrap.appendChild(row);
     }
     if ((this.settingsReturnMode || this.panelReturnMode) === "pause") {

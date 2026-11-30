@@ -384,6 +384,14 @@ export const TEXT = Object.freeze({
   "menu.debug.infiniteAmmo.note": "已持有枪械无需装填，空弹仓会自动补满",
   "menu.debug.infiniteGrenades.label": "无限手榴弹",
   "menu.debug.infiniteGrenades.note": "普通手榴弹不会消耗；开启时会补给一枚",
+  "menu.debug.infiniteMedkits.label": "无限急救包",
+  "menu.debug.infiniteMedkits.note": "包扎止血不会消耗急救包（绷带）；开启时会补给一包",
+  "menu.debug.killAllJapanese.label": "清除在场日军",
+  "menu.debug.killAllJapanese.note": "直接杀死当前在场的所有日军士兵单位（当前存活 {count} 名）",
+  "menu.debug.killAllJapanese.none": "当前场上没有存活的日军士兵",
+  "menu.debug.killAllJapanese.pauseHint": "进入关卡后按 Esc，在设置的调试选项中使用",
+  "menu.debug.killAllJapanese.action": "立即清除",
+  "menu.debug.killAllJapanese.done": "已清除 {killed} 名在场日军士兵",
 
   // --- 设置 → 高级工具（右栏列出全部工具，清单在 Data_DevTools.TOOL_MENUS） ------
   "menu.tools.intro": "开发用的工作台。点下面的工具直接打开；也可以先进高级工具首页再挑。按 ` 随时打开 / 退出。",

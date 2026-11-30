@@ -1048,6 +1048,7 @@ const ctx = {
   IsGunSlot,
   JumpFirstLevelStage,
   JumpToLevel,
+  KillAllJapaneseSoldiers,
   LooseGunState,
   MountedViewPose,
   OnPlayerDown,
@@ -1277,6 +1278,9 @@ function EnsureDebugInventory() {
     state.grenades = Math.max(1, state.grenades);
     if (!state.slots.throwable) state.slots.throwable = "Grenade";
   }
+  if (debugOptions.Enabled("infiniteMedkits") && typeof player !== "undefined" && player) {
+    player.bandages = Math.max(1, player.bandages);
+  }
 }
 
 function ApplyDebugOptions({ reload = false } = {}) {
@@ -1296,6 +1300,25 @@ function ApplyDebugOptions({ reload = false } = {}) {
 function SetDebugOption(id, enabled) {
   debugOptions.Set(id, enabled);
   return ApplyDebugOptions();
+}
+
+function CountAliveJapaneseSoldiers() {
+  if (!ai?.soldiers) return 0;
+  let count = 0;
+  for (const s of ai.soldiers) {
+    if (s && s.side === "ija" && s.alive) count += 1;
+  }
+  return count;
+}
+
+function KillAllJapaneseSoldiers() {
+  if (!ai?.soldiers) return { killed: 0, remaining: 0 };
+  let killed = 0;
+  const targets = ai.soldiers.filter((s) => s && s.side === "ija" && s.alive);
+  for (const soldier of targets) {
+    if (soldier.Kill(null)) killed += 1;
+  }
+  return { killed, remaining: CountAliveJapaneseSoldiers() };
 }
 
 // ---------------------------------------------------------------------------
@@ -2791,6 +2814,7 @@ async function Boot() {
         scriptInvulnS: Math.max(0, scriptInvulnUntil - state.elapsed),
         infiniteAmmo: EffectiveInfiniteAmmo(),
         infiniteGrenades: EffectiveInfiniteGrenades(),
+        infiniteMedkits: debugOptions.Enabled("infiniteMedkits"),
         carry: carry?.KindId ?? null,
         carryBlocking: !!carry?.Blocking,
         mounted: emplacement?.MountedId ?? null,
@@ -2938,6 +2962,8 @@ async function Boot() {
         || FIRST_LEVEL_CAMPAIGN_STAGES.map(stage => ({...stage,current:false})),
       FirstLevelJump: value => JumpFirstLevelStage(value),
       SetDebugOption: (id, enabled) => SetDebugOption(id, enabled),
+      KillAllJapaneseStatus: () => ({ count: CountAliveJapaneseSoldiers() }),
+      KillAllJapanese: () => KillAllJapaneseSoldiers(),
       CheckpointStatus,
       ContinueCheckpoint,
       Crowd: (anchor) => PlaceMenuGarrison(anchor),

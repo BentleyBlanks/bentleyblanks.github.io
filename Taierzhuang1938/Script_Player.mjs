@@ -206,7 +206,7 @@ export class PlayerController {
     this.stamina = 1;
     this.sprintSpent = false;               // 冲刺跑空、还没回到 STAMINA.sprintResume
     // 只由 Script_DebugOptions 经装配层写入。默认全关，保持正式玩法完全不变。
-    this.debug = { noCollision: false, fastMove: false, invincible: false };
+    this.debug = { noCollision: false, fastMove: false, invincible: false, infiniteMedkits: false };
 
     // --- 受击反馈 -----------------------------------------------------------
     // 以前**一件都没有**：暗角只是 health 的函数（health<70 才开始亮，
@@ -344,6 +344,8 @@ export class PlayerController {
     this.debug.noCollision = options.noCollision === true;
     this.debug.fastMove = options.fastMove === true;
     this.debug.invincible = options.invincible === true;
+    this.debug.infiniteMedkits = options.infiniteMedkits === true;
+    if (this.debug.infiniteMedkits && this.bandages < 1) this.bandages = 1;
     if (this.debug.invincible && this.alive) {
       this.health = 100;
       this.bleeding = 0;
@@ -1640,8 +1642,9 @@ export class PlayerController {
 
   /** 包扎：立刻止血，之后慢慢回血到 bandageRegenTo（回不满）。伤口留着，跑不快。 */
   Bandage() {
-    if (this.bandages <= 0 || this.bleeding <= 0) return false;
-    this.bandages -= 1;
+    if ((!this.debug.infiniteMedkits && this.bandages <= 0) || this.bleeding <= 0) return false;
+    if (!this.debug.infiniteMedkits) this.bandages -= 1;
+    else if (this.bandages < 1) this.bandages = 1;
     this.bleeding = 0;
     this.bandageRegenTo = Math.max(this.bandageRegenTo,
       Math.min(100, Math.max(WOUNDS.bandageRegenCap, this.health + WOUNDS.bandageHeal)));

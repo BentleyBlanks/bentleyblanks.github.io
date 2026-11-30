@@ -125,7 +125,7 @@ const GROUPS = [
     ["carry", "搬运", ({ r }) => (r?.carry ? `${r.carry}${r.carryBlocking ? " · 收枪" : ""}` : "否")],
     ["mounted", "机枪位", ({ r }) => Text(r?.mounted) === "—" ? "否" : r.mounted],
     ["meleeFocus", "白刃镜头 聚焦 / 下压", ({ p }) => `${Num(p.meleeCameraFocus ?? 0, 2)} / ${Num(p.meleeCameraDrop ?? 0, 2)}`],
-    ["infinite", "无限弹药 / 手榴弹", ({ r }) => `${Bool(r?.infiniteAmmo)} / ${Bool(r?.infiniteGrenades)}`],
+    ["infinite", "无限弹药 / 手榴弹 / 急救包", ({ r }) => `${Bool(r?.infiniteAmmo)} / ${Bool(r?.infiniteGrenades)} / ${Bool(r?.infiniteMedkits)}`],
     ["debugFlags", "穿墙 / 快速 / 无敌", ({ p }) => `${Bool(p.debug?.noCollision)} / ${Bool(p.debug?.fastMove)} / ${Bool(p.debug?.invincible)}`],
   ]],
 ];

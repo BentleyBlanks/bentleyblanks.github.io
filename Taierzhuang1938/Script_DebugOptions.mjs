@@ -9,6 +9,7 @@ export const DEBUG_OPTIONS_DEFAULTS = Object.freeze({
   invincible: false,
   infiniteAmmo: false,
   infiniteGrenades: false,
+  infiniteMedkits: false,
 });
 
 export const DEBUG_OPTION_KEYS = Object.freeze(Object.keys(DEBUG_OPTIONS_DEFAULTS));

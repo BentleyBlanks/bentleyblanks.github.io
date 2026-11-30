@@ -19,7 +19,7 @@ await context.addInitScript(()=>{
  localStorage.setItem("tengxian1938_tools_volume_v1",JSON.stringify({volume:0,muted:true}));
 });
 const State=()=>page.evaluate(()=>document.querySelector(".lfPlayHost iframe")?.contentWindow.Tengxian?.Debug.EncounterPlay?.State());
-const debugKeys=["noCollision","fastMove","invincible","infiniteAmmo","infiniteGrenades"];
+const debugKeys=["noCollision","fastMove","invincible","infiniteAmmo","infiniteGrenades","infiniteMedkits"];
 async function SavedDebugOptions(enabled) {
  const settings=await page.context().newPage();
  try {
@@ -40,7 +40,7 @@ async function CheckDebugOptions(frame,enabled) {
   return {options,player,refilled,healthBefore:health,healthAfter:g.player.health};
  });
  assert.deepEqual(result.options,Object.fromEntries(debugKeys.map(key=>[key,enabled])));
- assert.deepEqual(result.player,{noCollision:enabled,fastMove:enabled,invincible:enabled});
+ assert.deepEqual(result.player,{noCollision:enabled,fastMove:enabled,invincible:enabled,infiniteMedkits:enabled});
  assert.equal(result.refilled>0,enabled,"Play uses the saved infinite-ammo preference");
  if(enabled)assert.equal(result.healthAfter,result.healthBefore,"Saved invincibility blocks real player damage");
  else assert.ok(result.healthAfter<result.healthBefore,"Disabling invincibility restores real player damage");

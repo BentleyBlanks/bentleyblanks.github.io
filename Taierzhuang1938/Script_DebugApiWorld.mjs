@@ -219,6 +219,8 @@ export function WorldDebugApi(ctx) {
         return out;
       },
       Deaths: () => ({ ...ctx.ai.deaths }),
+      /** 调试：直接杀死当前在场的所有存活日军士兵单位。 */
+      KillAllJapanese: () => ctx.KillAllJapaneseSoldiers(),
       OpenDirections: (x, z, count = 72, probeM = 20) =>
         ctx.CountOpenDirections(x, z, ctx.battlefield.GroundHeight(x, z), probeM, count),
       /** 3A 物理水面取证与热切口（档位、编辑/试玩门禁、折射拷贝与交互波纹；保留 Debug.Water 给玩家涉水探针）。 */

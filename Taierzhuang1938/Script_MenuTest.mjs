@@ -859,9 +859,12 @@ await page.keyboard.press("Escape");
   const debugPanel = await page.evaluate(() => ({
     mode: window.Taierzhuang.Debug.Menu().mode,
     options: [...document.querySelectorAll("#menu .mnDebugRow[data-option]")].map((e) => e.dataset.option),
+    killAllDisabled: document.querySelector('#menu .mnDebugRow[data-action="killAllJapanese"] button')?.disabled ?? null,
     stages: [...document.querySelectorAll("#firstLevelStageSelect option")].map(e=>e.value),
   }));
-  Check("设置能打开五项调试选项", debugPanel.mode === "settings" && debugPanel.options.length === 5
+  Check("设置能打开六项调试选项及清除日军入口", debugPanel.mode === "settings"
+    && debugPanel.options.length === 6 && debugPanel.options.includes("infiniteMedkits")
+    && debugPanel.killAllDisabled === true
     && await page.evaluate(() => window.Taierzhuang.menu.settingsSection === "debug"),
     JSON.stringify(debugPanel));
   Check("主菜单调试面板列出第一关18个阶段",debugPanel.stages.length===18);
@@ -1258,6 +1261,20 @@ async function CheckMissionList() {
     T.Debug.SetDebugOption("infiniteAmmo", true);
     const infiniteAmmo = T.state.ammo > 0;
 
+    T.player.bandages = 0;
+    T.player.bleeding = 2;
+    T.Debug.SetDebugOption("infiniteMedkits", true);
+    const bandagesRefilled = T.player.bandages >= 1;
+    const bandaged = T.player.Bandage();
+    const infiniteMedkits = bandagesRefilled && bandaged && T.player.bleeding === 0 && T.player.bandages >= 1;
+
+    const ijaBefore = T.ai.soldiers.filter((s) => s.side === "ija" && s.alive).length;
+    const nraBefore = T.ai.soldiers.filter((s) => s.side === "nra" && s.alive).length;
+    const killResult = T.Debug.KillAllJapanese();
+    const ijaAfter = T.ai.soldiers.filter((s) => s.side === "ija" && s.alive).length;
+    const nraAfter = T.ai.soldiers.filter((s) => s.side === "nra" && s.alive).length;
+    const killAllJapanese = killResult.killed === ijaBefore && killResult.remaining === 0 && ijaAfter === 0 && nraAfter === nraBefore;
+
     T.Debug.SetDebugOption("noCollision", true);
     const x = T.player.position.x;
     const z = T.player.position.z;
@@ -1270,10 +1287,11 @@ async function CheckMissionList() {
     T.Debug.SetDebugOption("invincible", false);
     T.Debug.SetDebugOption("infiniteGrenades", false);
     T.Debug.SetDebugOption("infiniteAmmo", false);
-    return { invincible, infiniteGrenades, infiniteAmmo, terrainHeld, options: T.Debug.DebugOptions() };
+    T.Debug.SetDebugOption("infiniteMedkits", false);
+    return { invincible, infiniteGrenades, infiniteAmmo, infiniteMedkits, killAllJapanese, ijaBefore, killResult, terrainHeld, options: T.Debug.DebugOptions() };
   });
-  Check("无敌、无限补给与无碰撞贴地实际生效",
-    mechanics.invincible && mechanics.infiniteGrenades && mechanics.infiniteAmmo && mechanics.terrainHeld,
+  Check("无敌、无限补给、无限急救包、清除在场日军与无碰撞贴地实际生效",
+    mechanics.invincible && mechanics.infiniteGrenades && mechanics.infiniteAmmo && mechanics.infiniteMedkits && mechanics.killAllJapanese && mechanics.terrainHeld,
     JSON.stringify(mechanics));
 }
 
