@@ -9,19 +9,19 @@ import { CarrySystem, CARRY_KINDS } from "./Script_Carry.mjs";
 
 const guideText = CONTROL_GUIDE.flatMap((group) => group.rows)
   .map((row) => `${row.keys} ${row.label}`).join("\n");
-assert.match(guideText, /1 \/ 2 \/ 3 \/ 4 主武器 \/ 副武器 \/ 大刀 \/ 投掷物/);
+assert.match(guideText, /1 \/ 2 \/ 3 主武器 \/ 大刀 \/ 投掷物/);
 // 2026-09-29 用户改口径：拾枪 / 换枪单击 F，不再写在「按住 F」那一行里（此前断言的是 /按住 F 拾枪、换枪/）。
 assert.match(guideText, /F 单击拾枪、换枪/);
 assert.doesNotMatch(guideText, /按住 F 拾枪|按住 F.*拾枪、换枪/, "操作说明不再说拾枪要按住");
 assert.match(guideText, /按住 F 止血、拆门板、接线/, "按住 F 只留给止血、拆板、接线这类过程");
 
-// 2026-09-15 对标 COD：1 主武器 / 2 副武器（捡来的第二支枪）/ 3 大刀 / 4 投掷物。
+// 2026-12-01 用户改口径：只能拿一把主武器：1 主武器 / 2 大刀 / 3 投掷物。
 const slotKeys = Object.fromEntries(KEYMAP
   .filter((entry) => entry.context === "world" && entry.action.startsWith("slot:"))
   .map((entry) => [entry.code, entry.action]));
 assert.deepEqual(slotKeys, {
-  Digit1: "slot:primary", Digit2: "slot:secondary", Digit3: "slot:melee", Digit4: "slot:throwable",
-}, "数字键：1 主武器 / 2 副武器 / 3 大刀 / 4 投掷物");
+  Digit1: "slot:primary", Digit2: "slot:melee", Digit3: "slot:throwable",
+}, "数字键：1 主武器 / 2 大刀 / 3 投掷物");
 assert.match(guideText, /B 有绷带且流血时包扎止血/);
 
 assert.deepEqual(ContextualActionPrompts(), []);

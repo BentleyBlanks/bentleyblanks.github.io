@@ -31,15 +31,15 @@ try {
     const p=g.player.position,yaw=g.player.yaw,fx=-Math.sin(yaw),fz=-Math.cos(yaw);
     out.beat=api.State().beat;out.baseHint=api.State().hints.hint;
     out.start={...D.Slots().slots,active:D.Slots().active};
-    // 1) gun on the ground right in front: F picks it up even though the plank action is available here.
+    // 1) gun on the ground right in front: F swaps the single primary gun even though the plank action is available here.
     const ahead=D.DropWeapon("Type38",{x:p.x+fx*0.8,z:p.z+fz*0.8,yaw:yaw+Math.PI/2,ammo:5});
     await Step(8);
     out.aimed={query:D.Interact().kind,label:D.Interact().label,hint:api.State().hints.hint,prompts:D.Prompts().map(x=>x.kind)};
     await TapF();
-    out.afterPickup={active:D.Slots().active,weapon:g.viewmodel.weaponId,secondary:D.Slots().slots.secondary,
-      ground:D.Interact().groundWeapons.map(w=>w.id),hint:api.State().hints.hint};
-    // 2) another gun in front: both gun slots are full, so F swaps the held one and leaves it on the ground.
-    D.DropWeapon("ZhongZheng",{x:p.x+fx*0.8,z:p.z+fz*0.8,yaw:yaw+Math.PI/2,ammo:3});
+    out.afterPickup={active:D.Slots().active,weapon:g.viewmodel.weaponId,primary:D.Slots().slots.primary,secondary:D.Slots().slots.secondary,
+      ground:D.Interact().groundWeapons.map(w=>w.weaponId),hint:api.State().hints.hint};
+    // 2) another gun closer in front: F swaps the primary again and leaves Type38 on the ground.
+    D.DropWeapon("ZhongZheng",{x:p.x+fx*0.6,z:p.z+fz*0.6,yaw:yaw+Math.PI/2,ammo:3});
     await Step(8);
     out.swapLabel=D.Interact().label;
     await TapF();
@@ -59,11 +59,13 @@ try {
   assert.equal(result.aimed.query,"pickup","aimed gun must be the F candidate");
   assert.ok(!result.aimed.hint.startsWith(result.baseHint),"HUD must not advertise the beat action while a gun is aimed");
   assert.ok(result.aimed.prompts.includes("pickup"),"aimed gun shows the F pickup prompt");
-  assert.equal(result.afterPickup.secondary,"Type38","F must pick the aimed gun into the free slot");
+  assert.equal(result.afterPickup.primary,"Type38","F must swap the aimed gun into the primary slot");
+  assert.equal(result.afterPickup.secondary,null,"no secondary primary gun slot");
   assert.equal(result.afterPickup.weapon,"Type38","picked gun is held immediately");
-  assert.match(result.swapLabel,/换上/,"full gun slots offer a swap");
+  assert.match(result.swapLabel,/换上/,"holding a primary gun offers a swap");
   assert.ok(result.afterSwap.ground.includes("Type38"),"swapped-out gun stays on the ground");
-  assert.equal(result.afterSwap.weapon,"ZhongZheng");assert.equal(result.afterSwap.slots.secondary,"ZhongZheng","swap replaces the held slot");
+  assert.equal(result.afterSwap.weapon,"ZhongZheng");assert.equal(result.afterSwap.slots.primary,"ZhongZheng","swap replaces the primary slot");
+  assert.equal(result.afterSwap.slots.secondary,null,"no secondary primary gun slot after swap");
   assert.ok(result.awayHint.startsWith(result.baseHint),"without an aimed gun the beat action hint is back");
   assert.equal(result.awayQuery,"pickup","the swapped-out gun is still within reach");
   assert.ok(!result.awayPrompts.includes("pickup"),"while F belongs to the beat action the bar shows no F pickup prompt");

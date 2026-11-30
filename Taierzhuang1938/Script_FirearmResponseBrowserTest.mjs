@@ -108,9 +108,9 @@ try {
           :RELOAD_EVENTS[WEAPONS[id].reloadKind].find(e=>e.id==="loaded").at*WEAPONS[id].reloadTimeS,
         ammo:g.state.ammo,capacity:WEAPONS[id].magazine,complete:!g.viewmodel.action,sounds:events.filter(e=>/bolt|magIn|stripperLoad/.test(e.cue)).map(e=>({cue:e.cue,at:e.t-start}))});
     }
-    Equip("HanYang");range.SetAmmoMode("reload");g.state.ammo=1;D.Key("KeyR");Step(20);D.Key("Digit3");Step(15);
-    const early={slot:D.Slots().active,ammo:g.state.mags.primary.ammo};D.Key("Digit1");Step(100);
-    D.Key("KeyR");Step(155);const inserted=g.state.ammo;D.Key("Digit3");Step(15);
+    Equip("HanYang");range.SetAmmoMode("reload");g.state.ammo=1;D.Key("KeyR");Step(20);D.Key(D.SlotKey("melee"));Step(15);
+    const early={slot:D.Slots().active,ammo:g.state.mags.primary.ammo};D.Key(D.SlotKey("primary"));Step(100);
+    D.Key("KeyR");Step(155);const inserted=g.state.ammo;D.Key(D.SlotKey("melee"));Step(15);
     data.cancel={early,late:{slot:D.Slots().active,ammo:g.state.mags.primary.ammo,inserted}};
     // The player's HanYang bolt cycle follows FPS_BOLT_CYCLE; wait it out rather than assuming 1 s.
     const boltFrames=Math.ceil(g.viewmodel.FireIntervalS(WEAPONS.HanYang)*60)+10;

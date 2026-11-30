@@ -7,7 +7,8 @@
 //   4. 准星环引信倒计时提示（可开关）；所有玩家可见文案走 T("range.explosion.timed.*")。
 
 import * as THREE from "three";
-import { WEAPONS } from "./Data_Weapons.mjs";
+import { PLAYER_SLOT_ORDER, WEAPONS } from "./Data_Weapons.mjs";
+import { PlayerSlotKey } from "./Script_Weapons.mjs";
 import { TIMED_GRENADE } from "./Data_TimedGrenade.mjs";
 import { Clamp01, Mulberry32 } from "./Script_Noise.mjs";
 import { T } from "./Script_Text.mjs";
@@ -471,13 +472,15 @@ export class TimedStickGrenade {
       }
       return true;
     }
-    // 切槽键：按 1 / 2 / 3 切步枪/大刀时收起未点火的特制弹；按 4 切回特制弹
-    if (down && !repeat && (code === "Digit1" || code === "Digit2" || code === "Digit3")) {
+    // 切槽键：按非投掷物槽（1 主武器 / 2 大刀）时收起未点火的特制弹；按投掷物槽（3）切回特制弹
+    const throwableKey = PlayerSlotKey("throwable");
+    const nonThrowableKeys = PLAYER_SLOT_ORDER.filter((s) => s !== "throwable").map(PlayerSlotKey);
+    if (down && !repeat && nonThrowableKeys.includes(code)) {
       if (this.Lit) return true; // 已经拉火的雷不许塞回兜里！
       if (this.Active) this.Stow({ force: true });
       return undefined;
     }
-    if (down && !repeat && code === "Digit4") {
+    if (down && !repeat && throwableKey && code === throwableKey) {
       if (!this.Active) { this.Equip(); return true; }
       return true;
     }

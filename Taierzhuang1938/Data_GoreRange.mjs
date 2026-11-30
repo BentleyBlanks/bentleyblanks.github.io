@@ -136,8 +136,8 @@ export const GORE_RANGE_PHASE = Object.freeze({
   spawn: { x: 3340, z: 3360.2, ry: 0 },
   hud: { objectiveMarkers: false },
   loadoutOverride: {
-    primary: "HanYang", secondary: "Zb26", melee: "Dadao",
+    primary: "HanYang", secondary: null, melee: "Dadao",
     throwables: { Grenade: 12, GrenadeBundle: 4 }, spareClips: 99,
-    note: "汉阳造、捷克式轻机枪、二十九军大刀与充足手榴弹。",
+    note: "汉阳造、二十九军大刀与充足手榴弹（捷克式轻机枪可在断肢场面板随时切换）。",
   },
 });

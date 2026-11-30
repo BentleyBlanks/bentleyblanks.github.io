@@ -289,21 +289,20 @@ export const WEAPONS = {
  * AI 的手枪兜底代码全部原样保留。停用的武器不发给玩家、不上靶场枪桌、
  * 不进第一人称持枪检查与人物编辑器的武器下拉，地上躺着也不给拾取，逐枪测试也跳过它。
  *
- * 恢复手枪：把 id 从这里删掉。2 号槽 2026-09-15 起是
- * 「副武器」（第二支长枪），手枪恢复后同样从地上捡进这个槽，不必另开槽位。
+ * 恢复手枪：把 id 从这里删掉，并按需决定是否重新开放副武器槽。
  */
 export const SHELVED_WEAPONS = Object.freeze(["ServicePistol"]);
 
 /**
  * 玩家武器槽，顺序就是数字键顺序（第一个是 Digit1）；滚轮也按这个顺序循环。
  *
- * 2026-09-15 用户定（对标 COD）：1 主武器 / 2 副武器 / 3 大刀 / 4 投掷物。
- * 主、副武器都是枪：开局领的那支进 1 号，从地上捡的不同型号先填空着的枪槽，
- * 两个枪槽都满了就换掉手里那支（规则在 Script_Main.PickUpWeapon）。
+ * 2026-12-01 用户定：只能拿一把主武器（取消第二支长枪槽，符合单兵携行常理与资源紧缺口径）：
+ * 1 主武器 / 2 大刀 / 3 投掷物。
+ * 已有主武器时从地上捡不同型号的枪直接换掉主武器（旧枪带剩余弹药留在原地，见 Script_Main.PickUpWeapon）。
  */
-export const PLAYER_SLOT_ORDER = Object.freeze(["primary", "secondary", "melee", "throwable"]);
+export const PLAYER_SLOT_ORDER = Object.freeze(["primary", "melee", "throwable"]);
 
-/** 装枪的槽（主 / 副武器）。弹仓账、刺刀账、拾枪挑槽都只认这两个。 */
+/** 装枪的槽（目前仅主武器一把）。弹仓账、刺刀账、拾枪挑槽都只认这张表。 */
 export const PLAYER_GUN_SLOTS = Object.freeze(PLAYER_SLOT_ORDER.filter((slot) => slot === "primary" || slot === "secondary"));
 
 /** 玩家在各关的携行。杂牌部队的弹药必须是紧的。 */

@@ -38,7 +38,7 @@ export function PlayerDebugApi(ctx) {
       Wheel: (delta) => {
         document.dispatchEvent(new WheelEvent("wheel", { deltaY: delta, bubbles: true }));
       },
-      // 某个武器槽的数字键 code（"melee" → "Digit3"）。测试走 Key(SlotKey(...))，
+      // 某个武器槽的数字键 code（如 "melee" → "Digit2"）。测试走 Key(SlotKey(...))，
       // 不写死数字：槽位表一改，大刀和投掷物的键就会前后挪。
       SlotKey: (slot) => PlayerSlotKey(slot),
       Slots: () => ({

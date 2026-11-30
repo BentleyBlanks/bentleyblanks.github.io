@@ -34,9 +34,9 @@ export const TEXT = Object.freeze({
   "input.guide.combat.title": "武器与救治",
   "input.guide.combat.fire.keys": "左键 / 右键",
   "input.guide.combat.fire.label": "开火 / 瞄准",
-  // 顺序跟着 Data_Weapons.PLAYER_SLOT_ORDER（2026-09-15 起对标 COD：2 号是捡来的第二支枪）。
-  "input.guide.combat.slots.keys": "1 / 2 / 3 / 4",
-  "input.guide.combat.slots.label": "主武器 / 副武器 / 大刀 / 投掷物",
+  // 顺序跟着 Data_Weapons.PLAYER_SLOT_ORDER（2026-12-01 起只能拿一把主武器：1 主武器 / 2 大刀 / 3 投掷物）。
+  "input.guide.combat.slots.keys": "1 / 2 / 3",
+  "input.guide.combat.slots.label": "主武器 / 大刀 / 投掷物",
   "input.guide.combat.wheelSlot.keys": "滚轮",
   "input.guide.combat.wheelSlot.label": "循环切换已有武器",
   "input.guide.combat.reload.keys": "R / 0",
@@ -56,8 +56,8 @@ export const TEXT = Object.freeze({
   "input.guide.combat.throw.keys": "G / H",
   "input.guide.combat.throw.label": "投手榴弹 / 集束手榴弹",
   "input.guide.combat.interact.keys": "F",
-  // 2026-09-29 用户改口径：拾枪 / 换枪 / 拿弹药一律单击 F，不再按住；按住只留给止血、拆板、接线这类过程。
-  "input.guide.combat.interact.label": "单击拾枪、换枪（先填空枪槽，两支都满换掉手里那支）、拿同型枪的弹药，不用按住",
+  // 2026-09-29 用户改口径：拾枪 / 换枪 / 拿弹药一律单击 F，不再按住；2026-12-01 起主武器限持一把。
+  "input.guide.combat.interact.label": "单击拾枪、换枪（已有主武器时直接换掉并把旧枪留在原地）、拿同型枪的弹药，不用按住",
   "input.guide.combat.holdInteract.keys": "按住 F",
   "input.guide.combat.holdInteract.label": "止血、拆门板、接线、领补给：按住到进度环走满",
   "input.guide.combat.bandage.keys": "B",

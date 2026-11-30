@@ -354,8 +354,7 @@ try {
     // path, as WeaponPickupTest does, so this fixture tests HUD pickup semantics directly.
     T.player.yaw=0;T.player.pitch=-.6;T.player.stance="stand";
     T.Debug.DropWeapon("Type38",{x:T.player.position.x,z:T.player.position.z-1.1,yaw:Math.PI/2,ammo:4});
-    // 主、副武器都满了才是「换上」；空着副武器槽是「拾起」（COD 式两枪槽）。
-    T.state.slots.secondary = "ZhongZheng";
+    // 2026-12-01 起限持一把主武器：主武器槽有枪就是「换上」，空槽才是「拾起」。
     T.StepFrames(12);
     const swap = T.Debug.Prompts();
     const img = document.querySelector(".hudAction.pickup img.actionWeapon");

@@ -847,8 +847,8 @@ const state = {
   // --- 武器槽 ---------------------------------------------------------------
   // LOADOUTS 六套携行躺在 Data_Weapons 里一行没接：玩家永远只有 identity.weapon
   // 给的那一支长枪，大刀只在按 V 时凭空出现一下（硬编码 fallback，背包里根本没刀）。
-  // 现在四个槽是真的，数字键 1 主武器 / 2 副武器 / 3 大刀 / 4 投掷物（COD 式，2026-09-15），滚轮循环。
-  // 主、副武器都是枪：领的那支进主武器，地上捡的不同型号先填空枪槽，满了换掉手里那支（PickUpWeapon）。
+  // 现在三个槽是真的，数字键 1 主武器 / 2 大刀 / 3 投掷物（2026-12-01 起限持一把主武器），滚轮循环。
+  // 只有主武器一个枪槽：地上捡不同型号的枪时，空槽直接拾起、已有主武器则换掉主武器并把旧枪留在原地（PickUpWeapon）。
   slots: { primary: null, secondary: null, melee: null, throwable: "Grenade" },
   // 外观变体随槽位走。大刀拾取后必须保留尸体上那一把，不能在玩家手里变样。
   weaponVariants: { primary: 0, secondary: 0, melee: 0, throwable: 0 },
@@ -2286,7 +2286,7 @@ async function Boot() {
   // F 通用交互。槽位与弹仓的账在装配层手里（state.slots / state.mags），
   // 所以规则在 Script_Interact，改状态的那三下通过 hooks 交回这里。
   interact = new InteractSystem({ ai, audio, hud }, {
-    // 「换上」= 捡了要丢一件：大刀看大刀槽，枪要主、副两个枪槽都满了才算（有空槽就是「拾起」）。
+    // 「换上」= 捡了要丢一件：大刀看大刀槽，枪看所有已启用的枪槽是否已满（目前仅主武器一把，有枪即「换上」）。
     HasWeapon: (weaponId) => WEAPONS[weaponId]?.kind === "melee"
       ? !!state.slots.melee : PLAYER_GUN_SLOTS.every((slot) => !!state.slots[slot]),
     SameWeapon: (weaponId) => WEAPONS[weaponId]?.kind !== "melee" && !!GunSlotHolding(weaponId),
@@ -7272,8 +7272,8 @@ function TraversePrompt() {
 }
 
 /**
- * 地上捡的枪进哪个枪槽（COD 式）：先填空着的枪槽；主、副武器都满了就换掉手里那支。
- * 手里拿的是大刀或手榴弹时（COD 里没有这种情况），换掉最后端过的那支。
+ * 地上捡的枪进哪个枪槽：先填空着的枪槽；所有枪槽都满了就换掉手里那支（目前仅 primary 一把主武器）。
+ * 手里拿的是大刀或手榴弹时，换掉最后端过的那支（primary）。
  */
 function PickupGunSlot() {
   const free = PLAYER_GUN_SLOTS.find((slot) => !state.slots[slot]);

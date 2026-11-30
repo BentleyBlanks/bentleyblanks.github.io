@@ -123,8 +123,8 @@ if(process.argv.includes("--p012-retry-only") || process.argv.includes("--p012-v
       g.StepFrames(1);
       const Slots=()=>g.Debug.Slots();
       const after={weapon:g.Debug.Interact().weapon,ammo:g.state.ammo,clips:g.state.clips,pickups:g.interact.pickups,taken:corpse.drop.taken,slots:Slots().slots};
-      // 第二次单击 F：尸体已经空了；领到的汉阳造还在主武器槽（缴获的枪填的是空着的副武器槽），
-      // 地上没有换下来的枪 —— 什么都不该发生，身上与地上的弹药一发不许多出来。
+      // 第二次单击 F：尸体已经空了；换下的汉阳造落在原地，再按 F 会换回汉阳造，
+      // 身上与地上的总弹药一发不许多出来（不复刷尸体弹药）。测完再换回缴获枪供下方开火测试。
       const RoundsInReach=()=>{const s=Slots();
         return Object.entries(s.mags).reduce((n,[slot,m])=>n+(slot===s.active?s.ammo+s.clips:m.ammo+m.clips),0)
           +g.interact.groundWeapons.reduce((n,w)=>n+w.ammo+w.clips,0);};
@@ -132,6 +132,7 @@ if(process.argv.includes("--p012-retry-only") || process.argv.includes("--p012-v
       TapF();g.StepFrames(1);
       const second={weapon:g.Debug.Interact().weapon,rounds:RoundsInReach(),soldierTarget:secondQuery?.soldier===corpse,
         ground:g.interact.groundWeapons.length,pickups:g.interact.pickups};
+      if(second.weapon==="HanYang"){TapF();g.StepFrames(1);}
       return {before,onPress,after,second,roundsAfter,
         secondPickups:g.interact.pickups,secondAmmo:g.state.ammo,secondClips:g.state.clips,corpse:corpse.position.toArray(),drop:{...corpse.drop},
         player:g.player.position.toArray(),walk,clear,query:query?.kind,label:query?.label};
@@ -149,12 +150,11 @@ if(process.argv.includes("--p012-retry-only") || process.argv.includes("--p012-v
       &&grenade.after.some(a=>a.health<grenade.before.find(b=>b.id===a.id).health),JSON.stringify(grenade.effect));
     // 2026-09-29 用户改口径：原先这里断言「点按F不拾枪」，现在单击F按下那一帧就拾起。
     Check("单击F按下那一帧就拾起（点按型、没有进度环）",pickup.onPress.gesture==="tap"&&pickup.onPress.taken&&pickup.onPress.ring===null,JSON.stringify(pickup.onPress));
-    Check("真实走近可见尸体单击F缴获同一把枪，进空着的副武器槽并端在手上",pickup.walk.length>0&&pickup.clear&&pickup.after.taken
+    Check("真实走近可见尸体单击F缴获同一把枪，换进主武器槽并端在手上（旧枪放回原地）",pickup.walk.length>0&&pickup.clear&&pickup.after.taken
       &&pickup.after.weapon===pickup.drop.weaponId&&pickup.after.ammo>0&&pickup.after.pickups===pickup.before.pickups+1
-      &&pickup.after.slots.secondary===pickup.drop.weaponId&&pickup.after.slots.primary==="HanYang",JSON.stringify(pickup.after));
-    Check("尸体单次领取，有空槽不丢旧枪、不复刷弹药",!pickup.second.soldierTarget&&pickup.second.ground===0
-      &&pickup.second.weapon===pickup.drop.weaponId&&pickup.second.rounds===pickup.roundsAfter
-      &&pickup.second.pickups===pickup.after.pickups,JSON.stringify(pickup.second));
+      &&pickup.after.slots.primary===pickup.drop.weaponId&&!pickup.after.slots.secondary,JSON.stringify(pickup.after));
+    Check("尸体单次领取，换下的旧枪留地、再按F只换枪不复刷弹药",!pickup.second.soldierTarget&&pickup.second.ground===1
+      &&pickup.second.rounds===pickup.roundsAfter,JSON.stringify(pickup.second));
     Check("缴枪后实际左键扣弹射击",shot.after.ammo<shot.before.ammo&&shot.after.shots>shot.before.shots,JSON.stringify(shot));
     Check("无浏览器错误",problems.length===0,problems.join("\n"));
     await browser.close();await server.close();process.exit(failed?1:0);

@@ -662,11 +662,11 @@ CPU 逐系统含子桶 / GPU 逐 pass / 掉帧取证 / GC / 场景节点普查�
   拾枪口径：按**枪实际躺的位置**（`DropPoint`）判距离；换枪时手里那把放回原处（`groundWeapons`，
   模型在装配层 `BuildGroundWeaponView`），捡走的那把从尸体上拆掉；同型的枪默认补弹不换枪，提示可增加的发数；整仓进入备弹，散弹补入弹仓，装不下的仍留在原枪；
   正看着的枪压过不判朝向的普通区域点（`INTERACT.pickupAimDot`）。回归在 `Script_CarryTest` 的「换枪」段。
-- **武器槽（2026-09-15 用户定，对标 COD）**：数字键 1 主武器 / 2 副武器 / 3 大刀 / 4 投掷物（`Data_Weapons.PLAYER_SLOT_ORDER`，
-  枪槽是 `PLAYER_GUN_SLOTS`）。副武器是第二支长枪，一般空着开局、从地上捡；手枪仍停用（`SHELVED_WEAPONS`，地上的也不给拾）。
-  规则在装配层 `Script_Main.PickUpWeapon`：地上捡的枪先填空枪槽、两个都满换掉**手里那支**（手里是大刀 / 手榴弹时换 `state.lastGunSlot`），
-  捡起来直接端在手上；发枪、靶场取枪（不带 `at`）仍进主武器。主 / 副武器各记各的弹仓（`state.mags`）与刺刀（`state.bayonets`），
-  换枪时 `StashActiveSlot` / `ActivateSlot` 对账；同型补弹与补给箱桥夹记到对应的槽（补给只给中方枪）。
+- **武器槽（2026-12-01 用户改口径：限持一把主武器）**：数字键 1 主武器 / 2 大刀 / 3 投掷物（`Data_Weapons.PLAYER_SLOT_ORDER`，
+  枪槽是 `PLAYER_GUN_SLOTS` = `["primary"]`）。此前 2026-09-15 起曾仿 COD 设 2 号副武器槽放第二支长枪，现已取消；手枪仍停用（`SHELVED_WEAPONS`，地上的也不给拾）。
+  规则在装配层 `Script_Main.PickUpWeapon`：主武器槽空着时从地上捡枪直接「拾起」并端在手上；已有主武器时再捡不同型号的枪直接「换上」（不管当前手里是主武器还是大刀 / 手榴弹），
+  旧主武器带着剩余弹仓与备弹放回原处，走回去还能换回来；发枪、靶场取枪（不带 `at`）仍进主武器。主武器记自己的弹仓（`state.mags.primary`）与刺刀（`state.bayonets.primary`），
+  换槽时 `StashActiveSlot` / `ActivateSlot` 对账；同型补弹与补给箱桥夹记到主武器槽（补给只给中方枪）。
   **拾起 / 换上 / 拿弹药一律单击 F，按下即完成**（**2026-09-29 用户改口径，通用机制：切换 / 捡枪都只需要单击 F**；此前 2026-09-15 起
   是按住 0.35 s 的「Hold F to swap」，`INTERACT.weaponPickupHoldS`、进度环、内建的按住读条 `UpdateBuiltinHold` 都已删）。
   内建拾枪候选没有注册点、不做每帧复核，所以只有 tap；`Press` 对内建候选一律按下即做。换下的枪放回原位、走回去还能换回来，
