@@ -352,7 +352,7 @@ for(const part of crownParts){
 }
 const widthToCover=shellWidth/(coverBox.max.x-coverBox.min.x);
 assert(widthToCover>.87&&widthToCover<.94,'the disk must be narrower than the cover in the overhead reference');
-assert(Math.abs(tailFace.widthToCover-widthToCover)<1e-5);
+assert(Math.abs(contract.rearRimRecess.widthToCover-widthToCover)<1e-5);
 assert(tailFace.clearanceSamples>80_000);
 const transverseRadius=shellRadius*tailFace.widthScale;
 const shellCenterY=(shellBox.max.y+shellBox.min.y)/2,shellCenterX=shellBox.max.x-transverseRadius;
@@ -385,9 +385,31 @@ function FaceIndexAt(u,v){
 }
 const rearPosition=rearShell.attributes.position;
 const relief=(rearPosition.getZ(FaceIndexAt(.577,.171))-rearPosition.getZ(FaceIndexAt(.239,.171)))/(shellBox.max.z-shellBox.min.z);
-const lobe=(rearPosition.getX(FaceIndexAt(.408,.48))-shellBox.min.x)/transverseRadius;
-assert(Math.abs(relief)<.045&&lobe>1.16&&lobe<1.25,
- 'the photographed rear disk has a continuous face and a raised edge lobe');
+assert(Math.abs(relief)<.045,'the rear disk face must remain continuous across the textured field');
+// Intersect the projected triangle edges with three parallel lines across
+// the opening. The furthest intersection is the actual visible silhouette.
+const medallionCenter=FaceIndexAt(.408,.48);
+const rimProjection=Array.from({length:rearPosition.count},(_,index)=>{
+ const x=(rearPosition.getX(index)-rearPosition.getX(medallionCenter))/(shellWidth/2);
+ const y=(rearPosition.getY(index)-rearPosition.getY(medallionCenter))/shellRadius;
+ return {across:.673*x+.74*y,outward:-.74*x+.673*y};
+});
+function OuterRimAt(offset){
+ let outer=-Infinity;
+ for(let index=0;index<rearShell.index.count;index+=3){
+  for(let corner=0;corner<3;corner++){
+   const a=rimProjection[rearShell.index.getX(index+corner)];
+   const b=rimProjection[rearShell.index.getX(index+(corner+1)%3)];
+   if((a.across>offset)===(b.across>offset))continue;
+   const t=(offset-a.across)/(b.across-a.across);
+   outer=Math.max(outer,a.outward+t*(b.outward-a.outward));
+  }
+ }
+ assert(Number.isFinite(outer),'medallion silhouette must cross each sample line');
+ return outer;
+}
+const rimFloor=OuterRimAt(0),rimLips=Math.min(OuterRimAt(-.44),OuterRimAt(.44));
+assert(rimLips-rimFloor>.12,'the notch floor must lie inside both lips in the untextured silhouette');
 assert(surfaceDepth.length&&rimDepth.length&&Math.max(...rimDepth)-Math.max(...surfaceDepth)>shellRadius*.023,
  'central depression and rim must exist in vertex positions, independent of the normal map');
 const stock=inspectionParts.find(mesh=>mesh.userData.type38Part==='T38_460G_WoodGroove_VisualCandidate').geometry;

@@ -1,9 +1,9 @@
 {
   "schema": "Type38_511RuntimeSource",
-  "version": 187,
+  "version": 191,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "7ee65aae20b57579179ea3f976fc3f5fb5e96e71a13d252035cce743c74b8874",
+  "runtimeSha256": "f7dfba24c13c1dac6e9519b759073418fb49edbaa8c8989e5d511f34aea1abfe",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
   "triangles": 79984,
@@ -2134,6 +2134,15 @@
     "clearanceSamples": 85964,
     "referencePhotos": [
       39,
+      40,
+      44
+    ]
+  },
+  "rearRimRecess": {
+    "vertices": 497,
+    "clearanceSamples": 87271,
+    "widthToCover": 0.8751697540283203,
+    "referencePhotos": [
       40,
       44
     ]
