@@ -61,8 +61,8 @@ export const FLOW_FIELD_COLORS = {
 
 // Editor startup views and Scene camera reset presets by viewport.
 export const FLOW_DEFAULT_VIEWS = [
-  {type:"battle", distance:48, yaw:-2.6, pitch:-0.72, lookHeight:0.8},
-  {type:"scene", distance:6, yaw:-1.5707963267948966, pitch:-0.06, lookHeight:1.6},
+  {type:"scene", distance:48, yaw:-2.6, pitch:-0.72, lookHeight:0.8},
+  {type:"battle", distance:6, yaw:-1.5707963267948966, pitch:-0.06, lookHeight:1.6},
 ];
 
 // Screen-space comic speech HUD, anchored above the sampled actor's head.

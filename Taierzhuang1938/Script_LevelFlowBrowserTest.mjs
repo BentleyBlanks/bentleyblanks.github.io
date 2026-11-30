@@ -53,9 +53,8 @@ try {
   await page.goto(`${base}AdvancedTools/Tool_LevelFlow.html?t=424`);await page.waitForFunction(()=>window.LevelFlow, {}, {timeout:180000});
   const startupLayout=await page.evaluate(()=>LevelFlow.Inspect().viewports);
   assert.equal(startupLayout.count,2,'the editor opens with two viewports');
-  assert.equal(startupLayout.active,0,'the 2D battle viewport is active on startup');
-  assert.deepEqual(startupLayout.views.map(view=>view.type),['battle','scene']);
-  assert.equal(startupLayout.views[0].mode,'follow');
+  assert.equal(startupLayout.active,0,'the left Scene viewport is active on startup');
+  assert.deepEqual(startupLayout.views.map(view=>[view.type,view.mode]),[['scene','manual'],['battle','follow']]);
   assert.equal(await page.locator('#viewportLayout').inputValue(),'2');
   assert.equal(await page.locator('.lfViewPane:visible').count(),2);
   const terrainLoading=await page.evaluate(async()=>{
@@ -530,12 +529,9 @@ try {
   assert.deepEqual(perspectiveLandmarks.on,perspectiveLandmarks.initial);
   assert.ok(perspectiveLandmarks.changed&&perspectiveLandmarks.restored,'3D scene names toggle and invalidate the background cache');
   await page.selectOption('#viewportLayout','1');
-  await page.evaluate(()=>LevelFlow.SetViewType(0,'scene'));
+  const initialLayout=await page.evaluate(()=>LevelFlow.Inspect().viewports);
   assert.equal(await page.locator('.lfViewFraming').count(),0,'framing actions share the top-bar camera menu');
   const cameraMenu=page.locator('.lfViewPane[data-viewport="0"] .lfViewCamera');
-  await cameraMenu.locator('summary').click();
-  await cameraMenu.getByRole('button',{name:'重置镜头',exact:true}).click();
-  const initialLayout=await page.evaluate(()=>LevelFlow.Inspect().viewports);
   await cameraMenu.locator('summary').click();
   assert.deepEqual(await cameraMenu.locator('button').allTextContents(),['重置镜头','当前剧情范围','整个关卡','自动跟随','恢复默认参数']);
   const ReadCameraSettings=()=>page.evaluate(()=> {
@@ -581,6 +577,11 @@ try {
   assert.equal((await page.evaluate(()=>LevelFlow.Inspect().viewports.views[0])).mode,'manual');
   assert.deepEqual((await page.evaluate(()=>LevelFlow.Inspect().viewports.views[0])).freeCamera,initialLayout.views[0].freeCamera,'reset restores the default Scene camera');
   await page.selectOption('#viewportLayout','2');
+  await page.getByRole('combobox',{name:'视口 2 视角'}).selectOption('scene');
+  const rightCameraMenu=page.locator('.lfViewPane[data-viewport="1"] .lfViewCamera');
+  await rightCameraMenu.locator('summary').click();
+  await rightCameraMenu.getByRole('button',{name:'重置镜头',exact:true}).click();
+  await page.evaluate(()=>LevelFlow.ActivateView(0));
   const defaults=await page.evaluate(()=>LevelFlow.Inspect().viewports);
   assert.equal(defaults.count,2);
   assert.deepEqual(defaults.views.map(view=>view.type),['scene','scene']);
