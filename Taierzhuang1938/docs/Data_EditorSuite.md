@@ -288,27 +288,34 @@ ControlCenter → 武器 → 枪械检查台打开独立窗口 `AdvancedTools/To
 ### 第一人称持枪检查
 
 高级工具 → 武器 → 第一人称持枪检查打开本地独立页 `AdvancedTools/Tool_FirstPersonInspection.html`。
-默认场景为「空白 · Agent」，用晴天光照突出视模。右栏「测试动作模式」提供靶场试射、动画检查、
+顶部「场景」下拉可切换「空白 · Agent」和「靶场」，默认用「空白 · Agent」与晴天光照。右栏「测试动作模式」提供靶场试射、动画检查、
 连射拉栓对比和移动惯性对比。动画检查可从底部时间轴选择当前装备支持的动作，也可点右栏动作直接播放。
-时间轴按 60 fps 采样正片 Viewmodel，提供 1×、0.5×、0.25×、首末帧、前后逐帧和拖动定位。
-播完会停在末帧，仍可回看。其他模式保留实时暂停、慢放和向前单帧。白刃只出现在大刀的动作中，上刺刀暂时禁用。
+时间轴仅在动画检查模式显示，按 60 fps 采样正片 Viewmodel，提供 1×、0.5×、0.25×、首末帧、前后逐帧和拖动定位。
+播完会停在末帧，仍可回看。退出动画检查会恢复实时播放速度。白刃只出现在大刀的动作中，上刺刀暂时禁用。
 
-Agent 等页面的 `window.FirstPersonInspection.ready` 就绪后，可直接通过浏览器 JavaScript 调用同一套控制。
-例如在 Playwright 的 `page.evaluate` 中运行：
+#### Agent 调用第一人称持枪检查
+
+从仓库根目录运行 `node scripts/Script_LocalPreview.mjs --no-open`，使用输出中的实际端口。
+通过 Playwright 打开独立页，等待 `window.FirstPersonInspection.ready`，再调用浏览器接口。下面的例子使用默认端口 8080。
 
 ```js
-const inspect = window.FirstPersonInspection;
-inspect.SetWeapon("HanYang");
-inspect.SelectAnimation("emptyReload"); // 进入动画检查并停在首帧
-inspect.SeekFrame(30);
-inspect.StepAnimation(-1);
-const { animation, availableAnimations } = inspect.Snapshot();
+await page.goto("http://127.0.0.1:8080/Taierzhuang1938/AdvancedTools/Tool_FirstPersonInspection.html?audio=0");
+await page.waitForFunction(() => window.FirstPersonInspection?.ready, null, { timeout: 180_000 });
+const { animation, availableAnimations } = await page.evaluate(() => {
+  const inspect = window.FirstPersonInspection;
+  inspect.SetWeapon("HanYang");
+  inspect.SelectAnimation("emptyReload"); // 进入动画检查并停在首帧
+  inspect.SeekFrame(30);
+  inspect.StepAnimation(-1);
+  return inspect.Snapshot();
+});
 ```
 
 `SetPlayback(true/false)` 播放或暂停，`SetPlaybackSpeed(0.25)` 调整速度。
 `SeekFrame` 接受从 0 到 `Snapshot().animation.lastFrame` 的帧号，并渲染定位后的画面。
-`SetScene`、`SetView`、`SetSky`、`SetStance` 和 `SetVolume` 可配置检查环境，音量范围为 0–1。
-在 URL 带 `?manual=1` 时，调用 `StepFrames(count, dt)` 可主动推进渲染循环。
+`SetScene("agentBlank")` 和 `SetScene("range")` 对应顶部两个场景选项。`SetView`、`SetSky`、
+`SetStance` 和 `SetVolume` 可配置检查环境，音量范围为 0–1。
+在 URL 查询参数中加 `manual=1`，可调用 `StepFrames(count, dt)` 主动推进渲染循环。
 验收命令为 `node Taierzhuang1938/Script_AdvancedToolsBrowserTest.mjs --only=firstPerson`。
 
 #### 游戏内调试检查 `Script_EditorFirstPerson.mjs`

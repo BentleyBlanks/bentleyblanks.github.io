@@ -13,10 +13,10 @@ html, body {
   line-height: 1.45;
 }
 h1, h2 { margin: 0; }
-button, input { font: inherit; color: inherit; }
+button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; border-radius: 0; }
 a { color: inherit; text-decoration: none; }
-:is(a, button, input, canvas):focus-visible { outline: 1px solid var(--ed-gold); outline-offset: -1px; }
+:is(a, button, input, select, canvas):focus-visible { outline: 1px solid var(--ed-gold); outline-offset: -1px; }
 .mono { font-family: var(--ui-mono, "Cascadia Mono", Consolas, monospace); font-variant-numeric: tabular-nums; }
 .muted { color: var(--ed-text-3); font-size: 11px; }
 
@@ -41,6 +41,8 @@ a { color: inherit; text-decoration: none; }
 
 .icon-symbols { position: absolute; width: 0; height: 0; overflow: hidden; }
 .header-right { display: flex; align-items: center; gap: 10px; }
+.scene-control { display: flex; align-items: center; gap: 6px; color: var(--ed-text-2); white-space: nowrap; }
+#sceneSelect { min-width: 106px; height: 32px; cursor: pointer; }
 .seg-group {
   display: inline-flex;
   border: 1px solid var(--ed-edge);

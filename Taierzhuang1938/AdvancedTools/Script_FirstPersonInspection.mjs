@@ -327,6 +327,7 @@ class FirstPersonInspectionApp {
       boltFeedback: $("boltFeedback"),
       mountLabels: $("mountLabels"),
       stageHint: $("stageHint"),
+      sceneSelect: $("sceneSelect"),
       volumeSlider: $("volumeSlider"),
       compareCard: $("compareCard"),
       compareCardTitle: $("compareCardTitle"),
@@ -348,6 +349,7 @@ class FirstPersonInspectionApp {
       bayonetBtn: $("bayonetBtn"),
       clearHolesBtn: $("clearHolesBtn"),
       playbackSpeed: $("playbackSpeed"),
+      animationTimeline: $("animationTimeline"),
       animationSelect: $("animationSelect"),
       timelineBody: $("timelineBody"),
       timelineRuler: $("timelineRuler"),
@@ -442,9 +444,7 @@ class FirstPersonInspectionApp {
     if (this.range?.root) this.range.root.visible = !isBlank;
     if (this.base.vfx?.ambientDust) this.base.vfx.ambientDust.visible = !isBlank;
     if (this.dom?.clearHolesBtn) this.dom.clearHolesBtn.hidden = isBlank;
-    for (const btn of document.querySelectorAll("[data-scene]")) {
-      btn.setAttribute("aria-pressed", String(btn.dataset.scene === resolved));
-    }
+    this.dom.sceneSelect.value = resolved;
     if (!preserveSky) {
       if (isBlank) {
         this.ApplySky(DEFAULT_SKY_BY_SCENE.agentBlank);
@@ -555,9 +555,7 @@ class FirstPersonInspectionApp {
       btn.addEventListener("click", () => this.SetMode(btn.dataset.mode));
     }
     // 场景切换
-    for (const btn of document.querySelectorAll("[data-scene]")) {
-      btn.addEventListener("click", () => this.SetScene(btn.dataset.scene));
-    }
+    this.dom.sceneSelect.addEventListener("change", () => this.SetScene(this.dom.sceneSelect.value));
     // 光照切换
     for (const btn of document.querySelectorAll("[data-sky]")) {
       btn.addEventListener("click", () => this.ApplySky(btn.dataset.sky, { manual: true }));
@@ -837,6 +835,7 @@ class FirstPersonInspectionApp {
   SetMode(mode) {
     if (!["range", "animation", "bolt", "inertia"].includes(mode)) return false;
     const wasAnimation = this.mode === "animation";
+    const isAnimation = mode === "animation";
     this.animation = null;
     this.animationCarry = 0;
     if (wasAnimation) this.ResetAnimationPose();
@@ -896,13 +895,15 @@ class FirstPersonInspectionApp {
     this.SyncStanceButtons();
     this.SyncCompareChips();
     this.SyncStageHint();
-    this.dom.lockMouseToggle.hidden = mode === "animation";
-    this.dom.keycaps.hidden = mode === "animation";
-    if (mode === "animation" && document.pointerLockElement === this.dom.canvas) document.exitPointerLock();
+    this.dom.lockMouseToggle.hidden = isAnimation;
+    this.dom.keycaps.hidden = isAnimation;
+    this.dom.animationTimeline.hidden = !isAnimation;
+    if (isAnimation && document.pointerLockElement === this.dom.canvas) document.exitPointerLock();
     this.RefreshActionButtons();
-    if (mode === "animation") this.ResetAnimationPose();
+    if (isAnimation) this.ResetAnimationPose();
+    if (wasAnimation && !isAnimation) this.SetPlaybackSpeed(1);
     this.RefreshAmmoHud();
-    this.SetPaused(mode === "animation");
+    this.SetPaused(isAnimation);
     this.RefreshAnimationChoices();
     return true;
   }

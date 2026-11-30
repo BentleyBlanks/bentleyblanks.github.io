@@ -871,9 +871,15 @@ try {
     await page.waitForFunction(() => window.FirstPersonInspection?.ready, null, { timeout: 180000 });
     await page.evaluate(() => window.FirstPersonInspection.StepFrames(4));
     const snap = await page.evaluate(() => window.FirstPersonInspection.Snapshot());
+    const timeline = page.locator("#animationTimeline");
+    const sceneSelect = page.getByRole("combobox", { name: "场景", exact: true });
+    const liveStageHeight = (await page.locator("#stage").boundingBox()).height;
     Check("第一人称检查默认载入空白 Agent、晴天与汉阳造",
       snap.scene === "agentBlank" && snap.sky === "testSceneDay" && snap.weaponId === "HanYang" && snap.ammo === 5 && snap.mode === "range",
       JSON.stringify(snap));
+    Check("靶场试射不显示时间轴，场景下拉默认选中空白 Agent",
+      await timeline.isHidden() && await sceneSelect.inputValue() === "agentBlank");
+    if (shots) await page.screenshot({ path: path.join(shotDir, "FirstPersonRangeMode.png") });
     const gunMelee = await page.evaluate(() => window.FirstPersonInspection.Trigger("melee"));
     Check("枪械不开放白刃且上刺刀可见但禁用",
       gunMelee === false && await page.locator('[data-act="melee"]').isHidden()
@@ -895,8 +901,9 @@ try {
     await page.evaluate(() => window.FirstPersonInspection.StepFrames(6));
     const reloadSnap = await page.evaluate(() => window.FirstPersonInspection.Snapshot());
     Check("空仓换弹与实机同源（空仓开膛触发 reload）", reloadSnap.action?.kind === "reload" && reloadSnap.ammo === 0, JSON.stringify(reloadSnap));
-    // 校验 Agent 专用空白场景与默认晴天光照
-    await page.locator('[data-scene="agentBlank"]').click();
+    // 校验通过场景下拉切换靶场与空白，并恢复对应的默认光照。
+    await sceneSelect.selectOption("range");
+    await sceneSelect.selectOption("agentBlank");
     await page.evaluate(() => window.FirstPersonInspection.StepFrames(4));
     const blankCheck = await page.evaluate(() => ({
       snap: window.FirstPersonInspection.Snapshot(),
@@ -905,7 +912,7 @@ try {
     Check("切入 Agent 空白场景自动隐藏靶场并默认切到晴天光照",
       blankCheck.snap.scene === "agentBlank" && blankCheck.snap.sky === "testSceneDay" && blankCheck.rangeVisible === false,
       JSON.stringify(blankCheck));
-    await page.locator('[data-scene="range"]').click();
+    await sceneSelect.selectOption("range");
     await page.evaluate(() => window.FirstPersonInspection.StepFrames(2));
     const backRange = await page.evaluate(() => ({
       snap: window.FirstPersonInspection.Snapshot(),
@@ -914,8 +921,11 @@ try {
     Check("切回靶场恢复靶场几何与默认昼光",
       backRange.snap.scene === "range" && backRange.snap.sky === "firstLevelBattleDay" && backRange.rangeVisible === true,
       JSON.stringify(backRange));
-    await page.locator('[data-scene="agentBlank"]').click();
+    const agentSceneResult = await page.evaluate(() => window.FirstPersonInspection.SetScene("agentBlank"));
+    Check("调用场景 API 会同步顶部下拉选项", agentSceneResult && await sceneSelect.inputValue() === "agentBlank");
     await page.locator('.controls [data-mode="animation"]').click();
+    Check("进入动画检查后显示底部时间轴并缩小视口",
+      await timeline.isVisible() && (await page.locator("#stage").boundingBox()).height < liveStageHeight);
     await page.locator("#animationSelect").selectOption("emptyReload");
     await page.locator("#actionScrub").fill("38");
     const pose = () => {
@@ -975,6 +985,13 @@ try {
       otherActions.fire && otherActions.inShot.action?.kind === "bolt"
       && otherActions.melee && otherActions.dadao.action?.kind === "melee" && !otherActions.sword,
       JSON.stringify(otherActions));
+    for (const mode of ["bolt", "inertia", "range"]) {
+      await page.locator(`.controls [data-mode="${mode}"]`).click();
+      const live = await page.evaluate(() => window.FirstPersonInspection.Snapshot());
+      Check(`切到 ${mode} 后隐藏时间轴并恢复实时视口`,
+        live.mode === mode && live.timeScale === 1 && !live.paused
+        && await timeline.isHidden() && (await page.locator("#stage").boundingBox()).height === liveStageHeight);
+    }
     Check("第一人称独立窗口没有浏览器错误", errors.length === 0, errors.slice(0, 3).join(" | "));
     await page.close();
   }

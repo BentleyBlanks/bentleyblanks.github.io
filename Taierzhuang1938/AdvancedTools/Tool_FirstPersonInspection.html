@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./Icon_TabSeal32.png">
   <link rel="stylesheet" data-interface-theme href="./Style_Interface.css?v=20261124TimedGrenade">
   <link rel="stylesheet" href="./Style_Editor.css?v=20261125ToolsDecouple">
-  <link rel="stylesheet" href="./AdvancedTools/Style_FirstPersonInspection.css?v=20261130AnimationTimeline">
+  <link rel="stylesheet" href="./AdvancedTools/Style_FirstPersonInspection.css?v=20261130AnimationModeUi">
   <script>
     (function () {
       var map = '{"imports":{"three":"./vendor/three/build/three.module.js"}}';
@@ -25,12 +25,10 @@
       document.currentScript.after(script);
     })();
   </script>
-  <script type="module" src="./AdvancedTools/Script_FirstPersonInspection.mjs?v=20261130AnimationTimeline"></script>
+  <script type="module" src="./AdvancedTools/Script_FirstPersonInspection.mjs?v=20261130AnimationModeUi"></script>
 </head>
 <body class="uiToolSurface edThemedSurface">
   <svg class="icon-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <symbol id="icon-range" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 11v2"/></symbol>
-    <symbol id="icon-blank" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><path d="M10 12h4m-2-2v4"/></symbol>
     <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></symbol>
     <symbol id="icon-daylight" viewBox="0 0 24 24"><path d="M4 17h16M6 21h12M7 14a5 5 0 1 1 10 0M12 3v2M4 6l2 2m12 0 2-2"/></symbol>
     <symbol id="icon-dusk" viewBox="0 0 24 24"><path d="M3 17h18M6 21h12M7 17a5 5 0 0 1 10 0m-5-13v6m-3-3 3 3 3-3"/></symbol>
@@ -46,10 +44,12 @@
     </div>
 
     <div class="header-right">
-      <div class="seg-group" role="group" aria-label="检查场景">
-        <button type="button" data-scene="range" aria-pressed="false" aria-label="靶场" title="靶场"><svg aria-hidden="true"><use href="#icon-range"/></svg></button>
-        <button type="button" data-scene="agentBlank" aria-pressed="true" aria-label="空白 · Agent" title="空白 · Agent"><svg aria-hidden="true"><use href="#icon-blank"/></svg></button>
-      </div>
+      <label class="scene-control">场景
+        <select id="sceneSelect" class="ctrl-btn">
+          <option value="agentBlank" selected>空白 · Agent</option>
+          <option value="range">靶场</option>
+        </select>
+      </label>
       <div class="seg-group" role="group" aria-label="光照环境">
         <button type="button" data-sky="testSceneDay" aria-pressed="true" aria-label="晴天" title="晴天"><svg aria-hidden="true"><use href="#icon-sun"/></svg></button>
         <button type="button" data-sky="firstLevelBattleDay" aria-pressed="false" aria-label="昼光" title="昼光"><svg aria-hidden="true"><use href="#icon-daylight"/></svg></button>
@@ -259,7 +259,7 @@
       </section>
 
     </aside>
-    <section class="timeline" aria-labelledby="timelineHeading">
+    <section class="timeline" id="animationTimeline" aria-labelledby="timelineHeading" hidden>
       <div class="timeline-toolbar">
         <h2 id="timelineHeading">动画时间轴</h2>
         <select id="animationSelect" class="ctrl-btn" aria-label="检查动作" disabled></select>
