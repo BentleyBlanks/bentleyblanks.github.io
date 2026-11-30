@@ -1,9 +1,9 @@
 {
   "schema": "Type38_511RuntimeSource",
-  "version": 157,
+  "version": 159,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "08cd27f556afb2bb71dcdbaa3b49fe08105c089891f40bd9e3b79e2dcd567a22",
+  "runtimeSha256": "f5a93e1bf027a5597e61cbfe1a8be7a1089dc430da101f29234a3de3a9e0fd6a",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
   "triangles": 79984,
@@ -376,8 +376,8 @@
     {
       "index": 57,
       "name": "Texture_Type38Sample38Orm",
-      "bytes": 2474097,
-      "sha256": "a30a9980ae68e465f130682da570ca40e0b7ad3627af86f1b950380b6e84e5c8"
+      "bytes": 2474246,
+      "sha256": "b712bb6466e5e86d9966114966b37ce610cdfaf5c8a44fe1eb01bb117f5f9ca2"
     },
     {
       "index": 58,
@@ -1935,6 +1935,21 @@
     "images": [
       53,
       54
+    ],
+    "referencePhotos": [
+      8,
+      67
+    ]
+  },
+  "grooveRoundovers": {
+    "vertices": 862,
+    "relativeSurfaceResidual": [
+      0.47883471846580505,
+      0.7215039134025574
+    ],
+    "aoSamples": 21807,
+    "images": [
+      57
     ],
     "referencePhotos": [
       8,
