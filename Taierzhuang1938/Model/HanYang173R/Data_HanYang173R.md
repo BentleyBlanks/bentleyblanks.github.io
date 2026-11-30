@@ -454,6 +454,10 @@ The exposed lower steel runs deeper through the middle of the side profile and t
 
 The sloping lower edge carries through from the guard into the rounded front return. The side and oblique inspection views show the narrow bevel following the corrected contour. [Side photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg)
 
+### R78 inset fold
+
+The marked inboard fold follows the narrow lower return in photograph 143. It ends short of the rounded front shoulder. The atlas adds contact shade above the fold and exposed-steel response across the existing bevels. [Side photograph](https://armsofchina.com/wp-content/uploads/2026/04/143.jpg)
+
 ### Rebuild and inspect
 
 The archived R40 review opens on `Review_StockFlank` with the packed materials, studio world and scene lights enabled. Use `Review_Band` to inspect the front band. Use `Review_Receiver` for the wood-to-steel junction, `Review_ForeWood` and `Review_UnderWood` for the feedback regions, or `Review_Side` for the full silhouette. `gameAssetSha256` identifies the inspected GLB. The band relief and broken finish are an interpretation of visible wear, not a recovered serial number. The Te Papa close-up is the material reference; the [National Museum of China catalogue photograph](https://www.chnmuseum.cn/zp/zpml/gmww/202104/t20210402_249522.shtml) is an additional specimen, not a colour standard or a template for its wear marks.

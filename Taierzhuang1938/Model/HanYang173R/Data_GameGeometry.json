@@ -1,6 +1,6 @@
 {
   "sourceSha256": "3f380317c1930c7c141f6f0c0abb415a336354e25b78f24cc7bb9aa8c650a38c",
-  "gameSha256": "d821dd4b1a9db27db1058c4adf10f7392555c84c8d0011f8cfb7ff7946023e94",
+  "gameSha256": "8e454bc69bd13e21ab2a1d61aba180ca776c09650d4acc10f90858e398a84a11",
   "triangles": 79896,
   "repairedTangents": 45491,
   "parts": [
@@ -692,16 +692,16 @@
     },
     {
       "name": "HanYang173R_body_Atlas2_BaseColor",
-      "sha256": "7a0f6c0b9133bda21feb975c0151acc6ba5e65b010515fffff1b98183a2515f0",
-      "sourceSha256": "9e2bf6634accc683a019d042bd743a4fae63f48e62334d09519f94af783ec114",
+      "sha256": "5ef7852589677848f94477a8f320c6bb38f0d99f9b278d994bd94f5c3c42a531",
+      "sourceSha256": "bd16f6b85f814959df374711bfee49a41aa6cdd3156232a8f47dd7cbd1636f46",
       "mimeType": "image/webp",
       "islandCoverage": 0.275843,
       "rebake": true
     },
     {
       "name": "HanYang173R_body_Atlas2_ORM",
-      "sha256": "96952245341bfd8424db66e7f73502f9652e0e75f8ac0f98180ac6aab2de5a7e",
-      "sourceSha256": "9237ed875a3a87c31b5c3b16d8ff59b12c61eef116d6e233e6e761ba3b3fdee8",
+      "sha256": "65eee5713ac8156c9085edaafd3519ca5b6e6d740c13efff5d99f5c0ff1e98dc",
+      "sourceSha256": "7f391d0896212a699a3f8f435340efc3a1db68eaff5db08f1d32d066e763b8d9",
       "mimeType": "image/webp",
       "islandCoverage": 0.275843,
       "rebake": true
@@ -740,24 +740,24 @@
     },
     {
       "name": "HanYang173R_body_Atlas4_BaseColor",
-      "sha256": "8b9d0faa7a2412a15321bd216fec16b640b55b0c8fab77cf6a64f33ffa6cd6b0",
-      "sourceSha256": "1438128ddd8bc8e447fa3040bd82a38bac656de190e0aacdd8aab14442bb072c",
+      "sha256": "09d418082f1ffac3470c0bd04c37575b6a211c7e7a27c961908fbe62ea393aec",
+      "sourceSha256": "485fba5e9a86f717f98175785deaffb214ee8852be07b2d35bb54e470796ccf6",
       "mimeType": "image/webp",
       "islandCoverage": 0.449166,
       "rebake": true
     },
     {
       "name": "HanYang173R_body_Atlas4_ORM",
-      "sha256": "691f6544c94b446474d32b5077b4fb22a8d641dfa35e889b57f7fd1000fadcc0",
-      "sourceSha256": "fed3ce3c1894ffcc4bc290486601ea1a44e546994565c9d01c16a961ea1db5cb",
+      "sha256": "e9027fd6bfcd47dd467aa433f7585f0f5ddfdf6f7be9c3cbb7e908d6644e6922",
+      "sourceSha256": "4781c7a42772edb01ee95544dba144e56db05779aaa9e4098e1ba92515f9b285",
       "mimeType": "image/webp",
       "islandCoverage": 0.449166,
       "rebake": true
     },
     {
       "name": "HanYang173R_body_Atlas4_Normal",
-      "sha256": "71054387843af985b91b27b38fb7857ae53b1b6191499fa9f8ef40636279879d",
-      "sourceSha256": "b7e1f4ae71a7277277ad181bad2a68b05e23ec1a47a3c753e36c3e03e148fc61",
+      "sha256": "122993901551157caecf55b6f4255fa4738ea74136e986b7d3ac1fc55495ac97",
+      "sourceSha256": "6f460580ad18127535be78b9375e69cd728e55ed55819a5d36492ad293f9f221",
       "mimeType": "image/webp",
       "islandCoverage": 0.449166,
       "rebake": true
@@ -996,7 +996,7 @@
     }
   ],
   "textureFill": "Closest occupied atlas texel, independently per part, using the rasterized UV mask; lossless WebP. sourceSha256 hashes the final decoded RGB.",
-  "rebake": "R77 continuous lower plate silhouette",
+  "rebake": "R78 lower plate inset edge",
   "surfaceRepair": {
     "band": {
       "maximumDisplacementMm": 8.83437220917257,
@@ -1264,7 +1264,7 @@
     ]
   },
   "materialMatch": {
-    "version": "173R-20261130R77",
+    "version": "173R-20261130R78",
     "woodParts": [
       "FrontWood_ContinuousOval",
       "MainWood_ContinuousLowerShoulder",
@@ -1471,7 +1471,7 @@
   },
   "runtimeLosslessPacking": "Per-image WebP lossless; round-trip RGB equality checked.",
   "exteriorFinish": {
-    "version": "173R-20261130R77",
+    "version": "173R-20261130R78",
     "baseline": "6f302b5dd315a7cec8b5bcebfcf0421302740de45609b2768afcdde4133c068d",
     "newCharts": [
       "ButtCap_LimitedProfileBlend",
@@ -2875,9 +2875,14 @@
         "HanYang173R_body_Atlas1_BaseColor",
         "HanYang173R_body_Atlas1_Normal",
         "HanYang173R_body_Atlas1_ORM",
+        "HanYang173R_body_Atlas2_BaseColor",
+        "HanYang173R_body_Atlas2_ORM",
         "HanYang173R_body_Atlas3_BaseColor",
         "HanYang173R_body_Atlas3_Normal",
         "HanYang173R_body_Atlas3_ORM",
+        "HanYang173R_body_Atlas4_BaseColor",
+        "HanYang173R_body_Atlas4_Normal",
+        "HanYang173R_body_Atlas4_ORM",
         "HanYang173R_body_Atlas5_BaseColor",
         "HanYang173R_body_Atlas5_Normal",
         "HanYang173R_body_Atlas5_ORM",
@@ -2918,6 +2923,21 @@
       "lowerPlateProfile": {
         "part": "LowerPlateGuard_FlatSideNarrowReturn",
         "vertices": 5449
+      },
+      "lowerPlateInset": {
+        "parts": {
+          "HY155_ContinuousInnerEdgeTrim_Neg": {
+            "vertices": 112
+          },
+          "HY155_ContinuousInnerEdgeTrim_Pos": {
+            "vertices": 112
+          }
+        },
+        "finishedTexels": {
+          "LowerPlateGuard_FlatSideNarrowReturn": 29285,
+          "HY155_ContinuousInnerEdgeTrim_Neg": 11052,
+          "HY155_ContinuousInnerEdgeTrim_Pos": 11458
+        }
       }
     }
   },

@@ -14,13 +14,14 @@ from scipy.ndimage import distance_transform_edt, find_objects, gaussian_filter,
 from Script_HanYang173RDilateTextures import WriteGlb
 from Script_HanYangFitCleanup import ApplyFit
 from Script_HanYangFrontReturn import PART as FRONT_RETURN, FinishFrontReturn, ReturnAssetCoordinates
+from Script_HanYangInsetEdge import FitInsetEdge, RetouchInsetEdge
 from Script_HanYangPhotographDetails import CROSS, FORE_BAND, REAR_BAND, TUBE, Tile
 from Script_HanYangReferenceFinish import LEAF, SEAT, FOREWOOD, HANDGUARD, STOCK, ReduceNormal, StoreStreams
 from Script_HanYangUsageWear import Byte, Linear, Srgb
 from Script_HanYangWearAndEdges import AtlasImage, Bake, ConvexTurns, MODEL, PartStreams, ReadAsset, REPORT, Smoothstep
 
 BASE = '173R-20261128R42'
-VERSION = '173R-20261130R77'
+VERSION = '173R-20261130R78'
 LOWER_PLATE = 'LowerPlateGuard_FlatSideNarrowReturn'
 TARGETS = {STOCK:0, FOREWOOD:1, LEAF:2, SEAT:3, CROSS:4, TUBE:5, REAR_BAND:6, FORE_BAND:8, HANDGUARD:7, FRONT_RETURN:9}
 FILMS = {STOCK: (.99,.32), FOREWOOD: (.99,.29)}
@@ -1106,6 +1107,20 @@ def Main(source, output):
                 assert np.array_equal(ao,orm[:,:,0]),material['name']
             for image,data in zip(images,(base,orm,normal)):
                 Store(image,data)
+
+        inset, insetViews, insetGroups, insetSection = FitInsetEdge(doc, blocks)
+        fittedViews.update(insetViews)
+        insetTexels = {}
+        for slot, parts in insetGroups.items():
+            material = doc['materials'][slot]
+            pbr = material['pbrMetallicRoughness']
+            images = [AtlasImage(doc, ref) for ref in (pbr['baseColorTexture'], pbr['metallicRoughnessTexture'], material['normalTexture'])]
+            maps = list(map(Pixels, images))
+            for part, streams, indices in parts:
+                tile = Tile(report, part, maps[0].shape)
+                insetTexels[part] = RetouchInsetEdge(context, part, streams, indices, tile, insetSection, *maps)
+            for image, pixels in zip(images, maps):
+                Store(image, pixels)
     finally:
         retouchProgram.release()
         varnishProgram.release()
@@ -1116,13 +1131,14 @@ def Main(source, output):
     changedViews={i for i,(a,b) in enumerate(zip(original,blocks)) if a!=b}
     assert changedViews-fittedViews=={i for i,name in imageViews.items() if name in changed}
     assert fittedViews<=changedViews
-    description='R77 continuous lower plate silhouette'
+    description='R78 lower plate inset edge'
     exterior=report['exteriorFinish']
     exterior['deviationScope']+=' The surfaceComparisons entries document the exterior bake before the R45 crown and R52 forewood refinements.'
     exterior.update(version=VERSION, photographSurfaceFinish={
         'previousSha256':baseline,'parts':statistics,'films':films,'changedMaps':sorted(changed),
         'handguardProfile':profileFit,'forewoodProfile':forewoodFit,'stockProfile':stockFit,
         'frontReturn':frontReturn,'lowerPlateProfile':lowerPlate,
+        'lowerPlateInset':{'parts':inset,'finishedTexels':insetTexels},
     })
     exterior['referenceFinish']['woodFilms'].update(stockClearcoatFactor=FILMS[STOCK][0],
         stockFilmRoughness=FILMS[STOCK][1],forewoodClearcoatFactor=FILMS[FOREWOOD][0],
