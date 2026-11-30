@@ -728,7 +728,7 @@ try {
       && held.muzzle[0] > .05 && held.muzzle.every((coordinate) => Math.abs(coordinate) < 1)
       && held.centerAlpha === 255 && (!held.letterboxed || (held.topAlpha === 0 && held.bottomAlpha === 0))
       && await page.locator("#firstPersonInfo").textContent() === "FOV 67° · 16:9", JSON.stringify(held));
-    Check("第一人称只给枪身应用游戏白天补光", held.light[0] === .55 && held.light[1] === .25
+    Check("第一人称只给枪身应用游戏白天补光", held.light[0] === .06 && held.light[1] === .03
       && held.gunOnly && held.shadows === 0, JSON.stringify(held.light));
     if (shots) await page.locator(".stage").screenshot({ path: path.join(shotDir, "WeaponInspectionFirstPerson.png") });
     await orbitPreset.click();

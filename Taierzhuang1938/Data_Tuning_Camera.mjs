@@ -337,10 +337,10 @@ export const LENS_FLARE = {
  */
 export const LOCAL_TONEMAP = {
   enabled: true,
-  shadowLift: 0.24,
-  highlightCompress: 0.20,
-  maxLiftEv: 0.55,
-  maxCompressEv: 0.48,
+  shadowLift: 0.05,
+  highlightCompress: 0.04,
+  maxLiftEv: 0.18,
+  maxCompressEv: 0.15,
   purkinje: 0,
   nightPurkinje: 0.36,
 };

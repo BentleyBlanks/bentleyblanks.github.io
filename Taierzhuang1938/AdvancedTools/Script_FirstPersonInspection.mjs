@@ -32,7 +32,7 @@ const PLAYER_BOLT_VOLUME = 0.42;
 
 const WEAPON_LIGHT_BY_SKY = Object.freeze({
   testSceneDay: Object.freeze({ fill: 0.62, spec: 0.30, color: "#ffffff", ambient: 1.0, sun: 1.0 }),
-  firstLevelBattleDay: Object.freeze({ fill: 0.55, spec: 0.25, color: "#ffffff", ambient: 1.0, sun: 1.0 }),
+  firstLevelBattleDay: Object.freeze({ fill: 0.06, spec: 0.03, color: "#ffffff", ambient: 1.0, sun: 1.0 }),
   dusk: Object.freeze({ fill: 0.50, spec: 0.22, color: "#ffe2c4", ambient: 0.5, sun: 0.6 }),
   firstLevelNight: Object.freeze({ fill: 0.30, spec: 0.14, color: "#b4c4e8", ambient: 1.0, sun: 1.0 }),
 });

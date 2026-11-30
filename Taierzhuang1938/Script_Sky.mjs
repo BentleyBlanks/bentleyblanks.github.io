@@ -400,7 +400,7 @@ export const SKY_PRESETS = {
       // 亮画面里看不出，屋里一压暗它就成了主色 —— 灶屋全零间接光时读回还有 sRGB 13/10/23 的品红底。
       // shadow 0.45 → 0.3：暗部的冷偏再收一点，室内暗部交给暖反弹（参考暗部 R > G > B）。
       grade: { lift: [0, 0, 0], shadow: 0.3, highlight: 0.25, shadowTint: [0.93, 0.98, 1.08], contrastCurve: "soft" } },
-    exposure: 0.65, godStrength: 0, bloom: 0.04, lensFlare: 0, saturation: 0.92, contrast: 1.0,
+    exposure: 0.60, godStrength: 0, bloom: 0.04, lensFlare: 0, saturation: 1.04, contrast: 1.24,
     atmosphere: { mie: 8, rayleigh: 0.30, groundAlbedo: 0.2, sunIrradiance: 12,
       skyTint: [0.97, 0.97, 1.0], skyFloor: [0.95, 0.95, 0.92],
       aerialBlend: 0.5, aerialGain: 0.4, artGlow: 0.15 },
