@@ -1796,8 +1796,10 @@ for (const id of retreatIds) {
   }
   const branchSeg = encounterScene.trenches.segments.find(s => s.id === "Branch");
   const trafficSeg = encounterScene.trenches.segments.find(s => s.id === "Traffic");
-  assert.ok(branchSeg.floorW <= 2.35 && branchSeg.floorW + 2 * branchSeg.bankW <= 3.4, "Branch trench is tightened to combat width");
-  assert.ok(trafficSeg.floorW <= 2.45 && trafficSeg.floorW + 2 * trafficSeg.bankW <= 3.55, "Traffic trench is tightened to combat width");
+  assert.ok(branchSeg.floorW <= 2.35 && branchSeg.bankW >= 0.7 && branchSeg.floorW + 2 * branchSeg.bankW <= 4.1, "Branch trench keeps compact floor while avoiding sub-cell bank sawtooth");
+  assert.ok(trafficSeg.floorW <= 2.45 && trafficSeg.bankW >= 0.7 && trafficSeg.floorW + 2 * trafficSeg.bankW <= 4.2, "Traffic trench keeps compact floor while avoiding sub-cell bank sawtooth");
+  assert.ok(Number.isFinite(branchSeg.bermH) && branchSeg.bermH <= 0.3 && branchSeg.depth <= 1.85, "Branch trench avoids oversized 2.8x default berm blowout and keeps human-scale depth");
+  assert.ok(Number.isFinite(trafficSeg.bermH) && trafficSeg.bermH <= 0.3 && trafficSeg.depth <= 1.85, "Traffic trench avoids oversized 2.8x default berm blowout and keeps human-scale depth");
   const mainWire = encounterScene.objects.filter(o => /^MainWire_/.test(o.id) && o.meta?.obstacle === "barbedWire");
   assert.ok(mainWire.length >= 18, "surface barbed wire entanglements flank the main route");
 }

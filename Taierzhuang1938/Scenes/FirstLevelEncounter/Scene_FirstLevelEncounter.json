@@ -52430,8 +52430,8 @@
         "group": "01–05/壕沟/前沿",
         "note": "一线西支点：西端依托津浦铁路高路基脚锚固，直角防侧射胸墙折线（1936《步兵工作教范》）",
         "floorW": 2,
-        "bankW": 0.8,
-        "depth": 1.85,
+        "bankW": 0.78,
+        "depth": 1.55,
         "cornerRadiusM": 0.7,
         "look": "bare",
         "points": [
@@ -52511,7 +52511,11 @@
             -28,
             5.4
           ]
-        ]
+        ],
+        "bermH": 0.25,
+        "bermW": 1.8,
+        "bermSide": "minus",
+        "jitterScale": 0.35
       },
       {
         "id": "FrontLinkW",
@@ -52519,7 +52523,7 @@
         "group": "01–05/壕沟/前沿",
         "note": "西支点至中支点浅联络沟（错落曲折防侧射）",
         "floorW": 1.6,
-        "bankW": 0.7,
+        "bankW": 0.75,
         "depth": 1.15,
         "cornerRadiusM": 0.6,
         "look": "bare",
@@ -52540,7 +52544,10 @@
             -18,
             2.4
           ]
-        ]
+        ],
+        "bermH": 0.18,
+        "bermW": 1.4,
+        "jitterScale": 0.35
       },
       {
         "id": "FrontMid",
@@ -52548,8 +52555,8 @@
         "group": "01–05/壕沟/前沿",
         "note": "一线中支点：围绕机枪坑 [0,-7] 与沟口 [0,0] 布设防侧射折线",
         "floorW": 2,
-        "bankW": 0.8,
-        "depth": 1.85,
+        "bankW": 0.78,
+        "depth": 1.55,
         "cornerRadiusM": 0.7,
         "look": "bare",
         "points": [
@@ -52605,7 +52612,11 @@
             30,
             0.6
           ]
-        ]
+        ],
+        "bermH": 0.25,
+        "bermW": 1.8,
+        "bermSide": "minus",
+        "jitterScale": 0.35
       },
       {
         "id": "FrontLinkE",
@@ -52613,7 +52624,7 @@
         "group": "01–05/壕沟/前沿",
         "note": "中支点至东支点浅联络沟",
         "floorW": 1.6,
-        "bankW": 0.7,
+        "bankW": 0.75,
         "depth": 1.15,
         "cornerRadiusM": 0.6,
         "look": "bare",
@@ -52638,7 +52649,10 @@
             44,
             -10.8
           ]
-        ]
+        ],
+        "bermH": 0.18,
+        "bermW": 1.4,
+        "jitterScale": 0.35
       },
       {
         "id": "FrontEast",
@@ -52646,8 +52660,8 @@
         "group": "01–05/壕沟/前沿",
         "note": "一线东支点：向东延伸卡死东北官道侧翼，直角防侧射折线",
         "floorW": 2,
-        "bankW": 0.8,
-        "depth": 1.85,
+        "bankW": 0.78,
+        "depth": 1.55,
         "cornerRadiusM": 0.7,
         "look": "bare",
         "points": [
@@ -52735,7 +52749,11 @@
             146,
             -15.4
           ]
-        ]
+        ],
+        "bermH": 0.25,
+        "bermW": 1.8,
+        "bermSide": "minus",
+        "jitterScale": 0.35
       },
       {
         "id": "FrontEastRoadblock",
@@ -52743,7 +52761,7 @@
         "group": "01–05/壕沟/前线配套",
         "note": "东翼官道反坦克路障壕（横截东北老官道 X=165.6，已被日军炮火轰开突破口，呼应 01b 东边漏了）",
         "floorW": 2.2,
-        "bankW": 0.85,
+        "bankW": 0.78,
         "depth": 1.45,
         "look": "scrape",
         "points": [
@@ -52771,15 +52789,18 @@
             "featherM": 2.2,
             "depthM": 1.05
           }
-        ]
+        ],
+        "bermH": 0.22,
+        "bermW": 1.5,
+        "jitterScale": 0.35
       },
       {
         "id": "BayW1",
         "preset": "fire",
         "group": "01–05/壕沟/前沿",
         "floorW": 1.5,
-        "bankW": 0.65,
-        "depth": 1.85,
+        "bankW": 0.75,
+        "depth": 1.25,
         "look": "bare",
         "points": [
           [
@@ -52790,15 +52811,19 @@
             -94,
             5.6
           ]
-        ]
+        ],
+        "bermH": 0.22,
+        "bermW": 1.6,
+        "bermSide": "minus",
+        "jitterScale": 0.35
       },
       {
         "id": "BayW2",
         "preset": "fire",
         "group": "01–05/壕沟/前沿",
         "floorW": 1.5,
-        "bankW": 0.65,
-        "depth": 1.85,
+        "bankW": 0.75,
+        "depth": 1.25,
         "look": "bare",
         "points": [
           [
@@ -52809,15 +52834,19 @@
             -64,
             4
           ]
-        ]
+        ],
+        "bermH": 0.22,
+        "bermW": 1.6,
+        "bermSide": "minus",
+        "jitterScale": 0.35
       },
       {
         "id": "BayW3",
         "preset": "fire",
         "group": "01–05/壕沟/前沿",
         "floorW": 1.5,
-        "bankW": 0.65,
-        "depth": 1.85,
+        "bankW": 0.75,
+        "depth": 1.25,
         "look": "bare",
         "points": [
           [
@@ -52828,15 +52857,19 @@
             -44,
             3.6
           ]
-        ]
+        ],
+        "bermH": 0.22,
+        "bermW": 1.6,
+        "bermSide": "minus",
+        "jitterScale": 0.35
       },
       {
         "id": "BayM1",
         "preset": "fire",
         "group": "01–05/壕沟/前沿",
         "floorW": 1.5,
-        "bankW": 0.65,
-        "depth": 1.85,
+        "bankW": 0.75,
+        "depth": 1.25,
         "look": "bare",
         "points": [
           [
@@ -52847,15 +52880,19 @@
             -10,
             -2.8
           ]
-        ]
+        ],
+        "bermH": 0.22,
+        "bermW": 1.6,
+        "bermSide": "minus",
+        "jitterScale": 0.35
       },
       {
         "id": "BayM2",
         "preset": "fire",
         "group": "01–05/壕沟/前沿",
         "floorW": 1.5,
-        "bankW": 0.65,
-        "depth": 1.85,
+        "bankW": 0.75,
+        "depth": 1.25,
         "look": "bare",
         "points": [
           [
@@ -52866,15 +52903,19 @@
             10.5,
             -3.7
           ]
-        ]
+        ],
+        "bermH": 0.22,
+        "bermW": 1.6,
+        "bermSide": "minus",
+        "jitterScale": 0.35
       },
       {
         "id": "BayM3",
         "preset": "fire",
         "group": "01–05/壕沟/前沿",
         "floorW": 1.5,
-        "bankW": 0.65,
-        "depth": 1.85,
+        "bankW": 0.75,
+        "depth": 1.25,
         "look": "bare",
         "points": [
           [
@@ -52885,15 +52926,19 @@
             26,
             -3.5
           ]
-        ]
+        ],
+        "bermH": 0.22,
+        "bermW": 1.6,
+        "bermSide": "minus",
+        "jitterScale": 0.35
       },
       {
         "id": "BayE1",
         "preset": "fire",
         "group": "01–05/壕沟/前沿",
         "floorW": 1.5,
-        "bankW": 0.65,
-        "depth": 1.85,
+        "bankW": 0.75,
+        "depth": 1.25,
         "look": "bare",
         "points": [
           [
@@ -52904,15 +52949,19 @@
             64,
             -12.9
           ]
-        ]
+        ],
+        "bermH": 0.22,
+        "bermW": 1.6,
+        "bermSide": "minus",
+        "jitterScale": 0.35
       },
       {
         "id": "BayE2",
         "preset": "fire",
         "group": "01–05/壕沟/前沿",
         "floorW": 1.5,
-        "bankW": 0.65,
-        "depth": 1.85,
+        "bankW": 0.75,
+        "depth": 1.25,
         "look": "bare",
         "points": [
           [
@@ -52923,15 +52972,19 @@
             83,
             -13.4
           ]
-        ]
+        ],
+        "bermH": 0.22,
+        "bermW": 1.6,
+        "bermSide": "minus",
+        "jitterScale": 0.35
       },
       {
         "id": "BayE3",
         "preset": "fire",
         "group": "01–05/壕沟/前沿",
         "floorW": 1.5,
-        "bankW": 0.65,
-        "depth": 1.85,
+        "bankW": 0.75,
+        "depth": 1.25,
         "look": "bare",
         "points": [
           [
@@ -52942,7 +52995,11 @@
             116,
             -14.9
           ]
-        ]
+        ],
+        "bermH": 0.22,
+        "bermW": 1.6,
+        "bermSide": "minus",
+        "jitterScale": 0.35
       },
       {
         "id": "OutpostWestPit",
@@ -52950,7 +53007,7 @@
         "group": "01–05/壕沟/前线配套",
         "note": "西前哨隐蔽潜伏散兵坑（前沿北 36 m，依田埂荒坟潜伏，无百米暴露对壕）",
         "floorW": 1.5,
-        "bankW": 0.65,
+        "bankW": 0.75,
         "depth": 1.25,
         "look": "scrape",
         "points": [
@@ -52966,7 +53023,11 @@
             -40,
             -30.5
           ]
-        ]
+        ],
+        "bermH": 0.18,
+        "bermW": 1.4,
+        "bermSide": "minus",
+        "jitterScale": 0.35
       },
       {
         "id": "OutpostEastPit",
@@ -52974,7 +53035,7 @@
         "group": "01–05/壕沟/前线配套",
         "note": "东前哨隐蔽潜伏散兵坑（前沿北 34 m，警戒东官道方向）",
         "floorW": 1.5,
-        "bankW": 0.65,
+        "bankW": 0.75,
         "depth": 1.25,
         "look": "scrape",
         "points": [
@@ -52990,16 +53051,20 @@
             90,
             -42.5
           ]
-        ]
+        ],
+        "bermH": 0.18,
+        "bermW": 1.4,
+        "bermSide": "minus",
+        "jitterScale": 0.35
       },
       {
         "id": "Branch",
         "preset": "communication",
         "group": "01–05/壕沟/交通沟",
-        "note": "二线支沟（收窄至 2.30 m 沟底 / 0.52 m 陡壁，总口宽 3.34 m，较原 4.8 m 紧凑 30% 且兼容拖冬瓜与拉链队形错身）",
+        "note": "二线支沟（底宽 2.30 m / 坡宽 0.72 m / 挖深 1.78 m、洞口 6 m 缓降至 2.08 m 接防炮洞台阶；显式低弃土 0.22 m → 总壁高约 1.92–2.02 m，兼顾史实尺度、透气视野、低锯齿与 >45°/1.2m 不可攀爬）",
         "floorW": 2.3,
-        "bankW": 0.52,
-        "depth": 2.2,
+        "bankW": 0.72,
+        "depth": 1.78,
         "look": "bare",
         "points": [
           [
@@ -53038,7 +53103,25 @@
             63,
             64.5
           ]
-        ]
+        ],
+        "depthAlong": [
+          [
+            0,
+            1.78
+          ],
+          [
+            34.5,
+            1.78
+          ],
+          [
+            41.3,
+            2.08
+          ]
+        ],
+        "bermH": 0.22,
+        "bermW": 1.6,
+        "bermSide": "both",
+        "jitterScale": 0.35
       },
       {
         "id": "SupportEastYardLink",
@@ -53046,7 +53129,7 @@
         "group": "01–05/壕沟/二线支撑",
         "note": "东场院残垣豁口浅联络沟（起于门外坡道东北侧，接通东翼突破联络壕并保持坡道顶完整高差）",
         "floorW": 1.8,
-        "bankW": 0.7,
+        "bankW": 0.78,
         "depth": 1.25,
         "depthAlong": [
           [
@@ -53092,7 +53175,10 @@
             "featherM": 1.8,
             "depthM": 0.55
           }
-        ]
+        ],
+        "bermH": 0.18,
+        "bermW": 1.4,
+        "jitterScale": 0.35
       },
       {
         "id": "SupportEastBreach",
@@ -53100,8 +53186,8 @@
         "group": "01–05/壕沟/二线支撑",
         "note": "二线东翼联络壕：从东场院豁口向东北直通东支点，破除防炮洞尽头死胡同并坐实东边突破口",
         "floorW": 2,
-        "bankW": 0.8,
-        "depth": 1.75,
+        "bankW": 0.78,
+        "depth": 1.7,
         "cornerRadiusM": 0.7,
         "look": "bare",
         "points": [
@@ -53149,7 +53235,10 @@
             134,
             -10.8
           ]
-        ]
+        ],
+        "bermH": 0.2,
+        "bermW": 1.5,
+        "jitterScale": 0.35
       },
       {
         "id": "SupportWest",
@@ -53157,8 +53246,8 @@
         "group": "01–05/壕沟/二线支撑",
         "note": "二线西段反斜面支撑壕：连接主交通沟与西邻班交通沟，消除空心绿草坪并构成纵深防线",
         "floorW": 1.75,
-        "bankW": 0.55,
-        "depth": 1.75,
+        "bankW": 0.78,
+        "depth": 1.5,
         "cornerRadiusM": 0.7,
         "look": "bare",
         "points": [
@@ -53218,16 +53307,20 @@
             -46,
             60.5
           ]
-        ]
+        ],
+        "bermH": 0.24,
+        "bermW": 1.6,
+        "bermSide": "minus",
+        "jitterScale": 0.35
       },
       {
         "id": "Traffic",
         "preset": "communication",
         "group": "01–05/壕沟/交通沟",
-        "note": "本班主交通沟（收窄至 2.40 m 沟底 / 0.54 m 陡壁，总口宽 3.48 m，较原 4.9 m 紧凑 29%，配三处让担架壁龛）",
+        "note": "本班主交通沟（底宽 2.40 m / 坡宽 0.72 m / 挖深 1.78 m + 0.22 m 低弃土 → 总壁高约 1.92–2.02 m，配三处让担架壁龛，平滑无毛刺且严格不可攀爬）",
         "floorW": 2.4,
-        "bankW": 0.54,
-        "depth": 2,
+        "bankW": 0.72,
+        "depth": 1.78,
         "look": "bare",
         "points": [
           [
@@ -53330,25 +53423,29 @@
           ],
           [
             148.65,
-            0.15
+            0.13
           ],
           [
             151.65,
-            0.35
+            0.31
           ],
           [
             153.65,
-            1.15
+            1.03
           ],
           [
             155.15,
-            1.85
+            1.65
           ],
           [
             156.65,
-            2
+            1.78
           ]
-        ]
+        ],
+        "bermH": 0.22,
+        "bermW": 1.6,
+        "bermSide": "both",
+        "jitterScale": 0.35
       },
       {
         "id": "LitterNiche_1",
@@ -53356,8 +53453,8 @@
         "group": "01–05/壕沟/交通沟",
         "note": "让担架错身壁龛（北段）",
         "floorW": 1.8,
-        "bankW": 0.65,
-        "depth": 1.9,
+        "bankW": 0.78,
+        "depth": 1.75,
         "look": "bare",
         "points": [
           [
@@ -53368,7 +53465,10 @@
             16.2,
             34
           ]
-        ]
+        ],
+        "bermH": 0.2,
+        "bermW": 1.5,
+        "jitterScale": 0.35
       },
       {
         "id": "LitterNiche_2",
@@ -53376,8 +53476,8 @@
         "group": "01–05/壕沟/交通沟",
         "note": "让担架错身壁龛（中段上坡）",
         "floorW": 1.8,
-        "bankW": 0.65,
-        "depth": 1.9,
+        "bankW": 0.78,
+        "depth": 1.75,
         "look": "bare",
         "points": [
           [
@@ -53388,7 +53488,10 @@
             36,
             95.5
           ]
-        ]
+        ],
+        "bermH": 0.2,
+        "bermW": 1.5,
+        "jitterScale": 0.35
       },
       {
         "id": "LitterNiche_3",
@@ -53396,8 +53499,8 @@
         "group": "01–05/壕沟/交通沟",
         "note": "让担架错身壁龛（近坡顶）",
         "floorW": 1.8,
-        "bankW": 0.65,
-        "depth": 1.9,
+        "bankW": 0.78,
+        "depth": 1.75,
         "look": "bare",
         "points": [
           [
@@ -53408,7 +53511,10 @@
             39,
             123
           ]
-        ]
+        ],
+        "bermH": 0.2,
+        "bermW": 1.5,
+        "jitterScale": 0.35
       },
       {
         "id": "Traffic2",
@@ -53416,8 +53522,8 @@
         "group": "01–05/壕沟/交通沟",
         "note": "西邻班交通沟（收窄至 2.0 m，顺地势向东南爬上三线坡顶预备队阵地，彻底移除贴河低洼死水沟）",
         "floorW": 2,
-        "bankW": 0.8,
-        "depth": 1.85,
+        "bankW": 0.78,
+        "depth": 1.7,
         "cornerRadiusM": 0.8,
         "look": "bare",
         "points": [
@@ -53477,7 +53583,10 @@
             -26,
             126
           ]
-        ]
+        ],
+        "bermH": 0.2,
+        "bermW": 1.5,
+        "jitterScale": 0.35
       },
       {
         "id": "CrestWestReserve",
@@ -53485,7 +53594,7 @@
         "group": "01–05/壕沟/集结处阻击壕",
         "note": "三线坡顶西侧预备队阻击壕：据守 +3.0 m 地形棱线俯瞰全前沿，衔接西邻班交通沟与主交通沟",
         "floorW": 1.9,
-        "bankW": 0.75,
+        "bankW": 0.78,
         "depth": 1.35,
         "cornerRadiusM": 0.7,
         "look": "scrape",
@@ -53542,7 +53651,11 @@
             35,
             129
           ]
-        ]
+        ],
+        "bermH": 0.22,
+        "bermW": 1.5,
+        "bermSide": "minus",
+        "jitterScale": 0.35
       },
       {
         "id": "CrestEastLink",
@@ -53550,7 +53663,7 @@
         "group": "01–05/壕沟/集结处阻击壕",
         "note": "三线坡顶东侧衔接壕：从主交通沟沿 +3.0 m 坡顶连至集结处北侧阻击壕，掩护坡顶东侧接应兵",
         "floorW": 1.75,
-        "bankW": 0.7,
+        "bankW": 0.75,
         "depth": 1.05,
         "cornerRadiusM": 0.6,
         "look": "scrape",
@@ -53571,7 +53684,11 @@
             53,
             127
           ]
-        ]
+        ],
+        "bermH": 0.2,
+        "bermW": 1.4,
+        "bermSide": "minus",
+        "jitterScale": 0.35
       },
       {
         "id": "OldFire1",
@@ -54126,12 +54243,12 @@
         ],
         "depth": 0.95,
         "floorW": 1.8,
-        "bankW": 0.7,
-        "bermH": 0.18,
-        "bermW": 0.7,
-        "bermSide": "both",
+        "bankW": 0.75,
+        "bermH": 0.25,
+        "bermW": 1.4,
+        "bermSide": "minus",
         "cornerRadiusM": 0.25,
-        "jitterScale": 0.1,
+        "jitterScale": 0.35,
         "look": "scrape",
         "group": "01–05/壕沟/集结处阻击壕",
         "note": "04B–04D 班长带队阻击，掩护老耿等人装运弹药与伤员。按用户标注的创作性布设。"
@@ -54155,12 +54272,12 @@
         ],
         "depth": 0.95,
         "floorW": 1.8,
-        "bankW": 0.7,
-        "bermH": 0.18,
-        "bermW": 0.7,
-        "bermSide": "both",
+        "bankW": 0.75,
+        "bermH": 0.25,
+        "bermW": 1.4,
+        "bermSide": "minus",
         "cornerRadiusM": 0.25,
-        "jitterScale": 0.1,
+        "jitterScale": 0.35,
         "look": "scrape",
         "group": "01–05/壕沟/集结处阻击壕",
         "note": "04B–04D 班长带队阻击，掩护老耿等人装运弹药与伤员。按用户标注的创作性布设。"
@@ -54192,12 +54309,12 @@
         ],
         "depth": 0.95,
         "floorW": 1.85,
-        "bankW": 0.7,
-        "bermH": 0.18,
-        "bermW": 0.7,
-        "bermSide": "both",
+        "bankW": 0.75,
+        "bermH": 0.25,
+        "bermW": 1.4,
+        "bermSide": "minus",
         "cornerRadiusM": 0.25,
-        "jitterScale": 0.1,
+        "jitterScale": 0.35,
         "look": "scrape",
         "group": "01–05/壕沟/集结处阻击壕",
         "note": "04B–04D 班长带队阻击，掩护老耿等人装运弹药与伤员。按用户标注的创作性布设。"
@@ -58994,12 +59111,12 @@
       "material": "Whitebox/Step",
       "pos": [
         23.95,
-        -2.42,
+        -2.007,
         66.97
       ],
       "size": [
         0.45,
-        0.43,
+        0.06,
         2.2
       ],
       "group": "01–05/建筑/Branch"
@@ -59010,12 +59127,12 @@
       "material": "Whitebox/Step",
       "pos": [
         24.4,
-        -2.42,
+        -2.008,
         66.94
       ],
       "size": [
         0.45,
-        0.28,
+        0.06,
         2.2
       ],
       "group": "01–05/建筑/Branch"
@@ -59026,12 +59143,12 @@
       "material": "Whitebox/Step",
       "pos": [
         24.85,
-        -2.419,
+        -2.008,
         66.91
       ],
       "size": [
         0.45,
-        0.14,
+        0.06,
         2.2
       ],
       "group": "01–05/建筑/Branch"
@@ -199451,7 +199568,7 @@
       "material": "Whitebox/EarthDark",
       "pos": [
         61.12,
-        -1.819,
+        -1.645,
         59.94
       ],
       "yawDeg": 168.8,
@@ -199568,7 +199685,7 @@
       "material": "Whitebox/EarthDark",
       "pos": [
         14.6,
-        -1.58,
+        -1.685,
         39.84
       ],
       "yawDeg": 148,
@@ -199685,7 +199802,7 @@
       "material": "Whitebox/EarthDark",
       "pos": [
         20.24,
-        -1.7,
+        -1.549,
         76.79
       ],
       "yawDeg": -88.1,
@@ -200679,12 +200796,12 @@
       "pos": [
         70.5,
         0.17,
-        40.8
+        41.85
       ],
       "size": [
         1.2,
         3,
-        13.4
+        15.5
       ],
       "solid": true,
       "yawDeg": 0,
@@ -200791,18 +200908,62 @@
       "asset": "Whitebox/Box",
       "material": "Whitebox/EarthDark",
       "pos": [
-        72.6,
+        71.2,
         0.649,
-        54.4
+        55.2
       ],
       "size": [
-        1.9,
-        2.2,
-        1.4
+        4.6,
+        2.5,
+        1.8
       ],
       "solid": true,
       "yawDeg": -6,
       "noClimb": true
+    },
+    {
+      "id": "RuinsEastYard_InnerScreen",
+      "group": "01–05/建筑/东场院残垣",
+      "asset": "Whitebox/Box",
+      "material": "Whitebox/Structure",
+      "pos": [
+        76.6,
+        0.336,
+        48.6
+      ],
+      "size": [
+        1.5,
+        2.6,
+        3.6
+      ],
+      "yawDeg": 8,
+      "solid": true,
+      "noClimb": true,
+      "meta": {
+        "note": "东场院院内残隔墙（错开豁口与联络沟路线，补齐低壕视角下院内出生点遮挡）"
+      }
+    },
+    {
+      "id": "RuinsEastYard_GateScreen",
+      "group": "01–05/建筑/东场院残垣",
+      "asset": "Whitebox/Box",
+      "material": "Whitebox/Structure",
+      "pos": [
+        67,
+        0.072,
+        56.6
+      ],
+      "size": [
+        3.6,
+        2.6,
+        1.5
+      ],
+      "yawDeg": -16,
+      "solid": true,
+      "noClimb": true,
+      "meta": {
+        "note": "东场院门外错位土影壁残墙（鲁南院门遮风壁，错开敌军豁口路线同时遮蔽东场院出生点直视）"
+      }
     },
     {
       "id": "FieldShrineNorth_SouthWall",
@@ -206412,7 +206573,7 @@
       "material": "Whitebox/Timber",
       "pos": [
         -44.25,
-        -0.436,
+        -0.1,
         6.1
       ],
       "size": [
@@ -206430,7 +206591,7 @@
       "material": "Whitebox/Timber",
       "pos": [
         -43.75,
-        -0.436,
+        -0.108,
         6.1
       ],
       "size": [
@@ -206556,7 +206717,7 @@
       "material": "Whitebox/Timber",
       "pos": [
         25.75,
-        -0.189,
+        0.065,
         -0.8
       ],
       "size": [
@@ -206574,7 +206735,7 @@
       "material": "Whitebox/Timber",
       "pos": [
         26.25,
-        -0.189,
+        0.058,
         -0.8
       ],
       "size": [
@@ -206646,7 +206807,7 @@
       "material": "Whitebox/Timber",
       "pos": [
         82.75,
-        -0.138,
+        0.128,
         -10.7
       ],
       "size": [
@@ -206664,7 +206825,7 @@
       "material": "Whitebox/Timber",
       "pos": [
         83.25,
-        -0.138,
+        0.136,
         -10.7
       ],
       "size": [
@@ -209452,7 +209613,7 @@
           ]
         ],
         "width": 2.6,
-        "from": -2.0439,
+        "from": -1.6747,
         "to": 0.05
       },
       {
@@ -209472,8 +209633,8 @@
           ]
         ],
         "width": 2.6,
-        "from": -2.0691,
-        "to": 0.7239
+        "from": -1.8776,
+        "to": 0.2098
       },
       {
         "id": "TrafficFlankRamp",
@@ -209492,7 +209653,7 @@
           ]
         ],
         "width": 2.6,
-        "from": -1.8491,
+        "from": -1.5986,
         "to": 0.37
       },
       {
@@ -209512,7 +209673,7 @@
           ]
         ],
         "width": 2.6,
-        "from": -1.1869,
+        "from": -0.9557,
         "to": 1.14
       },
       {
@@ -209532,7 +209693,7 @@
           ]
         ],
         "width": 3,
-        "from": 0.8455,
+        "from": 1.027,
         "to": 3.14
       },
       {

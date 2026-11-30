@@ -422,6 +422,8 @@
 
 ## 条目
 
+- **第一关 01–05 壕沟高度与沟沿平滑校准（2026-11-30）**。`Scene_FirstLevelEncounter.json` 中 01–05 各段壕沟显式设置 `bermH`（0.18–0.25 m）与 `jitterScale: 0.35`，消除未写 `bermH` 触发 `TRENCH_EARTH_PROFILE.bermHeightScale (2.8)` 导致的 2.6–3.1 m 深井高墙；`Branch`（洞口 6 m 由 2.08 m 缓升至 1.78 m）与 `Traffic`（1.78 m，同步尾段 `datumAlong`）总壁高收至 1.92–2.02 m，`bankW` 由 0.52/0.54 m 放回 0.72 m 消除 0.5 m 高度图锯齿毛刺；一线前沿 `FrontWest/Mid/East`（1.55 m）与射击位 `Bay*`（1.25 m）同步校准为可立射视野；重算五条 01–05 坡道端点、三处单向斜坡土堆（`SlopeBlock_*_Mound`）及沟底道具贴地，补东场院错位残墙（`RuinsEastYard_GateScreen` / `RuinsEastYard_InnerScreen`）维持敌军出生 100% 视线遮挡；`Script_Navigation.mjs` 的 `NavGrid._BuildClimb` 增加半腰陡坡（`TerrainSteepAt`）二次翻越保护，避免 1 m 格将 1.95 m 沟壁拆成两截假翻越。门禁：`TrenchExitTest`（22/22）、`TrenchExitBrowserTest`（10/10）、`LevelFlowTest`、`EncounterVariantsTest`、`SceneDocTest`、`ModuleGraphTest`。
+
 - **壕沟出不去、出沟走通路（2026-11-30）**。地形陡壁挡人（45°、缓台 0.5 m、≤1.2 m 的土坎可翻，壕沟壁没有地形攀爬），玩家与 AI 同一判据；导航标格间陡壁、近处走 `LocalSteer`；
   空气墙只挡玩家；第一关正片 01–05 沟沿空气墙改为闸门、06a 撤，补两段封防炮洞门外坡道上口（`KeepIn_20/21`）；翻越落点不落陡坡、不落比墙头高一级的地面。
   编排改动：被子 03h 顺交通沟南拐、担架两个老乡按担架走向一前一后、04b 背弹药的三人走干沟北岸缓坡。口径 [壕沟细节 §5](Data_TrenchDetails.md)；门禁 `TrenchExitTest` + `TrenchExitBrowserTest`。

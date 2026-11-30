@@ -29,7 +29,7 @@
 // 没有 Math.random、没有外部资源、没有 three 依赖 —— 这个文件是纯算术。
 
 import { TRAVERSAL } from "./Data_Traversal.mjs";
-import { TerrainCliffBetween } from "./Script_Traversal.mjs";
+import { TerrainCliffBetween, TerrainSteepAt } from "./Script_Traversal.mjs";
 
 const NEIGHBOURS = [
   [1, 0], [-1, 0], [0, 1], [0, -1],
@@ -160,8 +160,10 @@ export class NavGrid {
           if (centre[nz * width + nx] - centre[i] <= this.stepOver) continue;
           if (decked[i] || decked[nz * width + nx]) continue;
           const ax = this._CellCenterX(gx), az = this._CellCenterZ(gz);
-          // 腰高以下的土坎算连着：AI 顶上去卡住时自己翻（Script_Ai.TryVault → TerrainVaultPlan）
-          if (TerrainCliffBetween(Surface, ax, az, ax + NEIGHBOUR_X[k] * cell, az + NEIGHBOUR_Z[k] * cell, undefined, TRAVERSAL.vaultMax)) {
+          // 腰高以下的土坎算连着：AI 顶上去卡住时自己翻（Script_Ai.TryVault → TerrainVaultPlan）；
+          // 但格心若已落在陡壁半腰（TerrainSteepAt），不能再白送一次 1.2 m 翻越，否则 1.8–2.0 m 平滑沟壁会被 1 m 格拆成两截假翻越。
+          const maxRise = TerrainSteepAt(Surface, ax, az) ? this.stepOver : TRAVERSAL.vaultMax;
+          if (TerrainCliffBetween(Surface, ax, az, ax + NEIGHBOUR_X[k] * cell, az + NEIGHBOUR_Z[k] * cell, undefined, maxRise)) {
             climb[i] |= 1 << k;
             this.cliffEdges += 1;
           }
