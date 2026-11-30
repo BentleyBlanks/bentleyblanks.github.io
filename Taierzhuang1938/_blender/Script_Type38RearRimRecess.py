@@ -47,8 +47,8 @@ def FinishRearRimRecess(doc, views):
     normalDirection = Unit(np.array([-.74, .673]))
     across = np.array([-normalDirection[1], normalDirection[0]])
     span = [0, .13, .26, .39, .52, .65, .78, .94]
-    angleMap = PchipInterpolator(span, [0, .16, .275, .329, .349, .43, .62, .94])
-    hollow = PchipInterpolator(span, [1, .94, .71, .34, .035, 0, 0, 0])
+    angleMap = PchipInterpolator(span, [0, .136, .248, .302, .328, .43, .62, .94])
+    hollow = PchipInterpolator(span, [1, .83, .52, .23, .025, 0, 0, 0])
     for row, start in enumerate(starts):
         ring = points[start:start+73]
         if not np.array_equal(ring[0], ring[-1]):
@@ -70,7 +70,7 @@ def FinishRearRimRecess(doc, views):
         bend = distance + wrap * (angleMap(sample) - sample)
         direction = (np.cos(bend)[:, None] * normalDirection +
                      (np.sign(angle) * np.sin(bend))[:, None] * across)
-        inset = .35 * hollow(sample) * Ramp(.25, .85, radius) * (.40 + .60 * wrap)
+        inset = .30 * hollow(sample) * Ramp(.25, .85, radius) * (.55 + .45 * wrap)
         # Keep the fuller rolled lip on the outside of the opening.
         lip = .12 * np.exp(-((angle - .77)/.43)**2) * Ramp(.5, .95, radius)
         target = other.copy()
@@ -115,7 +115,7 @@ def FinishRearRimRecess(doc, views):
     SmoothExposedBacking(doc, views, center, halfSpan)
     checked = CheckDiskClearance(doc, views, points, faces)
     cover = np.concatenate([Track(doc, views, part)[1][0] for part in COVER])
-    doc['asset']['extras']['version'] = 'Type38_RearRimRecess108'
+    doc['asset']['extras']['version'] = 'Type38_RearRimRecess108b'
     return {'vertices': int(changed.sum()), 'clearanceSamples': checked,
             'widthToCover': float(np.ptp(points[:, 0]) / np.ptp(cover[:, 0])), 'referencePhotos': [40, 44]}
 

@@ -3,7 +3,7 @@
   "version": 191,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "f7dfba24c13c1dac6e9519b759073418fb49edbaa8c8989e5d511f34aea1abfe",
+  "runtimeSha256": "22820044d9840294a4a8c875e12e29e512c381975502bb63dbafbd80f4358cb6",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
   "triangles": 79984,
@@ -2140,7 +2140,7 @@
   },
   "rearRimRecess": {
     "vertices": 497,
-    "clearanceSamples": 87271,
+    "clearanceSamples": 87275,
     "widthToCover": 0.8751697540283203,
     "referencePhotos": [
       40,
