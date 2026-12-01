@@ -94,5 +94,9 @@ export const ENCOUNTER_PLAY = {
   casts:{player:"shunzi",winter:"comrade",luo:"luo",he:"heyoutian",liu:"liuwencai",yao:"yaowa",geng:"geng",nier:"nier",erya:"erya",tian:"tiansao",interpreter:"interpreter",openingOfficer:"taniHisao"},
   // Stage0105Done：01–05 沟沿只挡玩家的空气墙（KeepIn_*）到 06a 撤掉 —— 开场壕沟行出不了沟，只能顺着沟走（2026-11-30）
   signals:[{beat:"06a",id:"Stage0105Done"},{beat:"13e",id:"PlankBridgeRemoved"},{beat:"13f",id:"GuandaoBridgeBlown"},{beat:"14c",id:"AidCartBurned"},{beat:"14c",id:"RaidAftermath"},{beat:"16d",id:"MatHomeCovered"},{beat:"18a",id:"ChargesSet"},{time:40,id:"DugoutCollapsed"},{beat:"04c",id:"L1TrunkLoaded"},{beat:"05a",id:"CartDeparted"},{beat:"06e",id:"L1TrunkTossed"},{beat:"06i",id:"L1SunkenRoadBlocked"},{beat:"09i",id:"SideGateOpen"},{beat:"10a",id:"MgSilenced"},{beat:"10a",id:"EastGateBurst"},{beat:"10d",id:"NorthYardGatesBroken"},{beat:"10g",id:"BarrageHit"},{beat:"10i",id:"LaneWallCollapse"}],
+  // 2026-12-01 环境床（Script_Audio.AMBIENCE_PRESETS / Data_FirstLevelMissionBattleSound.OPENING_AMBIENCE_PRESETS）：
+  // 开场时间线（洞里 firstLevelOpeningDugout → 塌洞后 firstLevelOpeningFront）接到实玩时沿用洞外那一档，01–03 沟里都是它；
+  // 没写的拍点回到静默（04 起有交火与配乐），由 EncounterPlay.Update 按拍点切换。
+  ambience:{"01":"firstLevelOpeningFront","02":"firstLevelOpeningFront","03":"firstLevelOpeningFront"},
   music:{"01":"firstLevelShellShock","02":"firstLevelTrenchPulse","03":"firstLevelSapTrench","04":"firstLevelFrontLine","05":"firstLevelIronSiege","06":"firstLevelIronSiege","07":"firstLevelDusk","08":"firstLevelWitness","09":"firstLevelCloseQuartersPressure","10":"firstLevelOpenTheWay","11":"firstLevelDusk","12":"firstLevelDusk","13":"firstLevelIronSiege","14":"firstLevelIronSiege","15":"firstLevelDusk","16":"firstLevelDusk","17":"firstLevelSapTrench","18":"firstLevelOpenTheWay"},
 };

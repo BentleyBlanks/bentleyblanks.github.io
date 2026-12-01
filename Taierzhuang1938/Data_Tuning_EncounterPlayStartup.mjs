@@ -8,7 +8,10 @@ export const ENCOUNTER_PLAY_STARTUP = {
   // Procedural recipes only used by legacy town chapters or unrequested fallback weapons.
   skipBakeRecipes:["WoodDoor","ShopDoorPbr","StoneWellOriginal","StoneMillOriginal","LugouqiaoOfficerSword"],
   // Scene BGM is on-demand and remains available; legacy music/voice packs are not used.
-  audio:{voice:false,ambience:false,music:false},
+  // 2026-12-01: the ambience pack (beds + amb.* event samples, ~1.2 MB, loaded in parallel after unlock)
+  // is used again — the opening timeline and stages 01–03 run the first-level far-battle beds
+  // (Data_FirstLevelMissionBattleSound.OPENING_AMBIENCE_PRESETS). With it off the whole opening had no background.
+  audio:{voice:false,ambience:true,music:false},
   shaderSubmitBatch:32,
   // Linked materials can share a draw. Full post frames per two meshes dominate loading.
   shaderDrawBatch:64,

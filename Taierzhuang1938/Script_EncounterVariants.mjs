@@ -138,6 +138,7 @@ function CompileMergedVariant(spec) {
       ...Object.fromEntries(Object.entries(BASE_PLAY_CONFIG.music).filter(([st]) => Number(st) <= 7)),
       ...MERGED_MUSIC,
     },
+    ambience: Object.fromEntries(Object.entries(BASE_PLAY_CONFIG.ambience || {}).filter(([st]) => Number(st) <= 7)),
   };
 
   const cinematics = [

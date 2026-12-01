@@ -117,6 +117,12 @@ LocalPreview 打开遭遇编辑器时开始监听当前工作树的源文件与 
 - 正式战役始终读取仓库提交的 `variant.defaultDocument`，不读取浏览器 `localStorage` / `sessionStorage` 中的编辑器草稿；编辑器试玩（`?encounterPlay=1`）仍读取 `sessionStorage` 草稿。
 - 正式战役保留单视口、正式 HUD（顶部目标/提示、准星、弹药、交互）、Esc 暂停菜单、阵亡/潜行失败菜单（支持 R 键与按钮从检查点重试）与通关进度写入（`Progress.MarkCleared`）；人物模型加载失败容错已于 2026-11-29 统一（编辑器 Play 与正式战役一致：单次瞬态重试后若仍缺失则记录警告、暴露 `missingCharacters` 并退回备用骨架，编辑器同步弹出非阻塞提示；如需强拦截可显式附加 `?strictAssets=1`）。
 
+## 开场声景与预热（2026-12-01）
+
+- 用户反馈「开局到冬瓜被审问整个背景太安静」「直到捡枪才有音乐」：`ENCOUNTER_PLAY_STARTUP.audio.ambience` 原为 `false`，Encounter Play 根本不载环境包，而开场时间线只有零星离散音效、配乐要等实玩阶段才由 `Data_Play.music` 起。现在载环境包，开场时间线 `Signals` 轨用 `audio.ambience` / `audio.music` 标记驱动：洞里 `firstLevelOpeningDugout`（隔土闷炮、远处交火、落土吱呀）→ 69.8 s 塌洞切 `firstLevelOpeningFront`（洞外风声、远处枪炮、乌鸦）；配乐 `firstLevelShellShock`（炮后余震，0.55）垫在 1917 标题下，炮弹落下随耳鸣切掉，75.5 s 醒来后 0.45 回来，117.75 s「甩——」换 02 的 `firstLevelTrenchPulse`（0.7），实玩接手时同一首不重起。`AudioMain` 另补 19 条 100 m 外的远炮 / 机枪 / 步枪填对白长段。`TimelineDirector.PrepareAssets` 预取时间线用到的按需配乐。
+- 实玩阶段环境床按 `Data_Play.ambience` 逐拍点同步（`EncounterPlay.SyncAmbience`）：01–03 沿用洞外那档，04 起回静默；开场已起好同一档时不重开，失败 / 通关淡出。
+- 开场卡顿：01-3 炮弹落地那一帧现编 `ParticleVolume_DustImpact`（+体积贴图上传）与塌土三层粒子，实测卡 369 ms；01-2 传令兵背枪出场时现建布料背带 `Material_RifleSlingNylonV4`，卡 2.1 s。`EncounterPlay.Warmup` 现在在预热帧里照时间线真放一发 shell 爆炸、SmokeDust 烟源与 `SoilHeavyCrumble`（`WarmOpeningBlastFx`），建一份背带代理（`CreateSlingWarmProxy`），并提前上传所有已装角色套装贴图。改后整段 01–02 最长一帧约 250 ms（30.5 s 原背带 `Material_BackRifleSling` 仍现编一份，待查）。探针脚本做法：实时跑开场、逐帧记 `renderer.info.programs` 新增与长任务。
+
 ## 验收
 
 - `node Taierzhuang1938/Script_EncounterArchitectureTest.mjs`：遭遇/场景数据 100% 纯 JSON（零旧账）、Timeline v2 契约校验、通用运行时零节拍硬编码只减不增棘轮（基线 `Data_EncounterArchitectureBaseline.json`，清理后 `--shrink` 收紧）与场景脚本零引擎耦合。

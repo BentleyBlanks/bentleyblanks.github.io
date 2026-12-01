@@ -30,6 +30,7 @@ import { PreloadDeathLibrary } from "./Script_HitReactionLayer.mjs";
 import { LoadEncounterCast } from "./Script_EncounterPlaySplit.mjs";
 import { SubmitEncounterPrograms, SubmitEncounterActorPrograms, SubmitViewmodelWeaponPrograms } from "./Script_EncounterShaderWarmup.mjs";
 import { CreateWoundTowel } from "./Script_EditorBlockoutWoundTowel.mjs";
+import { LoadRifleSlingVisual, CreateRifleSlingVisual, RifleSlingVisualBoneCount } from "./Script_RifleSlingVisual.mjs";
 import { T } from "./Script_Text.mjs";
 import { DeathTime } from "./Script_PlayerDeath.mjs";
 import { PLAYER_DEATH } from "./Data_Tuning_PlayerDeath.mjs";
@@ -122,7 +123,7 @@ export class EncounterPlay {
       mesh.userData.noPrepassBatch=true;
       mesh.userData.noShadowBatch=true;
     }
-    this.orderClock=0;this.lastBeat=null;this.music=null;this.lastStateSent=0;this.smoke=new Map();this.pendingActions=new Map();this.retiredMaterials=new DeferredMaterialDispose();this.warmedSignatures=new Set();
+    this.orderClock=0;this.lastBeat=null;this.music=null;this.ambience=null;this.lastStateSent=0;this.smoke=new Map();this.pendingActions=new Map();this.retiredMaterials=new DeferredMaterialDispose();this.warmedSignatures=new Set();
     let payload=null;
     if(!this.isCampaign){
       try {payload=JSON.parse(sessionStorage.getItem(PAYLOAD_KEY)||"null");}catch{}
@@ -279,6 +280,7 @@ export class EncounterPlay {
     this.completedHandled=true;
     this.endingPlaying=false;
     this.host.audio.Music(null,{fadeOut:1.5});
+    this.ambience=null;this.SyncAmbience(null,4);
     this.speech.Clear();
     this.RenderHud();
     if(this.isCampaign&&this.host.ctx.hudRoot&&!this.host.state.menu)this.host.ctx.hudRoot.style.display="";
@@ -746,7 +748,7 @@ export class EncounterPlay {
     this.failed=false;
     this.signalKey=null;
     this.hudKey=null;
-    this.music=null;
+    this.music=null;this.ambience=null;
     this.PreparePlayerLoadout();
     this.host.hud.ClearStaging?.();
     const frame=this.variant.evaluate(this.plan.time,this.plan.document);
@@ -804,7 +806,7 @@ export class EncounterPlay {
     this.plan=new EncounterPlayPlan(this.isCampaign?this.variant.defaultDocument:payload.document,payload.time,this.variant);
     this.templeEnteredAt=this.stealth&&this.plan.beat.id==="09b"?0:null;
     this.checkpointInventory=payload.checkpointInventory||null;this.checkpointTime=null;this.alarmAnnounced=false;
-    this.failed=false;this.noFireFailure=null;this.areaFailure=null;this.areaGuard.Reset();this.host.hud.SetMissionArea?.(null);this.error=null;this.hudKey=null;this.signalKey=null;this.lastBeat=null;this.lastStateSent=0;this.orderClock=0;this.music=null;
+    this.failed=false;this.noFireFailure=null;this.areaFailure=null;this.areaGuard.Reset();this.host.hud.SetMissionArea?.(null);this.error=null;this.hudKey=null;this.signalKey=null;this.lastBeat=null;this.lastStateSent=0;this.orderClock=0;this.music=null;this.ambience=null;
     this.host.ctx.RespawnPlayer(true);
     this.host.state.deathTimer=0;this.host.state.playerShots=0;this.host.state.lastShot=null;
     this.host.hud.HideDeathCard?.();this.host.viewmodel.ResetDeath?.();
@@ -935,6 +937,10 @@ export class EncounterPlay {
       for(const tex of tankTex)host.renderer.initTexture?.(tex);
       group.add(tankWarm);
     }
+    // 2026-12-01 背枪背带：开场 01-2 传令兵 / 班里人背枪起身时才第一次建的两样（原背带 Model_BackRifleSling、
+    // 布料背带 RifleSlingClothStrap 的两份 Material_RifleSlingNylonV4），以前在那一帧现编：实测 30 s 卡 254 ms、36.6 s 卡 2.1 s。
+    // 照运行时同一个库建一份代理（材质按库缓存，程序就留下了），预热完拆掉几何。
+    const slingWarm=await this.CreateSlingWarmProxy(group);
     // 预热当前进拍点尚未出场阵营的蒙皮角色与武器实例化着色器（如 08a 开局场上全为友军，首次在 08c 刷出日军会同步编译 6 个着色器导致数秒顿卡）
     const warmSoldiers=[];
     const presentKeys=new Set([...this.entries.values()].map(e=>e.skin?.kit?.key).filter(Boolean));
@@ -965,6 +971,16 @@ export class EncounterPlay {
       warmSoldiers.push(soldier);
     }
     for(const mesh of excluded)mesh.visible=false;
+    // 2026-12-01 已装好但此刻还藏着的角色套装（开场时间线里 01-4 才露面的日兵、翻译、伤兵等）：贴图在这里先上传，
+    // 免得第一次露面那一帧同步上传（实测 01-4 醒来后 72–75 s 每露一批人卡 50–100 ms）。
+    if(!retained){
+      const kitTex=new Set();
+      for(const kit of this.puppets.xbot?.kits?.values?.()||[])kit.source?.traverse?.(obj=>{
+        if(!obj.isMesh)return;
+        for(const mat of [obj.material].flat())if(mat)for(const val of Object.values(mat))if(val?.isTexture)kitTex.add(val);
+      });
+      for(const tex of kitTex)host.renderer.initTexture?.(tex);
+    }
     const shadowBatch=host.ctx.shadowCasterBatch;
     const warmShadowBatch=!retained&&shadowBatch?.enabled&&host.renderer.shadowMap.enabled&&host.ctx.lights?.csm?.active;
     const shadowProxy=warmShadowBatch?shadowBatch.WarmProxy():null;
@@ -1029,6 +1045,7 @@ export class EncounterPlay {
       host.viewmodel.root.visible=prevVmVisible;
       if(towelWarmMesh)towelWarmMesh.removeFromParent();
       group.removeFromParent();
+      this.DisposeSlingWarmProxy(slingWarm);
       if(tankWarm) {
         for(const [obj,prev] of tankWarmFrustum)obj.frustumCulled=prev;
         this.puppets.ReleaseTankette?.(tankWarm);
@@ -1053,6 +1070,7 @@ export class EncounterPlay {
       host.ctx.StepFrames(1,ENCOUNTER_PLAY_STARTUP.settleDt,true);
       if(sync) host.renderer.getContext().finish();
     };
+    let blastWarm=null;
     try{
       host.state.ready=true;host.state.warming=false;host.viewmodel.root.visible=true;
       this.ReportStep(T("boot.step.encounterWarmFrames",{done:1,total:ENCOUNTER_PLAY_STARTUP.settleFrames}),0.95);
@@ -1077,6 +1095,10 @@ export class EncounterPlay {
       host.vfx.Tracer?.(spot,spot.clone().addScaledVector(direction,6),{kind:"nra"});
       const warmSoil=host.vfx.FallingSoil?.({preset:"SoilCeilingShake",config:{emitter:{position:[spot.x,spot.y+1.4,spot.z]}},play:true});
       if(warmSoil?.id)host.vfx.particles?.FallingSoil?.Seek?.(warmSoil.id,0.45);
+      // 2026-12-01 开场 01-3 炮弹砸冬瓜那一下必卡：实测那一帧现编 4 个程序（细土粒 stretch / 尘幕 soilVeil /
+      // 留存细土 soilDeposit / 体积土尘 ParticleVolume_DustImpact + 体积贴图上传），最长一帧 369 ms。
+      // 照开场时间线的同一组调用（shell 爆炸、SoilHeavyCrumble 塌土、SmokeDust 烟源）在预热帧里真放一遍。
+      blastWarm=await this.WarmOpeningBlastFx(spot,direction);
       const prevAds=host.player.ads,prevWantAds=host.player.wantAds,prevFovT=host.ctx.adsFovT;
       try {
         host.player.ads=1;host.player.wantAds=true;host.ctx.adsFovT=1;
@@ -1091,11 +1113,78 @@ export class EncounterPlay {
     }finally{
       host.viewmodel.root.visible=prevWarmVmVisible;
       host.state.ready=ready;host.state.warming=warming;blood.mist.Clear();blood.drops.Clear();blood.Clear();
+      this.ReleaseOpeningBlastWarm(blastWarm);
       host.vfx.ClearParticles?.();
       post.NotifyCameraCut();
     }
     host.state.actorShaderWarm={mode:retained?"retainedPrograms":"activeScene",ms:performance.now()-start,programs:host.renderer.info.programs.length,bloodDrops,prepassBatchPrimed,shadowBatchPrimed,passProgramsSubmitted:this.passProgramsSubmitted,actorProgramsSubmitted,firstBatch};
     this.warmedSignatures.add(signature);this.FlushRetired();
+  }
+  /** 背带预热代理（见 Warmup）：原背带一份 + 布料背带一份（骨骼全是单位阵，只为让程序按出画的样子编出来）。 */
+  async CreateSlingWarmProxy(group) {
+    const host=this.host,library=host.actorFactory?.library??host.library,at=host.player.position;
+    // owned：CreateRifleSlingVisual 新克隆的几何（预热完释放）；克隆的原背带与源共用几何，不释放。
+    const proxy={objects:[],owned:[],skeletons:[]};
+    const Add=(object)=>{object.position.set(at.x,at.y+1,at.z);object.traverse(o=>{if(o.isMesh)o.frustumCulled=false;});group.add(object);proxy.objects.push(object);};
+    try {
+      const source=library?.back?.scene?.getObjectByName?.("Model_BackRifleSling");
+      if(source)Add(source.clone());
+      await LoadRifleSlingVisual();
+      const bones=Array.from({length:RifleSlingVisualBoneCount()},()=>new THREE.Bone());
+      const visual=CreateRifleSlingVisual(bones,library);
+      if(visual){
+        Add(visual.mesh);proxy.owned.push(visual.mesh.geometry);proxy.skeletons.push(visual.mesh.skeleton);
+        for(const binding of visual.bindings)for(const object of [binding.eye,binding.whip]){Add(object);proxy.owned.push(object.geometry);}
+      }
+    } catch(error) {
+      console.warn("[EncounterPlay] rifle sling warmup skipped",error);
+    }
+    return proxy;
+  }
+  DisposeSlingWarmProxy(proxy) {
+    if(!proxy)return;
+    for(const object of proxy.objects)object.removeFromParent();
+    for(const geometry of proxy.owned)geometry?.dispose?.();
+    for(const skeleton of proxy.skeletons)skeleton?.dispose?.();
+  }
+  /**
+   * 开场时间线 01-3（炮弹砸在洞口、冬瓜被掀翻）用到、而常规预热帧没覆盖的特效，在预热帧里真放一遍：
+   * shell 爆炸（落地扬尘 + 体积土尘 DustImpact，体积贴图异步加载，等它到位再画）、
+   * SoilHeavyCrumble 塌土（细土粒 / 尘幕 / 落地留存细土，Seek 到土粒落地之后）、SmokeDust 烟源。
+   * 返回要在预热收尾时摘掉的句柄（ReleaseOpeningBlastWarm）。只在有开场时间线的拍点做。
+   */
+  async WarmOpeningBlastFx(spot,direction) {
+    const vfx=this.host.vfx;
+    if(!this.pendingOpening||!vfx)return null;
+    const warm={smoke:null,soil:null};
+    const at=spot.clone().addScaledVector(direction,2.5);
+    at.y=this.host.battlefield.GroundHeight(at.x,at.z);
+    try {
+      vfx.Explosion?.(new THREE.Vector3(at.x,at.y+0.3,at.z),{kind:"shell",radius:5});
+      warm.smoke=vfx.SmokeSource?.({x:at.x,y:at.y+0.3,z:at.z},{kind:"dust",prewarm:true})??null;
+      const soil=vfx.FallingSoil?.({preset:"SoilHeavyCrumble",config:{emitter:{shape:"area",width:1.3,length:2.1,streams:10,seed:193831,position:[spot.x,spot.y+1.4,spot.z]}},play:true});
+      if(soil?.id){warm.soil=soil.id;vfx.particles?.FallingSoil?.Seek?.(soil.id,1.6);}
+      await vfx.particles?.Ready?.();
+    } catch(error) {
+      console.warn("[EncounterPlay] opening blast VFX warmup failed",error);
+    }
+    return warm;
+  }
+  ReleaseOpeningBlastWarm(warm) {
+    if(!warm)return;
+    const vfx=this.host.vfx;
+    try{if(warm.smoke!==null)vfx.RemoveSmokeSource?.(warm.smoke);}catch{}
+    try{if(warm.soil)vfx.particles?.FallingSoil?.Remove?.(warm.soil);}catch{}
+  }
+  /**
+   * 拍点环境床（Data_Play.ambience）。开场时间线已经把同一档床起好时不重开（重开会让循环床换个起点、听得出接缝）；
+   * 档名对但床没在响（ResetSession / 重开检查点之后）照样起。null = 静默。
+   */
+  SyncAmbience(preset,fadeS=2) {
+    const audio=this.host.audio,name=preset||"silence";
+    if(!audio?.Ambience)return;
+    const live=audio.ambiencePreset===name&&(name==="silence"||(audio.ambLayers?.length||0)+(audio.ambienceNodes?.length||0)>0);
+    if(!live)audio.Ambience(name,{fadeS});
   }
   FlushRetired() {
     const host=this.host;
@@ -1715,6 +1804,8 @@ export class EncounterPlay {
     }
     const cue=this.failed||this.plan.completed?null:cfg.music[this.plan.beat.stage];
     if(cue!==this.music){this.music=cue;this.host.audio.Music(cue,{fadeOut:1.6,levelScale:0.7});}
+    const ambience=this.failed||this.plan.completed?null:(cfg.ambience?.[this.plan.beat.stage]??null);
+    if(ambience!==this.ambience){this.ambience=ambience;this.SyncAmbience(ambience,ambience?2.5:6);}
     this.RenderHud(frame);
     if(this.plan.elapsed-this.lastStateSent>0.2||this.lastBeat!==this.plan.beat.id){
       this.lastStateSent=this.plan.elapsed;this.lastBeat=this.plan.beat.id;this.Send("state",{state:this.State()});
@@ -1943,6 +2034,7 @@ export class EncounterPlay {
     if(this.dragWorldTagEl)this.dragWorldTagEl.hidden=true;
     this.host.hud.SetMissionArea?.(null);
     this.host.audio.Music(null,{fadeOut:0.2});
+    this.ambience=null;this.SyncAmbience(null,1.5);
     this.RenderHud();this.Send("state",{state:this.State()});
     if(this.isCampaign)this.onFail?.(this.MissionState());
     return true;

@@ -293,6 +293,12 @@ export class TimelineDirector {
     const urlSfx = this.deps.sfx.filter((name) => ResolveTimelineSfxSpec(name)?.url);
     if (urlSfx.length) jobs.push(this.LoadUrlSfx(urlSfx));
 
+    // 3b. Prefetch on-demand music cues the timeline switches to (otherwise the first cue starts
+    //     only after a ~1 MB fetch + decode, seconds late). Not awaited: music never blocks loading.
+    if (this.deps.music?.length && audio?.LoadMusicCue) {
+      for (const cue of this.deps.music) audio.LoadMusicCue(cue)?.catch?.(() => null);
+    }
+
     // 4. Load face lip-sync tracks
     if (this.deps.faceTracks && !this.faceTracksLoaded.has(this.deps.faceTracks)) {
       this.faceTracksLoaded.add(this.deps.faceTracks);

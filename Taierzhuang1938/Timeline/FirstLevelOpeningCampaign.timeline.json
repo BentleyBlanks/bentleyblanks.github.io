@@ -1422,7 +1422,7 @@
         },
         {
           "t": 101.9,
-          "x": 58.0,
+          "x": 58,
           "z": 65.8,
           "yawDeg": -22,
           "stance": "stand",
@@ -1432,7 +1432,7 @@
         },
         {
           "t": 107.6,
-          "x": 58.0,
+          "x": 58,
           "z": 65.8,
           "yawDeg": -65,
           "stance": "stand",
@@ -1441,8 +1441,8 @@
           "clip": "OpeningOfficerHandsBehindIdle"
         },
         {
-          "t": 110.0,
-          "x": 58.0,
+          "t": 110,
+          "x": 58,
           "z": 65.8,
           "yawDeg": -65,
           "stance": "stand",
@@ -1451,8 +1451,8 @@
           "clip": "OpeningOfficerBarkBelly"
         },
         {
-          "t": 112.0,
-          "x": 58.0,
+          "t": 112,
+          "x": 58,
           "z": 65.8,
           "yawDeg": -65,
           "stance": "stand",
@@ -1767,7 +1767,7 @@
         {
           "t": 113.4,
           "x": 58.8,
-          "z": 65.0,
+          "z": 65,
           "yawDeg": 88,
           "stance": "stand",
           "state": "alive",
@@ -2405,6 +2405,27 @@
           "volume": 0.95
         },
         {
+          "t": 19.6,
+          "name": "artilleryFar",
+          "x": 40,
+          "z": -40,
+          "volume": 0.55
+        },
+        {
+          "t": 25.4,
+          "name": "mgBurstFar",
+          "x": 150,
+          "z": -10,
+          "volume": 0.45
+        },
+        {
+          "t": 28.2,
+          "name": "artilleryFar",
+          "x": 120,
+          "z": -60,
+          "volume": 0.6
+        },
+        {
           "t": 32.1,
           "name": "mgBurstFar",
           "x": 48,
@@ -2412,11 +2433,81 @@
           "volume": 0.65
         },
         {
+          "t": 33.6,
+          "name": "rifleIjaFar",
+          "x": 170,
+          "z": 40,
+          "volume": 0.6
+        },
+        {
+          "t": 34.4,
+          "name": "rifleNraFar",
+          "x": 140,
+          "z": 55,
+          "volume": 0.55
+        },
+        {
+          "t": 37.9,
+          "name": "mgBurstFar",
+          "x": 175,
+          "z": 30,
+          "volume": 0.6
+        },
+        {
+          "t": 41.5,
+          "name": "artilleryFar",
+          "x": 130,
+          "z": 10,
+          "volume": 0.75
+        },
+        {
+          "t": 44.7,
+          "name": "rifleIjaFar",
+          "x": 165,
+          "z": 45,
+          "volume": 0.55
+        },
+        {
           "t": 46.89,
           "name": "artilleryFar",
           "x": 46,
           "z": 55,
           "volume": 0.55
+        },
+        {
+          "t": 52.6,
+          "name": "artilleryFar",
+          "x": 60,
+          "z": -50,
+          "volume": 0.6
+        },
+        {
+          "t": 58.9,
+          "name": "mgBurstFar",
+          "x": 160,
+          "z": 20,
+          "volume": 0.45
+        },
+        {
+          "t": 62.3,
+          "name": "artilleryFar",
+          "x": 90,
+          "z": 0,
+          "volume": 0.75
+        },
+        {
+          "t": 64.6,
+          "name": "shellIncoming",
+          "x": 75,
+          "z": 40,
+          "volume": 0.55
+        },
+        {
+          "t": 65.5,
+          "name": "artilleryNear",
+          "x": 85,
+          "z": 30,
+          "volume": 0.6
         },
         {
           "t": 68.58,
@@ -2465,6 +2556,13 @@
           "volume": 0.95
         },
         {
+          "t": 79.2,
+          "name": "artilleryFar",
+          "x": 110,
+          "z": -40,
+          "volume": 0.65
+        },
+        {
           "t": 83.83,
           "name": "mgBurstFar",
           "x": 56,
@@ -2472,11 +2570,32 @@
           "volume": 0.75
         },
         {
+          "t": 87.4,
+          "name": "rifleNraFar",
+          "x": 150,
+          "z": 90,
+          "volume": 0.45
+        },
+        {
+          "t": 88,
+          "name": "rifleIjaFar",
+          "x": 175,
+          "z": 70,
+          "volume": 0.45
+        },
+        {
           "t": 93.49,
           "name": "slap",
           "x": 59.2,
           "z": 64.5,
           "volume": 1
+        },
+        {
+          "t": 95.6,
+          "name": "artilleryFar",
+          "x": 30,
+          "z": -70,
+          "volume": 0.6
         },
         {
           "t": 98.07,
@@ -2491,6 +2610,13 @@
           "x": 58.2,
           "z": 65,
           "volume": 1
+        },
+        {
+          "t": 104.9,
+          "name": "mgBurstFar",
+          "x": 170,
+          "z": 60,
+          "volume": 0.4
         },
         {
           "t": 108.07,
@@ -2601,7 +2727,7 @@
               "seed": 193811
             },
             "timing": {
-              "duration": 3.0,
+              "duration": 3,
               "quantity": 1.2
             }
           }
@@ -2657,7 +2783,7 @@
           }
         },
         {
-          "t": 16.0,
+          "t": 16,
           "type": "fallingSoil",
           "preset": "SoilDustFall",
           "x": 65.2,
@@ -2674,7 +2800,7 @@
             },
             "timing": {
               "duration": 3.6,
-              "quantity": 1.0
+              "quantity": 1
             }
           }
         },
@@ -2716,7 +2842,7 @@
           "x": 63.3,
           "y": -0.74,
           "z": 64.5,
-          "dur": 9.0,
+          "dur": 9,
           "config": {
             "emitter": {
               "shape": "area",
@@ -2947,6 +3073,24 @@
           "onSkip": "ignore"
         },
         {
+          "t": 0,
+          "action": "audio.ambience",
+          "params": {
+            "preset": "firstLevelOpeningDugout",
+            "fadeS": 4
+          },
+          "onSkip": "apply"
+        },
+        {
+          "t": 0.4,
+          "action": "audio.music",
+          "params": {
+            "cue": "firstLevelShellShock",
+            "levelScale": 0.55
+          },
+          "onSkip": "apply"
+        },
+        {
           "t": 22.9,
           "action": "timeline.pauseForGate",
           "params": {
@@ -2981,11 +3125,29 @@
           }
         },
         {
+          "t": 69.75,
+          "action": "audio.music",
+          "params": {
+            "cue": null,
+            "fadeOut": 0.25
+          },
+          "onSkip": "apply"
+        },
+        {
           "t": 69.8,
           "action": "world.setSignal",
           "params": {
             "id": "DugoutCollapsed",
             "on": true
+          },
+          "onSkip": "apply"
+        },
+        {
+          "t": 69.8,
+          "action": "audio.ambience",
+          "params": {
+            "preset": "firstLevelOpeningFront",
+            "fadeS": 2.5
           },
           "onSkip": "apply"
         },
@@ -3001,6 +3163,15 @@
           "onSkip": "ignore"
         },
         {
+          "t": 75.5,
+          "action": "audio.music",
+          "params": {
+            "cue": "firstLevelShellShock",
+            "levelScale": 0.45
+          },
+          "onSkip": "apply"
+        },
+        {
           "t": 111.7,
           "action": "timeline.pauseForGate",
           "onSkip": "ignore",
@@ -3012,6 +3183,16 @@
             "holdSeconds": 0.9,
             "autoReleaseS": 4.2
           }
+        },
+        {
+          "t": 117.75,
+          "action": "audio.music",
+          "params": {
+            "cue": "firstLevelTrenchPulse",
+            "fadeOut": 0.8,
+            "levelScale": 0.7
+          },
+          "onSkip": "apply"
         },
         {
           "t": 124.4,
