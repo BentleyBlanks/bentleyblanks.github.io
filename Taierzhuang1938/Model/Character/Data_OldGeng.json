@@ -1,42 +1,31 @@
 {
   "schema": 1,
-  "built": "2026-11-07",
+  "built": "2026-12-02",
   "script": "_import/Script_BuildOldGeng.mjs",
   "source": {
-    "file": "Model_OldGeng_Merged_V10_Bones.glb",
-    "bytes": 28681792,
-    "sha256": "6ac9a4be629898139ca797d0f6ad6c1e9023a47ed145fb13c5c681cc86756ac7",
-    "heightM": 0.9711
+    "file": "Source_OldGengWeatheredRigged.glb",
+    "bytes": 55951444,
+    "sha256": "15c516bdf6fcdb9557a7807e6bae99f3d262775540ad717eb455090f5b7b3859",
+    "heightM": 1.8092
   },
   "output": {
     "file": "Model/Character/Model_OldGeng.glb",
-    "bytes": 9506580,
-    "sha256": "c649156f1a755c0e1a1b9e88038f5ea56be0212de5fe3941ca99aa6517206dc7"
+    "bytes": 13195536,
+    "sha256": "17c0ed3d7c4d45b2fbe5f971d7d5d7e7de9ea197528fd99dbd45cdb56d02069f"
   },
-  "scale": 1.862989,
+  "scale": 1,
   "crownM": 1.809205174446106,
-  "triangles": 44485,
-  "vertices": 42627,
-  "sourceVertices": 42627,
+  "triangles": 47544,
+  "vertices": 41879,
+  "sourceVertices": 41998,
   "bones": 65,
-  "addedEndBones": [
-    "HeadTop_End",
-    "RightHandThumb4",
-    "RightHandIndex4",
-    "RightHandMiddle4",
-    "RightHandRing4",
-    "RightHandPinky4",
-    "LeftHandThumb4",
-    "LeftHandMiddle4",
-    "LeftHandRing4",
-    "LeftHandPinky4"
-  ],
+  "addedEndBones": [],
   "rigidHead": {
     "aboveHeadJointM": [
       0.015,
       0.09
     ],
-    "vertices": 5673,
+    "vertices": 572,
     "otherInfluenceVertices": 0
   },
   "hipsY": 0.9883,
@@ -47,22 +36,62 @@
   "images": [
     {
       "index": 0,
+      "role": "normal",
+      "width": 4096,
+      "height": 4096,
+      "sourceBytes": 20611192,
+      "bytes": 5277770
+    },
+    {
+      "index": 1,
       "role": "baseColor",
-      "width": 8192,
-      "height": 8192,
-      "sourceBytes": 25733781,
-      "bytes": 6731624
+      "width": 4096,
+      "height": 4096,
+      "sourceBytes": 24269107,
+      "bytes": 4064616
+    },
+    {
+      "index": 2,
+      "role": "metallicRoughness",
+      "width": 4096,
+      "height": 4096,
+      "sourceBytes": 8579287,
+      "bytes": 1080022
     }
   ],
   "input": {
-    "file": "Model_OldGeng_Merged_V10_Bones.glb",
-    "sha256": "6ac9a4be629898139ca797d0f6ad6c1e9023a47ed145fb13c5c681cc86756ac7",
+    "file": "Source_OldGengWeatheredRigged.glb",
+    "sha256": "15c516bdf6fcdb9557a7807e6bae99f3d262775540ad717eb455090f5b7b3859",
     "skins": 1,
-    "joints": 55
+    "joints": 65
+  },
+  "appearance": {
+    "geometry": {
+      "file": "Model_OldGeng_DirtyMerged_V5.glb",
+      "sha256": "1c584cfe5df02315aa5e28607f276aaee3792c5d2e65311c43d96166e227fd70"
+    },
+    "bindDonor": {
+      "file": "Model_OldGeng_Merged_V10_Bones.glb",
+      "sha256": "6ac9a4be629898139ca797d0f6ad6c1e9023a47ed145fb13c5c681cc86756ac7"
+    },
+    "clothRelief": {
+      "file": "Texture_OldGengHempRelief.png",
+      "sha256": "5f8c6e064f7c6dc2e88651de983011ff93fa9c17cf7d97fcecf4238064c7c105",
+      "role": "cotton-hemp yarn relief",
+      "provider": "OpenAI built-in imagegen",
+      "tier": 1
+    },
+    "faceGuide": "_import/Data_OldGengFace.json",
+    "portrait": {
+      "file": "Ref_OldGeng_HeadBald_2K_Weathered_V3.png",
+      "sha256": "703bfee362d77644b4b65b003e2b00ffd4b01c52ab73ea7b1d147a665563fada"
+    },
+    "skinPreparation": "_blender/Script_PrepareOldGeng.py",
+    "textureBake": "_import/Script_BakeOldGengAtlas.py"
   },
   "reconstructionScope": [
-    "老耿的脸型、光头、灰色旧中式上衣、腰带、裤装、绑腿和草鞋按角色参考图设计，属于本作创作外观。",
-    "手腕、领口与下肢衔接修整，以及骨架、蒙皮和动作适配属于游戏表现。"
+    "老耿的脸型、灰发、灰色旧中式上衣、束腰、绑腿及草鞋按角色风尘与战损参考设计，属于本作创作外观。",
+    "手腕、领口、腰摆及下肢接缝、骨架、蒙皮与动作适配属于游戏表现。"
   ],
   "historicalReferences": [],
   "facing": {

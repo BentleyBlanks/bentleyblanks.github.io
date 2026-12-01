@@ -1737,9 +1737,9 @@
    ]
   },
   "OldGeng": {
-   "source": "07_老耿/HairReference_20261107/Ref_OldGeng_HeadHair_1K_V1.png",
+   "source": "07_老耿/拆件图/风尘与战损/Ref_OldGeng_HeadHair_1K_V1.png",
    "sha256": "875b43bcb65459cf49e4e238813155426feebc13f50bb9194cb007feec64545f",
-   "baldSource": "07_老耿/Ref_OldGeng_HeadBald_2K_V1.png",
+   "baldSource": "07_老耿/拆件图/原造型/Ref_OldGeng_HeadBald_2K_V1.png",
    "baldSha256": "0f848688284c78e9ace2c529e362ce249708d60c35aef55464f9730babeea194",
    "observations": [
     "老耿：退后灰短发、灰唇须与下巴须"
@@ -1747,40 +1747,41 @@
    "hair": {
     "name": "老耿：退后灰短发、灰唇须与下巴须",
     "length": {
-     "top": 0.024,
+     "top": 0.019,
      "front": 0.01,
      "side": 0.013,
-     "back": 0.019
+     "back": 0.015
     },
     "lengthJitter": 0.22,
     "lift": {
-     "top": 0.65,
+     "top": 0.47,
      "side": 0.1,
-     "back": 0.23
+     "back": 0.17
     },
     "hairline": {
-     "front": 0.7,
-     "temple": 0.83,
+     "reference": false,
+     "front": 0.59,
+     "temple": 0.78,
      "templeLow": 0.28,
      "sideburn": 0.5,
-     "nape": 0.018,
-     "band": 0.007
+     "nape": 0.023,
+     "band": 0.010
     },
-    "clump": 0.13,
+    "clump": 0.09,
     "frizz": 0.09,
     "referenceScalpTint": false,
     "scalpTint": 1.12,
     "color": {
      "melanin": 0.94,
      "redness": 0.08,
-     "gray": 0.8
+     "gray": 0.57
     },
     "comb": {
      "type": "crew"
     },
     "strands": 44000,
     "guideSpacing": 0.0045,
-    "scalpTone": 0.065
+    "scalpTone": 0.096
    },
    "beard": {
     "name": "老耿：退后灰短发、灰唇须与下巴须",
@@ -1796,7 +1797,7 @@
      "width": 0.002,
      "layers": 2,
      "tile": "Beard",
-     "alphaScale": 0.75,
+     "alphaScale": 0.56,
      "rootScale": 0.65
     },
     "lift": 0.3,
@@ -1813,7 +1814,7 @@
     },
     "referenceParts": {
      "mustache": {
-      "length": 0.006,
+      "length": 0.0049,
       "density": 0.85
      },
      "soul": {
@@ -1821,10 +1822,10 @@
       "density": 0.3
      },
      "chin": {
-      "length": 0.008,
+      "length": 0.0062,
       "density": 0.9,
-      "point": 0.7,
-      "tipBelowChin": 0.004
+      "point": 0.40,
+      "tipBelowChin": 0.0024
      },
      "jaw": {
       "length": 0.003,
@@ -1836,8 +1837,8 @@
      }
     },
     "referenceMask": "OldGeng",
-    "coverageGain": 2,
-    "coverageScale": 1,
+    "coverageGain": 1.22,
+    "coverageScale": 0.86,
     "proportionalRegions": true,
     "coverageWeights": {
      "mustache": 1,
@@ -1848,7 +1849,7 @@
     },
     "grayCoverage": true,
     "referenceLuminance": true,
-    "luminanceGain": 1.5,
+    "luminanceGain": 1.05,
     "portraitLuminance": true
    },
    "landmarks": {

@@ -7,6 +7,7 @@
 // groom：头发胡子（docs/Data_HairSystem.md §7），_import/Script_HairGroomBuild.mjs 按这个模型出、挂在 Head 骨下（帽子罩住的发根已剔掉）。
 
 const LIU_WENCAI_REVISION = "battleworn-20261201";
+const OLD_GENG_REVISION = "weathered-face-verified-20261202";
 
 export const XBOT_CHARACTERS = Object.freeze({
   xbot: Object.freeze({ name: "X Bot", file: "./Animation/Mixamo/Model_MixamoXBot.glb", hipsScale: 1, ownMaterial: false }),
@@ -32,14 +33,14 @@ export const XBOT_CHARACTERS = Object.freeze({
       "Animation_Mixamo_ProneFiringRifle_V2.glb": "./Animation/Yaowa/Animation_Yaowa_ProneFiringRifle_V2.glb",
       "Animation_Mixamo_Dying_V3.glb": "./Animation/Yaowa/Animation_Yaowa_Dying_V3.glb",
     }) }),
-  // 老耿 V10：用户下载的完整绑骨件，沿用修正后的领口、手腕和下肢外形。
-  oldGeng: Object.freeze({ name: "老耿", file: "./Model/Character/Model_OldGeng.glb", hipsScale: 0.9478, ownMaterial: true,
+  // 老耿：Weathered V3 外观配两只眼球和眼睑，沿用 V10 的共用 X Bot 绑定。
+  oldGeng: Object.freeze({ name: "老耿", file: "./Model/Character/Model_OldGeng.glb", modelRevision: OLD_GENG_REVISION, hipsScale: 0.9478, ownMaterial: true,
     report: "./Model/Character/Data_OldGeng.json", groom: "./Hair/Grooms/Groom_Game_OldGeng.bin",
     clipOverrides: Object.freeze({
-      "Animation_Mixamo_IdleCrouchingAiming_V1.glb": "./Animation/OldGeng/Animation_OldGeng_IdleCrouchingAiming_V1.glb",
-      "Animation_Mixamo_ProneFiringRifle_V2.glb": "./Animation/OldGeng/Animation_OldGeng_ProneFiringRifle_V2.glb",
-      "Animation_Mixamo_Dying_V3.glb": "./Animation/OldGeng/Animation_OldGeng_Dying_V3.glb",
-      "Animation_Mixamo_SittingIdle_V2.glb": "./Animation/OldGeng/Animation_OldGeng_SittingIdle_V2.glb",
+      "Animation_Mixamo_IdleCrouchingAiming_V1.glb": "./Animation/OldGeng/Animation_OldGeng_IdleCrouchingAiming_V1.glb" + "?v=" + OLD_GENG_REVISION,
+      "Animation_Mixamo_ProneFiringRifle_V2.glb": "./Animation/OldGeng/Animation_OldGeng_ProneFiringRifle_V2.glb" + "?v=" + OLD_GENG_REVISION,
+      "Animation_Mixamo_Dying_V3.glb": "./Animation/OldGeng/Animation_OldGeng_Dying_V3.glb" + "?v=" + OLD_GENG_REVISION,
+      "Animation_Mixamo_SittingIdle_V2.glb": "./Animation/OldGeng/Animation_OldGeng_SittingIdle_V2.glb" + "?v=" + OLD_GENG_REVISION,
     }) }),
   // 谷寿夫 V4：用户下载的完整绑骨件，转换为共用骨架。
   taniHisao: Object.freeze({ name: "谷寿夫", file: "./Model/Character/Model_TaniHisao.glb", hipsScale: 0.9361, ownMaterial: true,

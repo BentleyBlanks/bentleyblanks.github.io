@@ -1,49 +1,24 @@
-# 老耿 V10 角色接入
+# 老耿风尘与战损外观
 
-## 输入与转换
+角色参考是 `07_老耿/三视图/风尘与战损` 的 Weathered V3 正、侧、背视图，以及同级拆件图中的光头、衣服、左手、左脚和独立 V1 灰发参考。服装、人物外观与污痕属于本作创作外观，骨架、蒙皮与动作适配属于游戏表现。
 
-采用用户下载的完整绑骨件 `角色/Tripo/07_老耿/Model_OldGeng_Merged_V10_Bones.glb`。
-SHA-256 为 `6ac9a4be629898139ca797d0f6ad6c1e9023a47ed145fb13c5c681cc86756ac7`，含一套蒙皮、55根Mixamo骨骼和一个材质。
+## 资产与接入
 
-`Script_BuildOldGeng.mjs` 复用 `Script_BuildXBotRigCharacter.mjs`，恢复1.8092米头顶高度，统一为65根X Bot骨骼的名字、顺序、层级与初始朝向。胯高比为0.9478，动作通过共用 `ClipForCharacter` 换算，蹲伏、卧姿、倒地和坐姿采用老耿专用接触曲线。颈骨到头骨的权重渐变修复覆盖5,673个顶点。
+- `Model/Character/Model_OldGeng.glb` 使用老耿已有的风尘 V5 裸网格。Blender 中按游戏绑姿修整手指、草鞋、衣身厚度、下颌和领口，并保留裁口与旧针脚。粗布的经纬组织、纤维、褶脊磨白和浮尘分别进入底色、法线与粗糙度，素材来自老耿的衣料拆件与随源工程保存的粗布样片。
+- 正面按 Weathered V3 光头拆件标定眼头、眼尾、上下睑缘、唇缘和闭合线，并用侧视图核对凸度。在 Blender 中重建眼球外露曲面、包覆它的睑缘、上唇、下唇和嘴角，过渡网格与原脸边界相接。无贴图灰模验收后，以三块独立 UV 区将个人参考配准到这些曲面，鼻腔沿原件连续网格移动孔缘，内部依据实际深度着色。正、侧、斜下方深度图与灰模保存在源工程的 Review。眼睑包覆和上下唇体使用深度引导的截面尺寸，贴图在灰模核对完成后恢复。标定点见 `_import/Data_OldGengFace.json`。
+- 绑定源是原有 V10 游戏骨架。头顶高 1.8092 米，胯高比 0.9478，继续通过 65 根 X Bot 骨骼与 `ClipForCharacter` 使用共有动作。领口和上身分别平滑分配权重，裤装、腰带、衣摆和袖口继承相邻身体的过渡。
+- `Hair/Data_HairStyles.json` 记录游戏头皮、耳廓和唇须定位。发束从新头的连通表面取根，发卡和须卡用已有 Head 和局部蒙皮跟随。角色列表为模型和随模型重烘的发束登记版本。
+- 待机、持枪、行走等共有动作沿用动作库。四条老耿专用动作重新逐帧烘焙贴地曲线，只改胯部位移轨。接触数据及哈希见 `Animation/OldGeng/Data_OldGengContacts.json`。
+- `oldGeng` 及剧情身份 `geng` 共用外观。动作预览为 `AdvancedTools/Tool_MixamoAnimationPreview.html?who=oldGeng`。第一关 06–10 中的 `Geng` 单位沿用这个登记。
+- 发布将底色、法线和粗糙度转换为带 mipmap 的 BC7 KTX2，发布分辨率依次是 4096、4096 和 2048。材质、面数、绑定和源文件哈希见 `Model/Character/Data_OldGeng.json`。
 
-仓库运行时模型为 `Model/Character/Model_OldGeng.glb`，约9.51 MB、44,485三角面、单网格单材质，内嵌一张8K WebP底色图。发布副本按路径贴图规则转换。输入、输出哈希和转换数值记录在同目录 `Data_OldGeng.json`。
+## 重建与验证
 
-## 消费入口
+从独占工作树执行。源工程位于 `C:/Users/Bentl/OneDrive/AI/Models/Blender/Taierzhuang1938/OldGeng/WeatheredReference_20261201/Model_OldGengWeathered.blend`。完整重建读取 OneDrive 的 V10 绑骨件、风尘 V5 裸网格与源工程下的 `Inputs/Texture_OldGengHempRelief.png`，使用 Blender、Python、NumPy、SciPy、OpenCV 和 Pillow。直接重建使用同目录 `Rebuild/Source_OldGengWeatheredRigged.glb`，也可显式传入已准备的 GLB 路径。输入移位时可用 `OLD_GENG_AUTHORING`、`OLD_GENG_REFERENCES`、`OLD_GENG_BIND_DONOR`、`OLD_GENG_WEATHERED_BODY`、`OLD_GENG_WEAVE` 或 `OLD_GENG_PORTRAIT`。
 
-`Data_XBotCharacters.mjs` 登记 `oldGeng`，`XBOT_CAST_CHARACTERS.geng` 将已有老耿身份映射至此模型。场景单位使用 `castId: "geng"`，或使用现有单位编号 `Geng`。白盒预演、场景试玩和动作预览共用外观加载与动作换算。
+```powershell
+node Taierzhuang1938/_import/Script_BuildOldGeng.mjs --prepare
+node Taierzhuang1938/Script_TestRunner.mjs --only=XBotCharactersTest,OldGengCharacterBrowserTest,ModelFacingTest,HairGroomTest
+```
 
-动作预览入口为 `Tool_MixamoAnimationPreview.html?who=oldGeng`。第一关06–10配置中的原有老耿单位直接采用新外观。
-
-## 验收与动作边界
-
-`XBotCharactersTest` 检查骨架、逆绑定、归一化权重、胯高比例和上半头部刚性。`ModelFacingTest` 量测真实鞋尖顶点云，确认源朝向+Z，经共用桥接适配角色-Z。
-
-`OldGengCharacterBrowserTest` 经真实动作预览检查待机、说话、指向、观察、行走、跑步、端枪、蹲伏、卧姿、倒地和坐姿，共12条片段、492帧。场景测试使用第一关06–10中的真实 `Geng` 单位，并在内存中加入一名 `geng` 身份的测试人物，核对两条识别路径。
-
-第一关正式场景的摆位与实际试玩入口都确认老耿可见，高档场景分别检查189和201个着色程序，全部链接成功，最高14/16个采样器，GL错误、资源加载失败和控制台错误均为0。本地取证保存在忽略目录 `tmp/OldGeng/`。
-
-`Script_BakeOldGengContacts.mjs` 沿用幺娃的接触烘焙方式，以60Hz逐顶点量测这四条动作，只调整胯部位移，保留其他身体旋转和关键帧。最大全帧修正量分别约3.9、8.3、10.8和7.0厘米，目标为实际蒙皮最低点高于平面2毫米。产物与哈希记录在 `Animation/OldGeng/Data_OldGengContacts.json`，重建入口自动更新这四条曲线。浏览器逐顶点复测最低点为地面上方1.88–2.00毫米，骨长误差为0。
-
-独立发布副本通过当前贴图转换和结构校验，8K原始底色按路径规则转为2048×2048 BC7，发布模型约7.28MB。几何、骨架、权重和材质结构保持一致。发布模型经真实浏览器加载，65根骨骼、2048尺寸贴图与面部近景显示正常，着色链接成功，资源、控制台和GL错误均为0。
-
-角色静态、朝向、模块图、数据、文本、史实标注、资产规范、测试登记、发布路径、贴图规则、打包启动、菜单和资料馆检查通过。运动矢量及共用发布资源回归通过。
-
-线上复核发现动作预览工具的六张大刀、手榴弹贴图仍走原始文件名。工具改用现有 `ManagedTextureLoader` 并登记渲染器，动态路径通过发布资源表解析，同时启用模型贴图的GPU格式选择。`Script_PublishSiteTest.mjs` 增加老耿动作预览入口，等待资源加载结束并拦截404回归。
-
-广域回归通过113项后停在既有 `OpeningSetTest`，其引用的旧文件 `Model/Model_HanYang.tzm.json` 在本轮远端基线也不存在，测试源码与远端一致。
-
-## 重建
-
-从独占worktree根目录执行
-
-~~~powershell
-node Taierzhuang1938/_import/Script_BuildOldGeng.mjs
-node Taierzhuang1938/Script_TestRunner.mjs --only=XBotCharactersTest,OldGengCharacterBrowserTest,ModelFacingTest --fail-fast
-~~~
-
-输入保存在其他位置时，把完整GLB路径作为重建命令的第一个参数。
-
-## 史实与创作
-
-老耿的脸型、光头、灰色中式上衣、腰带、裤装、绑腿与草鞋按角色参考图设计，属于本作创作外观。手腕、领口、下肢衔接、骨架与动作适配属于游戏表现。标注同步至Notion对照表、上级说明页和游戏资料馆。
+浏览器测试抽查 12 条共有和专用动作，并在 06–10 的已编排人物和正式试玩里检查实际模型。领口、腰部与腕口使用蒙皮边长的变化衡量局部拉伸，发束与枪分别在 Head 和持枪手局部坐标检查跟随。将发布副本中的老耿 GLB 传给 `Script_OldGengCharacterBrowserTest.mjs --published-model=<GLB>` 可复测压缩材质与正式渲染。三视图、无发须五官近景、布料近照和动作截图保存在源工程同级的 `Review`，源工程与截图留在本地。

@@ -4,7 +4,7 @@
   "character": "oldGeng",
   "model": {
     "file": "Model/Character/Model_OldGeng.glb",
-    "sha256": "c649156f1a755c0e1a1b9e88038f5ea56be0212de5fe3941ca99aa6517206dc7"
+    "sha256": "17c0ed3d7c4d45b2fbe5f971d7d5d7e7de9ea197528fd99dbd45cdb56d02069f"
   },
   "clips": [
     {
@@ -14,13 +14,13 @@
       },
       "output": {
         "file": "Animation/OldGeng/Animation_OldGeng_IdleCrouchingAiming_V1.glb",
-        "sha256": "73f3f5acd9f8a87c41dea832d06dbe5fbba6dea388fef1559623799cc4daaae0"
+        "sha256": "e038fa0ea3eaa84a33d53f241adea0392fca0eace7f4fd805507b3a5710bdd48"
       },
       "frames": 129,
       "duration": 2.133333444595337,
-      "minBefore": -0.037396851898751804,
-      "minAfter": 0.0020000000000000018,
-      "maxLiftM": 0.039396851898751806
+      "minBefore": -0.06080906753664378,
+      "minAfter": 0.001999999999999995,
+      "maxLiftM": 0.06280906753664378
     },
     {
       "source": {
@@ -29,13 +29,13 @@
       },
       "output": {
         "file": "Animation/OldGeng/Animation_OldGeng_ProneFiringRifle_V2.glb",
-        "sha256": "995c7728e4f737647cf2f8bf9753f5bd1b72eae59dd1bc72b33cc5732b14d630"
+        "sha256": "59879f1ffff9d29e5c5506adfefa004f4ccd6b911c7049512ae7c687b120a410"
       },
       "frames": 29,
       "duration": 0.46666666865348816,
-      "minBefore": -0.08107145993835911,
-      "minAfter": 0.0020000000000000018,
-      "maxLiftM": 0.08307145993835911
+      "minBefore": -0.09925557785828189,
+      "minAfter": 0.002,
+      "maxLiftM": 0.10125557785828189
     },
     {
       "source": {
@@ -44,13 +44,13 @@
       },
       "output": {
         "file": "Animation/OldGeng/Animation_OldGeng_Dying_V3.glb",
-        "sha256": "d9428f306daf53d364abfb7b96e04d0e0bf96f4fc295ba0e4f2428e317d931d7"
+        "sha256": "578ab66c718c6399b1424ae22ce66f350d521468ff9f06d720dd28d03a597197"
       },
       "frames": 273,
       "duration": 4.5333333015441895,
-      "minBefore": -0.10581451457323593,
+      "minBefore": -0.12324351670133143,
       "minAfter": 0.0019999999999999983,
-      "maxLiftM": 0.10781451457323593
+      "maxLiftM": 0.12524351670133144
     },
     {
       "source": {
@@ -59,13 +59,13 @@
       },
       "output": {
         "file": "Animation/OldGeng/Animation_OldGeng_SittingIdle_V2.glb",
-        "sha256": "a6a585d612d43b36b8011bb606f0f46b1d04e4f319c4845395451bef8bd7d9e1"
+        "sha256": "4057131b84c40366548eb9ba9a9883e72ade2dfc51e0015354b4d001d16977c7"
       },
       "frames": 655,
       "duration": 10.899999618530273,
-      "minBefore": -0.06791343312925849,
-      "minAfter": 0.0020000000000000018,
-      "maxLiftM": 0.06991343312925849
+      "minBefore": -0.12151301958700994,
+      "minAfter": 0.002,
+      "maxLiftM": 0.12351301958700994
     }
   ]
 }

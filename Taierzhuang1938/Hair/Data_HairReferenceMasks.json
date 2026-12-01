@@ -1,7 +1,7 @@
 {
  "schema": "tengxian.hairReferenceMasks",
  "version": 1,
- "definitionSha256": "c7acd24553b4dc54353e8773ac6c998c60cf24dd40d77b34f68fa66d3b568750",
+ "definitionSha256": "0950c966ea128fb99823de93b31525a0a9523180dbc325784a8a6e740c82563b",
  "atlas": "Textures/Texture_HairReferenceMasks.png",
  "luminanceAtlas": "Textures/Texture_HairReferenceBeardLuminance.png",
  "luminanceAtlasSha256": "750ebbe9343068356d8222425f5d3f5c831183a6729307fe3eb87053c92bf7aa",

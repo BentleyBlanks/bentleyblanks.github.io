@@ -504,20 +504,20 @@
    "beard": "StubbleLight",
    "reference": {
     "look": "OldGeng",
-    "source": "07_老耿/HairReference_20261107/Ref_OldGeng_HeadHair_1K_V1.png",
+    "source": "07_老耿/拆件图/风尘与战损/Ref_OldGeng_HeadHair_1K_V1.png",
     "sha256": "875b43bcb65459cf49e4e238813155426feebc13f50bb9194cb007feec64545f",
     "version": 4,
-    "recipeSha256": "d9914aa45cca5f67a937e3fb9052e07bf4ac7525e29d9908c9ecdd66b09f18ae"
+    "recipeSha256": "048b783a6809993098d4d039376fc805de3f0a92a93029757360cbaf88c7b64e"
    },
    "row": "newCast",
    "label": "老耿（个人参考）",
    "model": null,
    "file": "Grooms/Groom_OldGeng_Cast.bin",
-   "bytes": 1705684,
+   "bytes": 1746252,
    "strands": 44000,
-   "guides": 1909,
-   "cardTriangles": 22534,
-   "shellTriangles": 1006
+   "guides": 1995,
+   "cardTriangles": 23114,
+   "shellTriangles": 1095
   },
   {
    "id": "Nier_Cast",
@@ -878,20 +878,20 @@
    "beard": "StubbleLight",
    "reference": {
     "look": "OldGeng",
-    "source": "07_老耿/HairReference_20261107/Ref_OldGeng_HeadHair_1K_V1.png",
+    "source": "07_老耿/拆件图/风尘与战损/Ref_OldGeng_HeadHair_1K_V1.png",
     "sha256": "875b43bcb65459cf49e4e238813155426feebc13f50bb9194cb007feec64545f",
     "version": 4,
-    "recipeSha256": "d9914aa45cca5f67a937e3fb9052e07bf4ac7525e29d9908c9ecdd66b09f18ae"
+    "recipeSha256": "048b783a6809993098d4d039376fc805de3f0a92a93029757360cbaf88c7b64e"
    },
    "row": null,
    "label": "老耿（游戏挂接）",
    "model": "Model/Character/Model_OldGeng.glb",
    "file": "Grooms/Groom_Game_OldGeng.bin",
-   "bytes": 1206196,
+   "bytes": 1050580,
    "strands": 44000,
-   "guides": 1898,
-   "cardTriangles": 22740,
-   "shellTriangles": 1007
+   "guides": 2032,
+   "cardTriangles": 16840,
+   "shellTriangles": 1406
   },
   {
    "id": "Game_Nier",
