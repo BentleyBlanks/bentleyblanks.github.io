@@ -136,12 +136,9 @@ def FinishBandMaps(doc,views,cache,center,radius):
     return changes,ormIndex,zone
 
 
-def FinishStraightBand(doc,views,cache):
-    affected={DISK,COLLAR,BACK,STOCK,PLATE}
-    oldAO,_=ContactPass(doc,views,affected)
-    center,radius=StraightenBand(doc,views)
-    images,sideIndex,zone=FinishBandMaps(doc,views,cache,center,radius)
-    newAO,samples=ContactPass(doc,views,affected)
+def ApplyBandContact(doc,views,oldAO,sideIndex,zone):
+    newAO,samples=ContactPass(doc,views,{DISK,COLLAR,BACK,STOCK,PLATE})
+    images=[]
     for index,new in newAO.items():
         with Image.open(io.BytesIO(views[doc['images'][index]['bufferView']])) as bitmap:
             original=np.array(bitmap)
@@ -151,6 +148,15 @@ def FinishStraightBand(doc,views,cache):
             corrected+=zone*(new-corrected)
         maps[:,:,0]=np.rint(np.clip(corrected,0,255))
         images+=BlendImage(doc,views,index,original,maps)
+    return images,samples
+
+
+def FinishStraightBand(doc,views,cache):
+    oldAO,_=ContactPass(doc,views,{DISK,COLLAR,BACK,STOCK,PLATE})
+    center,radius=StraightenBand(doc,views)
+    images,sideIndex,zone=FinishBandMaps(doc,views,cache,center,radius)
+    contacts,samples=ApplyBandContact(doc,views,oldAO,sideIndex,zone)
+    images+=contacts
     stainImages=RestoreWristStain(doc,views)
     doc['asset']['extras']['version']='Type38_BandAndStain117'
     return {'images':sorted(set(images+stainImages)),'stainImages':stainImages,'aoSamples':samples}

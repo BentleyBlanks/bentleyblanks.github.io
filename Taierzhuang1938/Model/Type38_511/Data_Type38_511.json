@@ -1,9 +1,9 @@
 {
   "schema": "Type38_511RuntimeSource",
-  "version": 211,
+  "version": 213,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "a5f09bd347cffac5027fd038386e4796627933844eaa37c2c358b2b4575ba02e",
+  "runtimeSha256": "cc79c986c409e4a847db55fb09ff29f5ad3d48d2b2984aa66e3e8ed01092e3f3",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
   "triangles": 79984,
@@ -292,14 +292,14 @@
     {
       "index": 43,
       "name": "Texture_Type38Sample35Base",
-      "bytes": 212049,
-      "sha256": "9612806be3fa4b90bf4b903bf7b7ff52c514d46cf812c11a396c664ad56a3814"
+      "bytes": 210124,
+      "sha256": "c6cd1dbdd8ffb864ef008bb0bd81472744d5cfd96449c4c3241bc12b5697bedc"
     },
     {
       "index": 44,
       "name": "Texture_Type38Sample35Orm",
-      "bytes": 248435,
-      "sha256": "832b86e42e0a7dc0b3864d82c0098639349254492605a8f729b5db85b78412a0"
+      "bytes": 247626,
+      "sha256": "09471d9c3fd34332df07dfd4560bdb52eeb64f6afc56633fa2c8128dcbd132c3"
     },
     {
       "index": 45,
@@ -316,8 +316,8 @@
     {
       "index": 47,
       "name": "Texture_Type38Sample36Orm",
-      "bytes": 424459,
-      "sha256": "6c1c7686c57b2a2f73669328790d21700f5f49a3d6a17389e85058af469c94b8"
+      "bytes": 424796,
+      "sha256": "a4a712715c4487f89d9becc0da9cbc80c8b8c813c56a4b1b6a41cbdea0646e34"
     },
     {
       "index": 48,
@@ -334,20 +334,20 @@
     {
       "index": 50,
       "name": "Texture_Type38Sample37Normal",
-      "bytes": 910345,
-      "sha256": "67243456fabb483d699a44c187d021c19d0072c1e039ffbc84835b264392e648"
+      "bytes": 907772,
+      "sha256": "24189145d66302a83bc31e9f90635bde4171cd0d409fdcfcb2198419813e6f4b"
     },
     {
       "index": 51,
       "name": "Texture_Type38Sample37Base",
-      "bytes": 633881,
-      "sha256": "a7ce5de2c1ab2fce8c3f155cf4ac837c3038a7403090979b7b34161028d6f0db"
+      "bytes": 626867,
+      "sha256": "9a4ca665eca53ff9614b6b13b1ef8f5dc16854c60b7a23f49f59d182cfb759fe"
     },
     {
       "index": 52,
       "name": "Texture_Type38Sample37Orm",
-      "bytes": 853279,
-      "sha256": "ffc32573c5ee0ccbb02933985a8fa1b81199b4770909b890fa92ce17777ce9ae"
+      "bytes": 851807,
+      "sha256": "81a5c9c4e4790c99592a7fb06416e696cc2629189c1e6b61451479bf516f2690"
     },
     {
       "index": 53,
@@ -2335,5 +2335,16 @@
       56,
       53
     ]
+  },
+  "concaveDisplayRim": {
+    "images": [
+      43,
+      44,
+      47,
+      50,
+      51,
+      52
+    ],
+    "aoSamples": 144
   }
 }

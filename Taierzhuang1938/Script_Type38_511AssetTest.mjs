@@ -380,7 +380,7 @@ const coverWidth=displayCoverBox.max.x-displayCoverBox.min.x;
 assert(displayedWidth/coverWidth>.65 && displayedWidth/coverWidth<.83,'the displayed endcap must read smaller than the old covered variant');
 assert(variant.displayScale>0 && variant.displayScale<1 && Number.isFinite(variant.displayRoll));
 assert.equal(posedDisk.index.count/3,3168);
-assert(contract.roundDisplayDisk.aoSamples>=96 && contract.straightBand.aoSamples>=96);
+assert(contract.roundDisplayDisk.aoSamples>=96 && contract.straightBand.aoSamples>=96 && contract.concaveDisplayRim.aoSamples>=96);
 assert(Math.abs(compactTail.sidewallToFace-contract.receiverProfile.previousSidewallToFace)<1e-5);
 assert(Math.abs(photo.sidewallToFace-contract.receiverProfile.previousSidewallToFace)<1e-5);
 const diskPosition=posedDisk.attributes.position,diskNormal=posedDisk.attributes.normal,diskUv=posedDisk.attributes.uv;
@@ -392,30 +392,51 @@ const centerX=diskPosition.getX(hub),centerY=diskPosition.getY(hub);
 const distanceFromAxis=i=>Math.hypot(diskPosition.getX(i)-centerX,diskPosition.getY(i)-centerY);
 const radius=distanceFromAxis(rowStart(17));
 const heights=[];
-let minimumRecessRadius=Infinity;
+let minimumRecessRadius=Infinity,deepestColumn=-1;
+const faceRadius=distanceFromAxis(rowStart(12));
 for(let col=0;col<columns;col++){
  const at=row=>rowStart(row)+col;
- // The recess belongs to the front return. Test every column, including
- // the previously untested upper sector where the side developed a wave.
- if(col>=26 && col<=46)minimumRecessRadius=Math.min(minimumRecessRadius,distanceFromAxis(at(12))/radius);
+ const lip=distanceFromAxis(at(12))/faceRadius;
+ const inScallop=col>=26&&col<=46;
+ if(inScallop && lip<minimumRecessRadius){minimumRecessRadius=lip;deepestColumn=col;}
+ if(!inScallop)assert(Math.abs(lip-1)<.001,'the undisturbed front rim must be circular');
  for(const row of [16,17,18,19,20]){
   const i=at(row),j=i+1;
-  assert(Math.abs(distanceFromAxis(i)/radius-1)<.001,'the entire side band must follow one cylinder');
-  const dx=(diskPosition.getX(i)-centerX)/radius,dy=(diskPosition.getY(i)-centerY)/radius;
-  assert(dx*diskNormal.getX(i)+dy*diskNormal.getY(i)>.9998 && Math.abs(diskNormal.getZ(i))<.001,
-   'side normals must stay radial even directly behind the front recess');
-  assert(Math.hypot(diskPosition.getX(i)-diskPosition.getX(at(16)),
-                    diskPosition.getY(i)-diskPosition.getY(at(16)))<.001*radius,
-   'the side must not drift or twist across its thickness');
-  const midRadius=Math.hypot((diskPosition.getX(i)+diskPosition.getX(j))*.5-centerX,
-                             (diskPosition.getY(i)+diskPosition.getY(j))*.5-centerY);
-  assert(midRadius/radius>(col>=25&&col<=46?.988:.995),'a long chord must not flatten the rim');
+  assert(Math.abs(distanceFromAxis(i)/radius-lip)<.001,'the side band must follow the engraved rim, including its indentation');
+  assert(Math.hypot(diskPosition.getX(i)-diskPosition.getX(at(16)),diskPosition.getY(i)-diskPosition.getY(at(16)))<.001*radius,
+   'the side wall must not drift across its thickness');
+  assert(Math.abs(diskNormal.getZ(i))<.001 && Math.hypot(diskNormal.getX(i)-diskNormal.getX(at(16)),
+   diskNormal.getY(i)-diskNormal.getY(at(16)))<.001,'the recess and the round wall must both shade consistently along their depth');
+  if(!inScallop){
+   const dx=(diskPosition.getX(i)-centerX)/radius,dy=(diskPosition.getY(i)-centerY)/radius;
+   assert(dx*diskNormal.getX(i)+dy*diskNormal.getY(i)>.9998,'round flanks must retain radial shading');
+   const midRadius=Math.hypot((diskPosition.getX(i)+diskPosition.getX(j))*.5-centerX,
+                              (diskPosition.getY(i)+diskPosition.getY(j))*.5-centerY);
+   assert(midRadius/radius>(col===25?.988:.995),'a long chord must not flatten the circular rim');
+  }
  }
  const back=distanceFromAxis(at(22))/radius;
- assert(back>.95&&back<1,'the back bevel must close on a full circular rim');
+ if(!inScallop)assert(back>.95&&back<1,'keep the round back bevel outside the scallop');
+ assert(back<1,'the back strip must stay inside the outer radius');
  for(const row of [6,7,8,9,10])heights.push(diskPosition.getZ(at(row)));
 }
-assert(minimumRecessRadius>.62 && minimumRecessRadius<.87,'the B front lip must retain its visible local recess');
+assert(minimumRecessRadius>.62 && minimumRecessRadius<.87,'the engraved front must retain the local recess');
+const deepest=rowStart(16)+deepestColumn;
+const backAtCut=distanceFromAxis(rowStart(22)+deepestColumn)/radius;
+assert(backAtCut<.9 && Math.abs(backAtCut/minimumRecessRadius-.971)<.005,'the rear bevel must follow the recessed outline');
+// This probe uses only the exported triangles. A circular wall hidden by a
+// shiny patch on the face would still be hit here, as it was in v117.
+const cutDir=new THREE.Vector2(diskPosition.getX(deepest)-centerX,diskPosition.getY(deepest)-centerY).normalize();
+const silhouetteRay=new THREE.Raycaster();
+const probeMesh=new THREE.Mesh(posedDisk,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));
+const hitAt=(fraction)=>{
+ silhouetteRay.set(new THREE.Vector3(centerX+cutDir.x*radius*fraction,centerY+cutDir.y*radius*fraction,
+                                    posedDisk.boundingBox.max.z+radius),new THREE.Vector3(0,0,-1));
+ return silhouetteRay.intersectObject(probeMesh,false).length>0;
+};
+assert(!hitAt((backAtCut+1)/2)&&hitAt(minimumRecessRadius*.94)&&hitAt(-.94),
+ 'the notch must open in the actual silhouette, with solid disk on its inner and opposite sides');
+probeMesh.material.dispose();
 assert((Math.max(...heights)-Math.min(...heights))/radius<.007,'the broad engraved face must be flat outside the centre and edge fillets');
 assert(Math.min(...heights)-diskPosition.getZ(hub)>.023*radius,'the small dished centre must remain in the mesh');
 const diskDepth=posedDisk.boundingBox.max.z-posedDisk.boundingBox.min.z;
