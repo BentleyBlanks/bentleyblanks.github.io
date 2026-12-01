@@ -88,24 +88,261 @@ def ImportMesh(file):
     return mesh, objects
 
 
+
+FACE_GUIDE = json.loads((Path(__file__).resolve().parents[1]/'_import/Data_DongguaFace.json').read_text(encoding='utf8'))
+FACE_FRAME = FACE_GUIDE['frame']
+FACE_SCALE = FACE_FRAME['width']/FACE_FRAME['orthoWidth']
+
+
+def FacePixels(points):
+    return (points[:,0]*FACE_SCALE + FACE_FRAME['centerX'],
+            (FACE_FRAME['heightM']-points[:,2])*FACE_SCALE + FACE_FRAME['centerY'])
+
+
+def NoseOpening(points):
+    x,y,z=points.T
+    section=np.full(len(x), 10., dtype=np.float32)
+    for cx,cz,rx,rz,angle in FACE_GUIDE['nostrils']:
+        a,b=x-cx,z-cz
+        r=np.hypot((cos(angle)*a+sin(angle)*b)/rx,(-sin(angle)*a+cos(angle)*b)/rz)
+        section=np.minimum(section,r)
+    return section,1-Smooth(-.087,-.071,y)
+
+
 def SculptFace(mesh, points, region):
-    x, y, z = points.T
-    mask = region == FACE
-    front = 1 - Smooth(-.075, -.034, y)
-    lower = np.exp(-((z - 1.585) / .042)**2)
-    jaw = np.exp(-((np.abs(x) - .055) / .034)**2)
-    shaped = points.copy()
-    shaped[:, 0] = x * (1 - mask * .046 * lower * jaw * (1 - Smooth(.01, .055, y)))
-    # Preserve the reference's narrow nasal bridge, lower lid and defined
-    # philtrum. The map samples the pre-sculpt surface and stays registered.
-    bridge = .0025 * np.exp(-(x / .014)**2 - ((z - 1.653) / .033)**2)
-    brow = .0012 * np.exp(-((np.abs(x) - .032) / .022)**2 - ((z - 1.704) / .008)**2)
-    lip = .0015 * np.exp(-(x / .023)**2 - ((z - 1.612) / .007)**2)
-    eyeLid = .0010 * np.exp(-((np.abs(x) - .034) / .020)**2 - ((z - 1.681) / .0045)**2)
-    shaped[:, 1] = y - mask * front * (bridge + brow + lip + eyeLid)
+    x,y,z=points.T
+    mask=region==FACE
+    front=1-Smooth(-.075,-.034,y)
+    jaw=np.exp(-((np.abs(x)-.055)/.034)**2)
+    shaped=points.copy()
+    shaped[:,0]=x*(1-mask*.046*np.exp(-((z-1.585)/.042)**2)*jaw*(1-Smooth(.01,.055,y)))
+    bridge=.00191*np.exp(-(x/.014)**2-((z-1.653)/.033)**2)
+    brow=.0012*np.exp(-((np.abs(x)-.032)/.022)**2-((z-1.704)/.008)**2)
+    shaped[:,1] -= mask*front*(bridge+brow)
+
+    # Build the closed lip volumes around the traced contact line. The outer
+    # tissue stays attached to the face and the seam falls into the oral side.
+    px,py=FacePixels(points)
+    lips=FACE_GUIDE['lips']
+    upper,closed,lower=(np.interp(px,lips['x'],lips[key]) for key in ('upper','closure','lower'))
+    extent=Smooth(591,608,px)*(1-Smooth(675,691,px))*front*mask
+    upperVolume=np.exp(-((py-(upper+closed)*.5)/5.2)**2)*Smooth(-.5,2.8,closed-py)
+    lowerVolume=np.exp(-((py-(lower+closed)*.5)/5.0)**2)*Smooth(-.5,2.8,py-closed)
+    fold=np.exp(-((py-closed)/2.18)**2)
+    shaped[:,1] += extent*(.00069*fold+.00080*upperVolume-.00036*lowerVolume)
+
+    radius,nasal=NoseOpening(points)
+    hollow=np.exp(-radius**2*1.04)
+    rim=np.exp(-((radius-1.07)/.34)**2)
+    shaped[:,1] += mask*nasal*(.00475*hollow-.00013*rim)
+    shaped[:,2] += mask*nasal*(.00061*hollow-.00018*rim)
     for vertex, point in zip(mesh.data.vertices, shaped):
         vertex.co = point
     mesh.data.update()
+    SmoothFacialNormals(mesh,points,mask,extent,py,radius,nasal)
+
+
+def SmoothFacialNormals(mesh,points,face,mouth,py,nose,nasal):
+    data=mesh.data
+    data.calc_loop_triangles()
+    xyz=np.array([tuple(v.co) for v in data.vertices],dtype=np.float32)
+    tri=np.array([tuple(t.vertices) for t in data.loop_triangles],dtype=np.int32)
+    _,welded=np.unique(np.rint(points*1e5).astype(np.int32),axis=0,return_inverse=True)
+    direction=np.cross(xyz[tri[:,1]]-xyz[tri[:,0]],xyz[tri[:,2]]-xyz[tri[:,0]])
+    sums=np.zeros((welded.max()+1,3),np.float32)
+    np.add.at(sums,welded[tri].ravel(),np.repeat(direction,3,axis=0))
+    reference=sums[welded]
+    reference/=np.maximum(np.linalg.norm(reference,axis=1)[:,None],1e-8)
+    lipVolume=mouth*Smooth(429,437,py)*(1-Smooth(461,469,py))
+    # Keep a rounded lower-facing lip with a narrow shadow at the contact seam.
+    reference[:,2]=np.maximum(reference[:,2],-.95+.60*lipVolume)
+    affected=face*np.maximum(.88*lipVolume,.68*nasal*(1-Smooth(.53,1.73,nose)))
+    normals=[value.vector.copy() for value in data.corner_normals]
+    for loop in data.loops:
+        index=loop.vertex_index
+        if affected[index]>.002:
+            normals[loop.index]=normals[loop.index].lerp(Vector(reference[index]),affected[index]).normalized()
+    data.normals_split_custom_set(normals)
+    data.update()
+
+
+def MakeEyeMesh(target, coordinates, faces, texture, name, skinNormals=None):
+    data=bpy.data.meshes.new(name)
+    data.from_pydata(coordinates,[],faces)
+    data.update()
+    material=target.data.materials[0]
+    data.materials.append(material)
+    uv=data.uv_layers.new(name=target.data.uv_layers.active.name)
+    for loop in data.loops:
+        uv.uv[loop.index].vector=texture[loop.vertex_index]
+    for polygon in data.polygons:
+        polygon.use_smooth=True
+    if skinNormals:
+        blended=[]
+        for vertex,(normal,blend) in zip(data.vertices,skinNormals):
+            blended.append(vertex.normal.lerp(Vector(normal),blend).normalized())
+        data.normals_split_custom_set_from_vertices(blended)
+    globe=bpy.data.objects.new(name,data)
+    bpy.context.scene.collection.objects.link(globe)
+    globe.vertex_groups.new(name='Head').add(list(range(len(coordinates))),1.0,'REPLACE')
+    return globe
+
+
+
+def CurveAt(x, knots, values):
+    # Hermite interpolation keeps the lid edge tangent continuous at the
+    # measured landmarks, including the gradual taper into each canthus.
+    x=float(np.clip(x,knots[0],knots[-1]))
+    index=int(np.clip(np.searchsorted(knots,x)-1,0,len(knots)-2))
+    length=knots[index+1]-knots[index]
+    t=(x-knots[index])/length
+    slope=np.gradient(values,knots)
+    a,b=values[index:index+2]
+    c,d=slope[index:index+2]*length
+    return (2*t**3-3*t*t+1)*a+(t**3-2*t*t+t)*c+(-2*t**3+3*t*t)*b+(t**3-t*t)*d
+
+
+def EyeRay(x,y,tree,xyz,triangles,triangleUvs,sourceNormals):
+    xPos=(x-FACE_FRAME['centerX'])/FACE_SCALE
+    zPos=FACE_FRAME['heightM']-(y-FACE_FRAME['centerY'])/FACE_SCALE
+    point,_,index,_=tree.ray_cast(Vector((xPos,-1,zPos)),Vector((0,1,0)),2)
+    if point is None:
+        raise RuntimeError('Eyelid contour missed the face')
+    p,q,r=xyz[triangles[index]]
+    v,w=q-p,r-p
+    a,b,c=float(v@v),float(v@w),float(w@w)
+    delta=np.asarray(point)-p
+    determinant=a*c-b*b
+    if determinant<=1e-16:
+        return point.y,triangleUvs[index][0],sourceNormals[triangles[index][0]]
+    k=(c*float(delta@v)-b*float(delta@w))/determinant
+    m=(a*float(delta@w)-b*float(delta@v))/determinant
+    uv=triangleUvs[index]
+    normal=sourceNormals[triangles[index]]
+    return point.y,uv[0]+k*(uv[1]-uv[0])+m*(uv[2]-uv[0]),normal[0]+k*(normal[1]-normal[0])+m*(normal[2]-normal[0])
+
+
+def AddEyes(target, points, triangles, regions, scratch):
+    # Keep the exposed eye convex throughout. The separate upper/lower skin
+    # strips bridge from the sphere to the original face and hide the cut.
+    current=Positions(target)
+    tree=BVHTree.FromPolygons([Vector(p) for p in current],triangles,all_triangles=True)
+    sourceNormals=np.array([tuple(v.normal) for v in target.data.vertices],np.float32)
+    data=target.data
+    data.calc_loop_triangles()
+    layer=data.uv_layers.active.uv
+    triangleUvs=np.array([[tuple(layer[i].vector) for i in t.loops] for t in data.loop_triangles],dtype=np.float32)
+    px,py=FacePixels(points)
+    socket=np.zeros(len(px),np.float32)
+    opt=FACE_GUIDE['eyeAtlas']
+    atlasCenter=np.array([opt['x'],opt['y']])+opt['size']*.5
+    parts=[]
+    lidSamples=[]
+    cols,rows=48,14
+
+    def Point(x,y,depth):
+        return ((x-FACE_FRAME['centerX'])/FACE_SCALE,depth,
+                FACE_FRAME['heightM']-(y-FACE_FRAME['centerY'])/FACE_SCALE)
+
+    def GridFaces(cols,rows,flip=False):
+        faces=[]
+        stride=rows+1
+        for col in range(cols):
+            for row in range(rows):
+                a=col*stride+row
+                quad=(a,a+1,a+stride+1,a+stride)
+                faces.append(quad[::-1] if flip else quad)
+        return faces
+
+    for eye in FACE_GUIDE['eyes']:
+        knots,top,bottom=(eye[key] for key in ('x','upper','lower'))
+        cx,cy=eye['pupil']
+        u,v=np.interp(px,knots,top),np.interp(px,knots,bottom)
+        opening=np.minimum(py-u,v-py)
+        limit=Smooth(knots[0]-1,knots[0]+4.7,px)*(1-Smooth(knots[-1]-4.7,knots[-1]+1,px))
+        rim=.24*np.exp(-((opening+.4)/2.8)**2)
+        socket=np.maximum(socket,np.maximum(Smooth(.20,4.3,opening),rim)*limit)
+        center=(knots[0]+knots[-1])*.5
+        horizontal=(knots[-1]-knots[0])*.5+7.5
+        apex=EyeRay(cx,cy,tree,current,triangles,triangleUvs,sourceNormals)[0]-.00055
+
+        def GlobeY(x,y):
+            radial=((x-center)/horizontal)**2+((y-cy)/27.5)**2
+            ySurface=apex+.0127*(1-np.sqrt(max(.095,1-radial)))
+            lens=max(0,1-((x-cx)**2+(y-cy)**2)/(opt['irisRadiusPx']*1.13)**2)
+            return ySurface-opt['corneaRiseM']*lens*lens
+
+        xSamples=np.linspace(knots[0],knots[-1],cols+1)
+        vertices,uv=[],[]
+        for x in xSamples:
+            upper=CurveAt(x,knots,top)-1.05
+            lower=CurveAt(x,knots,bottom)+1.05
+            for y in np.linspace(upper,lower,rows+1):
+                vertices.append(Point(x,y,GlobeY(x,y)))
+                tex=atlasCenter+opt['texelsPerPixel']*np.array([x-cx,y-cy])
+                uv.append((tex[0]/4096,1-tex[1]/4096))
+        stride=rows+1
+        faces=GridFaces(cols,rows)
+        border=([i*stride for i in range(cols+1)]+[cols*stride+i for i in range(1,rows+1)]
+                +[i*stride+rows for i in range(cols-1,-1,-1)]+list(range(rows-1,0,-1)))
+        back=len(vertices)
+        vertices.append(Point(cx,cy,apex+.021))
+        uv.append((atlasCenter[0]/4096,1-atlasCenter[1]/4096))
+        faces.extend((a,b,back) for a,b in zip(border,border[1:]+border[:1]))
+        parts.append(MakeEyeMesh(target,vertices,faces,uv,f'Donggua {eye["label"]} Eye Globe'))
+
+        for upperLid,edge in ((True,top),(False,bottom)):
+            vertices,uv=[],[]
+            skinNormals=[]
+            direction=-1 if upperLid else 1
+            uvTop,uvBottom=opt['lidRows'][len(lidSamples)]
+            texels=opt['size']-8
+
+            def LidPoint(x,band):
+                t=(x-knots[0])/(knots[-1]-knots[0])
+                taper=Smooth(.0,.08,t)*(1-Smooth(.92,1.,t))
+                edgeY=CurveAt(x,knots,edge)
+                width=(7.0 if upperLid else 5.8)*(.38+.62*taper)
+                return edgeY+direction*(-.63+band*width),taper
+
+            for x in xSamples:
+                u=(x-knots[0])/(knots[-1]-knots[0])
+                for band in (0.,.12,.26,.44,.64,.83,1.):
+                    y,taper=LidPoint(x,band)
+                    faceY,_,normal=EyeRay(x,y,tree,current,triangles,triangleUvs,sourceNormals)
+                    bulge=.00039*np.exp(-((band-.20)/.22)**2)
+                    marginY=GlobeY(x,y)-(.00032+bulge)*(.45+.55*taper)
+                    blend=Smooth(.20,.94,band)
+                    depth=marginY+(faceY+.00011-marginY)*blend
+                    skinNormals.append((normal,.85*Smooth(.44,.95,band)))
+                    vertices.append(Point(x,y,depth))
+                    uv.append(((opt['x']+4.5+u*(texels-1))/4096,1-(opt['y']+uvTop+.5+band*(uvBottom-uvTop-1))/4096))
+
+            # Resample the authored skin into its own continuous chart. Each
+            # texel queries the real source triangle independently at seams.
+            chart=np.empty((uvBottom-uvTop,texels,2),np.float32)
+            for i,x in enumerate(np.linspace(knots[0],knots[-1],texels)):
+                for j,band in enumerate(np.linspace(0,1,uvBottom-uvTop)):
+                    y,_=LidPoint(x,band)
+                    _,tex,_=EyeRay(x,y+direction*.37*(1-band),tree,current,triangles,triangleUvs,sourceNormals)
+                    chart[j,i]=tex
+            lidSamples.append(chart)
+            lidSide='Upper' if upperLid else 'Lower'
+            parts.append(MakeEyeMesh(target,vertices,GridFaces(cols,6,upperLid),uv,
+                                     f'Donggua {eye["label"]} {lidSide} Lid',skinNormals))
+
+    np.savez_compressed(scratch/'EyelidAtlasSamples.npz',*lidSamples)
+    depth=socket*(regions==FACE)*(1-Smooth(-.053,-.034,points[:,1]))
+    for index in np.flatnonzero(depth>0):
+        target.data.vertices[index].co.y+=.0141*depth[index]
+    target.data.update()
+    for obj in bpy.context.selected_objects:
+        obj.select_set(False)
+    for obj in [target,*parts]:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active=target
+    bpy.ops.object.join()
+    print('Donggua eyes: two closed globes, four sculpted eyelid strips, rigidly bound to Head')
 
 
 def NearestSkin(point, normal, tree, polygons, coords, weights):
@@ -363,6 +600,7 @@ def Prepare(job):
     TransferSkin(target, points, welded, region, donor, armature)
     SculptFace(target, points, region)
     RefineTornPocket(target, points, region)
+    AddEyes(target, points, triangles, region, folder)
     AddFrayedYarn(target, points, region)
     target.parent = armature
     target.matrix_world = Matrix.Identity(4)
@@ -415,8 +653,10 @@ def SaveSource(job, objects):
         node.image = image
     normal.inputs['Strength'].default_value = .92
 
+    bpy.context.view_layer.update()
     for ob in bpy.context.view_layer.objects:
-        ob.select_set(False)
+        if ob is not None:
+            ob.select_set(False)
     for ob in (target, armature):
         ob.hide_set(False)
         ob.select_set(True)

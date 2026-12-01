@@ -1,23 +1,23 @@
 {
   "schema": 1,
-  "built": "2026-11-30",
+  "built": "2026-12-01",
   "script": "_import/Script_BuildDonggua.mjs",
   "source": {
     "file": "Source_DongguaBattlewornRigged.glb",
-    "bytes": 36499612,
-    "sha256": "c9989822e28e5b85315e91e4d936c5b21577cff7e912bfb13811cd2825a43979",
+    "bytes": 38424204,
+    "sha256": "7913517d9fdd0a86f78d3ff3d00c0db7251deca1cabc6f53604ba0496c5301df",
     "heightM": 1.835
   },
   "output": {
     "file": "Model/Character/Model_Donggua.glb",
-    "bytes": 11220112,
-    "sha256": "43941854ad89c4597b6c865abf767c53ae590a84d0ec659c4c8795c650936f68"
+    "bytes": 11184184,
+    "sha256": "124b19e96354bf854194a286983460c5b6ed85062c6b7708e4ab3b315f1a6bb4"
   },
   "scale": 1,
   "crownM": 1.8350000381469727,
-  "triangles": 52552,
-  "vertices": 45658,
-  "sourceVertices": 45803,
+  "triangles": 57792,
+  "vertices": 48508,
+  "sourceVertices": 48648,
   "bones": 65,
   "addedEndBones": [],
   "rigidHead": {
@@ -39,29 +39,29 @@
       "role": "normal",
       "width": 4096,
       "height": 4096,
-      "sourceBytes": 15674682,
-      "bytes": 4719958
+      "sourceBytes": 15154267,
+      "bytes": 4410148
     },
     {
       "index": 1,
       "role": "baseColor",
       "width": 4096,
       "height": 4096,
-      "sourceBytes": 14387864,
-      "bytes": 2507454
+      "sourceBytes": 14390667,
+      "bytes": 2290826
     },
     {
       "index": 2,
       "role": "metallicRoughness",
       "width": 4096,
       "height": 4096,
-      "sourceBytes": 3718190,
-      "bytes": 962952
+      "sourceBytes": 5980360,
+      "bytes": 1242386
     }
   ],
   "input": {
     "file": "Source_DongguaBattlewornRigged.glb",
-    "sha256": "c9989822e28e5b85315e91e4d936c5b21577cff7e912bfb13811cd2825a43979",
+    "sha256": "7913517d9fdd0a86f78d3ff3d00c0db7251deca1cabc6f53604ba0496c5301df",
     "skins": 1
   },
   "appearance": {

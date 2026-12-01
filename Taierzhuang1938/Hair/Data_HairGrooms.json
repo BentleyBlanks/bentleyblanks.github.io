@@ -821,10 +821,10 @@
    "label": "冬瓜（游戏挂接）",
    "model": "Model/Character/Model_Donggua.glb",
    "file": "Grooms/Groom_Game_Donggua.bin",
-   "bytes": 549338,
+   "bytes": 539931,
    "strands": 46000,
-   "guides": 412,
-   "cardTriangles": 2772,
+   "guides": 414,
+   "cardTriangles": 2800,
    "shellTriangles": 693
   },
   {

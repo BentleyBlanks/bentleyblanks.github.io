@@ -2,6 +2,7 @@
 """Bake hand-authored Donggua materials in the character's bind space."""
 
 import argparse
+import json
 from random import Random
 from pathlib import Path
 
@@ -14,12 +15,12 @@ CLOTH, FACE, CAP, HAND_L, HAND_R, FOOT_L, FOOT_R = range(7)
 UNUSED = 255
 SIZE = 4096
 LUMA = np.array([.2126, .7152, .0722], dtype=np.float32)
-WARM_DUST = np.array([.605, .519, .408], dtype=np.float32)
-YARN_DYE = np.array([1.0, .94, .83], dtype=np.float32)
-COTTON = np.array([.289, .287, .278], dtype=np.float32)
-TROUSERS = np.array([.272, .273, .265], dtype=np.float32)
-WRAPS = np.array([.299, .276, .234], dtype=np.float32)
-CAP_COTTON = np.array([.277, .276, .264], dtype=np.float32)
+WARM_DUST = np.array([.453, .420, .369], dtype=np.float32)
+YARN_DYE = np.array([.89, .97, 1.04], dtype=np.float32)
+COTTON = np.array([.282, .304, .331], dtype=np.float32)
+TROUSERS = np.array([.270, .291, .316], dtype=np.float32)
+WRAPS = np.array([.304, .297, .277], dtype=np.float32)
+CAP_COTTON = np.array([.263, .284, .312], dtype=np.float32)
 BUTTONS = (
     (.002, 1.474, .011, .011), (-.002, 1.368, .011, .013),
     (.002, 1.234, .010, .011), (.001, 1.140, .011, .012), (.002, 1.052, .011, .012),
@@ -187,43 +188,68 @@ def ButtonMaterial(color, roughness, height, points, front, buttons):
         height += (.00010*rim - .00016*holes - height)*cover
 
 
+
+def Twill(relief, points, normal, rotation=0):
+    weights = np.abs(normal)**6
+    weights /= np.maximum(weights.sum(axis=1)[:,None], 1e-5)
+    volume = np.zeros(len(points), np.float32)
+    dye = np.zeros_like(volume)
+    c, s = np.cos(rotation), np.sin(rotation)
+    for axis, (a,b) in enumerate(((1,2),(0,2),(0,1))):
+        u = c*points[:,a] - s*points[:,b]
+        v = s*points[:,a] + c*points[:,b]
+        u += .00022*np.sin(v*82 + axis)
+        v += .00018*np.sin(u*127 - axis)
+        # Over two, under two, with consecutive picks offset by one warp.
+        x, y = u / .00109, v / .00094
+        warp = np.exp(-((x - np.floor(x) - .5) / .35)**2)
+        pick = np.exp(-((y - np.floor(y) - .5) / .34)**2)
+        phase = np.sin((y - x)*np.pi/2 + .15)
+        raised = Smooth(-.48,.48,phase)
+        profile = raised*warp + (1-raised)*pick
+        grain = Sample(relief, u*10800 + 191*axis, v*10800 + 317*axis, mode='grid-wrap')
+        volume += weights[:,axis]*(.75*(profile-.67)+1.26*grain)
+        dye += weights[:,axis]*(.052*(profile-.60)+.45*grain)
+    return volume,dye
+
+
 def Fabric(points, normal, region, fabric):
     x,y,z = points.T
-    broad = Noise(points, 10, 4)
-    mottled = Noise(points, 34, 38)
-    nap = Noise(points, 125, 80)
-    front = Smooth(.066,.102,-y) * Smooth(.27,.64,-normal[:,1])
-    litHem = np.exp(-((z-.866)/.017)**2) * Smooth(.093,.141,np.abs(y))
-    top = Smooth(.12,.61,normal[:,2])
-    shoulders = np.exp(-((z-1.515)/.064)**2) * Smooth(.095,.37,np.abs(x))
-    cuffs = np.exp(-((np.abs(x)-.730)/.029)**2) * Smooth(1.25,1.38,z)
-    knees = np.exp(-((z-.54)/.13)**2) * Smooth(.038,.112,np.abs(x))
-    grounded = (1-Smooth(.19,.50,z))*Smooth(.025,.12,abs(x))
-    packed = Noise(points*np.array([1.27, .88, .62]),58,132)
-    dustAmount = (.14+.80*top*shoulders+.53*knees+.55*cuffs+.60*litHem+.60*grounded)
-    clumps = .32*broad + .30*mottled + .27*packed + .11*nap
-    dust = Smooth(.38,.77,clumps)*np.clip(dustAmount,0,1)
-    rubbed = np.exp(-((z-1.265)/.23)**2)*np.exp(-((np.abs(x)-.143)/.10)**2)
-    dryFlakes = Smooth(.68,.87,packed)*Smooth(.30,.63,broad)*(.24+.63*top*shoulders+.33*rubbed)
-    dust = np.clip(dust + .30*dryFlakes,0,.83)
-    worn = Smooth(.41,.85,.42*broad+.58*nap)*(top*.35 + .38*knees+.36*cuffs+.50*litHem)
-    grease = (1-Smooth(.20,.58,.45*broad+.55*mottled)) * (1-top)*.22
-    stitch = np.zeros(len(x), np.float32)
-    edge = np.zeros_like(stitch)
-    patches = np.zeros_like(stitch)
+    front = Smooth(.066,.102,-y)*Smooth(.22,.64,-normal[:,1])
+    facingUp = Smooth(.08,.72,normal[:,2])
+    side = Smooth(.29,.87,np.abs(normal[:,0]))
+    isCrown = Smooth(1.757,1.799,z)*facingUp
+    clothFace = np.clip(Smooth(.1,.52,abs(normal[:,1]))+.45*facingUp,0,1)
+    knit = Noise(points, 132,84)
+    bleaching = Noise(points*np.array([.60,1.54,1.95]),67,43)
+    particles = Noise(points*np.array([.91,1.03,.87]),730,31)
+    pills = Smooth(.58,.86,Noise(points*np.array([.47,2.26,1.80]),178,27))*Smooth(.42,.71,knit)
+    diffuseFade = .043*(bleaching-.50) + .028*(knit-.50)
+    edge = np.zeros(len(x),np.float32)
+    stitching = np.zeros_like(edge)
+    panels = np.zeros_like(edge)
 
     if region == CAP:
         color = np.broadcast_to(CAP_COTTON,(len(x),3)).copy()
         band = z-(1.736-.38*(y+.106))
-        trim = (1-Smooth(.014,.027,np.abs(band)))*Smooth(.24,.67,1-np.abs(normal[:,2]))
-        color *= 1-.23*trim[:,None]
-        edging = np.exp(-((np.abs(band)-.021)/.0017)**2)*trim
-        edge = np.maximum(edge,edging*.59)
-        side = Smooth(.39,.81,np.abs(normal[:,0]))
-        patches, selvedge, yarn = Patch(y,z,.052,1.755,.033,.024,-.39,side)
-        edge = np.maximum(edge,selvedge)
-        stitch = np.maximum(stitch,yarn)
-        dust = (.21 + .62*top + .29*edging)*Smooth(.34,.77,.41*broad+.28*mottled+.31*packed)
+        darkBand = (1-Smooth(.013,.023,np.abs(band)))*Smooth(.24,.67,1-np.abs(normal[:,2]))
+        color *= 1-.115*darkBand[:,None]
+        bandStitch = np.exp(-((np.abs(band)-.018)/.0013)**2)*darkBand
+        clock = np.arctan2(x-.003,y-.012)
+        edge = np.maximum(edge,bandStitch)
+        stitching = np.maximum(stitching,bandStitch*Smooth(.4,.83,np.cos(139*clock+.46*np.sin(23*clock))))
+        # The old cap is panelled cloth, with a differently dyed hand repair.
+        for a,b,face,cx,cy,rx,ry,angle in ((y,z,side,.052,1.755,.035,.025,-.39),
+                (x,y,isCrown,-.040,-.017,.033,.038,.37),(y,z,.75*side,-.057,1.785,.018,.025,.24)):
+            panel, rim, yarn = Patch(a,b,cx,cy,rx,ry,angle,face)
+            panels = np.maximum(panels,panel)
+            edge = np.maximum(edge,rim)
+            stitching = np.maximum(stitching,yarn)
+        bill = (1-Smooth(1.731,1.755,z))*Smooth(.103,.145,-y)
+        rail = np.exp(-((y+.136-.28*(x-.003)**2)/.00165)**2)*bill
+        edge = np.maximum(edge,rail*.77)
+        stitching = np.maximum(stitching,rail*Smooth(.16,.68,np.cos(x*1630)))
+        exposure = .15*bill+.065*isCrown
         buttons = ((.009,1.799,.012,.013),)
     else:
         color = np.broadcast_to(COTTON,(len(x),3)).copy()
@@ -231,40 +257,58 @@ def Fabric(points, normal, region, fabric):
         color += (WRAPS-color)*(1-Smooth(.389,.436,z))[:,None]
         for px,pz,rx,rz,angle in ((-.162,.546,.042,.049,.07),(.155,.535,.043,.057,-.06),
                                      (.520,1.420,.045,.039,-.075)):
-            cover, selvedge, yarn = Patch(x,z,px,pz,rx,rz,angle,front)
-            patches = np.maximum(patches,cover)
-            edge = np.maximum(edge,selvedge)
-            stitch = np.maximum(stitch,yarn)
-        for path in POCKET_STITCHES:
-            selvedge, yarn = StitchLine(x,z,path)
-            edge = np.maximum(edge,selvedge*front*.62)
-            stitch = np.maximum(stitch,yarn*front*.73)
-        nameTag, selvedge, yarn = Patch(x,z,.115,1.413,.035,.019,.025,front)
-        color += (np.array([.55,.497,.388])-color)*nameTag[:,None]*.86
-        edge = np.maximum(edge,selvedge*.54)
-        stitch = np.maximum(stitch,yarn*.54)
+            panel,rim,yarn = Patch(x,z,px,pz,rx,rz,angle,front)
+            panels = np.maximum(panels,panel)
+            edge = np.maximum(edge,rim)
+            stitching = np.maximum(stitching,yarn)
+        for chain in POCKET_STITCHES:
+            rim,yarn = StitchLine(x,z,chain)
+            edge = np.maximum(edge,rim*front*.83)
+            stitching = np.maximum(stitching,yarn*front*.88)
+        for px,pz in ((-.108,1.370),(.109,1.371),(-.139,1.063),(.146,1.064)):
+            flap = ((px-.064,pz-.006),(px-.020,pz-.009),(px,pz-.014),(px+.023,pz-.009),(px+.065,pz-.005))
+            rim,yarn = StitchLine(x,z,flap)
+            edge = np.maximum(edge,rim*front*.72)
+            stitching = np.maximum(stitching,yarn*front*.96)
+        label, rim, yarn = Patch(x,z,.115,1.413,.035,.019,.025,front)
+        color += (np.array([.555,.523,.476])-color)*label[:,None]*.82
+        edge = np.maximum(edge,rim*.72)
+        stitching = np.maximum(stitching,yarn*.76)
+        shoulderSeam = np.exp(-((np.abs(x)-.233-.37*(z-1.48))/.0038)**2)*Smooth(1.386,1.470,z)
+        cuff = np.exp(-((np.abs(x)-.717)/.0070)**2)*Smooth(1.25,1.37,z)
+        edge = np.maximum(edge,np.maximum(shoulderSeam*.74,cuff*.62))
+        stitching = np.maximum(stitching,shoulderSeam*Smooth(.3,.80,np.sin((z+.24*y)*1980))*.65)
+        hem = np.exp(-((z-.865)/.0088)**2)*Smooth(.093,.140,np.abs(y))
+        knee = np.exp(-((z-.542)/.078)**2)*Smooth(.048,.116,np.abs(x))
+        exposure = .10*knee*clothFace+.15*hem+.15*cuff+.10*shoulderSeam
         buttons = BUTTONS
 
-    color *= (1 - .32*patches[:,None])
-    fibers = Weave(fabric, points, normal)
-    sleeves = Smooth(.26,.40,np.abs(x)) * Smooth(1.25,1.38,z) * (1-patches)
-    sleeve = sleeves > .004
-    sleeveFiber = Weave(fabric, points[sleeve]-np.array([0,.012,1.411]), normal[sleeve], 1.48)
-    fibers[sleeve] += (sleeveFiber-fibers[sleeve])*sleeves[sleeve]
-    repaired = patches > .004
-    patchFiber = Weave(fabric, points[repaired]-np.array([.034,.051,.275]), normal[repaired], .69, 10700)
-    fibers[repaired] += (patchFiber-fibers[repaired])*patches[repaired]
-    retained = 1-.68*np.clip(dust,0,1)
-    dye = .115*(broad-.5)+.063*(mottled-.5)+.040*(packed-.5)-grease*.23
-    color += dye[:,None]*YARN_DYE
-    color += (WARM_DUST-color)*dust[:,None]
-    color += (fibers*retained*.63 + .033*worn + .026*edge)[:,None]*YARN_DYE
-    color += stitch[:,None]*np.array([.125,.098,.060])
-    roughness = np.clip(.82 + .13*dust + .088*(nap-.5) + .034*worn, .74, .96)
-    height = fibers*.00083*retained + (nap-.5)*.000051 + .00014*edge + .00023*stitch
+    panelDye=np.array([.326,.329,.327]) if region==CAP else np.array([.268,.283,.303])
+    color += (panelDye-color)*panels[:,None]*.63
+    loft, warpDye = Twill(fabric,points,normal)
+    redirected = np.clip(panels + Smooth(.26,.40,np.abs(x))*Smooth(1.25,1.38,z),0,1)
+    rotated = redirected > .005
+    rotary, rotaryDye = Twill(fabric,points[rotated]-np.array([.015,.028,.134]),normal[rotated],1.16)
+    loft[rotated] += (rotary-loft[rotated])*redirected[rotated]
+    warpDye[rotated] += (rotaryDye-warpDye[rotated])*redirected[rotated]
+    # Silt collects on the turned edges and frayed fibers. The exposed fabric
+    # only receives separate sparse grains and abrasion within the weave.
+    flakes = Smooth(.65,.85,particles)*Smooth(.43,.76,knit)
+    # Short bright grains follow a warp direction where the yarn is rubbed.
+    strand = Smooth(.58,.87,Noise(points*np.array([.41,2.18,1.71]),186,23))
+    along=Smooth(.39,.71,Noise(points*np.array([1.8,.83,1.3]),82,72))
+    abrasion=strand*along*np.clip(.17+.82*edge+2.8*exposure,0,1)
+    residue = np.clip((.022+.26*edge+exposure)*(.21+.79*Smooth(.37,.81,bleaching))*Smooth(.23,.72,particles),0,.24)
+    retained = 1-.24*residue
+    color += (warpDye*retained + diffuseFade + .026*pills + .020*edge)[:,None]*YARN_DYE
+    color += (WARM_DUST-color)*residue[:,None]
+    color += ((.031*flakes*(.24+.7*edge+2*exposure))[:,None])*np.array([1.0,.96,.92])
+    color += stitching[:,None]*np.array([.136,.124,.107])
+    color += abrasion[:,None]*np.array([.119,.110,.099])
+    roughness = np.clip(.765 + .14*residue+.100*(knit-.50)+.053*loft+.065*edge, .64, .93)
+    height = loft*.000165*retained + .000046*pills + .000196*edge + .000231*stitching + .000075*abrasion
     ButtonMaterial(color,roughness,height,points,front,buttons)
     return color,roughness,height
-
 
 
 SKIN_TAN = np.array([.492,.361,.266], dtype=np.float32)
@@ -331,56 +375,110 @@ def RenderBrows(color, rough, height, x, z, front):
     height[sites]+=.00007*fibers
 
 
-def EyesAndLips(color, rough, height, points, normal, organic):
+
+
+FACE_GUIDE = json.loads((Path(__file__).parent/'Data_DongguaFace.json').read_text(encoding='utf8'))
+FACE_FRAME = FACE_GUIDE['frame']
+FACE_VIEW_SCALE = FACE_FRAME['width']/FACE_FRAME['orthoWidth']
+
+
+def FaceCoordinates(points):
+    x,_,z=points.T
+    return x*FACE_VIEW_SCALE+FACE_FRAME['centerX'], (FACE_FRAME['heightM']-z)*FACE_VIEW_SCALE+FACE_FRAME['centerY']
+
+
+def FacialPigment(color, rough, height, points, normal):
     x,y,z=points.T
-    front=Smooth(.043,.082,-y)*Smooth(.18,.57,-normal[:,1])
-    for center,side,eyeHeight in ((-.0348,-1,1.6887),(.0374,1,1.6888)):
-        spread=(x-center)/.0159
-        arch=np.maximum(0,1-spread**2)**.68
-        crease=eyeHeight+.00085*side*spread
-        upper=crease+.00352*arch
-        lower=crease-.00342*arch
-        coverage=Smooth(-.00040,.00037,np.minimum(z-lower,upper-z))
-        coverage*=1-Smooth(.91,1.02,np.abs(spread))
-        coverage*=front
-        sclera=np.broadcast_to(np.array([.429,.406,.372]), color.shape).copy()
-        edge=Smooth(.54,.94,np.abs(spread))
-        sclera+=(np.array([.400,.265,.230])-sclera)*(.50*edge)[:,None]
-        irisRad=np.hypot((x-center)/.00598,(z-eyeHeight)/.00545)
-        radial=np.arctan2((z-eyeHeight)/.00545,(x-center)/.00598)
-        striae=.015*np.sin(34*radial+irisRad*9)+.013*np.sin(49*radial+.42*organic)
-        iris=np.broadcast_to(np.array([.117,.080,.050]),color.shape).copy()+striae[:,None]
-        Paint(iris,np.array([.072,.055,.040]),Smooth(.76,1.0,irisRad)*.63)
-        Paint(iris,np.array([.037,.029,.022]),1-Smooth(.38,.54,irisRad))
-        Paint(sclera,iris,1-Smooth(.91,1.05,irisRad))
-        Paint(color,sclera,coverage)
-        rough+=(.449 + .093*edge-rough)*coverage
-        height*=1-.78*coverage
-        rim=np.exp(-((z-upper)/.00105)**2)*arch*front*(1-Smooth(.90,1.03,np.abs(spread)))
-        Paint(color,np.array([.265,.155,.105]),rim*.43)
-        under=np.exp(-((z-lower+.0014)/.00185)**2)*arch*front
-        color+=under[:,None]*np.array([.036,-.012,-.012])
+    px,py=FaceCoordinates(points)
+    front=Smooth(.042,.079,-y)*Smooth(.19,.54,-normal[:,1])
+    for eye in FACE_GUIDE['eyes']:
+        knots=eye['x']
+        upper,lower=(np.interp(px,knots,eye[key]) for key in ('upper','lower'))
+        frontLip=Smooth(knots[0],knots[0]+4,px)*(1-Smooth(knots[-1]-4,knots[-1],px))*front
+        lash=np.exp(-((py-upper+.05)/.96)**2)*frontLip
+        Paint(color,np.array([.302,.202,.163]),.22*lash)
+        waterline=np.exp(-((py-lower-.45)/1.06)**2)*frontLip
+        Paint(color,np.array([.473,.344,.291]),.22*waterline)
+        rough+=(.49-rough)*waterline*.58
 
     RenderBrows(color,rough,height,x,z,front)
+    lips=FACE_GUIDE['lips']
+    top,closed,lower=(np.interp(px,lips['x'],lips[key]) for key in ('upper','closure','lower'))
+    corners=Smooth(592,608,px)*(1-Smooth(675,690,px))*front
+    lip=Smooth(-.25,3.6,np.minimum(py-top,lower-py))*corners
+    blend=Smooth(closed-.4,closed+3.2,py)
+    tint=np.array([.478,.340,.278])+blend[:,None]*np.array([.029,.026,.025])
+    grooves=(Noise(points*np.array([3.21,1.17,.43]),775,227)-.5)*corners
+    tint+=grooves[:,None]*np.array([.025,.020,.015])
+    Paint(color,tint,lip*.69)
+    rough+=(.572+.069*grooves-rough)*lip*.80
+    height+=grooves*.000038*lip
+    crease=np.exp(-((py-closed)/1.02)**2)*corners
+    Paint(color,np.array([.322,.220,.170]),.40*crease)
 
-    t=(x-.0008)/.0271
-    shape=np.maximum(0,1-t*t)**.65
-    seam=1.6074+.00120*np.exp(-((t-.03)/.48)**2)-.00085*t
-    upper=seam+shape*(.0050+.0026*np.exp(-((np.abs(t)-.31)/.19)**2))
-    lower=seam-.0080*shape
-    vermilion=Smooth(-.0007,.0008,np.minimum(z-lower,upper-z))*(1-Smooth(.91,1.03,np.abs(t)))*front
-    upperLip=np.array([.431,.268,.199])
-    lowerLip=np.array([.530,.338,.274])
-    lipTint=upperLip+(lowerLip-upperLip)*(1-Smooth(seam-.0017,seam+.0014,z))[:,None]
-    lipCoords=points*np.array([3.21,1.17,.43])
-    lines=(Noise(lipCoords,775,227)-.5)*(1-Smooth(.82,1,np.abs(t)))
-    lipTint+=lines[:,None]*np.array([.031,.023,.016])
-    Paint(color,lipTint,vermilion*.86)
-    rough+=(.558+.095*lines-rough)*vermilion*.80
-    height+=lines*.000047*vermilion
-    part=np.exp(-((z-seam)/.00105)**2)*shape*front
-    Paint(color,np.array([.213,.117,.089]),part*.80)
-    height-=part*.00014
+    nasal=Smooth(.072,.090,-y)
+    for cx,cz,rx,rz,angle in FACE_GUIDE['nostrils']:
+        a,b=x-cx,z-cz
+        radius=np.hypot((np.cos(angle)*a+np.sin(angle)*b)/rx,
+                        (-np.sin(angle)*a+np.cos(angle)*b)/rz)
+        cavity=(1-Smooth(.44,1.13,radius))*nasal
+        Paint(color,np.array([.184,.107,.081]),cavity*.85)
+        rough+=(.75-rough)*cavity*.84
+
+
+def PaintEyeTile(base,normal,roughness,occupied):
+    spec=FACE_GUIDE['eyeAtlas']
+    x,y,size=spec['x'],spec['y'],spec['size']
+    tile=np.s_[y:y+size,x:x+size]
+    if occupied[tile].any():
+        raise ValueError('Eye atlas tile intersects a visible character UV island')
+    py,px=np.mgrid[:size,:size].astype(np.float32)
+    px=(px+.5-size*.5)/spec['texelsPerPixel']
+    py=(py+.5-size*.5)/spec['texelsPerPixel']
+    r=np.hypot(px,py)/spec['irisRadiusPx']
+    atan=np.arctan2(py,px)
+    corners=Smooth(10.5,30,np.abs(px))
+    branches=np.exp(-((np.sin(9.6*atan+.59*r+1.15*np.sin(r*3.6))/ .121)**2))
+    veins=.052*branches*corners*Smooth(1.26,2.25,r)
+    sclera=(np.array([.460,.431,.402])+corners[:,:,None]*np.array([.018,-.031,-.042]))
+    sclera*= (.82+.18*Smooth(-5.5,2.9,py))[:,:,None]
+    sclera+=veins[:,:,None]*np.array([.085,-.275,-.26])
+    radii=(.016*np.sin(42*atan+7*r)+.011*np.sin(57*atan+2.3*r+.75*np.sin(19*atan)))
+    iris=np.array([.160,.097,.050])+radii[:,:,None]*np.array([1.,.75,.55])
+    border=Smooth(.76,1.0,r)*.68
+    iris+=(np.array([.076,.047,.029])-iris)*border[:,:,None]
+    pupil=1-Smooth(.41,.49,r)
+    iris+=(np.array([.031,.023,.021])-iris)*pupil[:,:,None]
+    irisArea=1-Smooth(.92,1.025,r)
+    color=sclera+(iris-sclera)*irisArea[:,:,None]
+    base[tile]=np.round(np.clip(color,0,1)*255).astype(np.uint8)
+    normal[tile]=(128,128,255)
+    detail=np.clip(.562-.166*(1-Smooth(.88,1.16,r))+.033*corners,0,1)
+    roughness[tile]=np.stack((np.full(r.shape,255),np.round(detail*255),np.zeros(r.shape)),axis=-1).astype(np.uint8)
+
+
+def PaintLidTiles(base,normal,roughness,samples):
+    spec=FACE_GUIDE['eyeAtlas']
+    left=spec['x']+4
+    # Take all four inputs before writing their new atlas charts.
+    lidMaps=[]
+    for i in range(4):
+        uv=samples[f'arr_{i}']
+        x=uv[:,:,0]*SIZE-.5
+        y=(1-uv[:,:,1])*SIZE-.5
+        tint=np.stack([Sample(base[:,:,c],x,y) for c in range(3)],axis=-1)
+        surface=Sample(roughness[:,:,1],x,y).astype(np.float32)
+        tone=np.linspace(0,1,len(y))[:,None]
+        wetness=(1-Smooth(.01,.39,tone))*.20
+        surface+=(119-surface)*wetness
+        lidMaps.append((tint,np.round(surface).astype(np.uint8)))
+    gutters=((0,45),(45,87),(188,222),(222,spec['size']))
+    for (start,stop),(low,high),(tint,surface) in zip(spec['lidRows'],gutters,lidMaps):
+        tile=np.s_[spec['y']+low:spec['y']+high,left-4:spec['x']+spec['size']]
+        padding=((start-low,high-stop),(4,4))
+        base[tile]=np.pad(tint,(*padding,(0,0)),mode='edge')
+        normal[tile]=(128,128,255)
+        roughness[tile][:,:,1]=np.pad(surface,padding,mode='edge')
 
 
 def Nails(color,rough,height,px,py,dorsal,spec,foot=False):
@@ -443,7 +541,7 @@ def Skin(points,normal,region,pores):
         follicle=Noise(points,1480,234)
         stubble=(.71*jaw+.60*upperLip)*(.28+.72*Smooth(.63,.89,follicle))
         color-=stubble[:,None]*np.array([.094,.084,.069])
-        EyesAndLips(color,rough,height,points,normal,broad)
+        FacialPigment(color,rough,height,points,normal)
     elif region in (HAND_L,HAND_R):
         dorsal=Smooth(.20,.80,normal[:,2])
         palm=Smooth(.13,.66,-normal[:,2])
@@ -549,6 +647,31 @@ def WeatherSkin(color,rough,relief,points,normal,part):
     return color,np.clip(rough,.24,.96),relief
 
 
+def AddClothRidgeWear(color,rough,normalImage,rows,cols):
+    # Divergence of the baked folds picks out raised yarn on actual creases,
+    # pocket piping and torn edges. Keep the fade close to each fold.
+    a=np.clip(cols-2,0,SIZE-1)
+    b=np.clip(cols+2,0,SIZE-1)
+    c=np.clip(rows-2,0,SIZE-1)
+    d=np.clip(rows+2,0,SIZE-1)
+    du=normalImage[rows,b,0].astype(np.float32)-normalImage[rows,a,0]
+    dv=normalImage[c,cols,1].astype(np.float32)-normalImage[d,cols,1]
+    ridge=Smooth(4.9,40,du+dv)
+    valley=Smooth(7,51,-du-dv)
+    color+=ridge[:,None]*np.array([.045,.042,.038])
+    color-=valley[:,None]*np.array([.022,.024,.021])
+    rough+=.037*ridge
+
+
+def FaceNormalWeight(points):
+    px,py=FaceCoordinates(points)
+    lips=(Smooth(586,604,px)*(1-Smooth(677,697,px))*
+          Smooth(427,435,py)*(1-Smooth(459,467,py)))
+    nostrils=(np.maximum(np.exp(-((px-618)/9.2)**2),np.exp(-((px-662)/9.7)**2))*
+              np.exp(-((py-393)/5.6)**2))
+    return 1-np.maximum(.83*lips,.74*nostrils)
+
+
 def Pad(image, rows, cols, closest):
     yy, xx = closest[0,rows,cols], closest[1,rows,cols]
     image[rows,cols] = image[yy,xx]
@@ -560,7 +683,7 @@ def PaintYarnTile(base,normal,roughness,occupied):
         raise ValueError('Loose yarn UV tile intersects a garment island')
     v,u=np.mgrid[0:162,0:45]
     tow=.048*np.sin(u*.66+v*.237)+.035*np.sin(u*1.35-v*.40)
-    dye=np.array([.509,.462,.386])+tow[:,:,None]*np.array([1.0,.90,.76])
+    dye=np.array([.490,.460,.410])+tow[:,:,None]*np.array([1.0,.90,.76])
     base[tile]=np.round(np.clip(dye,0,1)*255).astype(np.uint8)
     normal[tile]=(128,128,255)
     roughness[tile]=(255,222,0)
@@ -588,6 +711,7 @@ def Bake(scratch, weaveFile, skinFile, scars, out):
             n /= np.maximum(np.linalg.norm(n,axis=1)[:,None],1e-5)
             if material in (CLOTH,CAP):
                 color, rough, relief = Fabric(p,n,material,fabric)
+                AddClothRidgeWear(color,rough,lowRelief,rows,cols)
             else:
                 color, rough, relief = Skin(p,n,material,pores)
                 if scars:
@@ -608,7 +732,10 @@ def Bake(scratch, weaveFile, skinFile, scars, out):
         surface = lowRelief[yy,xx].astype(np.float32)/127.5-1
         slope = surface[:,:2]/np.maximum(surface[:,2:3],.35)
         onCloth = (region[yy,xx] == CLOTH) | (region[yy,xx] == CAP)
-        slope *= np.where(onCloth, .54, .72)[:,None]
+        strength=np.where(onCloth,.72,.69)
+        onFace=region[yy,xx]==FACE
+        strength[onFace]*=FaceNormalWeight(points[yy[onFace],xx[onFace]])
+        slope*=strength[:,None]
         slope -= np.stack((du,dv),axis=1)/(2*metric[yy,xx])
         baked = np.column_stack((slope,np.ones(len(slope))))
         baked /= np.linalg.norm(baked,axis=1)[:,None]
@@ -619,6 +746,11 @@ def Bake(scratch, weaveFile, skinFile, scars, out):
     for _, image in maps:
         Pad(image,padRows,padCols,closest)
     PaintYarnTile(base,normalImage,roughness,used)
+    PaintEyeTile(base,normalImage,roughness,used)
+    samples=scratch/'EyelidAtlasSamples.npz'
+    if skinFile:
+        with np.load(samples) as lids:
+            PaintLidTiles(base,normalImage,roughness,lids)
     for name, image in maps:
         Image.fromarray(image).save(out/f'Texture_Donggua{name}.png',compress_level=4)
     print('Donggua material study written at', SIZE, 'px')

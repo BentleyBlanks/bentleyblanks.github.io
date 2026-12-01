@@ -6,6 +6,7 @@ import { LaunchBrowser } from "../PrairieFire1937/Script_BrowserTestKit.mjs";
 import { ServeRoot } from "./Script_DevServer.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
+const { eyeAtlas } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "_import/Data_DongguaFace.json"), "utf8"));
 const custom = process.argv.find(arg => arg.startsWith("--url="))?.slice(6);
 const server = custom ? null : await ServeRoot(root, 0);
 const origin = custom || `http://127.0.0.1:${server.address().port}`;
@@ -32,7 +33,7 @@ try {
   });
   await page.goto(`${origin}/Taierzhuang1938/AdvancedTools/Tool_MixamoAnimationPreview.html?who=donggua`, { waitUntil: "load", timeout: 180000 });
   await page.waitForFunction(() => window.__preview?.action && document.querySelector("#who")?.value === "donggua", null, { timeout: 180000 });
-  const info = await page.evaluate(() => {
+  const info = await page.evaluate(eyeAtlas => {
     const P = window.__preview, mesh = P.character.getObjectByProperty("isSkinnedMesh", true);
     const head = mesh.skeleton.getBoneByName("Head"), headIndex = mesh.skeleton.bones.indexOf(head);
     const weights = mesh.geometry.attributes.skinWeight, joints = mesh.geometry.attributes.skinIndex;
@@ -49,6 +50,38 @@ try {
     const matrix = P.character.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
     const position = mesh.geometry.attributes.position, index = mesh.geometry.index;
     const rest = Array.from({ length: position.count }, (_, i) => new V().fromBufferAttribute(position, i).applyMatrix4(matrix));
+    // The optical tile belongs to two closed, rigid surfaces in the head.
+    const uv = mesh.geometry.attributes.uv;
+    const globe = [new Set(), new Set()];
+    const edgesByGlobe = [new Map(), new Map()];
+    const eyeIndices = new Set();
+    const rigidIndices = new Set(rigid);
+    const coordinateKey = p => [p.x, p.y, p.z].map(v => Math.round(v * 1000000)).join(",");
+    for (let v = 0; v < uv.count; v++) {
+      const x = uv.getX(v) * 4096, y = uv.getY(v) * 4096;
+      if (x > eyeAtlas.x && x < eyeAtlas.x + eyeAtlas.size && y > eyeAtlas.y + eyeAtlas.globeRows[0] && y < eyeAtlas.y + eyeAtlas.globeRows[1]) {
+        eyeIndices.add(v);
+        globe[rest[v].x < 0 ? 0 : 1].add(coordinateKey(rest[v]));
+      }
+    }
+    let connectedToFace = 0;
+    for (let i = 0; i < index.count; i += 3) {
+      const tri = [index.getX(i), index.getX(i+1), index.getX(i+2)];
+      const eyeCount = tri.filter(v => eyeIndices.has(v)).length;
+      if (!eyeCount) continue;
+      if (eyeCount !== 3 || tri.some(v => (rest[v].x < 0) !== (rest[tri[0]].x < 0))) {
+        connectedToFace++;
+        continue;
+      }
+      const table = edgesByGlobe[rest[tri[0]].x < 0 ? 0 : 1];
+      for (let k = 0; k < 3; k++) {
+        const edge = [coordinateKey(rest[tri[k]]), coordinateKey(rest[tri[(k+1)%3]])].sort().join("|");
+        table.set(edge, (table.get(edge) ?? 0) + 1);
+      }
+    }
+    const eyeGeometry = { vertices: globe.map(part => part.size), connectedToFace,
+      openEdges: edgesByGlobe.map(table => [...table.values()].filter(use => use !== 2).length),
+      unbound: [...eyeIndices].filter(v => !rigidIndices.has(v)).length };
     const InWaist = p => Math.abs(p.x) < .29 && p.y > .77 && p.y < 1.21;
     const seen = new Set(), edges = [], vertexIds = new Set();
     for (let i = 0; i < index.count; i += 3) for (let j = 0; j < 3; j++) {
@@ -76,10 +109,14 @@ try {
       return image && [image.width, image.height];
     });
     return { material: mesh.material.name, bones: mesh.skeleton.bones.length, vertices: weights.count,
-      rigidHeadVertices: rigid.length, waistEdges: edges.length, waistSeams: seams.length, textures };
-  });
+      rigidHeadVertices: rigid.length, waistEdges: edges.length, waistSeams: seams.length, textures, eyeGeometry };
+  }, eyeAtlas);
   assert.match(info.material, /Donggua/);
   assert.equal(info.bones, 65);
+  assert.equal(info.eyeGeometry.connectedToFace, 0, "globe topology is separate from eyelids and the opposite eye");
+  assert.equal(info.eyeGeometry.unbound, 0, "both globes are rigidly bound to Head");
+  assert.deepEqual(info.eyeGeometry.openEdges, [0, 0], "both eyeballs are closed surfaces");
+  assert.ok(info.eyeGeometry.vertices.every(count => count > 300), "both eyeballs have curved geometry");
   // The native skin blends the lower face into Neck. The shared static test
   // verifies that every upper-head vertex has full Head influence.
   assert.ok(info.rigidHeadVertices > 1000);
