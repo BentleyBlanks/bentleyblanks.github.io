@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "built": "2026-11-03",
- "script": "_import/Script_BuildXBotRigCharacter.mjs",
+ "built": "2026-12-02",
+ "script": "_import/Script_BakeHeYoutian.py",
  "source": {
   "file": "HeYoutian_Merged_V1_Bones_NeckFix.glb",
   "bytes": 43510656,
@@ -10,13 +10,13 @@
  },
  "output": {
   "file": "Model/Character/Model_HeYoutian.glb",
-  "bytes": 9891108,
-  "sha256": "6921bd9fd402470bfdccaa317b7d1a7af2d4d6c4fefac9b2f8d237fc7dcca780"
+  "bytes": 12501740,
+  "sha256": "e5deb6e7a10c830a1f72667a620584d3f013656dac16ca63ac9c6d00aa17bc65"
  },
  "scale": 1.826299,
  "crownM": 1.8263,
- "triangles": 54365,
- "vertices": 48700,
+ "triangles": 59873,
+ "vertices": 52636,
  "sourceVertices": 156273,
  "bones": 65,
  "addedEndBones": [],
@@ -38,24 +38,68 @@
    "role": "baseColor",
    "width": 4096,
    "height": 4096,
-   "sourceBytes": 16214545,
-   "bytes": 2831058
+   "bytes": 4059448
   },
   {
    "index": 1,
    "role": "metallicRoughness",
    "width": 4096,
    "height": 4096,
-   "sourceBytes": 4794268,
-   "bytes": 1593308
+   "bytes": 1583180
   },
   {
    "index": 2,
    "role": "normal",
    "width": 4096,
    "height": 4096,
-   "sourceBytes": 13066601,
-   "bytes": 2257188
+   "bytes": 3378796
   }
- ]
+ ],
+ "referencePass": {
+  "design": "Original V6 turnaround and original parts (He Youtian)",
+  "bindRevision": "6e0ff44db7d82ef1292aae83842eff6b29437caf",
+  "bindSha256": "6921bd9fd402470bfdccaa317b7d1a7af2d4d6c4fefac9b2f8d237fc7dcca780",
+  "donorVertexWeightsPreserved": 48700,
+  "facialTopology": {
+   "regions": [
+    "LeftEye",
+    "RightEye",
+    "Mouth"
+   ],
+   "removedFacesAddedFacesAddedVertices": [
+    [
+     605,
+     2189,
+     1119
+    ],
+    [
+     600,
+     2186,
+     1119
+    ],
+    [
+     755,
+     2193,
+     1131
+    ]
+   ],
+   "newNasalVertices": 567
+  },
+  "neckPatchPositionsUnchanged": true,
+  "maxSculptDisplacementMeters": 0.008823,
+  "relativeMouthDepth": {
+   "file": "Depth_HeYoutianMouth_Imagegen.png",
+   "provider": "OpenAI built-in imagegen",
+   "sha256": "c35c9231096b57c3d957e737dec219c0f5f5a90c37f4278e1ab664c979aae795"
+  },
+  "faceReference": {
+   "file": "Ref_HeYoutian_HeadBald_2K_V1.png",
+   "sha256": "db6c82a7a7c9ed99f6103b67395ca789b61b875ea4e41dda3085594a9739bbe9"
+  },
+  "materialSample": {
+   "file": "Texture_HeYoutianCottonTwill_Imagegen.png",
+   "provider": "OpenAI built-in imagegen (tier 1)",
+   "sha256": "7e93d3cc1f30322125d2ee00751416220165b39ca8247fbbcffbcfd63fbf04dd"
+  }
+ }
 }

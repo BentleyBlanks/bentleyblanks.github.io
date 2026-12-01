@@ -2088,7 +2088,7 @@
     {
       "id": "TengxianNra02",
       "facialUrl": "./Model/Character/Model_HeYoutianFacial.glb",
-      "facialVersion": "0ee09744941adf13",
+      "facialVersion": "768de227864e8466",
       "facialCast": [
         "yaowa",
         "heyoutian",
@@ -2108,10 +2108,10 @@
       "source": "Model_HeYoutian.glb",
       "animationSource": "TengxianHumanoidV1",
       "animationSourceModel": "TengxianNra02",
-      "vertices": 48700,
-      "triangles": 54365,
+      "vertices": 52636,
+      "triangles": 59873,
       "limitedWeightVertices": 0,
-      "bytes": 3612504,
+      "bytes": 3834480,
       "boneRoles": {
         "head": "Bip001 Head",
         "neck": "Bip001 Neck",
@@ -2618,9 +2618,9 @@
       "skeleton": "TengxianHumanoidV1",
       "motionSourceSha256": "d6b7b88112afd64e0f41a7bbcf8746a24b5919288ef76c36f345bc367ab666de",
       "scaleHeight": 1.817118,
-      "version": "21ef08a49b606b8c",
+      "version": "b80f71dff1658cf1",
       "appearance": "HeYoutian",
-      "appearanceSha256": "6921bd9fd402470bfdccaa317b7d1a7af2d4d6c4fefac9b2f8d237fc7dcca780",
+      "appearanceSha256": "e5deb6e7a10c830a1f72667a620584d3f013656dac16ca63ac9c6d00aa17bc65",
       "infantryVersion": "dc9f1692876638b8",
       "infantryUrl": "./Model/Character/Animation_TengxianNra02Infantry.glb"
     },

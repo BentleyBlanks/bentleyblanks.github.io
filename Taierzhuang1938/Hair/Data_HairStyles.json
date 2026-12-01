@@ -1018,7 +1018,17 @@
   {
    "id": "Game_HeYoutian",
    "hairRootFit": "headSurface",
+   "faceSeedM": [0.0002, 1.661, 0.132],
    "capFringe": true,
+   "napeLift": 0.0045,
+   "hairOverrides": {"referenceScalpTint": false},
+   "capRimM": {
+    "centerX": 0.002,
+    "centerZ": -0.009,
+    "heights": [[0, 1.764], [30, 1.748], [47, 1.736], [65, 1.732], [80, 1.718], [100, 1.701], [120, 1.685], [140, 1.671], [160, 1.662], [180, 1.660]],
+    "earClearance": {"innerX": 0.075, "frontZ": 0.023, "backZ": -0.059, "topY": 1.706},
+    "maxLength": 0.011
+   },
    "model": "Model/Character/Model_HeYoutian.glb",
    "head": "HeYoutian",
    "labHead": "HeYoutian",
