@@ -4,7 +4,7 @@
   "character": "nier",
   "model": {
     "file": "Model/Character/Model_Nier.glb",
-    "sha256": "d5947eae49624bc4e822f81f3dd6ff82cebfbefa2d92cbcc15d68d0bad58f5a6"
+    "sha256": "229640a59020fd1201fdf377704e784431b162ef8ad45f6189d2a4686b5e2081"
   },
   "clips": [
     {
@@ -14,13 +14,13 @@
       },
       "output": {
         "file": "Animation/Nier/Animation_Nier_KneelingIdle_V1.glb",
-        "sha256": "c8f238608b49d41fb53d865b777b5e58f12991e45ac6fa7a3f654da2f1f58ed4"
+        "sha256": "7f093a7ab9c6e3b8d77d6a976218cc4f97b5c18d27b62b76ae2087ddf0dee319"
       },
       "frames": 259,
       "duration": 4.300000190734863,
-      "minBefore": -0.018127034094805542,
+      "minBefore": -0.01748916038950276,
       "minAfter": 0.0019999999999999983,
-      "maxLiftM": 0.02012703409480554
+      "maxLiftM": 0.019489160389502762
     },
     {
       "source": {
@@ -59,13 +59,13 @@
       },
       "output": {
         "file": "Animation/Nier/Animation_Nier_SittingIdle_V2.glb",
-        "sha256": "5d685e7afde359ec429671546fe36661683ac3bf86819e8d696a45cec9b6161c"
+        "sha256": "95f3dac44a3d1614119cf9ed02b815e9f5ad44c8608f33905ce34c316ca95cda"
       },
       "frames": 655,
       "duration": 10.899999618530273,
-      "minBefore": -0.06330713993572443,
+      "minBefore": -0.06377481143395783,
       "minAfter": 0.0020000000000000018,
-      "maxLiftM": 0.06530713993572443
+      "maxLiftM": 0.06577481143395783
     }
   ]
 }

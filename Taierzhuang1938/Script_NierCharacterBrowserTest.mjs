@@ -65,6 +65,7 @@ try {
       physicalMaterial: mesh.material.isMeshPhysicalMaterial, specularIntensity: mesh.material.specularIntensity,
       roughness: mesh.material.roughness, metalness: mesh.material.metalness,
       roughnessMap: !!mesh.material.roughnessMap, normalMap: !!mesh.material.normalMap,
+      facialSpecularMap: mesh.material.specularIntensityMap?.source === mesh.material.roughnessMap?.source,
       restHeightM: bounds.max.y - bounds.min.y, bounds: { min: bounds.min.toArray(), max: bounds.max.toArray() } };
   });
   assert.match(info.material, /Nier/);
@@ -74,6 +75,7 @@ try {
   assert.equal(info.roughness, 1);
   assert.equal(info.metalness, 0);
   assert.ok(info.roughnessMap && info.normalMap, "V4 roughness and micro-normal maps are loaded");
+  assert.ok(info.facialSpecularMap, "Nier uses the roughness atlas alpha for local eye and lip highlights");
   assert.ok(info.faceVertices > 3000);
   assert.ok(Math.abs(info.restHeightM - XBOT_CHARACTERS.nier.heightM) < .0002);
   for (const file of clips) {

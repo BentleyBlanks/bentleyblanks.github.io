@@ -460,6 +460,13 @@ function PoissonRoots(sampler, rng, spacing, Weight, maxCount = 20000) {
 
 // ---------------------------------------------------------------------------------------------------------------
 // 梳向（头皮切面上的方向）
+function FaceLockWeight(frame, p) {
+  const phi = frame.Phi(p), ear = frame.earMask?.marks || frame.m.ear;
+  const temple = Smooth(32, 53, phi) * (1 - Smooth(94, 121, phi));
+  const band = 1 - Smooth(ear.yMax + .021, ear.yMax + .069, p[1]);
+  return temple * band;
+}
+
 function CombDir(style, frame, p, n) {
   const c = style.comb, m = frame.m;
   if (c.type === 'tied') {
@@ -468,7 +475,15 @@ function CombDir(style, frame, p, n) {
     const pulled = Norm(Project(Sub(tie, p), n));
     const fringe = Norm(Project([Math.sign(p[0] - frame.centerX) * .12, -.9, -.3], n));
     const front = (1 - Smooth(25, 55, frame.Phi(p))) * Smooth(frame.gl + .1 * frame.T, frame.gl + .45 * frame.T, p[1]);
-    return Norm(Add(Scale(pulled, 1 - front * .8), Scale(fringe, front * .8)));
+    const sweep = Add(Scale(pulled, 1 - front * .8), Scale(fringe, front * .8));
+    if (!c.faceLocks) return Norm(sweep);
+    const lock = FaceLockWeight(frame, p);
+    const side = Math.sign(p[0] - frame.centerX);
+    const fall = Norm(Project([side * .30, -1, -.24], n));
+    const part = c.partX || 0;
+    const fringeWeight = (c.fringeBreak || 0) * front;
+    const separate = Norm(Project([Math.sign(p[0]-part)*.48,-.91,-.37],n));
+    return Norm(Add(Add(Scale(sweep,1-lock*.87),Scale(fall,lock*.87)),Scale(separate,fringeWeight)));
   }
   if (c.type === 'bob') {
     const side = p[0] >= c.partX ? 1 : -1;
@@ -857,6 +872,10 @@ function BuildHair(groomId, style, frame, mesh, sdf, sampler, tiles, exclude = n
       const hem = Clamp((p[1]-frame.men-c.hemOffset-.006*corners)*1.05 + r.top*c.crownTravel, c.hemMinLength, L.top);
       return Mix(hem, fringe, front);
     }
+    if (style.comb.faceLocks) {
+      const phase = 2 * Math.PI * Math.sin(frame.Phi(p) * .105 + p[1] * 45);
+      length += style.comb.faceLocks * FaceLockWeight(frame,p) * (.59 + .41 * Math.cos(phase));
+    }
     return length;
   };
   const LiftAt = (p) => { const r = frame.Regions(p), l = style.lift; return Mix(Mix(l.side, l.back, r.back), l.top, r.top); };
@@ -870,6 +889,20 @@ function BuildHair(groomId, style, frame, mesh, sdf, sampler, tiles, exclude = n
     const len = LengthAt(r.p) * Mix(0.45, 1, r.w);
     const pts = bunCenter ? GrowBunGuide(r.p, r.n, bunCenter, len, K, sdf)
       : GrowGuide(r.p, r.n, comb, len, K, { lift: LiftAt(r.p), stiffness: style.stiffness, gravity: style.gravity, volume: style.volume }, sdf, rng);
+    if (style.comb.fringeDrop) {
+      const [x, y] = r.p, phi = frame.Phi(r.p);
+      const face = (1-Smooth(32,62,phi)) * (1-Smooth(frame.top-.029,frame.top-.013,y));
+      const bunch = .20+.80*Smooth(-.64,.76,Math.sin(x*258+y*43)+.24*Math.cos(x*421));
+      const side = FaceLockWeight(frame,r.p);
+      for (let k = 1; k < K; k++) {
+        const t = k/(K-1), fall = Smooth(.25,1,t);
+        const roomToBrow = Smooth(frame.gl+.006,frame.gl+.050,pts[k][1]);
+        pts[k][1] -= style.comb.fringeDrop*face*bunch*fall*roomToBrow;
+        pts[k][0] += side*.005*fall*Math.sin(t*6.4+phi*.29+y*40);
+        pts[k][2] -= .004*face*fall;
+        sdf.PushOut(pts[k],.00065);
+      }
+    }
     if (style.comb.tipTuck) for (let k = 1; k < K; k++) {
       pts[k][0] -= Math.sign(pts[k][0]-frame.centerX) * style.comb.tipTuck * Smooth(.5, 1, k/(K-1));
       sdf.PushOut(pts[k], .0005);
@@ -1074,21 +1107,28 @@ function BuildBraid(frame, cfg) {
   const startY = ear.yMax - cfg.startBelowEar;
   const startZ = frame.m.skullBack + cfg.backOffset;
   const CenterAt = t => [frame.centerX + cfg.sway * Math.sin(Math.PI * t), startY - cfg.length * t,
-    startZ + cfg.backTravel * Math.pow(t, 1.2)];
+    startZ + cfg.backTravel * Math.pow(t, 1.2) - (cfg.rootSeat || 0) * (1-Smooth(0,.16,t))];
   const segments = cfg.segments ?? 96, sides = cfg.sides ?? 8;
   const out = {pos:[], nrm:[], tan:[], data:[], idx:[], progress:[]};
   out.anchors = [0, .2, .5, 1].map(CenterAt); // pure Head, Neck, Spine2 and Spine1 rings in BindBraidSkin
+  const StrandAt = (strand,t) => {
+    const phase = Math.PI * 2 * (cfg.turns * t + strand / 3);
+    const tail = 1 - (cfg.tailTaper || 0) * Smooth(.78, 1, t);
+    const orbit = cfg.orbit * Smooth(0, .12, t) * (1 - .38 * t) * tail;
+    const [x,y,z] = CenterAt(t);
+    return [x + orbit * Math.cos(phase) * (cfg.widthScale ?? 1),y,z + orbit * Math.sin(phase) * .72];
+  };
   for (let strand = 0; strand < 3; strand++) {
     const base = out.pos.length / 3;
     for (let step = 0; step <= segments; step++) {
       const t = step / segments;
-      const phase = Math.PI * 2 * (cfg.turns * t + strand / 3);
-      const orbit = cfg.orbit * Smooth(0, .12, t) * (1 - .38 * t);
-      const radius = cfg.radius * (1 - .58 * t);
-      const [cx, y, cz] = CenterAt(t);
+      const tail = 1 - (cfg.tailTaper || 0) * Smooth(.78, 1, t);
+      const radius = cfg.radius * (1 - .58 * t) * tail;
       const width = cfg.widthScale ?? 1;
-      const x = cx + orbit * Math.cos(phase) * width, z = cz + orbit * Math.sin(phase) * .72;
-      const tangent = Norm([cfg.sway * Math.PI * Math.cos(Math.PI * t), -cfg.length, cfg.backTravel * 1.2 * Math.pow(Math.max(t, .001), .2)]);
+      const [x,y,z] = StrandAt(strand,t);
+      const tangent = cfg.wrapped
+        ? Norm(Sub(StrandAt(strand,Math.min(1,t+.004)),StrandAt(strand,Math.max(0,t-.004))))
+        : Norm([cfg.sway * Math.PI * Math.cos(Math.PI * t), -cfg.length, cfg.backTravel * 1.2 * Math.pow(Math.max(t, .001), .2)]);
       for (let side = 0; side < sides; side++) {
         const angle = Math.PI * 2 * side / sides, nx = Math.cos(angle), nz = Math.sin(angle);
         out.pos.push(x + nx * radius * width, y, z + nz * radius);
@@ -1714,7 +1754,8 @@ async function BuildGroom(entry, tiles) {
   if (reference) header.reference = {look: entry.referenceLook, source: reference.source, sha256: reference.sha256, version: REFERENCE_DATA.version,
     recipeSha256: createHash('sha256').update(JSON.stringify(reference)).digest('hex')};
   if (entry.hair) {
-    const style = DeepMerge(DeepMerge(STYLES.hair[entry.hair], entry.hairOverrides), reference?.hair);
+    const personalStyle = DeepMerge(DeepMerge(STYLES.hair[entry.hair], entry.hairOverrides), reference?.hair);
+    const style = DeepMerge(personalStyle, entry.gameHairOverrides);
     if (entry.capRimM) {
       style.length = Object.fromEntries(Object.entries(style.length).map(([region, length]) => [region, Math.min(length, entry.capRimM.maxLength)]));
     }
@@ -1774,6 +1815,7 @@ async function BuildGroom(entry, tiles) {
       scalp: { triangles: h.scalp.idx.length / 3, tint: style.scalpTint ?? { Short: 0.8, Medium: 0.6, Long: 0.55 }[style.family] ?? 0.6,
         ...(style.scalpTone != null ? { tone: style.scalpTone } : {}) },
       ...(braid ? { braid: { triangles: braid.idx.length / 3, length: style.braid.length, color: style.braid.color || style.color,
+        ...(style.braid.wrapped ? { wrapped: true } : {}),
         ...(braidSkin ? { skinning: braidSkin, anchors: braid.anchors } : {}) } } : {}),
       ...(bun ? { bun: { triangles: bun.idx.length / 3 } } : {}),
       ...(style.drapeOverEar ? { drapeOverEar: true } : {}),

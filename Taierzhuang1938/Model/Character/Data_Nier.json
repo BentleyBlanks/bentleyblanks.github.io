@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "built": "2026-11-17",
-  "script": "_import/Script_BuildNier.mjs",
+  "built": "2026-12-02",
+  "script": "_import/Script_BuildNierWeathered.py",
   "source": {
     "file": "Model_NierDirty_Merged_V4_Bones.glb",
     "bytes": 36496356,
@@ -10,13 +10,13 @@
   },
   "output": {
     "file": "Model/Character/Model_Nier.glb",
-    "bytes": 8887768,
-    "sha256": "d5947eae49624bc4e822f81f3dd6ff82cebfbefa2d92cbcc15d68d0bad58f5a6"
+    "bytes": 9084412,
+    "sha256": "229640a59020fd1201fdf377704e784431b162ef8ad45f6189d2a4686b5e2081"
   },
   "scale": 1.28873,
   "crownM": 1.2887294292449951,
-  "triangles": 39790,
-  "vertices": 33374,
+  "triangles": 56670,
+  "vertices": 41979,
   "sourceVertices": 33374,
   "bones": 65,
   "addedEndBones": [
@@ -50,24 +50,24 @@
       "role": "baseColor",
       "width": 4096,
       "height": 4096,
-      "sourceBytes": 15978378,
-      "bytes": 2746580
+      "sourceBytes": 15379746,
+      "bytes": 4044704
     },
     {
       "index": 1,
       "role": "metallicRoughness",
       "width": 4096,
       "height": 4096,
-      "sourceBytes": 3605486,
-      "bytes": 1349908
+      "sourceBytes": 2285533,
+      "bytes": 1269480
     },
     {
       "index": 2,
       "role": "normal",
       "width": 4096,
       "height": 4096,
-      "sourceBytes": 14538577,
-      "bytes": 2553476
+      "sourceBytes": 7590891,
+      "bytes": 882362
     }
   ],
   "headSkinRepair": {
@@ -218,7 +218,7 @@
     "skins": 1,
     "joints": 55
   },
-  "appearanceVersion": "Nier Dirty V4",
+  "appearanceVersion": "Nier Weathered V7 / V2",
   "material": {
     "name": "M_Nier",
     "specularFactor": 0.5,
@@ -227,7 +227,7 @@
     "normalMap": 2
   },
   "reconstructionScope": [
-    "妮儿的脸型、脏旧棉衣、补丁裤和布鞋来自用户确认的 Dirty V4 合并件，属于本作创作外观。",
+    "妮儿的儿童脸型，旧棉衣、补丁裤与布鞋按 Weathered V7 三视图和 Weathered V2 拆件调整，属于本作创作外观。",
     "人物骨架、蒙皮与动作适配属于游戏表现。"
   ],
   "historicalReferences": [],
@@ -235,5 +235,76 @@
     "sourceForward": "+Z",
     "actorForward": "-Z",
     "evidence": "Script_ModelFacingTest.mjs"
+  },
+  "referenceFit": {
+    "baselineRevision": "6e0ff44db7d82ef1292aae83842eff6b29437caf",
+    "baselineSha256": "d5947eae49624bc4e822f81f3dd6ff82cebfbefa2d92cbcc15d68d0bad58f5a6",
+    "references": [
+      {
+        "file": "三视图/风尘与战损/Character_Nier_Front_2K_3x4_Weathered_V7.png",
+        "sha256": "9b13065db5c3afa6ba5431a11638125c840704ce0b406eed8d7e45e97562d907"
+      },
+      {
+        "file": "三视图/风尘与战损/Character_Nier_Side_2K_3x4_Weathered_V7.png",
+        "sha256": "5e66f1b014b3c0fbebc39ebfb038a0deeb5d065f3fe7cd2f70fb27d406fe2c57"
+      },
+      {
+        "file": "三视图/风尘与战损/Character_Nier_Back_2K_3x4_Weathered_V7.png",
+        "sha256": "6238101a3e197922dc1276a030f8f3d7cc98a74aa906b72e3a794a5dc685284f"
+      },
+      {
+        "file": "拆件图/风尘与战损/Ref_Nier_Body_2K_Weathered_V2.png",
+        "sha256": "0bc9f996503406fcb62c6f86d044e66759464dc5aa32e10c6001895d38a1f84b"
+      },
+      {
+        "file": "拆件图/风尘与战损/Ref_Nier_HeadBald_2K_Weathered_V2.png",
+        "sha256": "e6da526fc2b31402d5a672606a9fbd9e8975cec476d19451d50d82a5ec7bff76"
+      },
+      {
+        "file": "拆件图/风尘与战损/Ref_Nier_LeftFoot_1K_Weathered_V2.png",
+        "sha256": "3e36c26fb4e74c7e86362530e40e19e889b5e33176abcf79cd81db68a8f7334e"
+      },
+      {
+        "file": "拆件图/风尘与战损/Ref_Nier_LeftHand_1K_Weathered_V2.png",
+        "sha256": "3a12937266a9715593e4ff6a49d93299f3e1e24ebdf45034c22441b6c5a1bb2f"
+      }
+    ],
+    "maxTravelMm": {
+      "clothing": 24.722,
+      "head": 11.892,
+      "leftHand": 0.0,
+      "rightHand": 0.0,
+      "leftFoot": 0.0,
+      "rightFoot": 0.0
+    },
+    "clothingWeightVertices": {
+      "waist": 222,
+      "collar": 1135
+    },
+    "facialTopology": {
+      "newVertices": 9283,
+      "closedEyeballTriangles": [
+        6202,
+        6142
+      ],
+      "upperLipTriangles": 977,
+      "lowerLipTriangles": 976
+    },
+    "sideProfile": {
+      "before": {
+        "meanMm": 6.213,
+        "p95Mm": 12.38,
+        "maxMm": 14.149
+      },
+      "after": {
+        "meanMm": 0.081,
+        "p95Mm": 0.253,
+        "maxMm": 0.55
+      }
+    },
+    "cottonSwatch": {
+      "file": "Texture_NierCottonSwatch.png",
+      "sha256": "be53e205ffe4858082841217094997a15947adb97ea29f8d85a173ad6f8187c5"
+    }
   }
 }

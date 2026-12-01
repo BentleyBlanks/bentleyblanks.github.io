@@ -1174,6 +1174,27 @@
    "head": "Nier",
    "labHead": "Nier",
    "hair": "LongStraight",
+   "gameHairOverrides": {
+    "length": { "top": 0.087, "front": 0.069, "side": 0.055, "back": 0.079 },
+    "lengthJitter": 0.38,
+    "lift": { "top": 0.24, "side": 0.13, "back": 0.16 },
+    "hairline": { "front": 0.39, "nape": 0.024, "band": 0.006 },
+    "comb": { "tieDrop": 0.018, "partX": 0.008, "fringeBreak": 0.17, "fringeDrop": 0.024, "faceLocks": 0.061 },
+    "gravity": 0.30,
+    "clump": 0.29,
+    "frizz": 0.28,
+    "volume": 0.0044,
+    "cards": { "width": 0.0074, "spacing": 0.0062 },
+    "rootCapClearance": 0.0050,
+    "drapeOverEar": true,
+    "color": { "melanin": 0.84, "redness": 0.13 },
+    "braid": {
+     "startBelowEar": 0.011, "backOffset": 0.020, "rootSeat": 0.012,
+     "length": 0.304, "backTravel": 0.048, "sway": 0.008,
+     "orbit": 0.0080, "radius": 0.0076, "widthScale": 1.35, "tailTaper": 0.74, "wrapped": true,
+     "color": { "melanin": 0.81, "redness": 0.11 }
+    }
+   },
    "beard": null,
    "label": "妮儿（游戏挂接）",
    "referenceLook": "Nier"

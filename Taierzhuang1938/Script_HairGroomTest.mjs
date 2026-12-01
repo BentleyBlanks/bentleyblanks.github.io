@@ -275,6 +275,7 @@ for (const g of manifest.grooms) {
       if (pos && idx) CheckIndex(`${g.id} ${part}`, idx, pos.length / 3);
     }
     const braid = references.looks[entry.referenceLook]?.hair?.braid;
+    const braidLength = entry.gameHairOverrides?.braid?.length ?? braid?.length;
     const bun = references.looks[entry.referenceLook]?.hair?.bun;
     Check(!!H.bun === !!bun, `${g.id}：低发髻与本人三视图配方一致`);
     if (bun) {
@@ -286,7 +287,7 @@ for (const g of manifest.grooms) {
     Check(!!H.braid === !!braid, `${g.id}：长辫与本人三视图配方一致`);
     if (braid) {
       const pos = sec('hairBraidPos'), idx = sec('hairBraidIndex');
-      Check(!!pos && !!idx && H.braid.triangles === idx.length / 3 && H.braid.length === braid.length
+      Check(!!pos && !!idx && H.braid.triangles === idx.length / 3 && H.braid.length === braidLength
         && header.sections.hairBraidPos.quant.min[1] < heads[entry.head].ear.yMin - .1,
         `${g.id}：长辫几何和长度已烘焙`);
       if (pos && idx) CheckIndex(`${g.id} hairBraid`, idx, pos.length / 3);

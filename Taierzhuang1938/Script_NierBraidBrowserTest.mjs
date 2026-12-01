@@ -19,7 +19,8 @@ page.on('response', response => { if (response.status() >= 400) failedRequests.p
 const clips = [
   'Animation_Mixamo_NeutralIdle_V1.glb', 'Animation_Mixamo_LookingAround_V2.glb',
   'Animation_Mixamo_Walking_V21.glb', 'Animation_Mixamo_UnarmedRunForward_V1.glb',
-  'Animation_Mixamo_SittingIdle_V2.glb',
+  'Animation_Mixamo_SittingIdle_V2.glb', 'Animation_Mixamo_KneelingIdle_V1.glb',
+  'Animation_Mixamo_CrouchWalking_V1.glb', 'Animation_Mixamo_KneelingInspecting_V1.glb',
 ];
 try {
   await page.goto(`${base}/Taierzhuang1938/AdvancedTools/Tool_MixamoAnimationPreview.html?who=nier`, { waitUntil: 'load', timeout: 180000 });

@@ -1,4 +1,44 @@
-# 妮儿 Dirty V4 游戏接入
+# 妮儿游戏模型
+
+## 2026-12-02 风尘与战损对标
+
+对照使用妮儿本人的 Weathered V7 正、侧、背三视图和 Weathered V2 头、手、脚、衣身拆件。改前运行时基线为 Pages 提交 `6e0ff44db` 实际加载的 `Model_Nier_Publishc97ac02cdab6bc4f98ce7e8a.glb`，发型同服取得。基线发布版与该提交的 Git 源版网格、骨架及蒙皮一致。
+
+裤口下移约 24 毫米，棉衣下摆随原轮廓略微放低，侧缘和衣褶修顺。分别校准双眼、唇线和鼻孔的近景投影，在网格上塑造眼睑、唇峰和鼻翼，在粗糙度与法线上表现眼球、下眼睑、唇纹和鼻孔边缘。身高仍为 1.288729 米，手脚保持原有尺寸。按实尺度烘焙棉布样片的经纬，制作补丁针脚、撕口纤维、皮肤灰土和布鞋磨损。运行时仍为一张网格、一个物理材质、65 骨。发布时底色和法线保留 4096²，粗糙度为 2048²，三张图均按 BC7 KTX2 编码。
+
+额边碎发和两鬓散发沿 V7 重梳。长辫从约 20 厘米增至约 28 厘米，每束使用编股方向受光，继续沿头、颈、上背和下背蒙皮。领口权重逐渐转向颈与上背，腰部在后衣片中线改善从骨盆到脊柱的过渡。妮儿专用贴地轨重新按模型求解。
+
+眼口采用专门的面部拓扑。两只封闭眼球有曲面角膜区、虹膜环和瞳孔环，分别嵌在上下眼睑后方。上、下唇分别建面，在闭合口裂汇合。V2 正面拆件确定眼角、睑缘、唇峰及嘴角，侧视参考和原头模约束前后深度。源工程保留原始绑定网格、修形笼以及最终蒙皮网格。眼球和嘴唇的反光强度取自粗糙度贴图的 Alpha 通道。
+
+侧脸沿 V7 全身三视图的原始像素坐标配准，采用拼接工程的 0.92 毫米／像素比例和第 1744 行地面基准。根据可见眉骨、鼻梁、鼻底、唇缘和颏点拟合深度，沿下颌底部另取截面校正颏颈转折。冠顶、颈根和身体保留原尺寸。V2 的眼口纹理随重建表面移动，V7 的可见面颊、耳部颜色平滑接入。前额被碎发遮住的部分采用平滑过渡。
+
+### 重建现行资产
+
+从提交 `6e0ff44db` 取出 `Taierzhuang1938/Model/Character/Model_Nier.glb` 作为基线。项目的尺寸、绑定、参考图和棉布样片 SHA-256 记录于 [Data_Nier.json](../Model/Character/Data_Nier.json)。Blender 源工程为 `C:/Users/Bentl/OneDrive/AI/Models/Blender/Taierzhuang1938/Nier/ReferenceMatch20261201/Scene_NierWeathered.blend`，棉布样片及提示词在同目录的 `Inputs/`。需要 Blender、Node.js，以及 Python 的 NumPy、SciPy、Pillow、OpenCV。
+
+```powershell
+$source = 'C:/Users/Bentl/OneDrive/AI/Models/Blender/Taierzhuang1938/Nier/ReferenceMatch20261201'
+$refs = 'C:/Users/Bentl/OneDrive/Sync/饮河/FPS/角色/Tripo/08_妮儿'
+node scripts/Script_BlenderMcp.mjs start "$source/Scene_NierWeathered.blend" --task NierReference
+$sculpt = (Resolve-Path Taierzhuang1938/_blender/Nier/Script_SculptNierWeathered.py).Path.Replace('\','/')
+node scripts/Script_BlenderMcp.mjs exec --code "import runpy; from pathlib import Path; runpy.run_path(r'$sculpt')['Prepare'](Path(r'$source/Baseline/Model_Nier.glb'), Path(r'$source/Bake'))"
+$features = (Resolve-Path Taierzhuang1938/_blender/Nier/Script_ModelNierFeatures.py).Path.Replace('\','/')
+node scripts/Script_BlenderMcp.mjs exec --code "import runpy; runpy.run_path(r'$features')['Rebuild'](r'$source/Bake')"
+$calibrate = (Resolve-Path Taierzhuang1938/_blender/Nier/Script_CalibrateNierPortrait.py).Path.Replace('\','/')
+node scripts/Script_BlenderMcp.mjs exec --code "import runpy; runpy.run_path(r'$calibrate')['Capture'](r'$source/Bake')"
+python Taierzhuang1938/_import/Script_BuildNierWeathered.py "$source/Baseline/Model_Nier.glb" "$source/Bake" $refs
+node scripts/Script_BlenderMcp.mjs exec --code "import bpy,runpy; from pathlib import Path; runpy.run_path(r'$sculpt')['AttachAtlases'](bpy.data.objects['Nier'],Path(r'$source/Bake')); bpy.ops.wm.save_mainfile(compress=True)"
+node Taierzhuang1938/_import/Script_BakeNierContacts.mjs
+node Taierzhuang1938/_import/Script_HairGroomBuild.mjs Game_Nier
+node Taierzhuang1938/Script_TestRunner.mjs --only=XBotCharactersTest,NierCharacterBrowserTest,NierBraidBrowserTest,NierEncounterBrowserTest,HairGroomTest --fail-fast
+node scripts/Script_BlenderMcp.mjs stop
+```
+
+### 动作验收
+
+现行动作包括空手待机、环顾、行走、跑步、跪姿、蹲行、跪地检查、坐姿。角色浏览器检查逐组采样 33 帧，并单独核对左右转头；长辫检查同八组的 24 个姿势，另以 30、60、120 FPS 比较发辫起停、转向和回落。第一关正式遭遇入口检查实际模型与材质。制作资料和同机位对照留在上述源工程目录的 `QA/`。
+
+## 历史版本 Dirty V4 游戏接入
 
 采用用户在 `08_妮儿/Dirty` 下载的 `Model_NierDirty_Merged_V4_Bones.glb`，源文件 SHA-256 为 `0a1f7cdd844c8c78d38f807b183a244727ff3b2ebbbbc000e906e7c0b9c121fb`。输入包含55根 Mixamo 关节，Tripo 将模型高度归一化到1米。输入的三张4K PNG与已验收静态V4逐字节一致，`KHR_materials_specular` 的0.5高光系数也完整保留。
 
@@ -38,7 +78,7 @@ V4材质通过标准物理材质加载，颜色、粗糙度与微表面法线均
 
 正常遭遇试玩已检查04a模型加载及08g离车后的真实显示，`NierEncounterBrowserTest` 验证实际妮儿为33,374顶点、39,790三角面、65骨，身高1.288729米、世界缩放1、物理材质高光0.5，并核对粗糙度、法线贴图及高画质着色程序链接。
 
-## 重建
+## 重建历史版本
 
 ~~~powershell
 node Taierzhuang1938/_import/Script_BuildNier.mjs

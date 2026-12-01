@@ -909,11 +909,11 @@
    "label": "妮儿（游戏挂接）",
    "model": "Model/Character/Model_Nier.glb",
    "file": "Grooms/Groom_Game_Nier.bin",
-   "bytes": 2171469,
+   "bytes": 2336843,
    "strands": 60000,
-   "guides": 1930,
-   "cardTriangles": 75378,
-   "shellTriangles": 18619
+   "guides": 2064,
+   "cardTriangles": 87142,
+   "shellTriangles": 16197
   },
   {
    "id": "Game_TaniHisao",

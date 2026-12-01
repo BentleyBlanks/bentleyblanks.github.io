@@ -268,7 +268,8 @@ export class HairGroom {
       this.cardBaseAlpha = this.meshes.cards?.userData.hairUniforms.uAlphaScale.value;
       if (h.braidGeometry) {
         const braidLook = { ...h, render: { ...h.render, color: h.header.braid.color, roughness: .55, specular: .25, scatter: .25 } };
-        this.meshes.braid = this.Mesh(h.braidGeometry, MakeShellMaterials(braidLook, this.shared, lightRig, this.braidSkin?.uniforms), 'Braid');
+        this.meshes.braid = this.Mesh(h.braidGeometry,
+          MakeShellMaterials(braidLook, this.shared, lightRig, this.braidSkin?.uniforms, null, h.header.braid.wrapped === true), 'Braid');
       }
       if (h.bunGeometry) this.meshes.bun = this.Mesh(h.bunGeometry, MakeShellMaterials(h, this.shared, lightRig, null, null, true), 'Bun');
       if (h.scalpGeometry) this.meshes.scalp = this.Overlay(h.scalpGeometry, MakeScalpTintMaterial(h, referenceAtlases.get(atlas), lightRig, this.scalpSkin?.uniforms), 'ScalpTint', 1);
