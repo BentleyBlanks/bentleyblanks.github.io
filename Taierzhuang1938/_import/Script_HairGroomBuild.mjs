@@ -1502,7 +1502,8 @@ function FaceComponent(mesh, nose, weldScale = 1e6) {
 // classify roots in the model's rest frame, including its temple slope.
 function FitMeasuredCapRim(definition, toModel) {
   if (!definition) return null;
-  const { centerX, centerZ, heights, earClearance } = definition;
+  const { centerX, centerZ, heights, earClearance, templeFadeDegrees,
+    napeDepthM = .044, napeDepthEnd = 150 } = definition;
   return point => {
     const [x, y, z] = M4.Apply(toModel, point);
     const angle = Math.atan2(Math.abs(x - centerX), z - centerZ) * 180 / Math.PI;
@@ -1516,7 +1517,8 @@ function FitMeasuredCapRim(definition, toModel) {
       const depth = Smooth(backZ - .009, backZ + .003, z) * (1 - Smooth(frontZ - .006, frontZ + .012, z));
       clearance -= across * depth * (1 - Smooth(topY - .005, topY + .004, y));
     }
-    return { angle, gap: rim - y, clearance, limit: Mix(.033, .044, Smooth(115, 150, angle)) };
+    if (templeFadeDegrees) clearance *= Smooth(...templeFadeDegrees, angle);
+    return { angle, gap: rim - y, clearance, limit: Mix(.033, napeDepthM, Smooth(115, napeDepthEnd, angle)) };
   };
 }
 async function GameHeadAssets(def) {

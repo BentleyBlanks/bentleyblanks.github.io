@@ -1124,6 +1124,18 @@
   },
   {
    "id": "Game_LiuWencai",
+   "napeLift": 0.002,
+   "faceSeedM": [-0.003, 1.657, 0.119],
+   "capRimM": {
+    "centerX": 0.003,
+    "centerZ": 0.007,
+    "heights": [[0, 1.743], [24, 1.730], [43, 1.726], [64, 1.728], [84, 1.723], [104, 1.720], [125, 1.720], [145, 1.716], [164, 1.716], [180, 1.716]],
+    "earClearance": {"innerX": 0.068, "frontZ": 0.024, "backZ": -0.037, "topY": 1.704},
+    "templeFadeDegrees": [48, 74],
+    "napeDepthM": 0.071,
+    "napeDepthEnd": 176,
+    "maxLength": 0.009
+   },
    "hairRootFit": "headSurface",
    "capFringe": true,
    "model": "Model/Character/Model_LiuWencai.glb",

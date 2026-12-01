@@ -6,6 +6,8 @@
 // 所以 Script_XBotCharacters.mjs 的 ClipForCharacter 去掉 Hips 以外的位移轨、Hips 位移整条乘 hipsScale（胯高之比，转换脚本写在 Data_<名>.json）。
 // groom：头发胡子（docs/Data_HairSystem.md §7），_import/Script_HairGroomBuild.mjs 按这个模型出、挂在 Head 骨下（帽子罩住的发根已剔掉）。
 
+const LIU_WENCAI_REVISION = "battleworn-20261201";
+
 export const XBOT_CHARACTERS = Object.freeze({
   xbot: Object.freeze({ name: "X Bot", file: "./Animation/Mixamo/Model_MixamoXBot.glb", hipsScale: 1, ownMaterial: false }),
   // 日兵甲：Tripo 部件合并（角色\Tripo\14_日兵甲），用户在 Tripo 绑的骨；hipsScale 同 Model/Character/Data_JapaneseSoldierJia.json
@@ -52,14 +54,14 @@ export const XBOT_CHARACTERS = Object.freeze({
       "Animation_Mixamo_Dying_V3.glb": "./Animation/AzumaShiro/Animation_AzumaShiro_Dying_V3.glb",
       "Animation_Mixamo_SittingIdle_V2.glb": "./Animation/AzumaShiro/Animation_AzumaShiro_SittingIdle_V2.glb",
     }) }),
-  // 刘文财 Dirty V1：战损拼接版的用户绑骨件，转换为共用骨架。
-  liuWencai: Object.freeze({ name: "刘文财", file: "./Model/Character/Model_LiuWencai.glb", hipsScale: 0.9495, heightM: 1.83, ownMaterial: true,
+  // 刘文财：全身 Battleworn V1 与 HeadBald V2 对标，沿用初始身高和专属动作。
+  liuWencai: Object.freeze({ name: "刘文财", file: "./Model/Character/Model_LiuWencai.glb", modelRevision: LIU_WENCAI_REVISION, hipsScale: 0.9495, heightM: 1.83, ownMaterial: true,
     report: "./Model/Character/Data_LiuWencai.json", groom: "./Hair/Grooms/Groom_Game_LiuWencai.bin",
     clipOverrides: Object.freeze({
       "Animation_Mixamo_Crawling_V1.glb": "./Animation/LiuWencai/Animation_LiuWencai_Crawling.glb",
-      "Animation_Mixamo_ProneFiringRifle_V2.glb": "./Animation/LiuWencai/Animation_LiuWencai_ProneFiringRifle.glb",
+      "Animation_Mixamo_ProneFiringRifle_V2.glb": "./Animation/LiuWencai/Animation_LiuWencai_ProneFiringRifle.glb?v=" + LIU_WENCAI_REVISION,
       "Animation_Mixamo_SittingIdle_V2.glb": "./Animation/LiuWencai/Animation_LiuWencai_SittingIdle.glb",
-      "Animation_Mixamo_Dying_V3.glb": "./Animation/LiuWencai/Animation_LiuWencai_Dying.glb",
+      "Animation_Mixamo_Dying_V3.glb": "./Animation/LiuWencai/Animation_LiuWencai_Dying.glb?v=" + LIU_WENCAI_REVISION,
       "Animation_Mixamo_IdleCrouchingAiming_V1.glb": "./Animation/LiuWencai/Animation_LiuWencai_CrouchingAiming.glb",
     }) }),
   nier: Object.freeze({ name: "妮儿", file: "./Model/Character/Model_Nier.glb", hipsScale: 0.6542, heightM: 1.2887294292449951, ownMaterial: true,

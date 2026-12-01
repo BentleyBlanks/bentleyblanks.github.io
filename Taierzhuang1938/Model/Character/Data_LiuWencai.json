@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "built": "2026-11-17",
-  "script": "_import/Script_BuildLiuWencai.mjs",
+  "built": "2026-12-01",
+  "script": "_import/Script_BuildLiuWencaiReference.mjs",
   "source": {
     "file": "Model_LiuWencaiDirty_Merged_V1_Bones.glb",
     "bytes": 42158836,
@@ -10,13 +10,13 @@
   },
   "output": {
     "file": "Model/Character/Model_LiuWencai.glb",
-    "bytes": 10600376,
-    "sha256": "7c3c8468e826a24c5c2fcd8bebe804952aadbc97988692d467fa96806c5e68e5"
+    "bytes": 14077392,
+    "sha256": "ef7dd3e6164ec842d94930cb689cbc086acd74735bb3ea5aa7a55c293d088717"
   },
   "scale": 1.83,
   "crownM": 1.83,
-  "triangles": 52863,
-  "vertices": 45692,
+  "triangles": 55698,
+  "vertices": 47589,
   "sourceVertices": 45692,
   "bones": 65,
   "addedEndBones": [
@@ -50,24 +50,24 @@
       "role": "baseColor",
       "width": 4096,
       "height": 4096,
-      "sourceBytes": 16712778,
-      "bytes": 2941672
+      "sourceBytes": 17959481,
+      "bytes": 3537596
     },
     {
       "index": 1,
       "role": "metallicRoughness",
       "width": 4096,
       "height": 4096,
-      "sourceBytes": 7117030,
-      "bytes": 1961888
+      "sourceBytes": 8813992,
+      "bytes": 3016688
     },
     {
       "index": 2,
       "role": "normal",
       "width": 4096,
       "height": 4096,
-      "sourceBytes": 15108224,
-      "bytes": 2661612
+      "sourceBytes": 15705215,
+      "bytes": 4355236
     }
   ],
   "headSkinRepair": {
@@ -85,7 +85,7 @@
     "skins": 1,
     "joints": 55
   },
-  "appearanceVersion": "Dirty V1",
+  "appearanceVersion": "Battleworn V1 / HeadBald V2",
   "reconstructionScope": [
     "刘文财的脸型、灰色旧军服、软军帽、绑腿和草鞋按角色参考图设计，属于本作创作外观。",
     "干燥烟灰、泥尘、衣物破损、帽沿贴合、身体比例、骨架和动作适配属于本作创作与游戏表现。"
@@ -95,5 +95,73 @@
     "sourceForward": "+Z",
     "actorForward": "-Z",
     "evidence": "Script_ModelFacingTest.mjs"
+  },
+  "referenceFit": {
+    "bindDonor": {
+      "file": "Model_LiuWencaiBind.glb",
+      "sha256": "7c3c8468e826a24c5c2fcd8bebe804952aadbc97988692d467fa96806c5e68e5"
+    },
+    "fullBody": [
+      {
+        "file": "Character_LiuWencai_BattlewornFront_2K_V1.png",
+        "sha256": "d842fc4680ecb5a14a0d0bff7f95ae467edda3dcd0d9b5da1c8e558a7ef73d40"
+      },
+      {
+        "file": "Character_LiuWencai_BattlewornSide_2K_V1.png",
+        "sha256": "deaf8794d10b4cce8d4dd0c1597e906f1ca8892906c821ba431d4302df154d30"
+      },
+      {
+        "file": "Character_LiuWencai_BattlewornBack_2K_V1.png",
+        "sha256": "b543b401079f2de21e6928a7fef37815a28d6ea23ba69476f6be7aa273f848dd"
+      }
+    ],
+    "head": {
+      "file": "Ref_LiuWencai_HeadBald_Battleworn_2K_V2.png",
+      "sha256": "0910ae396c66fd31cb3a7c46fb499c1ae956948dc63d584f5788b308f9a89dd4"
+    },
+    "parts": [
+      {
+        "file": "Ref_LiuWencai_Body_Battleworn_2K_V1.png",
+        "sha256": "ad540a751a2d314596058901b9a683e5f2e0ae80ed80a98ecb410c8af59b864c"
+      },
+      {
+        "file": "Ref_LiuWencai_Hat_Battleworn_1K_V1.png",
+        "sha256": "b36844bcea70d05386069fb801a1104e7a8408d61289461b2de1a02a47c016bd"
+      },
+      {
+        "file": "Ref_LiuWencai_LeftHand_Battleworn_1K_V1.png",
+        "sha256": "0d9d7022bd6b00eef5718aa9086eeec91c80b0cf136e75704459f98db258839c"
+      },
+      {
+        "file": "Ref_LiuWencai_LeftFoot_Battleworn_1K_V1.png",
+        "sha256": "b3cb8d3d6424beadaa18b9c199e127af8d87d95e78d1df29e8307d3e100bae26"
+      }
+    ],
+    "geometry": "_blender/Script_PrepareLiuWencai.py",
+    "atlas": "_import/Script_BakeLiuWencaiAtlas.py",
+    "skin": {
+      "waistVertices": 5383,
+      "throatVertices": 1657,
+      "collarVertices": 1175
+    },
+    "sculptMaxM": {
+      "x": 0.0059894245028209725,
+      "depth": 0.003779333224456699,
+      "height": 0.0029511722924293604
+    },
+    "threads": {
+      "jacketRip": 27,
+      "jacketHem": 36,
+      "cuffs": 8,
+      "capBrim": 17,
+      "capCrown": 18,
+      "shoulderFray": 24,
+      "collarFray": 22
+    },
+    "repairs": {
+      "collarBoundary": 6,
+      "shoulderBoundary": 9,
+      "clothLabel": 56
+    }
   }
 }

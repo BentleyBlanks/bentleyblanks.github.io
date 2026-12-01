@@ -4,7 +4,7 @@
   "character": "liuWencai",
   "model": {
     "file": "Model/Character/Model_LiuWencai.glb",
-    "sha256": "7c3c8468e826a24c5c2fcd8bebe804952aadbc97988692d467fa96806c5e68e5"
+    "sha256": "ef7dd3e6164ec842d94930cb689cbc086acd74735bb3ea5aa7a55c293d088717"
   },
   "results": [
     {
@@ -30,11 +30,11 @@
       },
       "output": {
         "file": "Animation/LiuWencai/Animation_LiuWencai_ProneFiringRifle.glb",
-        "sha256": "03ff14e59bf19247ab7ac589e5fa7d29b3647a0eabce864c25001d226cbf1158"
+        "sha256": "963489b9148ed8a9b37a95ac0a82c65682b4d9b9724312d834f5fd9f847cbd52"
       },
       "frames": 16,
-      "minSkinnedY": 0.001698947162896707,
-      "maxPelvisLiftM": 0.0754153709600922,
+      "minSkinnedY": 0.001700104086994564,
+      "maxPelvisLiftM": 0.07550761912707776,
       "maxBodyBoneLengthErrorM": 0
     },
     {
@@ -60,10 +60,10 @@
       },
       "output": {
         "file": "Animation/LiuWencai/Animation_LiuWencai_Dying.glb",
-        "sha256": "e6835fd13a549ce09ca176a1d8b4026919f337273e03654496e3cfac3f08ef1a"
+        "sha256": "f70a69b1e6bc381ef90915783ae502ae20f606e19f076c8118434e0eb27c0691"
       },
       "frames": 137,
-      "minSkinnedY": 0.002000000088010731,
+      "minSkinnedY": 0.002000000048204481,
       "maxPelvisLiftM": 0.09707694788612425,
       "maxBodyBoneLengthErrorM": 0
     },

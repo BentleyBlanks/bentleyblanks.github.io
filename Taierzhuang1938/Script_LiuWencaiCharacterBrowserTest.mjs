@@ -8,7 +8,7 @@ import { ServeRoot } from "./Script_DevServer.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const expectedModel = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "Model/Character/Data_LiuWencai.json"), "utf8"));
-assert.equal(expectedModel.appearanceVersion, "Dirty V1");
+assert.equal(expectedModel.appearanceVersion, "Battleworn V1 / HeadBald V2");
 const custom = process.argv.find(arg => arg.startsWith("--url="))?.slice(6);
 const server = custom ? null : await ServeRoot(root, 0);
 const origin = custom || `http://127.0.0.1:${server.address().port}`;
@@ -104,28 +104,46 @@ try {
       for (let k = 0; k < 4; k++) if (joints.getComponent(i, k) === headIndex) value += weights.getComponent(i, k);
       if (value > .99999) rigid.push(i);
     }
-    window.__liuWencai = { mesh, head, rigid };
+    P.action.stop();
+    mesh.skeleton.pose();
+    P.Place();
+    mesh.skeleton.update();
+    const point = P.camera.position.clone();
+    const bound = new Map(), seams = [];
+    for (let i = 0; i < weights.count; i++) {
+      mesh.getVertexPosition(i, point).applyMatrix4(mesh.matrixWorld);
+      if (point.y < .84 || point.y > 1.60 || Math.abs(point.x) > .21) continue;
+      const key = point.toArray().map(value => Math.round(value * 100000)).join(",");
+      if (bound.has(key)) {
+        const [copy, original] = bound.get(key);
+        if (original.distanceTo(point) <= 3e-7) seams.push([copy, i]);
+      } else {
+        bound.set(key, [i, point.clone()]);
+      }
+    }
+    window.__liuWencai = { mesh, head, rigid, seams };
     document.querySelector("#edRoot").style.display = "none";
     document.querySelector("#follow").checked = false;
     return { material: mesh.material.name, bones: mesh.skeleton.bones.length, vertices: weights.count,
-      triangles: mesh.geometry.index.count / 3, rigidHeadVertices: rigid.length,
+      triangles: mesh.geometry.index.count / 3, rigidHeadVertices: rigid.length, seamPairs: seams.length,
       groom: { id: P.hair?.asset.id, modelSha256: P.hair?.asset.header.modelSha256,
         beard: !!P.hair?.asset.beard, parent: P.hair?.root.parent?.name } };
   });
   assert.match(info.material, /LiuWencai/);
   assert.equal(info.bones, 65);
-  assert.equal(info.vertices, expectedModel.vertices, "the rendered mesh is the current Dirty model");
+  assert.equal(info.vertices, expectedModel.vertices, "the rendered mesh is the current Liu Wencai model");
   assert.equal(info.triangles, expectedModel.triangles);
   assert.equal(info.groom.id, "Game_LiuWencai");
   assert.equal(info.groom.modelSha256, expectedModel.output.sha256);
   assert.equal(info.groom.parent, "Head");
-  assert.equal(info.groom.beard, false, "the adopted Dirty appearance has a clean-shaven face");
-  // The native skin blends the lower face into Neck. The shared static test
+  assert.equal(info.groom.beard, false, "HeadBald V2 has a clean-shaven face");
+  // The lower neck blends into Neck. The shared static test
   // verifies that every upper-head vertex has full Head influence.
   assert.ok(info.rigidHeadVertices > 1000);
+  assert.ok(info.seamPairs > 500, "the waist and neck include coincident seam vertices");
   for (const file of clips) {
     const result = await page.evaluate(async file => {
-      const P = window.__preview, { mesh, head, rigid } = window.__liuWencai;
+      const P = window.__preview, { mesh, head, rigid, seams } = window.__liuWencai;
       const V = P.camera.position.constructor;
       await P.SelectFile(file);
       const action = P.action, mixer = action.getMixer(), duration = action.getClip().duration;
@@ -134,13 +152,14 @@ try {
       Pose(0);
       const inverse = head.matrixWorld.clone().invert();
       const sample = rigid.filter((_, i) => i % 8 === 0).map(i => [i, Point(i).applyMatrix4(inverse)]);
-      let maxHeadError = 0, maxRadius = 0, minY = Infinity;
+      let maxHeadError = 0, maxRadius = 0, minY = Infinity, maxSeamGapM = 0;
       for (let frame = 0; frame <= 40; frame++) {
         Pose(Math.min(duration - .00001, duration * frame / 40));
         for (const [i, rest] of sample) {
           const expected = rest.clone().applyMatrix4(head.matrixWorld);
           maxHeadError = Math.max(maxHeadError, Point(i).distanceTo(expected));
         }
+        for (const [first, second] of seams) maxSeamGapM = Math.max(maxSeamGapM, Point(first).distanceTo(Point(second)));
         const hips = P.character.getObjectByName("Hips").getWorldPosition(new V());
         for (let i = 0; i < mesh.geometry.attributes.position.count; i += frame % 20 === 0 ? 1 : 32) {
           const p = Point(i);
@@ -152,9 +171,10 @@ try {
       const hips = P.character.getObjectByName("Hips").getWorldPosition(new V());
       P.orbit.target.copy(hips); P.orbit.target.y = Math.max(.55, hips.y); P.orbit.pan.set(0, 0, 0);
       Object.assign(P.orbit, { yaw: .55, pitch: .12, dist: 3.4 });
-      return { file, frames: 41, maxHeadError, maxRadius, minY };
+      return { file, frames: 41, maxHeadError, maxRadius, minY, maxSeamGapM };
     }, file);
     assert.ok(result.maxHeadError < .00001, `${file}: rigid head/cap`);
+    assert.ok(result.maxSeamGapM < .0001, `${file}: waist and neck UV seams stay closed`);
     assert.ok(result.maxRadius < 1.8, `${file}: skin stays near skeleton`);
     if (["Animation_Mixamo_Crawling_V1.glb", "Animation_Mixamo_ProneFiringRifle_V2.glb", "Animation_Mixamo_SittingIdle_V2.glb", "Animation_Mixamo_Dying_V3.glb", "Animation_Mixamo_IdleCrouchingAiming_V1.glb"].includes(file)) {
       assert.ok(result.minY > -.02, `${file}: contact-corrected skin stays above the floor`);

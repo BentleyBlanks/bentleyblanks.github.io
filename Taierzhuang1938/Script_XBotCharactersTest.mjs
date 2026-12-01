@@ -254,7 +254,7 @@ for (const [key, def] of Object.entries(XBOT_CHARACTERS)) {
   for (const [original, replacement] of Object.entries(def.clipOverrides || {})) {
     assert.ok(fs.existsSync(path.join(here,"Animation/Mixamo",original)), `${key}: 专用动作保留原件`);
     const source = ReadGlb(path.join(here, "Animation/Mixamo", original));
-    const own=ReadGlb(path.join(here,replacement));
+    const own=ReadGlb(path.join(here, replacement.split(/[?#]/, 1)[0]));
     assert.equal(own.doc.animations.length,1,`${key}: 专用动作能解析`);
     const rotations = new Set(own.doc.animations[0].channels.filter(channel => channel.target.path === "rotation")
       .map(channel => own.doc.nodes[channel.target.node].name));
