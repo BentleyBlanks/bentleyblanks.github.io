@@ -374,6 +374,30 @@ assert([...edgeUses.values()].every(e=>e.count===2&&e.balance===0),'the decorati
 const trimBox=newTrim.boundingBox,displayCoverBox=new THREE.Box3();
 for(const part of crownParts)displayCoverBox.union(new THREE.Box3().setFromObject(part,true));
 assert(trimBox.max.z>displayCoverBox.max.z,'the revised outer hem must expose the stepped dark trim');
+// Independently intersect the two painted skins. The backing must not
+// break the highlight on the closed roof, including near its sloped hem.
+const trimHeight=trimBox.max.y-trimBox.min.y;
+let sampledRoof=0;
+for(const across of [.12,.24,.36,.48,.60,.72,.84]){
+ for(const along of [.05,.15,.30,.45,.57,.68,.75,.79,.82,.84]){
+  topRay.ray.origin.set(THREE.MathUtils.lerp(trimBox.min.x,trimBox.max.x,across),
+   displayCoverBox.max.y+trimHeight,THREE.MathUtils.lerp(trimBox.min.z,trimBox.max.z,along));
+  const outer=topRay.intersectObjects(crownParts)[0];
+  const inner=topRay.intersectObject(backing)[0];
+  if(!outer||!inner||outer.point.y<trimBox.min.y+.63*trimHeight)continue;
+  sampledRoof++;
+  assert(outer.point.y-inner.point.y>.003*trimHeight,'internal art backing must stay under the visible top coat');
+ }
+}
+assert(sampledRoof>=50,'check the highlighted top across its width and length');
+const endPlate=FindPart('Exterior_FrontBandEnd78').geometry;
+const rolledBand=FindPart('T38_407F_VisualSkin_Exterior_FrontBandBody78').geometry;
+endPlate.computeBoundingBox();rolledBand.computeBoundingBox();
+const frontLip=rolledBand.boundingBox,endBox=endPlate.boundingBox;
+const insetFraction=(endBox.min.z-frontLip.min.z)/(frontLip.max.z-frontLip.min.z);
+assert(insetFraction>.045&&insetFraction<.18,'the flat end plate must sit behind the rounded band lip without a deep gap');
+assert(contract.exteriorSkinCleanup.samples>=96);
+
 posedDisk.computeBoundingBox();
 const displayedWidth=posedDisk.boundingBox.max.x-posedDisk.boundingBox.min.x;
 const coverWidth=displayCoverBox.max.x-displayCoverBox.min.x;

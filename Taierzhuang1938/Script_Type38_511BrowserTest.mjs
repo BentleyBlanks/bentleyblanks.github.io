@@ -304,6 +304,28 @@ try{
    'both the scuffed centre and the raised facets must read as metal beside the smoother ring');
   assert(beadAo.count>1000&&beadAo.cavity>beadAo.count*.12&&beadAo.open>beadAo.count*.30,
    'the rear disk needs visible occlusion between its raised dots');
+  evidence.frontTubeGrain=await page.evaluate(()=>{
+   const image=window.Type38AcceptanceMaterial('Exterior_FrontOuterTube76').map.image;
+   const canvas=document.createElement('canvas');
+   canvas.width=image.width;canvas.height=image.height;
+   const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0);
+   const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+   // An interior rectangular patch on the side chart. Sample both axes
+   // at the same texel distance, away from the bevel and the UV seam.
+   let across=0,along=0,count=0;
+   const step=Math.max(1,Math.round(canvas.width/256));
+   for(let y=Math.ceil(canvas.height*.23);y<canvas.height*.78;y+=3){
+    for(let x=Math.ceil(canvas.width*.065);x<canvas.width*.33;x+=3){
+     const i=4*(y*canvas.width+x);
+     across+=Math.abs(data[i]-data[i+4*step]);
+     along+=Math.abs(data[i]-data[i+4*step*canvas.width]);count++;
+    }
+   }
+   return {across:across/count,along:along/count};
+  });
+  const grain=evidence.frontTubeGrain;
+  assert(Math.min(grain.across,grain.along)>.45&&Math.max(grain.across,grain.along)/Math.min(grain.across,grain.along)<1.45,
+   'the exterior steel must carry fine variation in both directions without axial streaks');
   evidence.foreFinish=await page.evaluate(()=>{
    let mat;
    window.Tengxian.viewmodel.rig.group.traverse(mesh=>{if(mesh.userData.type38Part==='Exterior_LongRound44')mat=mesh.material;});
