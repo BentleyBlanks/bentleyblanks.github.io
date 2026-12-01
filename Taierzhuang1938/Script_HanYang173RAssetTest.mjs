@@ -416,7 +416,7 @@ for(const node of doc.nodes.filter(node=>node.mesh!==undefined)){
  }
 
 }
-assert.equal(baselineSurface.digest('hex'),'cf93e8a3c5f875cfbffb33fbc15de374d62ba298bd3a406bb9fbfad2fc0e6305','the mesh streams match the approved exterior fit');
+assert.equal(baselineSurface.digest('hex'),'f28f28695dd5b2d937d4fdd0e74dc6cb8306463a5558bf16bd74d0a2782a01df','the mesh streams match the approved exterior fit');
 assert.deepEqual(new Set(Object.keys(report.exteriorFinish.inspectionBevels)),bevelParts);
 for(const [name,{before,after,roundedFaces}] of Object.entries(report.exteriorFinish.inspectionBevels)){
  assert(after!==before&&report.parts.find(part=>part.part===name).gameTriangles===after,name+' exports the rounded edges');
@@ -727,12 +727,11 @@ for(const section of [.17,.36,.64,.83])for(const x of [-.005,0,.005]){
  const steel=fitRay.intersectObject(finalSeat,false)[0],wood=fitRay.intersectObject(upperTimber,false)[0];
  assert(steel&&wood&&steel.distance<wood.distance,'the fitted seat remains exposed above the wood');
 }
-for(const mesh of [frontSeam,rearSeam,lowerTimber,upperTimber,foreMesh,finalTail,finalCollar,finalSeat])mesh.geometry.dispose();
-foreMesh.material.dispose();
 const cap=PartPositions('RearSmallCover'),capBox=new THREE.Box3().setFromPoints(cap),capSize=capBox.getSize(new THREE.Vector3());
 assert(capSize.x>.015&&capSize.y>.015,'rear disc has a complete circular silhouette');
 const saddleBounds=new THREE.Box3().setFromPoints(rearSaddle);
-assert(saddleBounds.max.y<capBox.max.y+.0002,'rear cover sits down at the cap silhouette');
+const aftCheeks=rearSaddle.filter(point=>point.z>capBox.min.z);
+assert(aftCheeks.every(point=>point.y<capBox.max.y+.0002),'the rear cheek returns fall below the cap crown');
 const tailCentre=capBox.getCenter(new THREE.Vector3());
 assert(saddleBounds.max.z>capBox.max.z+.001
  && rearSaddle.filter(p=>p.z>capBox.max.z).every(p=>p.y<tailCentre.y-.004),
@@ -746,8 +745,42 @@ for(const side of [-1,1]){
  assert(Math.min(...inset)<Math.max(...depth)&&Math.max(...inset)>Math.max(...depth),
     'the raised round center sits against its outer disk on both sides');
 }
-const flag=PartPositions('RearTab'),flagSize=new THREE.Box3().setFromPoints(flag).getSize(new THREE.Vector3());
-assert(flagSize.z<.0025,'safety flag has the reference thin-section profile');
+const wing=SeamSurface('RearTab'),rearBody=SeamSurface('RearCockingExterior');
+const rolledStrip=SeamSurface('RearTopExternalLever'),rearDisc=SeamSurface('RearSmallCover');
+function Down(section,x,z){
+ fitRay.set(new THREE.Vector3(x,1,z),new THREE.Vector3(0,-1,0));
+ return fitRay.intersectObject(section,false).map(hit=>hit.point.y);
+}
+for(const x of [-.001,0,.0008])for(const z of [-.0740,-.0733,-.07255]){
+ const tab=Down(wing,x,z),body=Down(rearBody,x,z);
+ assert(tab.length>=2&&body.length>=2,'both rear pieces span the joint');
+ assert(tab.at(-1)<body[0]-.00045&&tab[0]>body[0]+.001,
+   'the wing root seats in the tail housing and leaves the visible shoulder');
+}
+for(const [x,z] of [[-.016,-.0616],[-.017,-.0609],[-.014,-.0621]]){
+ const tab=Down(wing,x,z);
+ assert(tab.length>=2&&tab[0]-tab.at(-1)>.0004&&tab[0]-tab.at(-1)<.0011,
+   'the free paddle retains its thin curved section');
+ assert([rearBody,rearDisc,finalTail].every(section=>Down(section,x,z).length===0),
+   'the free paddle retains daylight beneath the tip');
+}
+const railCrown=Down(rolledStrip,0,-.107)[0];
+for(const x of [-.0021,.0021]){
+ assert(railCrown>Down(rolledStrip,x,-.107)[0]+.00075,'the rail has a rolled crown across its width');
+}
+function DiscRadius(z){
+ fitRay.set(new THREE.Vector3(1,tailCentre.y,z),new THREE.Vector3(-1,0,0));
+ return fitRay.intersectObject(rearDisc,false)[0]?.point.x;
+}
+assert(DiscRadius(-.05555)>DiscRadius(-.0637)+.002
+ &&DiscRadius(-.074)>DiscRadius(-.0637)+.0006,'the disc rim and forward shoulder bound a narrowed neck');
+for(const x of [-.0115,.0115])for(const z of [-.106,-.095,-.088]){
+ const cheek=Down(finalTail,x,z)[0],wood=Down(lowerTimber,x,z)[0];
+ assert(cheek>wood+.003,'both shaped protection cheeks show above the stock');
+}
+for(const mesh of [frontSeam,rearSeam,lowerTimber,upperTimber,foreMesh,finalTail,finalCollar,finalSeat,
+ wing,rearBody,rolledStrip,rearDisc])mesh.geometry.dispose();
+foreMesh.material.dispose();
 assert.equal(report.parts.find(p=>p.part==='HandleSphere').gameTriangles,2208,'bolt knob silhouette uses the refined surface');
 for(const name of ['RearOuterCover_RoundedSideReturn','HandleSphere','RearSmallCover','RearBand_ControlledCrown','FrontBand_ContinuousEnvelopeContact','LowerPlateGuard_FlatSideNarrowReturn']){
  const node=doc.nodes.find(n=>n.name===name),primitive=doc.meshes[node.mesh].primitives[0],material=doc.materials[primitive.material];
