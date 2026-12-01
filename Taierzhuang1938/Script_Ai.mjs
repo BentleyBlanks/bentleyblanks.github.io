@@ -4082,21 +4082,23 @@ export class AiDirector {
         // 近目标（掩体、眼前的敌人）仍然直奔 —— 那种距离上局部避障就够，
         // 而且导航场是按格量化的，六米以内会把人推得一格一格地跳。
         let navigated = false;
-        // 门槛取 14 m 而不是 8 m：导航场的目标被量化到 16 m，近距离用它反而会
-        // 把人往格心上推。十四米以内本来就是"看得见就直接过去"的距离。
-        if (this.ctx.nav && d > 14 && !s.p012RouteRejoining) {
-          navigated = this.ctx.nav.Steer(s.position.x, s.position.z, desired.x, desired.z, this.navOut);
-          if (navigated) { nx = this.navOut.x; nz = this.navOut.z; s.detourTime = 0; s.stuckTime = 0; }
-        }
-        // 地形陡壁（2026-11-30）：直线上隔着一道沟壁 / 土坎时，近处也走带陡壁方向的小窗寻路，
-        // 顺着沟底绕到出沟点（台阶、缓坡、塌口），而不是顶在壁上等「卡住就绕」那套随机拐弯。
-        if (!navigated && this.ctx.nav?.climb && !s.p012RouteRejoining
-          && this.TerrainCliffTo(s, desired.x, desired.z)
+        const detouring = !lockedCorridor && s.detourTime > 0;
+        // 地形陡壁（2026-11-30 / 2026-12-01）：带陡壁的壕沟场景里，±32 m 内先用 1 m 精度的 LocalSteer
+        // 顺沟绕壁（不经 16 m 粗量化，也不跨高程层）；且正在卡死绕行（detouring）时不强行覆盖，
+        // 也不在导航命中时清零 stuckTime，避免顶在陡壁/障碍上永远攒不到 TryVault 与 detour 门槛。
+        if (!detouring && this.ctx.nav?.climb && !s.p012RouteRejoining
+          && (d > 14 || this.TerrainCliffTo(s, desired.x, desired.z))
           && this.ctx.nav.LocalSteer(s.position.x, s.position.z, desired.x, desired.z, this.navOut)) {
           navigated = true;
-          nx = this.navOut.x; nz = this.navOut.z; s.detourTime = 0;
+          nx = this.navOut.x; nz = this.navOut.z;
         }
-        if (!lockedCorridor && !navigated && s.detourTime > 0) {
+        // 门槛取 14 m 而不是 8 m：导航场的目标被量化到 16 m，近距离用它反而会
+        // 把人往格心上推。十四米以内本来就是"看得见就直接过去"的距离。
+        if (!detouring && !navigated && this.ctx.nav && d > 14 && !s.p012RouteRejoining) {
+          navigated = this.ctx.nav.Steer(s.position.x, s.position.z, desired.x, desired.z, this.navOut);
+          if (navigated) { nx = this.navOut.x; nz = this.navOut.z; }
+        }
+        if (detouring) {
           s.detourTime -= dt;
           const c = Math.cos(s.detourYaw), sn = Math.sin(s.detourYaw);
           const rx = nx * c - nz * sn, rz = nx * sn + nz * c;

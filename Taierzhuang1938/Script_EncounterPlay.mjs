@@ -1310,22 +1310,48 @@ export class EncounterPlay {
       }
     }
     if(route&&!holdWithdraw&&!escortTethered) {
+      const holdWaypoint=group?.holdUntil?(group.holdUntil.waypoint??1):null;
+      const canAdvanceNow=this.plan.elapsed>=entry.waitUntil||!!this.stealth?.state?.alarm||closeEnemyAlert;
+      const held=campHeld&&holdWaypoint!==null&&entry.routeIndex>=holdWaypoint;
+      if(!held&&canAdvanceNow&&entry.routeIndex<route.length-1) {
+        const curPt=route[entry.routeIndex];
+        const curDist=Math.hypot(soldier.position.x-curPt[0],soldier.position.z-curPt[1]);
+        const maxIdx=campHeld&&holdWaypoint!==null?Math.min(route.length-1,holdWaypoint):route.length-1;
+        const maxLook=Math.min(maxIdx,entry.routeIndex+8);
+        let arcM=0,bestNext=entry.routeIndex,bestSegDist=Infinity;
+        for(let i=entry.routeIndex+1;i<=maxLook;i++){
+          const a=route[i-1],b=route[i],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
+          arcM+=len;
+          if(arcM>32)break;
+          const t=len>1e-4?Math.max(0,Math.min(1,((soldier.position.x-a[0])*dx+(soldier.position.z-a[1])*dz)/(len*len))):0;
+          const px=a[0]+t*dx,pz=a[1]+t*dz;
+          const segDist=Math.hypot(soldier.position.x-px,soldier.position.z-pz);
+          const py=this.groundAt(px,pz);
+          const sameLevel=Math.abs(py-soldier.position.y)<=1.1;
+          const passedCur=i===entry.routeIndex+1?t>=0.35:t>=0.05;
+          if(sameLevel&&passedCur&&segDist<=Math.max(cfg.routeReachM*2.5,4.5)&&segDist+1.0<curDist&&segDist<bestSegDist){
+            bestSegDist=segDist;
+            bestNext=i;
+          }
+          if((entry.routeWaits[i]||0)>0||(group?.behavior==="bounds"&&i<route.length-1))break;
+        }
+        if(bestNext>entry.routeIndex)entry.routeIndex=bestNext;
+      }
       const endTarget=entry.routeIndex===route.length-1&&entry.holdOffset
         ?[route[entry.routeIndex][0]+entry.holdOffset[0],route[entry.routeIndex][1]+entry.holdOffset[1]]
         :route[entry.routeIndex];
       const arrived=Math.hypot(soldier.position.x-endTarget[0],soldier.position.z-endTarget[1])<cfg.routeReachM;
-      const holdWaypoint=group?.holdUntil?(group.holdUntil.waypoint??1):null;
-      const held=campHeld&&holdWaypoint!==null&&entry.routeIndex>=holdWaypoint;
+      const heldAfter=campHeld&&holdWaypoint!==null&&entry.routeIndex>=holdWaypoint;
       if(arrived&&entry.waitedIndex!==entry.routeIndex){
         entry.waitedIndex=entry.routeIndex;
         const boundWait=group?.behavior==="bounds"&&entry.routeIndex>0&&entry.routeIndex<route.length-1?(group.coverWaitSeconds??6.5):0;
         entry.waitUntil=Math.max(entry.waitUntil,this.plan.elapsed+(entry.routeWaits[entry.routeIndex]||boundWait));
       }
-      if(arrived&&!held&&(this.plan.elapsed>=entry.waitUntil||this.stealth?.state?.alarm||closeEnemyAlert)&&entry.routeIndex<route.length-1)entry.routeIndex++;
+      if(arrived&&!heldAfter&&(this.plan.elapsed>=entry.waitUntil||this.stealth?.state?.alarm||closeEnemyAlert)&&entry.routeIndex<route.length-1)entry.routeIndex++;
       target=entry.routeIndex===route.length-1&&entry.holdOffset
         ?[route[entry.routeIndex][0]+entry.holdOffset[0],route[entry.routeIndex][1]+entry.holdOffset[1]]
         :route[entry.routeIndex];
-      if((held&&arrived)||(this.plan.elapsed<entry.waitUntil&&!this.stealth?.state?.alarm&&!closeEnemyAlert))target=[soldier.position.x,soldier.position.z];
+      if((heldAfter&&arrived)||(this.plan.elapsed<entry.waitUntil&&!this.stealth?.state?.alarm&&!closeEnemyAlert))target=[soldier.position.x,soldier.position.z];
     }
     if(!escortTethered) moving=Math.hypot(target[0]-soldier.position.x,target[1]-soldier.position.z)>reachM;
     if(group?.suppressedBy?.some(id=>[...this.entries.values()].some(e=>e.actor.groupId===id&&e.soldier.alive&&e.soldier.targetVisible))) {

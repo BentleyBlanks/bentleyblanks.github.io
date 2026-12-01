@@ -54149,6 +54149,39 @@
         "look": "bare"
       },
       {
+        "id": "PitMouth",
+        "preset": "communication",
+        "points": [
+          [
+            0,
+            -3.5
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "group": "01–05/壕沟/交通沟",
+        "note": "西边机枪坑南口衔接前沿沟与交通沟，消除 z=-2 残余土埂",
+        "depth": 1.55,
+        "floorW": 2.2,
+        "bankW": 0.65,
+        "bermH": 0,
+        "bermSide": "none",
+        "datumAlong": [
+          [
+            0,
+            0.22
+          ],
+          [
+            3.5,
+            0
+          ]
+        ],
+        "jitterScale": 0.2,
+        "look": "bare"
+      },
+      {
         "id": "VillageNorthWest",
         "preset": "fire",
         "points": [
@@ -59598,15 +59631,15 @@
       "asset": "Whitebox/Box",
       "material": "Whitebox/Timber",
       "pos": [
-        5.86,
+        5.1,
         null,
-        17.08
+        17.55
       ],
       "yawDeg": -38.6747,
       "size": [
-        1.6,
+        1.4,
         1,
-        1
+        0.75
       ],
       "cover": {
         "faceX": -0.78,

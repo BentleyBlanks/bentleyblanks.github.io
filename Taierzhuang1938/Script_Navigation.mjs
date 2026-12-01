@@ -39,6 +39,9 @@ const NEIGHBOUR_X = Int8Array.from(NEIGHBOURS, (n) => n[0]);
 const NEIGHBOUR_Z = Int8Array.from(NEIGHBOURS, (n) => n[1]);
 /** NEIGHBOURS[k] 的反方向下标（i→j 是 k，j→i 就是 OPPOSITE[k]）。 */
 const OPPOSITE = Int8Array.from(NEIGHBOURS, ([x, z]) => NEIGHBOURS.findIndex(([a, b]) => a === -x && b === -z));
+/** 斜向邻格 k 拆成的两条正交方向下标（非斜向为 -1）：防止斜步抄近道贴着陡壁角切上沟壁斜坡。 */
+const DIAG_KX = Int8Array.from(NEIGHBOURS, ([x, z]) => (x && z ? NEIGHBOURS.findIndex(([a, b]) => a === x && b === 0) : -1));
+const DIAG_KZ = Int8Array.from(NEIGHBOURS, ([x, z]) => (x && z ? NEIGHBOURS.findIndex(([a, b]) => a === 0 && b === z) : -1));
 /** 近处绕陡壁的小窗半径（格）。窗以目标格为中心，人在窗外就退回全局场。 */
 const LOCAL_RADIUS_CELLS = 32;
 const LOCAL_CACHE = 24;
@@ -149,6 +152,7 @@ export class NavGrid {
       const z = this._CellCenterZ(gz);
       for (let gx = 0; gx < width; gx += 1) centre[gz * width + gx] = Ground(this._CellCenterX(gx), z);
     }
+    this.cellY = centre;
     for (let gz = 0; gz < height; gz += 1) {
       for (let gx = 0; gx < width; gx += 1) {
         const i = gz * width + gx;
@@ -221,7 +225,7 @@ export class NavGrid {
         const nx = cx + NEIGHBOUR_X[k], nz = cz + NEIGHBOUR_Z[k];
         if (!inside(nx, nz)) continue;
         const ni = nz * width + nx;
-        if (dist[ni] >= 0 || (ni !== goal && Wall(nx, nz)) || !this._Climbable(cur, k)) continue;
+        if (dist[ni] >= 0 || (ni !== goal && Wall(nx, nz)) || !this._Climbable(cur, k, ni)) continue;
         if (NEIGHBOUR_X[k] && NEIGHBOUR_Z[k] && (Wall(nx, cz) || Wall(cx, nz))) continue;
         dist[ni] = dist[cur] + 1;
         queue[tail++] = ni;
@@ -230,8 +234,16 @@ export class NavGrid {
     return -1;
   }
 
-  /** 从格 i 往第 k 个邻格这一步上不上得去。 */
-  _Climbable(i, k) { return !this.climb || !(this.climb[i] & (1 << k)); }
+  /** 从格 i 往第 k 个邻格 ni 这一步上不上得去（斜步往高处超一级台阶切时，同时要求两条正交分向也不撞陡壁，免得抄角爬上沟壁斜坡）。 */
+  _Climbable(i, k, ni = -1) {
+    if (!this.climb) return true;
+    const mask = this.climb[i];
+    if (mask & (1 << k)) return false;
+    const kx = DIAG_KX[k];
+    if (kx >= 0 && ni >= 0 && this.cellY && this.cellY[ni] > this.cellY[i] + this.stepOver
+      && ((mask & (1 << kx)) || (mask & (1 << DIAG_KZ[k])))) return false;
+    return true;
+  }
 
   /**
    * **近处绕陡壁**（2026-11-30）。全局场按 16 m 量化目标，近处用它会把人往格心上推；
@@ -270,7 +282,7 @@ export class NavGrid {
       const lx = nx - ox, lz = nz - oz;
       if (lx < 0 || lz < 0 || lx >= S || lz >= S || nx < 0 || nz < 0 || nx >= this.width || nz >= this.height) continue;
       const value = field[lz * S + lx];
-      if (value < 0 || this.blocked[nz * this.width + nx] || !this._Climbable(here, k)) continue;
+      if (value < 0 || this.blocked[nz * this.width + nx] || !this._Climbable(here, k, nz * this.width + nx)) continue;
       if (value < bestValue) { bestValue = value; best = k; }
     }
     if (best < 0) return false;
@@ -311,7 +323,7 @@ export class NavGrid {
         if (dist[li] >= 0 || blocked[ni]) continue;
         if (NEIGHBOUR_X[k] && NEIGHBOUR_Z[k] && (blocked[gz * width + nx] || blocked[nz * width + gx])) continue;
         // 人是从 ni 走到 cur：查 ni 往反方向那一步
-        if (!this._Climbable(ni, OPPOSITE[k])) continue;
+        if (!this._Climbable(ni, OPPOSITE[k], cur)) continue;
         dist[li] = dist[cur] + 1;
         queue[tail++] = li;
       }
@@ -560,9 +572,27 @@ export class NavGrid {
    * 占领点圆心常常就落在房子上（甚至落在一座打不进去的院子里），
    * 那时候就把目标吸附到最近的能走到的地方 —— 打到它门口为止。
    */
-  _NearestMain(gx, gz, maxRing = 90) {
+  _NearestMain(gx, gz, maxRing = 90, preferY = NaN) {
     const here = (gx >= 0 && gz >= 0 && gx < this.width && gz < this.height)
       ? gz * this.width + gx : -1;
+    const sameLevel = Number.isFinite(preferY) && this.cellY;
+    if (here >= 0 && this.component[here] === this.mainComponent
+      && (!sameLevel || Math.abs(this.cellY[here] - preferY) <= this.stepOver)) return here;
+    if (sameLevel) {
+      const levelRing = Math.min(6, maxRing);
+      for (let r = 1; r <= levelRing; r += 1) {
+        for (let dz = -r; dz <= r; dz += 1) {
+          const az = Math.abs(dz) === r;
+          for (let dx = -r; dx <= r; dx += 1) {
+            if (!az && Math.abs(dx) !== r) continue;
+            const x = gx + dx, z = gz + dz;
+            if (x < 0 || z < 0 || x >= this.width || z >= this.height) continue;
+            const i = z * this.width + x;
+            if (this.component[i] === this.mainComponent && Math.abs(this.cellY[i] - preferY) <= this.stepOver) return i;
+          }
+        }
+      }
+    }
     if (here >= 0 && this.component[here] === this.mainComponent) return here;
     for (let r = 1; r <= maxRing; r += 1) {
       for (let dz = -r; dz <= r; dz += 1) {
@@ -593,8 +623,33 @@ export class NavGrid {
    */
   FieldFor(tx, tz, force = false) {
     const q = Math.max(1, Math.round(this.quantiseM / this.cell));
-    const gx = Math.round(this._Cx(tx) / q) * q;
-    const gz = Math.round(this._Cz(tz) / q) * q;
+    const tcx = Math.max(0, Math.min(this.width - 1, this._Cx(tx)));
+    const tcz = Math.max(0, Math.min(this.height - 1, this._Cz(tz)));
+    let gx = Math.round(this._Cx(tx) / q) * q;
+    let gz = Math.round(this._Cz(tz) / q) * q;
+    let preferY = NaN;
+    if (this.climb && this.cellY) {
+      const targetY = this.cellY[tcz * this.width + tcx];
+      preferY = targetY;
+      const qOk = gx >= 0 && gz >= 0 && gx < this.width && gz < this.height;
+      const qIdx = qOk ? gz * this.width + gx : -1;
+      const jumped = qIdx < 0 || this.blocked[qIdx]
+        || Math.abs(this.cellY[qIdx] - targetY) > this.stepOver
+        || this.CliffOnLine(this._CellCenterX(tcx), this._CellCenterZ(tcz), this._CellCenterX(gx), this._CellCenterZ(gz));
+      if (jumped) {
+        // 壕沟/陡壁场景下 16 m 粗量化容易把沟底目标吸到沟外高地，导致沟内流场反指出口；
+        // 跨了高差或陡壁时改用 2 m 细量化，且仍落在目标所在高程层。
+        const qFine = Math.max(1, Math.round(2 / this.cell));
+        const fgx = Math.max(0, Math.min(this.width - 1, Math.round(tcx / qFine) * qFine));
+        const fgz = Math.max(0, Math.min(this.height - 1, Math.round(tcz / qFine) * qFine));
+        const fIdx = fgz * this.width + fgx;
+        const fineOk = !this.blocked[fIdx]
+          && Math.abs(this.cellY[fIdx] - targetY) <= this.stepOver
+          && !this.CliffOnLine(this._CellCenterX(tcx), this._CellCenterZ(tcz), this._CellCenterX(fgx), this._CellCenterZ(fgz));
+        gx = fineOk ? fgx : tcx;
+        gz = fineOk ? fgz : tcz;
+      }
+    }
     const key = gz * 100003 + gx;
     const hit = this.fieldCache.get(key);
     if (hit) {
@@ -612,7 +667,7 @@ export class NavGrid {
       this._Pump(true);
     }
     if (!force && this.pumpSpentMs >= this.pumpBudgetMs) { this.fieldStarved += 1; return null; }
-    const start = this._NearestMain(gx, gz);
+    const start = this._NearestMain(gx, gz, 90, preferY);
     if (start < 0) return null;
     // Int16 够用：最长的一条路也就七百来格，而 Int32 会让每张场的内存翻一倍。
     // 先摸回收池：一张 460 KB，miss 一次就 new 一张的分配速率是 GC 顿卡的原料。
@@ -620,7 +675,22 @@ export class NavGrid {
     dist.fill(-1);
     dist[start] = 0;
     this.queue[0] = start;
-    this.pending = { key, dist, head: 0, tail: 1 };
+    let tail = 1;
+    // 陡壁场景里编排目标可能压在沟壁半腰：同时把同一高程层及以下紧邻的可走格设为 dist=1，
+    // 避免只从半腰那一格起泛导致沟底格够不着它（同时绝不往上漫到沟沿高地）。
+    if (this.climb && this.cellY && Number.isFinite(preferY)) {
+      const sx = start % this.width, sz = (start - sx) / this.width;
+      const ceilY = Math.max(preferY, this.cellY[start]) + this.stepOver;
+      for (let k = 0; k < 8; k += 1) {
+        const nx = sx + NEIGHBOUR_X[k], nz = sz + NEIGHBOUR_Z[k];
+        if (nx < 0 || nz < 0 || nx >= this.width || nz >= this.height) continue;
+        const ni = nz * this.width + nx;
+        if (this.blocked[ni] || dist[ni] >= 0 || this.cellY[ni] > ceilY) continue;
+        dist[ni] = 1;
+        this.queue[tail++] = ni;
+      }
+    }
+    this.pending = { key, dist, head: 0, tail };
     return this._Pump(force);
   }
 
@@ -658,8 +728,12 @@ export class NavGrid {
         if (blocked[ni] || dist[ni] >= 0) continue;
         // 斜着走不许穿墙角
         if (ox && oz && (blocked[cz * width + nx] || blocked[nz * width + cx])) continue;
-        // 距离场是从目标往外泛的：人是从 ni 走到 cur，查 ni 往反方向那一步上不上得去
-        if (climb && (climb[ni] & (1 << OPPOSITE[k]))) continue;
+        // 距离场是从目标往外泛的：人是从 ni 走到 cur，查 ni 往反方向那一步上不上得去（斜角爬坡时防切沟壁）
+        if (climb) {
+          const ok = OPPOSITE[k], cm = climb[ni];
+          if ((cm & (1 << ok)) || (DIAG_KX[ok] >= 0 && this.cellY && this.cellY[cur] > this.cellY[ni] + this.stepOver
+            && ((cm & (1 << DIAG_KX[ok])) || (cm & (1 << DIAG_KZ[ok]))))) continue;
+        }
         dist[ni] = nd;
         queue[tail++] = ni;
       }
@@ -697,7 +771,7 @@ export class NavGrid {
       const nx = gx + NEIGHBOUR_X[k], nz = gz + NEIGHBOUR_Z[k];
       if (nx < 0 || nz < 0 || nx >= this.width || nz >= this.height) continue;
       const ni = nz * this.width + nx;
-      if (this.blocked[ni] || !this._Climbable(here, k)) continue;
+      if (this.blocked[ni] || !this._Climbable(here, k, ni)) continue;
       const value = dist[ni];
       if (value < 0) continue;
       if (value < bestValue) { bestValue = value; best = ni; }
