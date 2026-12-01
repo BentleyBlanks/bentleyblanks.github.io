@@ -36,6 +36,8 @@
     { "path": "Taierzhuang1938/Heightmap/**", "format": "png", "maxSize": 2048 },
     { "path": "Taierzhuang1938/Scene/**", "format": "webp-lossless", "maxSize": 2048 },
     { "path": "Taierzhuang1938/Animation/**/*.webp", "format": "webp-lossless", "maxSize": 2048 },
+    { "path": "Taierzhuang1938/Model/Character/Model_Shunzi.glb#image/0", "format": "ktx2-bc7", "maxSize": 4096, "quality": 62 },
+    { "path": "Taierzhuang1938/Model/Character/Model_Shunzi.glb#image/1", "format": "ktx2-bc7", "maxSize": 4096, "quality": 62 },
     { "path": "Taierzhuang1938/Model/Character/Model_Donggua.glb#image/0", "format": "ktx2-bc7", "maxSize": 4096, "quality": 62 },
     { "path": "Taierzhuang1938/Model/Character/Model_Donggua.glb#image/1", "format": "ktx2-bc7", "maxSize": 4096, "quality": 62 },
     { "path": "Taierzhuang1938/Model/Character/Model_LiuWencai.glb#image/0", "format": "ktx2-bc7", "maxSize": 2048, "quality": 62 },

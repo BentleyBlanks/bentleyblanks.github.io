@@ -1,4 +1,31 @@
-# 顺子 V5：帽子修整、绑定与动作预览
+# 顺子角色模型
+
+## V6 原造型对标（2026-12-02）
+
+现行游戏资产是 [Model_Shunzi.glb](../Model/Character/Model_Shunzi.glb)，通过 X Bot 名册的 `shunzi` 角色键装载。对标输入为 OneDrive `Sync/饮河/FPS/角色/Tripo/01_顺子` 的原造型 V6 正、侧、背及同一角色的拆件图。
+
+- Blender 局部加密上下眼睑、鼻翼和口周，分别雕刻下眼睑边沿、鼻孔凹腔、唇峰和闭口缝。在位置校准后的顺子肖像上取眼、鼻、唇的颜色与细节，再按眼球、皮肤、鼻孔和唇部各自设置粗糙度。
+- 保留原军服轮廓和裁片，按躯干、袖筒和裤腿方向烘焙棉纱，门襟及袖补丁有单独针脚和边缘法线。补上左胸口袋原来的小缺面。草鞋绑布和裤腿的旧叠层改成顺向搭接，绑定使用统一的踝部过渡。领口随颈部转动，腰部减少大腿的牵引。
+- 骨骼节点、65 根骨的逆绑定、既有 UV 和其余布料拓扑延续 V5。项目的 `Game_Shunzi` 毛发单独烘焙并挂在 Head 上。局部面部对照可以关闭毛发。
+- 发布规则为 4096² BC7 底色和法线、2048² BC7 粗糙度。资产清单记录输入与输出 SHA-256。
+
+### 重建
+
+在本任务 worktree 根执行以下命令。外部输入使用本机 Python 的 NumPy、SciPy、Pillow、OpenCV。默认复用 OneDrive 的原始 V5 合并件、V5 骨骼源 GLB、历史分件标签和原造型头像。棉布样片及提示词保存在 `AI/Models/Blender/Taierzhuang1938/ShunziReference_20261201/Inputs`。
+
+```powershell
+python Taierzhuang1938/_import/Script_BuildShunziReference.py all
+node Taierzhuang1938/_import/Script_HairGroomBuild.mjs Game_Shunzi
+node Taierzhuang1938/Script_TestRunner.mjs --domain-only=shunziCharacter
+node Taierzhuang1938/Script_HairGroomTest.mjs
+```
+
+`all` 先取锁定 Git 版本，再通过同一个 worktree 的 `Script_BlenderMcp.mjs` 批处理烘网格和权重，最后重建三张图集与 GLB。可用 `--work`、`--refs`、`--parts`、`--authoring`、`--output` 和 `--report` 指定独立路径。可编辑工程为 OneDrive `AI/Models/Blender/Taierzhuang1938/ShunziReference_20261201/Scene_ShunziV6Reference.blend`，内含三张贴图及七个分件选择组。
+
+第一关 02-4 使用顺子的第三人称替身，可在 `?editor=blockout&level=FirstLevel0105&kf=02-4` 的预演内观察。动作检查同时覆盖待机、持枪、行走、跑步、蹲行、匍匐和坐姿。引擎验收使用实际 Pages 压缩器产生的完整 GPU 纹理。
+
+## V5 历史记录
+
 
 2026-11-04，续做顺子的 Tripo 分件合并。用户最后要求是帽子直接扣在原头上，不压头皮、不缩头、不拉头、不涂黑头皮。V4 与原始分件均保留，修订另存 V5。
 

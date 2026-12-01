@@ -1,82 +1,126 @@
 {
- "schema": 1,
- "built": "2026-11-04",
- "script": "_import/Script_ShunziBuild.mjs",
- "source": {
-  "file": "Shunzi_Merged_V5_Bones.glb",
-  "bytes": 11879120,
-  "sha256": "573756f88b5731fdac2394c0ee2f1454afa76d1b251d5cd7c5b8c9290c06a5cc",
-  "heightM": 1.8313
- },
- "output": {
-  "file": "Model/Character/Model_Shunzi.glb",
-  "bytes": 9536208,
-  "sha256": "9bcd75b1bdeabbd77d1822f0195e1863876aee743798bb310f06cea8e3a70d9e"
- },
- "scale": 1,
- "crownM": 1.8312904834747314,
- "triangles": 53260,
- "vertices": 47033,
- "sourceVertices": 47051,
- "bones": 65,
- "addedEndBones": [],
- "rigidHead": {
-  "aboveHeadJointM": [
-   0.015,
-   0.09
+  "schema": 1,
+  "scale": 1,
+  "crownM": 1.8312904834747314,
+  "triangles": 61703,
+  "vertices": 52100,
+  "bones": 65,
+  "addedEndBones": [],
+  "rigidHead": {
+    "aboveHeadJointM": [
+      0.015,
+      0.09
+    ],
+    "vertices": 4238,
+    "correctedVertices": 0
+  },
+  "hipsY": 0.98,
+  "xbotHipsY": 1.0427,
+  "hipsScale": 0.9398,
+  "headY": 1.6087,
+  "xbotHeadY": 1.5993,
+  "built": "2026-12-02",
+  "script": "_import/Script_BuildShunziReference.py",
+  "source": {
+    "file": "Model_Shunzi.glb",
+    "revision": "88eeaef5cbc36e28fe991fea184cd79df6f98041",
+    "sha256": "9bcd75b1bdeabbd77d1822f0195e1863876aee743798bb310f06cea8e3a70d9e",
+    "untranscodedAtlases": {
+      "file": "Shunzi_Merged_V5_Bones.glb",
+      "sha256": "573756f88b5731fdac2394c0ee2f1454afa76d1b251d5cd7c5b8c9290c06a5cc"
+    }
+  },
+  "output": {
+    "file": "Model/Character/Model_Shunzi.glb",
+    "bytes": 13367068,
+    "sha256": "8cf8a828f65062e9c91031aebaf4785e6a9b498851d5a9fb05121d0a61dff39c"
+  },
+  "images": [
+    {
+      "index": 0,
+      "role": "normal",
+      "width": 4096,
+      "height": 4096,
+      "bytes": 4350164
+    },
+    {
+      "index": 1,
+      "role": "baseColor",
+      "width": 4096,
+      "height": 4096,
+      "bytes": 3747902
+    },
+    {
+      "index": 2,
+      "role": "metallicRoughness",
+      "width": 4096,
+      "height": 4096,
+      "bytes": 1794572
+    }
   ],
-  "vertices": 4238,
-  "correctedVertices": 0
- },
- "hipsY": 0.98,
- "xbotHipsY": 1.0427,
- "hipsScale": 0.9398,
- "headY": 1.6087,
- "xbotHeadY": 1.5993,
- "images": [
-  {
-   "index": 0,
-   "role": "normal",
-   "width": 4096,
-   "height": 4096,
-   "sourceBytes": 1900478,
-   "bytes": 2017374
+  "appearance": {
+    "reference": {
+      "file": "Ref_Shunzi_Head_2K_V1.png",
+      "sha256": "89d54bedf82ec246052264158f13ceaccf0b5a698f0ed133c2b5275118e2446b"
+    },
+    "cottonSwatch": {
+      "file": "Texture_ShunziCottonReference.png",
+      "sha256": "c76fdff0597a03fe7d75c5d4112bb362f364e6c6b23da57428212847e3863687",
+      "provider": "OpenAI built-in imagegen",
+      "tier": 1
+    },
+    "surfacePacks": [
+      {
+        "file": "Texture_NraUniformClothDetail.webp",
+        "sha256": "d0043e930903336a48b0dfe875d7acff9205de069223b15f9bad6ca472327f40"
+      },
+      {
+        "file": "Texture_CharacterSkinDetail.webp",
+        "sha256": "8f583b2e90737844fac3add41ad26fae5a52d317d6b8c041437e2efd7394cb85"
+      }
+    ],
+    "blender": "_blender/Script_PrepareShunziReference.py",
+    "atlas": "_import/Script_BakeShunziAtlas.py",
+    "faceMaxShiftM": 0.00410140172613177,
+    "capMaxShiftM": 0.0027028936062727326,
+    "collarVertices": 147,
+    "capLiningVertices": 192,
+    "adjustedSkinVertices": 4375,
+    "faceAddedVertices": 5062,
+    "faceAddedTriangles": 8440,
+    "pocketClosedTriangles": 3,
+    "puttees": [
+      {
+        "leg": -1,
+        "part": 0,
+        "vertices": 490,
+        "maxShiftM": 0.021
+      },
+      {
+        "leg": -1,
+        "part": 4,
+        "vertices": 1065,
+        "maxShiftM": 0.017924517980103867
+      },
+      {
+        "leg": 1,
+        "part": 0,
+        "vertices": 491,
+        "maxShiftM": 0.021
+      },
+      {
+        "leg": 1,
+        "part": 6,
+        "vertices": 1065,
+        "maxShiftM": 0.017924517980103867
+      }
+    ]
   },
-  {
-   "index": 1,
-   "role": "baseColor",
-   "width": 4096,
-   "height": 4096,
-   "sourceBytes": 4246466,
-   "bytes": 2881154
-  },
-  {
-   "index": 2,
-   "role": "metallicRoughness",
-   "width": 4096,
-   "height": 4096,
-   "sourceBytes": 2943761,
-   "bytes": 1528070
+  "preservation": {
+    "sameTopologyOutsideFaceAndPocket": true,
+    "sameOriginalUv": true,
+    "sameBindMatrices": true,
+    "sameBoneNodes": true,
+    "wristWeightsUnchanged": true
   }
- ],
- "preservation": {
-  "restShapeMaxErrorM": 3.4582288033997396e-7,
-  "bindingPreservesEmbeddedImages": true,
-  "nonCapSourcePositionsUnchanged": true,
-  "sourceHeadAboveChinMaxErrorM": 4.768953658640385e-7
- },
- "capRevision": {
-  "source": "Shunzi_Merged_V4.glb",
-  "version": 5,
-  "bandWidthIncrease": 0.08,
-  "liningTriangles": 192,
-  "sourceSha256": "b9ebaf0ee8ed806d1720d81c3eb28bd3f7578aabb47ac9da6ea74e614f53b6d1",
-  "mergedSha256": "b568406e7ae0d844614005684bce589c503189cce236f4bf87f27620988fa01f"
- },
- "binding": {
-  "method": "fitted project X Bot rig with barycentric weight transfer, rigid original head/cap and shared wrist weights",
-  "skeletonAndWeightDonor": "Model_SquadLeaderLuo.glb",
-  "donorAppearanceExported": false,
-  "sharedWristVertices": 2702
- }
 }

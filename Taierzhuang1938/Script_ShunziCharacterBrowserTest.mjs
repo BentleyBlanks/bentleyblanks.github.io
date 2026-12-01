@@ -1,4 +1,4 @@
-// Shunzi's real preview consumer: representative clips, rigid original head/cap,
+// Shunzi's real preview consumer: representative clips, rigid head/cap and attached groom,
 // finite skinning, character selection, playback and 720p evidence. Runner owns GPU slot.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -27,7 +27,8 @@ try {
  try {
    await page.waitForFunction(()=>{
      if(document.querySelector('#summary')?.textContent.startsWith('读不到动作库'))throw Error(document.querySelector('#status')?.textContent);
-     return window.__preview?.action&&document.querySelector('#who')?.value==='shunzi';
+     return window.__preview?.action&&window.__preview?.hair?.asset.id==='Game_Shunzi'
+       &&document.querySelector('#who')?.value==='shunzi';
    },null,{timeout:180000});
  } catch(error) {
    console.error('[startup]',await page.evaluate(()=>({text:document.body.innerText.slice(-3500),preview:!!window.__preview,action:!!window.__preview?.action,who:document.querySelector('#who')?.value})));
@@ -43,9 +44,11 @@ try {
    for(let i=0;i<weight.count;i++){let sum=0;for(let k=0;k<4;k++)if(joint.getComponent(i,k)===headIndex)sum+=weight.getComponent(i,k);if(sum>.99999)headVertices.push(i);}
    window.__shunziAudit={mesh,head,headVertices};
    Object.assign(p.orbit,{yaw:.45,pitch:.12,dist:3.25});p.orbit.target.set(0,.9,0);p.orbit.pan.set(0,0,0);
-   return {name:mesh.name,material:mesh.material.name,vertices:weight.count,bones:mesh.skeleton.bones.length,rigidHeadVertices:headVertices.length};
+   return {name:mesh.name,material:mesh.material.name,vertices:weight.count,bones:mesh.skeleton.bones.length,rigidHeadVertices:headVertices.length,
+     groomParent:p.hair.root.parent?.name,groom:p.hair.asset.id};
  });
  assert.match(info.material,/Shunzi/);assert.equal(info.bones,65);assert.ok(info.rigidHeadVertices>4000);
+ assert.equal(info.groomParent,'Head');assert.equal(info.groom,'Game_Shunzi');
  const results=[];
  for(const file of clips){
    console.log('[Shunzi review]',file);

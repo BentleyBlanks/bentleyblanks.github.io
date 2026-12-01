@@ -777,11 +777,11 @@
    "label": "顺子（游戏挂接）：短寸头 + 淡短茬",
    "model": "Model/Character/Model_Shunzi.glb",
    "file": "Grooms/Groom_Game_Shunzi.bin",
-   "bytes": 809903,
+   "bytes": 719466,
    "strands": 46000,
-   "guides": 1287,
-   "cardTriangles": 10582,
-   "shellTriangles": 1462
+   "guides": 601,
+   "cardTriangles": 4220,
+   "shellTriangles": 844
   },
   {
    "id": "Game_JapaneseSoldierYi",

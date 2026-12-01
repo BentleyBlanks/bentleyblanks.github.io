@@ -1071,7 +1071,16 @@
   {
    "id": "Game_Shunzi",
    "hairRootFit": "headSurface",
+   "faceSeedM": [0.000, 1.653, 0.142],
    "capFringe": true,
+   "napeLift": 0.006,
+   "capRimM": {
+    "centerX": -0.0015,
+    "centerZ": -0.005,
+    "heights": [[0, 1.748], [20, 1.740], [40, 1.730], [60, 1.724], [78, 1.714], [94, 1.706], [110, 1.696], [130, 1.686], [150, 1.680], [180, 1.677]],
+    "earClearance": {"innerX": 0.073, "frontZ": 0.007, "backZ": -0.041, "topY": 1.704},
+    "maxLength": 0.0075
+   },
    "model": "Model/Character/Model_Shunzi.glb",
    "head": "Shunzi",
    "labHead": "Shunzi",
