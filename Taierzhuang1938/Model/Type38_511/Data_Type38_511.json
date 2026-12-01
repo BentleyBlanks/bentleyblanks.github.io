@@ -1,9 +1,9 @@
 {
   "schema": "Type38_511RuntimeSource",
-  "version": 215,
+  "version": 217,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "0240f475283292c8bd6d89ece72475b600bdc3fe1e96821c18c48c4b5c2b31d9",
+  "runtimeSha256": "4ac406ff5960c12e2f0a1b9d37536f26a1951aee7a82e07018011f0160352588",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
   "triangles": 79984,
@@ -250,8 +250,8 @@
     {
       "index": 36,
       "name": "Texture_Type38_CoverBatch14_metallicRoughnessTexture",
-      "bytes": 1218758,
-      "sha256": "7be12ad7b84426102423d1179cdc1f26be202365e4a682494c888e69a3172b53"
+      "bytes": 1217841,
+      "sha256": "74d3321e331df855e1bf29e87569695ffe270fa850c2dec3ec2ba133d0e92016"
     },
     {
       "index": 37,
@@ -2365,5 +2365,11 @@
       "T38_430B_RetainedRightCoverHalf": 131642,
       "T38_435F2_VisualBackingRearEnd": 259482
     }
+  },
+  "coverJoin": {
+    "aoSamples": 192,
+    "images": [
+      36
+    ]
   }
 }

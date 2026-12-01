@@ -13,7 +13,7 @@ from Script_Type38AlbumRearExterior import BACK, BackingChart
 from Script_Type38RearDisplayFairing import FaceAreas
 from Script_Type38HeelPatina import FilterScan, ReadGrain
 from Script_Type38SpecimenDetails import BlendImage
-from Script_Type38SeatFit import Unit
+from Script_Type38SeatFit import ColumnHeight, ShapeQuery, Store, Unit
 from Script_Type38Surface import Attribute, Ramp, SaveType38Assets, SurfaceAtlas
 from Script_Type38TailProfile import COVER, Track, Transform
 
@@ -258,6 +258,86 @@ def FinishExteriorSkinCleanup(doc, views, cache):
     finish['images'] = sorted(set(finish['images']+BlendCoverCrown(doc,views,cache)))
     doc['asset']['extras']['version'] = 'Type38_ExteriorSkinCleanup119'
     return finish
+
+
+def FinishCoverJoin(doc, views):
+    skins = [Track(doc, views, name) for name in COVER]
+    original = [arrays[0].copy() for _, arrays in skins]
+    width = np.ptp(np.concatenate(original)[:, 0])
+    start = original[0][:, 2].min()
+    length = np.ptp(original[0][:, 2])
+    stations = start + length * np.linspace(.03, .965, 2600)
+
+    # The UV islands have different longitudinal subdivisions. Sample each
+    # roof just inside its painted face, then extrapolate to the join.
+    heights = []
+    for (data, arrays), side in zip(skins, (-1, 1)):
+        scene, mesh = ShapeQuery(arrays[0], data[3])
+        step = side * .0025 * width
+        heights.append(2 * ColumnHeight(scene, step, stations, 1)
+                       - ColumnHeight(scene, 2 * step, stations, 1))
+    offset = heights[0] - heights[1]
+    if not np.isfinite(offset).all():
+        raise ValueError('Missing painted face along the cover join')
+
+    def AlignRoof(points):
+        x, y, z = points.T
+        along = (z - start) / length
+        weight = Ramp(.48, .58, along) * (1 - Ramp(.926, .97, along))
+        weight *= 1 - Ramp(.08, .26, abs(x) / width)
+        moved = points.copy()
+        moved[:, 1] = y + weight * np.interp(z, stations, offset)
+        return moved
+
+    Transform(doc, views, skins[1], AlignRoof)
+    for name, prior in zip(COVER, original):
+        data, (points, normals, tangents) = Track(doc, views, name)
+        faces = data[3]
+        areas = FaceAreas(prior.astype('d'), faces)
+        # Cut faces can have their own corners at UV splits. Recess their
+        # interior vertices without pulling the visible border down with them.
+        walls = ((abs(Unit(areas)[:, 0]) > .80)
+                 & (abs(prior[faces, 0]).max(axis=1) < .003 * width))
+        inside = np.zeros(len(points), dtype=bool)
+        inside[faces[walls]] = True
+        inside[faces[~walls]] = False
+        along = (prior[inside, 2] - start) / length
+        taper = Ramp(.42, .55, along) * (1 - Ramp(.95, .993, along))
+        moved = points.copy()
+        moved[inside, 1] = prior[inside, 1] - .016 * width * taper
+        if np.any((areas * FaceAreas(moved.astype('d'), faces)).sum(axis=1) <= 0):
+            raise ValueError(f'Folded cover triangle in {name}')
+        Store(doc, views, data, (moved, normals, tangents))
+
+    # Re-bake contact only on the corrected roof. Keep the adjacent opening,
+    # the rest of the shared atlas, and both other packed PBR channels intact.
+    scene, groups, subjects = OcclusionScene(Path(__file__).resolve().parents[2], doc, views)
+    images = set()
+    samples = 192
+    for name in COVER:
+        primitive, material, indices = Surface(doc, name)
+        index, orm = Texture(doc, views, material['occlusionTexture'])
+        field, padded, _, tile = ChartField(doc, views, primitive, indices, orm.shape[1::-1], 2048)
+        along = (field[:, :, 2] - start) / length
+        weight = padded * (1 - Ramp(.04, .11, abs(field[:, :, 0]) / width))
+        weight *= Ramp(.44, .57, along) * (1 - Ramp(.94, .977, along))
+        weight *= Ramp(.55, .9, field[:, :, 4])
+        active = weight > .0001
+        group = next(subject[5] for subject in subjects if subject[1] is primitive)
+        exposure = np.zeros(weight.shape, dtype='f')
+        exposure[active] = TraceOcclusion(
+            scene, field[active, :3], field[active, 3:6], groups, group,
+            sampleCount=samples, distanceLimit=.020, bias=.00014,
+            faceDirections=field[active, 7:10])
+        updated = orm.copy()
+        old = orm[tile][:, :, 0]
+        size = old.shape[::-1]
+        alpha = cv2.resize(weight.astype('f'), size)
+        value = cv2.resize((255 * exposure * weight).astype('f'), size)
+        updated[tile][:, :, 0] = np.rint(old * (1 - alpha) + value)
+        images.update(BlendImage(doc, views, index, orm, updated))
+    doc['asset']['extras']['version'] = 'Type38_ContinuousCover120'
+    return {'aoSamples': samples, 'images': sorted(images)}
 
 
 if __name__=='__main__':

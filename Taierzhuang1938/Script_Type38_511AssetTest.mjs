@@ -309,6 +309,15 @@ const topRay=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(0,-1,0));
 topRay.layers.enableAll();
 const crownBox=new THREE.Box3();
 for(const skin of crownParts)crownBox.union(new THREE.Box3().setFromObject(skin,true));
+const crownWidth=crownBox.max.x-crownBox.min.x;
+for(let sample=0;sample<=32;sample++){
+  const z=THREE.MathUtils.lerp(crownBox.min.z,crownBox.max.z,.67+.23*sample/32);
+  const heights=[-1,1].map(side=>{
+    topRay.ray.origin.set(side*.0025*crownWidth,crownBox.max.y+crownWidth,z);
+    return topRay.intersectObjects(crownParts)[0]?.point.y;
+  });
+  assert(Math.abs(heights[0]-heights[1])<.001*crownWidth,'the painted cover halves must meet without an exposed step');
+}
 for(const f of [.06,.15,.25,.35,.45,.55,.65,.75,.85,.93]){
   const z=THREE.MathUtils.lerp(crownBox.min.z,crownBox.max.z,f);
   const normals=[-.0002,.0002].map(x=>{
