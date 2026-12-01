@@ -20,7 +20,6 @@ from Script_Type38TailProfile import COLLAR, DISK, CheckDiskClearance, Track
 def RoundDisk(doc, views):
     entry, (original, _, oldTangents) = Track(doc, views, DISK)
     points = original.astype('d').copy()
-    faces = entry[3]
     uv = Attribute(doc, views, entry[0]['TEXCOORD_0'], 2)[entry[2]]
     starts = [i*73 + int(i>=13) for i in range(24)]
     hub = starts[13]-1
@@ -74,6 +73,11 @@ def RoundDisk(doc, views):
     Ring(23)[:] = Ring(22)
     points[-1] = [x,y,backZ]
 
+    StoreDiskSurface(doc, views, entry, points, uv, starts, oldTangents)
+
+
+def StoreDiskSurface(doc, views, entry, points, uv, starts, oldTangents, sideNormals=None):
+    faces = entry[3]
     triangles = points[faces]
     areas = FaceAreas(points,faces)
     if (np.any(np.linalg.norm(areas,axis=1)<1e-12)
@@ -106,6 +110,9 @@ def RoundDisk(doc, views):
         np.add.at(tangentSum,faces[:,corner],angle[:,None]*texU)
         np.add.at(bitangentSum,faces[:,corner],angle[:,None]*texV)
     normal = Unit(total)[weld]
+    if sideNormals is not None:
+        for ring in range(16,21):
+            normal[starts[ring]:starts[ring]+73] = sideNormals
     tangent = oldTangents.copy()
     tangentSum = np.where(np.linalg.norm(tangentSum,axis=1,keepdims=True)>1e-8,tangentSum,tangent[:,:3])
     tangent[:,:3] = Unit(tangentSum-normal*(normal*tangentSum).sum(1,keepdims=True))

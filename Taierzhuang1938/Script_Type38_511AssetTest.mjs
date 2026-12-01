@@ -380,7 +380,7 @@ const coverWidth=displayCoverBox.max.x-displayCoverBox.min.x;
 assert(displayedWidth/coverWidth>.65 && displayedWidth/coverWidth<.83,'the displayed endcap must read smaller than the old covered variant');
 assert(variant.displayScale>0 && variant.displayScale<1 && Number.isFinite(variant.displayRoll));
 assert.equal(posedDisk.index.count/3,3168);
-assert(contract.roundDisplayDisk.aoSamples>=96);
+assert(contract.roundDisplayDisk.aoSamples>=96 && contract.straightBand.aoSamples>=96);
 assert(Math.abs(compactTail.sidewallToFace-contract.receiverProfile.previousSidewallToFace)<1e-5);
 assert(Math.abs(photo.sidewallToFace-contract.receiverProfile.previousSidewallToFace)<1e-5);
 const diskPosition=posedDisk.attributes.position,diskNormal=posedDisk.attributes.normal,diskUv=posedDisk.attributes.uv;
@@ -395,21 +395,21 @@ const heights=[];
 let minimumRecessRadius=Infinity;
 for(let col=0;col<columns;col++){
  const at=row=>rowStart(row)+col;
- // The engraved face has a small local recess. Its back rim is round
- // throughout. The remaining side wall shares one radius at every depth.
- if(col>=26 && col<=46){
-  minimumRecessRadius=Math.min(minimumRecessRadius,distanceFromAxis(at(12))/radius);
- }else{
-  for(const row of [16,17,18,19,20]){
-   const i=at(row),j=i+1;
-   assert(Math.abs(distanceFromAxis(i)/radius-1)<.001,'the side band must follow one circular cylinder');
-   const midRadius=Math.hypot((diskPosition.getX(i)+diskPosition.getX(j))*.5-centerX,
-                              (diskPosition.getY(i)+diskPosition.getY(j))*.5-centerY);
-   if(col!==25)assert(midRadius/radius>.995,'a long straight chord must not flatten the open rim');
-   if(row>=17 && row<=19){
-    assert(Math.abs(diskNormal.getZ(i))<.015,'the straight side wall must not shade like a dome');
-   }
-  }
+ // The recess belongs to the front return. Test every column, including
+ // the previously untested upper sector where the side developed a wave.
+ if(col>=26 && col<=46)minimumRecessRadius=Math.min(minimumRecessRadius,distanceFromAxis(at(12))/radius);
+ for(const row of [16,17,18,19,20]){
+  const i=at(row),j=i+1;
+  assert(Math.abs(distanceFromAxis(i)/radius-1)<.001,'the entire side band must follow one cylinder');
+  const dx=(diskPosition.getX(i)-centerX)/radius,dy=(diskPosition.getY(i)-centerY)/radius;
+  assert(dx*diskNormal.getX(i)+dy*diskNormal.getY(i)>.9998 && Math.abs(diskNormal.getZ(i))<.001,
+   'side normals must stay radial even directly behind the front recess');
+  assert(Math.hypot(diskPosition.getX(i)-diskPosition.getX(at(16)),
+                    diskPosition.getY(i)-diskPosition.getY(at(16)))<.001*radius,
+   'the side must not drift or twist across its thickness');
+  const midRadius=Math.hypot((diskPosition.getX(i)+diskPosition.getX(j))*.5-centerX,
+                             (diskPosition.getY(i)+diskPosition.getY(j))*.5-centerY);
+  assert(midRadius/radius>(col>=25&&col<=46?.988:.995),'a long chord must not flatten the rim');
  }
  const back=distanceFromAxis(at(22))/radius;
  assert(back>.95&&back<1,'the back bevel must close on a full circular rim');

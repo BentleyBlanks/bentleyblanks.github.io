@@ -115,6 +115,8 @@ try{
      return values.sort((one,two)=>one-two)[12];
     };
     const lowerStock=mesh.userData.type38Part.includes('WoodGroove');
+    const wristPigment=lowerStock?[[.04369,.27169],[.03508,.25986],[.68226,.25461]].map(
+     ([u,v])=>[0,1,2].map(ch=>patchMedian(base,ch,u,v))):[];
     const colorPatch=(u,v)=>[0,1].map(channel=>patchMedian(base,channel,u,v));
     const sideValues=lowerStock?
      [[.1005,.539,.1307,.5377],[.0938,.5167,.1239,.5154],[.0872,.4944,.1171,.4931]].map(([insideU,insideV,belowU,belowV])=>[colorPatch(insideU,insideV),colorPatch(belowU,belowV)]):[];
@@ -148,7 +150,7 @@ try{
       filmRoughness.push(rough.sort((one,two)=>one-two)[12]);
      }
     }
-    samples.push({part:mesh.userData.type38Part,visible,varnished,occluded,open,dentAo,crownAo,meanRed:redSum/visible,meanGreen:greenSum/visible,meanBlue:blueSum/visible,sideValues,lacquerReflection,filmRoughness,seatFinish,
+    samples.push({part:mesh.userData.type38Part,visible,varnished,occluded,open,dentAo,crownAo,wristPigment,meanRed:redSum/visible,meanGreen:greenSum/visible,meanBlue:blueSum/visible,sideValues,lacquerReflection,filmRoughness,seatFinish,
      steelCount:steelRoughness.length,steelRoughnessMedian:steelRoughness[Math.floor(steelRoughness.length*.5)]});
    });
    return samples;
@@ -156,6 +158,8 @@ try{
   assert.equal(evidence.woodCoat.length,2);
   for(const sample of evidence.woodCoat)assert(sample.visible>500&&sample.varnished/sample.visible>.90,`missing visible wood varnish: ${sample.part}`);
   const lower=evidence.woodCoat.find(sample=>sample.part.includes('WoodGroove')),upper=evidence.woodCoat.find(sample=>sample.part==='Wood_UpperFittedCrown05');
+  assert(lower.wristPigment.length===3 && lower.wristPigment.every(([r,g,b])=>g>.34*r&&g<.68*r&&b<.30*r),
+   'the wrist grain on both UV islands must carry brown stain beneath the varnish');
   assert(lower.occluded>20&&lower.open>lower.visible*.45,'the stock needs contact AO and open exposed faces');
   assert(upper.occluded>20&&upper.crownAo.length===4&&upper.crownAo.every(value=>value>245),
     'the upper wood needs contact AO under the sides and a bright exposed crown');
@@ -259,6 +263,16 @@ try{
    }
    const dotColor=Median(faceColors);
    const colorLow=faceColors[Math.floor(.1*faceColors.length)],colorHigh=faceColors[Math.floor(.9*faceColors.length)];
+   Read(face.normalMap.image);
+   const bandNormals=ctx.getImageData(0,0,canvas.width,canvas.height).data,tilts=[];
+   for(let y=Math.ceil(canvas.height*.40);y<canvas.height*.48;y+=3){
+    for(let x=Math.ceil(canvas.width*.85);x<canvas.width*.92;x+=3){
+     const i=4*(y*canvas.width+x);
+     tilts.push(Math.hypot(bandNormals[i]-127.5,bandNormals[i+1]-127.5));
+    }
+   }
+   tilts.sort((a,b)=>a-b);
+   const bandTilt90=tilts[Math.floor(.9*tilts.length)];
    Read(face.roughnessMap.image);
    const {width,height}=canvas;
    const ao=ctx.getImageData(0,0,width,height).data;
@@ -272,10 +286,11 @@ try{
     if(value<221)beadAo.cavity++;
     if(value>243)beadAo.open++;
    }
-   return {collarRough,cupColor,rimColor,dotColor,colorLow,colorHigh,cupRough:Patch(.408,.48,1),rimRough:Patch(.4573,.48,1),
+   return {collarRough,cupColor,rimColor,dotColor,colorLow,colorHigh,bandTilt90,cupRough:Patch(.408,.48,1),rimRough:Patch(.4573,.48,1),
     dotRough:Patch(.387,.28,1),cupMetal:Patch(.408,.48,2),dotMetal:Patch(.387,.28,2),beadAo};
   });
   const {collarRough,cupColor,rimColor,dotColor,colorLow,colorHigh,cupRough,rimRough,dotRough,cupMetal,dotMetal,beadAo}=evidence.rearSteel;
+  assert(evidence.rearSteel.bandTilt90<8,'the upper disk side must carry only fine brushed microrelief');
   assert(collarRough.count>100&&collarRough.median>120&&collarRough.median<165,
    'the collar needs a broad satin highlight');
   assert(cupColor>=95&&cupColor<=119&&dotColor-cupColor>33&&dotColor-cupColor<58,
