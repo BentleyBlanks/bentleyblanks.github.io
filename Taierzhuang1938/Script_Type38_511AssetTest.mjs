@@ -307,7 +307,10 @@ assert(facingNormals.every(n=>n.angleTo(facingNormals[4])<.16),'heel plate must 
 const crownParts=D.dustCover.map(FindPart);
 const topRay=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(0,-1,0));
 topRay.layers.enableAll();
-for(const z of [-.225,-.193,-.161,-.121]){
+const crownBox=new THREE.Box3();
+for(const skin of crownParts)crownBox.union(new THREE.Box3().setFromObject(skin,true));
+for(const f of [.06,.15,.25,.35,.45,.55,.65,.75,.85,.93]){
+  const z=THREE.MathUtils.lerp(crownBox.min.z,crownBox.max.z,f);
   const normals=[-.0002,.0002].map(x=>{
     topRay.ray.origin.set(x,.12,z);
     return topRay.intersectObjects(crownParts)[0]?.normal?.normalize();
@@ -340,7 +343,49 @@ for(let index=0;index<gripPoints.count;index++){
 }
 assert(angles.size>=28,'handle neck must give a continuous round highlight, not the old four-flat silhouette');
 assert.equal(grip.index.count/3,2304);
-const rearShell=inspectionParts.find(mesh=>mesh.userData.type38Part==='T38_440D2_IndependentVisibleRecess').geometry;
+const posedDisk=FindPart('T38_440D2_IndependentVisibleRecess').geometry;
+const posedCollar=FindPart('T38_435F2_IndependentTailNeckExterior').geometry;
+const variant=contract.albumRearExterior;
+assert.deepEqual(variant.referencePhotos,[44,40]);
+assert(variant.aoSamples>=96,'the replacement trim needs baked contact shadows');
+// Inspect the current presentation before checking the inherited disk artwork
+// in the local frame in which its UV traces and level side band were drawn.
+const backing=FindPart('T38_435F2_VisualBackingRearEnd');
+backing.updateMatrixWorld(true);
+const newTrim=backing.geometry.clone().applyMatrix4(backing.matrixWorld);
+newTrim.computeBoundingBox();
+const sectionDepth=newTrim.attributes.position;
+const sections=new Set(Array.from({length:sectionDepth.count},(_,i)=>sectionDepth.getZ(i).toFixed(5)));
+assert(sections.size>=14 && newTrim.index.count/3===1532,'the new opaque trim must have sculpted intermediate sections');
+const weldIds=new Map(),welded=[],edgeUses=new Map();
+for(let i=0;i<sectionDepth.count;i++){
+ const key=[sectionDepth.getX(i),sectionDepth.getY(i),sectionDepth.getZ(i)].join(',');
+ if(!weldIds.has(key))weldIds.set(key,weldIds.size);
+ welded.push(weldIds.get(key));
+}
+for(let i=0;i<newTrim.index.count;i+=3){
+ for(let j=0;j<3;j++){
+  const a=welded[newTrim.index.getX(i+j)],b=welded[newTrim.index.getX(i+(j+1)%3)];
+  const key=Math.min(a,b)+','+Math.max(a,b);
+  const edge=edgeUses.get(key)??{count:0,balance:0};
+  edge.count++;edge.balance+=Math.sign(b-a);edgeUses.set(key,edge);
+ }
+}
+assert([...edgeUses.values()].every(e=>e.count===2&&e.balance===0),'the decorative trim must be a closed, consistently wound surface');
+const trimBox=newTrim.boundingBox,displayCoverBox=new THREE.Box3();
+for(const part of crownParts)displayCoverBox.union(new THREE.Box3().setFromObject(part,true));
+assert(trimBox.max.z>displayCoverBox.max.z,'the revised outer hem must expose the stepped dark trim');
+posedDisk.computeBoundingBox();
+const displayedWidth=posedDisk.boundingBox.max.x-posedDisk.boundingBox.min.x;
+const coverWidth=displayCoverBox.max.x-displayCoverBox.min.x;
+assert(displayedWidth/coverWidth>.65 && displayedWidth/coverWidth<.83,'the displayed endcap must read smaller than the old covered variant');
+assert(variant.displayScale>0 && variant.displayScale<1 && Number.isFinite(variant.displayRoll));
+function DiskArtFrame(geometry){
+ const local=geometry.clone().rotateZ(-variant.displayRoll);
+ const undo=1/variant.displayScale;
+ return local.scale(undo,undo,undo);
+}
+const rearShell=DiskArtFrame(posedDisk);
 rearShell.computeBoundingBox();
 const shellBox=rearShell.boundingBox,shellRadius=(shellBox.max.y-shellBox.min.y)/2;
 const tailFace=contract.tailFace;
@@ -369,7 +414,7 @@ for(let index=0;index<facePositions.count;index++){
  if(faceUv.getX(index)<.74)diskFaceBox.expandByPoint(diskPoint);
  if(faceUv.getX(index)>.74&&faceUv.getY(index)>.89)diskBaseBox.expandByPoint(diskPoint);
 }
-const tubeGeometry=FindPart('T38_435F2_IndependentTailNeckExterior').geometry;
+const tubeGeometry=DiskArtFrame(posedCollar);
 tubeGeometry.computeBoundingBox();
 const tubeBox=tubeGeometry.boundingBox;
 for(const [dimension,axis] of ['x','y'].entries()){
@@ -503,6 +548,7 @@ const rimFloor=OuterRimAt((leftLip+rightLip)/2),rimLips=Math.min(OuterRimAt(left
 assert(rimLips-rimFloor>.12,'the notch floor must lie inside both lips in the untextured silhouette');
 assert(surfaceDepth.length&&rimDepth.length&&Math.max(...rimDepth)-Math.max(...surfaceDepth)>shellRadius*.023,
  'central depression and rim must exist in vertex positions, independent of the normal map');
+for(const temporary of [rearShell,tubeGeometry,newTrim])temporary.dispose();
 const stock=inspectionParts.find(mesh=>mesh.userData.type38Part==='T38_460G_WoodGroove_VisualCandidate').geometry;
 const frontTrim=FindPart('T38_432_VisualExposedSlimStrip').geometry;
 const frontBand=FindPart('T38_407F_VisualSkin_Exterior_FrontBandBody78').geometry;

@@ -1,14 +1,18 @@
 # Dots Type38 511 runtime integration
 
-## 当前交付版 v114
+## 当前交付版 v115
 
-游戏使用 `511-steel-and-lacquer-114`。近景 79,984 三角，普通 NPC 75,376 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
+游戏使用 `511-album-rear-exterior-115`。近景 79,984 三角，普通 NPC 75,376 三角。游戏 GLB 有 23 个渲染子网格和 68 张内嵌贴图。枪身仅保留刻度线和刻度数字。下方修订记录对应各版产物。
 
 | 用途 | 入口 |
 | --- | --- |
 | 游戏取用 | [运行时配置](../../Data_Type38_511.mjs) · [近景 GLB](Model_Type38_511.glb) · [NPC 照门 LOD](Model_Type38_511NpcLod.glb) |
 | 重建与核对 | [外观重建脚本](../../_blender/Script_Type38Surface.py) · [子网格与贴图合并](../../_blender/Script_Type38RenderBatches.py) · [资产清单与 SHA-256](Data_Type38_511.json) |
 | 回归测试 | [资产检查](../../Script_Type38_511AssetTest.mjs) · [第一人称与 NPC 实机检查](../../Script_Type38_511BrowserTest.mjs) |
+
+## B 版尾部外观 · v115
+
+以实物相册第 44 张作为尾部整段的美术主视图，第 40 张复核斜侧面。盖板收边露出带圆边侧肩的封闭外壳，尾盘收小并调整了凹口朝向，侧壁的两段反光面过渡到磨亮的前缘。接缝用 144 次采样重新离线烘焙接触阴影，露出的木缘恢复深色木纹。重建入口为 `_blender/Script_Type38AlbumRearExterior.py`。
 
 ## 尾盘磨损与枪托顶面漆色 · v114
 

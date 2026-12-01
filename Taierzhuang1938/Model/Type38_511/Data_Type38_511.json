@@ -1,9 +1,9 @@
 {
   "schema": "Type38_511RuntimeSource",
-  "version": 205,
+  "version": 207,
   "generator": "_blender/Script_Type38Surface.py",
   "sourceSha256": "1abb1e89443bd420b1ff86eba80584ee20c87ce68a2969c7c4739cc038fd6f82",
-  "runtimeSha256": "94a04118c9fb83d8c2936048d828f6c9d083f9edf79b1d7c8f5754bc39d24c72",
+  "runtimeSha256": "8b3e54db44111776bd1109fa5127ec9010e7f14f235bbaab9f89a9651a7c6cbf",
   "sourceTriangles": 473796,
   "approvedReductionTriangles": 69454,
   "triangles": 79984,
@@ -70,8 +70,8 @@
     {
       "index": 6,
       "name": "Texture_Type38_BodyBatch03_metallicRoughnessTexture",
-      "bytes": 1513751,
-      "sha256": "9d34c1409a676baf171c3080e33570abdc88d7cbba715b8f019256df70c19a7a"
+      "bytes": 1516782,
+      "sha256": "bac8da07ba04440eb38885c77c9b75a4a7c845d4b6ad9e05a120a0c92e391f73"
     },
     {
       "index": 7,
@@ -244,14 +244,14 @@
     {
       "index": 35,
       "name": "Texture_Type38_CoverBatch14_baseColorTexture",
-      "bytes": 1255071,
-      "sha256": "e200e4070a31c7961c555a1572923ee4bd163594510aff4d1ba4ae65d6e95b60"
+      "bytes": 1192055,
+      "sha256": "16730f9728c183b6ccd1d735fc82260ace9ad9ee903b9ca00640e7bdc84c9f5f"
     },
     {
       "index": 36,
       "name": "Texture_Type38_CoverBatch14_metallicRoughnessTexture",
-      "bytes": 1282643,
-      "sha256": "d31a712b5c908d74c0fd30b7908efebeee661507b662bf46157405770d7322f3"
+      "bytes": 1256916,
+      "sha256": "21c000a71f00a4aa3b6f65ac9265728c823b92aac2418b38836cd7a9e6d54c18"
     },
     {
       "index": 37,
@@ -298,26 +298,26 @@
     {
       "index": 44,
       "name": "Texture_Type38Sample35Orm",
-      "bytes": 242717,
-      "sha256": "88f1a40bca38674992337d2a83f941cb5dec45ef086de5bb829e241e1befa12b"
+      "bytes": 248861,
+      "sha256": "c2ba93af8e374af139e68039c2503056ee7ec8a09db6c7c2fdb73159ad614205"
     },
     {
       "index": 45,
       "name": "Texture_Type38Sample36Normal",
-      "bytes": 671391,
-      "sha256": "6ca473f2077313cda045f9e0f746dcb0602caf02770cbcba1892fd2b20c393fc"
+      "bytes": 472929,
+      "sha256": "93eb2f7672be665ed3d7b41a9011244b49276fe6b2c964aff5f954ba927a6357"
     },
     {
       "index": 46,
       "name": "Texture_Type38Sample36Base",
-      "bytes": 686580,
-      "sha256": "8c508711aaf9552148db542c924a98f8a8b72a1271c1975c11330c9bffda0b0b"
+      "bytes": 355014,
+      "sha256": "2caa381da42e7c87ea6f8f97be37ab1e6c77e3d4c814a3e8572563e528f02093"
     },
     {
       "index": 47,
       "name": "Texture_Type38Sample36Orm",
-      "bytes": 692108,
-      "sha256": "8774ff551302c6aa4be6f599451dc0e8be3ffa4f1844e1e82ea0c2f04b26ff77"
+      "bytes": 421893,
+      "sha256": "3fe35895424f3f6b601e5d9ab2253b26c03203d2e065583c40640b41b8b9bf02"
     },
     {
       "index": 48,
@@ -334,20 +334,20 @@
     {
       "index": 50,
       "name": "Texture_Type38Sample37Normal",
-      "bytes": 854011,
-      "sha256": "2ab8e24a689056fa70e953a9fd0549e8f7315ce28b32a5f027d4bff47820dbc7"
+      "bytes": 860988,
+      "sha256": "4c9552bd98120d7ea61172143a977fc750d36be713628f99799bef8762f5f225"
     },
     {
       "index": 51,
       "name": "Texture_Type38Sample37Base",
-      "bytes": 630679,
-      "sha256": "37a963d57c8deed4a640decd09d16f2180ebe6187b23f2389857ea59fa9cec2f"
+      "bytes": 634803,
+      "sha256": "a23ec4aec580d5a9be51317a5c1fe84c96553b1e5c5df2551ae2780f68c7333a"
     },
     {
       "index": 52,
       "name": "Texture_Type38Sample37Orm",
-      "bytes": 798712,
-      "sha256": "3dc95f0a238e47a91240071eb4b6198895c4c12ed4827a9eac3ac382f91c0a56"
+      "bytes": 832112,
+      "sha256": "c6153109717ca940c4eeefa8b3ba7cc0c51d7ff80a514149c1b91a4ad1ac9482"
     },
     {
       "index": 53,
@@ -370,14 +370,14 @@
     {
       "index": 56,
       "name": "Texture_Type38Sample38Base",
-      "bytes": 2712933,
-      "sha256": "2664b4553e70ae1cb6c2cba09019b19e0e4d67f37d5d351992202decb5c711e4"
+      "bytes": 2710374,
+      "sha256": "a64b51581d3ff2dfaa514ac245016d8693d5efce8d770ed6560b9f91f5bdca4b"
     },
     {
       "index": 57,
       "name": "Texture_Type38Sample38Orm",
-      "bytes": 2619023,
-      "sha256": "51c40dd79a4cbbc7cac5f7503ef3d42b0f5b553be4c8b79c9ebb19e8199342d8"
+      "bytes": 2620488,
+      "sha256": "a2ebdd497852a47673fc5a64b1dc1c86944fa2d26cdfcc512db2d6d796e06ffa"
     },
     {
       "index": 58,
@@ -2278,6 +2278,34 @@
       40,
       44,
       49
+    ]
+  },
+  "albumRearExterior": {
+    "displayScale": 0.85,
+    "displayRoll": -0.49,
+    "displayPivot": [
+      0.001126543153077364,
+      0.04119965434074402,
+      -0.04887513071298599
+    ],
+    "images": [
+      6,
+      35,
+      36,
+      44,
+      45,
+      46,
+      47,
+      50,
+      51,
+      52,
+      56,
+      57
+    ],
+    "aoSamples": 144,
+    "referencePhotos": [
+      44,
+      40
     ]
   }
 }
