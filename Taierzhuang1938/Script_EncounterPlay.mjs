@@ -412,6 +412,8 @@ export class EncounterPlay {
     return {
       explicitGrips:true,grips,colliders,
       anchorCenter:[this.winterDrag.position[0],this.winterDrag.position[1]],
+      anchorYaw:this.winterDrag.yaw,
+      deltaYaw:this.winterDrag.deltaYaw||0,
       maxDriftM:0.12,
       grabSpeedMps:9.0,
     };

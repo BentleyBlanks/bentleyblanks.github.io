@@ -291,4 +291,34 @@ function Drag({ seconds = 6, hold = BLANKET_CLOTH.bodyHold } = {}) {
   Check(up <= BLANKET_CLOTH.groundRiseMps + 0.2 && top < 0.05, "拖上 0.2 m 的台阶：地面渐进抬，布不被顶飞、旁边的点也不被拽飞",
     `往上最快 ${F(up, 2)} m/s、离台阶面最高 ${F(top, 3)} m`);
 }
+{
+  // 共旋 + 防翻转：单被拖行中连续转向 180° 掉头，布料跟着平滑转向，零法线翻面、零两角交叉
+  const cloth = new ClothGrid(rest, rows, cols);
+  // 匹配游戏里 blanket.root.rotation.y = Math.PI（yaw=0 时资产 +Z 指向 -Z、+X 指向 -X）
+  cloth.Reset(new THREE.Matrix4().makeRotationY(Math.PI).setPosition(0, off, 0));
+  cloth.SampleGround(Flat, true);
+  const L = cloth.Index(0, 0), Rt = cloth.Index(0, cols - 1);
+  let yaw = 0, cx = 0, cz = 0;
+  const dt = 1 / 60, totalTurn = Math.PI, frames = 110;
+  const dYaw = totalTurn / frames;
+  let worstFlipped = 0, anyTwisted = false, minNy = 1;
+  for (let f = 0; f < frames; f++) {
+    yaw += dYaw;
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), lx = -Math.cos(yaw), lz = Math.sin(yaw);
+    cx += fx * 1.4 * dt; cz += fz * 1.4 * dt;
+    cloth.SetPin(L, new THREE.Vector3(cx + fx * 1.02 + lx * 0.44, 0.56, cz + fz * 1.02 + lz * 0.44));
+    cloth.SetPin(Rt, new THREE.Vector3(cx + fx * 1.02 - lx * 0.44, 0.56, cz + fz * 1.02 - lz * 0.44));
+    cloth.RotateAround(cx, cz, dYaw);
+    cloth.SampleGround(Flat);
+    cloth.Step(dt, { grabSpeedMps: 9 });
+    cloth.AnchorCenter(cx, cz, 0.12);
+    if (cloth.PreventFlip(cx, cz, yaw) > 0) cloth.AnchorCenter(cx, cz, 0.12);
+    const ori = cloth.OrientationStats(yaw);
+    worstFlipped = Math.max(worstFlipped, ori.flippedNormals);
+    anyTwisted ||= ori.twistedCorners;
+    minNy = Math.min(minNy, ori.minNormalY);
+  }
+  Check(worstFlipped === 0 && !anyTwisted && minNy > 0, "连续 180° 掉头拖行：共旋 + 防翻转保证零翻面、零两角交叉",
+    JSON.stringify({ worstFlipped, anyTwisted, minNy: F(minNy, 3) }));
+}
 console.log(`\n${checks} checks passed`);

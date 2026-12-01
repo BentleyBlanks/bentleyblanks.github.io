@@ -17,8 +17,9 @@ export const ENCOUNTER_DRAG = Object.freeze({
   headHalfLenM: 0.95,
   cornerHalfWidthM: 0.56,
   handHalfSpanM: 0.36,
+  maxGripLateralM: 0.34,
   maxDragSpeedMps: 4.8,
-  turnRateRadS: 5.5,
+  turnRateRadS: 2.1,
   playerSpeedScale: 0.66,
   playerGripForwardM: 0.40,
   playerGripHeightM: 0.56,
@@ -61,6 +62,7 @@ export class EncounterWinterDrag {
     this.keyHeld = false;
     this.position = [0, 0];
     this.yaw = 0;
+    this.deltaYaw = 0;
     this.velocity = [0, 0];
     this.goal = null;
     this.startGoalDist = 0;
@@ -172,14 +174,18 @@ export class EncounterWinterDrag {
       this.dragging = true;
     }
 
-    const prevX = this.position[0], prevZ = this.position[1];
+    const prevX = this.position[0], prevZ = this.position[1], prevYaw = this.yaw;
     if (this.dragging && playerPos && dt > 0) {
       const tx = playerPos[0] - this.position[0];
       const tz = playerPos[1] - this.position[1];
       const tDist = Math.hypot(tx, tz);
       if (tDist > this.cfg.tetherLenM + 1e-4) {
         const ux = tx / tDist, uz = tz / tDist;
-        const pull = Math.min(tDist - this.cfg.tetherLenM, this.cfg.maxDragSpeedMps * dt);
+        const wantedYaw = Math.atan2(-ux, -uz);
+        const angErr = WrapAngle(wantedYaw - this.yaw);
+        // 拖车式牵引：玩家若绕到冬瓜脚端（>110°）反拉，先减速原地顺转再拉走，防止把被子从脚端 180° 倒掀
+        const reversePull = Math.abs(angErr) > 1.92;
+        const pull = Math.min(tDist - this.cfg.tetherLenM, this.cfg.maxDragSpeedMps * dt) * (reversePull ? 0.35 : 1);
         const nx = this.position[0] + ux * pull;
         const nz = this.position[1] + uz * pull;
         const ok = (x, z) => (typeof canStand === "function" ? !!canStand(x, z) : true);
@@ -199,10 +205,12 @@ export class EncounterWinterDrag {
             if (ok(sx, sz)) { this.position[0] = sx; this.position[1] = sz; break; }
           }
         }
-        const wantedYaw = Math.atan2(-ux, -uz);
-        this.yaw = ApproachAngle(this.yaw, wantedYaw, this.cfg.turnRateRadS * dt);
+        const moved = Math.hypot(this.position[0] - prevX, this.position[1] - prevZ);
+        const turnScale = reversePull ? 0.9 : Math.min(1, 0.35 + moved / Math.max(1e-4, 1.8 * dt));
+        this.yaw = ApproachAngle(this.yaw, wantedYaw, this.cfg.turnRateRadS * turnScale * dt);
       }
     }
+    this.deltaYaw = WrapAngle(this.yaw - prevYaw);
 
     if (dt > 1e-4) {
       this.velocity = [(this.position[0] - prevX) / dt, (this.position[1] - prevZ) / dt];
@@ -238,22 +246,41 @@ export class EncounterWinterDrag {
     return [cx + dx * k, cz + dz * k];
   }
 
-  /** 主角双手同时揪住单被头端两角的世界 XZ（各限幅在对应被角物理半径内）。 */
+  /** 主角双手同时揪住单被头端两角的世界 XZ（在单被局部系限幅于头端前方扇区，保证 headL 恒在左、headR 恒在右，不交叉不倒掀）。 */
   GripSpec(playerPos) {
     if (!this.dragging || !playerPos) {
       return { headL: null, headR: null };
     }
-    const { lx, lz } = BlanketBasis(this.yaw);
+    const { fx, fz, lx, lz } = BlanketBasis(this.yaw);
     const dx = this.position[0] - playerPos[0];
     const dz = this.position[1] - playerPos[1];
     const dist = Math.hypot(dx, dz) || 1;
     const step = Math.min(this.cfg.playerGripForwardM, dist * 0.45);
-    const midX = playerPos[0] + (dx / dist) * step;
-    const midZ = playerPos[1] + (dz / dist) * step;
+    const rawMidX = playerPos[0] + (dx / dist) * step;
+    const rawMidZ = playerPos[1] + (dz / dist) * step;
+    const relX = rawMidX - this.position[0];
+    const relZ = rawMidZ - this.position[1];
+    const rawFwd = relX * fx + relZ * fz;
+    const rawLeft = relX * lx + relZ * lz;
+    const minFwd = this.cfg.headHalfLenM - 0.18;
+    const maxFwd = this.cfg.headHalfLenM + this.cfg.maxCornerPullM;
+    const clampedFwd = Math.max(minFwd, Math.min(maxFwd, rawFwd));
+    const maxLat = this.cfg.maxGripLateralM ?? 0.34;
+    const clampedLeft = Math.max(-maxLat, Math.min(maxLat, rawLeft));
     const span = this.cfg.handHalfSpanM;
+    const leftL = clampedLeft + span;
+    const leftR = clampedLeft - span;
     return {
-      headL: this.ClampGripXZ(midX + lx * span, midZ + lz * span, 1),
-      headR: this.ClampGripXZ(midX - lx * span, midZ - lz * span, -1),
+      headL: this.ClampGripXZ(
+        this.position[0] + fx * clampedFwd + lx * leftL,
+        this.position[1] + fz * clampedFwd + lz * leftL,
+        1,
+      ),
+      headR: this.ClampGripXZ(
+        this.position[0] + fx * clampedFwd + lx * leftR,
+        this.position[1] + fz * clampedFwd + lz * leftR,
+        -1,
+      ),
     };
   }
 

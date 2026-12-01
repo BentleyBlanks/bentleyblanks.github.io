@@ -1175,6 +1175,8 @@ export class BlockoutPuppets {
     return {
       groundAt: this.groundAt, grips, colliders, wounds,
       ...(Array.isArray(external?.anchorCenter) ? { anchorCenter: external.anchorCenter, maxDriftM: external.maxDriftM } : {}),
+      ...(Number.isFinite(external?.anchorYaw) ? { anchorYaw: external.anchorYaw } : {}),
+      ...(Number.isFinite(external?.deltaYaw) ? { deltaYaw: external.deltaYaw } : {}),
       ...(Number.isFinite(external?.grabSpeedMps) ? { grabSpeedMps: external.grabSpeedMps } : {}),
     };
   }

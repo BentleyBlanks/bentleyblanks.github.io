@@ -164,13 +164,21 @@ export function CreateBlockoutBlanket(asset) {
         });
       }
       Grip(rig, grips, k, groundAt);
+      if (!reset && Array.isArray(env.anchorCenter) && Number.isFinite(env.deltaYaw) && Math.abs(env.deltaYaw) > 1e-6) {
+        cloth.RotateAround(env.anchorCenter[0], env.anchorCenter[1], env.deltaYaw);
+      }
       if (dt > 0) {
         cloth.SampleGround(groundAt);
         this.steps += cloth.Step(dt, Number.isFinite(env.grabSpeedMps) ? { grabSpeedMps: env.grabSpeedMps } : null);
       }
       if (Array.isArray(env.anchorCenter)) {
         cloth.AnchorCenter(env.anchorCenter[0], env.anchorCenter[1], env.maxDriftM ?? 0.16);
+        if (Number.isFinite(env.anchorYaw)) {
+          const fixes = cloth.PreventFlip(env.anchorCenter[0], env.anchorCenter[1], env.anchorYaw);
+          if (fixes > 0) cloth.AnchorCenter(env.anchorCenter[0], env.anchorCenter[1], env.maxDriftM ?? 0.16);
+        }
       }
+      this.lastAnchorYaw = Number.isFinite(env.anchorYaw) ? env.anchorYaw : null;
       rig.Apply();
       this.drag = cloth.pins.size ? 1 : 0;
       this.Bleed(dt, env.wounds, reset);
@@ -232,6 +240,7 @@ export function CreateBlockoutBlanket(asset) {
         headL: corner("headL"), headR: corner("headR"), tailL: corner("tailL"), tailR: corner("tailR"),
         topM: +s.topM.toFixed(3), lowM: +s.lowM.toFixed(3), maxStretch: +s.maxStretch.toFixed(3), minRatio: +s.minRatio.toFixed(3),
         contact: s.contact, pressed: s.pressed, colliders: cloth.colliders.length,
+        orientation: cloth.OrientationStats(this.lastAnchorYaw),
         blood: blood ? (() => { const b = blood.State(); return { feeding: b.feeding, at: this.bleedAt ? { u: +this.bleedAt.u.toFixed(3), v: +this.bleedAt.v.toFixed(3) } : null,
           injectedMl: +b.injectedMl.toFixed(1), frontM2: +b.front.areaM2.toFixed(3), backM2: +b.back.areaM2.toFixed(3), timeS: +b.timeS.toFixed(1) }; })() : null };
     },

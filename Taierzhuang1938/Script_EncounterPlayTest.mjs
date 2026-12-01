@@ -538,6 +538,19 @@ assert.equal(surface(0,0),0);assert.equal(surface(0,5),1);assert.equal(surface(0
   const clampedGrips = drag.GripSpec([s1.position[0] - 2.4, s1.position[1]]);
   const [cLx, cLz] = drag.CornerPosition(1);
   assert.ok(Math.hypot(clampedGrips.headL[0] - cLx, clampedGrips.headL[1] - cLz) <= drag.cfg.maxCornerPullM + 1e-6, "Grip target never stretches past maxCornerPullM to yank cloth off Donggua");
+  // Even if player steps behind Donggua's feet (180° opposite head) or 90° to the side, grips stay strictly in front sector & never cross L/R
+  {
+    const fx = -Math.sin(drag.yaw), fz = -Math.cos(drag.yaw), lx = -Math.cos(drag.yaw), lz = Math.sin(drag.yaw);
+    for (const [label, offF, offL] of [["feet-180", -1.6, 0.2], ["side-left-90", 0.0, 1.5], ["side-right-90", -0.2, -1.5]]) {
+      const testP = [drag.position[0] + fx * offF + lx * offL, drag.position[1] + fz * offF + lz * offL];
+      const g = drag.GripSpec(testP);
+      const lFwd = (g.headL[0] - drag.position[0]) * fx + (g.headL[1] - drag.position[1]) * fz;
+      const rFwd = (g.headR[0] - drag.position[0]) * fx + (g.headR[1] - drag.position[1]) * fz;
+      const lrSep = (g.headL[0] - g.headR[0]) * lx + (g.headL[1] - g.headR[1]) * lz;
+      assert.ok(lFwd > 0.45 && rFwd > 0.45, `${label}: grips stay ahead of head edge (lFwd=${lFwd.toFixed(2)}, rFwd=${rFwd.toFixed(2)})`);
+      assert.ok(lrSep >= 0.35, `${label}: headL stays strictly left of headR (sep=${lrSep.toFixed(2)}m)`);
+    }
+  }
   // Pulling past dropDistanceM releases cleanly instead of detaching cloth
   const droppedFar = drag.Step(0.1, { beat: plan03a.beat, gate: plan03a.gate, winterActor: { id: "winter", p: [61.6, 64.6] }, playerPos: [s1.position[0] - 4.5, s1.position[1]], goal, canStand: () => false });
   assert.equal(droppedFar.dragging, false, "Pulling past arm reach releases blanket cleanly");

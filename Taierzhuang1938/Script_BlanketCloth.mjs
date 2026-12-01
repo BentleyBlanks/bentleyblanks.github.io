@@ -403,6 +403,141 @@ export class ClothGrid {
     return dist;
   }
 
+  /**
+   * 随伤员身体共旋（2026-12-01）：冬瓜转向 deltaYaw（弧度，与 Three.js rotation.y 同向）时，
+   * 让布料质点绕中心 (ax, az) 同步旋转（身下承重区 100% 跟随，边缘略有弹性滞后），
+   * 防止“人转了 90°–180°、布还留在原朝向”导致头角跨线拧麻花或整张翻转。
+   */
+  RotateAround(ax, az, deltaYaw, edgeFollow = 0.88) {
+    if (!this.ready || !Number.isFinite(ax) || !Number.isFinite(az) || !Number.isFinite(deltaYaw) || Math.abs(deltaYaw) < 1e-6) return;
+    const x = this.x, p = this.p, v = this.v, inv = this.inv, rest = this.rest;
+    const halfW = 0.7, halfL = 0.95;
+    for (let i = 0; i < this.n; i++) {
+      if (inv[i] === 0) continue;
+      const o = i * 3;
+      const rx = Math.abs(rest[o]) / halfW, rz = Math.abs(rest[o + 2]) / halfL;
+      const edge = Math.max(0, Math.min(1, (Math.max(rx, rz) - 0.45) / 0.55));
+      const a = deltaYaw * (1 - (1 - edgeFollow) * edge);
+      const c = Math.cos(a), s = Math.sin(a);
+      const dx = x[o] - ax, dz = x[o + 2] - az;
+      x[o] = ax + dx * c + dz * s;
+      x[o + 2] = az - dx * s + dz * c;
+      const px = p[o] - ax, pz = p[o + 2] - az;
+      p[o] = ax + px * c + pz * s;
+      p[o + 2] = az - px * s + pz * c;
+      const vx = v[o], vz = v[o + 2];
+      v[o] = vx * c + vz * s;
+      v[o + 2] = -vx * s + vz * c;
+      if (x[o + 1] < this.groundY[i]) x[o + 1] = this.groundY[i];
+    }
+    for (const [i, pin] of this.pins) {
+      if (pin.grabbed) continue;
+      const c = Math.cos(deltaYaw), s = Math.sin(deltaYaw);
+      const dx = pin.anchor.x - ax, dz = pin.anchor.z - az;
+      pin.anchor.x = ax + dx * c + dz * s;
+      pin.anchor.z = az - dx * s + dz * c;
+      if (pin.k >= 1) {
+        const o = i * 3;
+        x[o] = pin.anchor.x; x[o + 2] = pin.anchor.z;
+        p[o] = pin.anchor.x; p[o + 2] = pin.anchor.z;
+      }
+    }
+  }
+
+  /**
+   * 局部防翻转/防交叉约束（2026-12-01）：在单被当前朝向 yaw（前方 fx=-sin, fz=-cos；左侧 lx=-cos, lz=sin）
+   * 的水平局部坐标系中，保证任意相邻列左在右左（>= minGapM）、任意相邻行头在尾前（>= minGapM），
+   * 既保留布料竖向褶皱与自然堆叠，又在数学上杜绝左右拧麻花与前后翻面（法线恒朝上）。
+   */
+  PreventFlip(ax, az, yaw, minGapM = 0.026, passes = 6) {
+    if (!this.ready || !Number.isFinite(ax) || !Number.isFinite(az) || !Number.isFinite(yaw)) return 0;
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+    const lx = -Math.cos(yaw), lz = Math.sin(yaw);
+    const x = this.x, p = this.p, inv = this.inv, rows = this.rows, cols = this.cols;
+    let fixes = 0;
+    const Enforce = (i, j, ux, uz) => {
+      const wi = inv[i], wj = inv[j], w = wi + wj;
+      if (w === 0) return;
+      const oi = i * 3, oj = j * 3;
+      const sep = (x[oi] - x[oj]) * ux + (x[oi + 2] - x[oj + 2]) * uz;
+      if (sep >= minGapM) return;
+      const need = minGapM - sep;
+      const si = need * (wi / w), sj = need * (wj / w);
+      x[oi] += ux * si; x[oi + 2] += uz * si;
+      p[oi] += ux * si; p[oi + 2] += uz * si;
+      x[oj] -= ux * sj; x[oj + 2] -= uz * sj;
+      p[oj] -= ux * sj; p[oj + 2] -= uz * sj;
+      fixes += 1;
+    };
+    for (let pass = 0; pass < passes; pass++) {
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c + 1 < cols; c++) Enforce(r * cols + c, r * cols + c + 1, lx, lz);
+      }
+      for (let r = 0; r + 1 < rows; r++) {
+        for (let c = 0; c < cols; c++) Enforce(r * cols + c, (r + 1) * cols + c, fx, fz);
+      }
+      // 消解局部斜剪折返：若某点处的水平二维雅可比行列式（_b × _a 的 Y 分量）<= 0，
+      // 说明邻点被胶囊挤成对角交叉，将该点平滑拉向四邻均值恢复正向朝上
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const i = r * cols + c;
+        if (inv[i] === 0) continue;
+        const l = r * cols + Math.max(0, c - 1), rr = r * cols + Math.min(cols - 1, c + 1);
+        const u = Math.max(0, r - 1) * cols + c, d = Math.min(rows - 1, r + 1) * cols + c;
+        const axv = x[l * 3] - x[rr * 3], azv = x[l * 3 + 2] - x[rr * 3 + 2];
+        const bxv = x[u * 3] - x[d * 3], bzv = x[u * 3 + 2] - x[d * 3 + 2];
+        // (+Z_asset × +X_asset).y = bz * ax - bx * az
+        const detY = bzv * axv - bxv * azv;
+        if (detY > 0.001) continue;
+        const oi = i * 3;
+        const tx = (x[l * 3] + x[rr * 3] + x[u * 3] + x[d * 3]) * 0.25;
+        const tz = (x[l * 3 + 2] + x[rr * 3 + 2] + x[u * 3 + 2] + x[d * 3 + 2]) * 0.25;
+        x[oi] += (tx - x[oi]) * 0.45;
+        x[oi + 2] += (tz - x[oi + 2]) * 0.45;
+        p[oi] += (tx - p[oi]) * 0.45;
+        p[oi + 2] += (tz - p[oi + 2]) * 0.45;
+        fixes += 1;
+      }
+    }
+    if (fixes > 0) {
+      for (let i = 0; i < this.n; i++) {
+        const o = i * 3;
+        if (x[o + 1] < this.groundY[i]) x[o + 1] = this.groundY[i];
+      }
+    }
+    return fixes;
+  }
+
+  /** 取证：检查全部质点法线是否有翻面（+Y 朝下）或头尾/左右倒置。 */
+  OrientationStats(yaw = null) {
+    let flippedNormals = 0, severeFlips = 0, minNormalY = 1;
+    const x = this.x, rows = this.rows, cols = this.cols;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const l = this.Index(r, Math.max(0, c - 1)), rr = this.Index(r, Math.min(cols - 1, c + 1));
+      const u = this.Index(Math.max(0, r - 1), c), d = this.Index(Math.min(rows - 1, r + 1), c);
+      _a.set(x[l * 3] - x[rr * 3], x[l * 3 + 1] - x[rr * 3 + 1], x[l * 3 + 2] - x[rr * 3 + 2]);
+      _b.set(x[u * 3] - x[d * 3], x[u * 3 + 1] - x[d * 3 + 1], x[u * 3 + 2] - x[d * 3 + 2]);
+      _c.crossVectors(_b, _a);
+      const len = _c.length();
+      if (len > 1e-8) {
+        const ny = _c.y / len;
+        if (ny < minNormalY) minNormalY = ny;
+        if (ny < 0) flippedNormals += 1;
+        if (ny < -0.25) severeFlips += 1;
+      }
+    }
+    let twistedCorners = false;
+    if (Number.isFinite(yaw)) {
+      const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+      const lx = -Math.cos(yaw), lz = Math.sin(yaw);
+      const iHL = this.Index(0, 0) * 3, iHR = this.Index(0, cols - 1) * 3;
+      const iTL = this.Index(rows - 1, 0) * 3, iTR = this.Index(rows - 1, cols - 1) * 3;
+      const headLr = (x[iHL] - x[iHR]) * lx + (x[iHL + 2] - x[iHR + 2]) * lz;
+      const headTail = (((x[iHL] + x[iHR]) - (x[iTL] + x[iTR])) * 0.5) * fx + (((x[iHL + 2] + x[iHR + 2]) - (x[iTL + 2] + x[iTR + 2])) * 0.5) * fz;
+      twistedCorners = headLr <= 0 || headTail <= 0;
+    }
+    return { flippedNormals, severeFlips, minNormalY: +minNormalY.toFixed(3), twistedCorners };
+  }
+
   /** 取证：最高点、两头角的高度、最大拉长 / 压短比例、多少点贴地 / 被压住。 */
   Stats() {
     const x = this.x, n = this.n;
