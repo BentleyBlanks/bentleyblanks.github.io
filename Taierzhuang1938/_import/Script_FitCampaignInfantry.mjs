@@ -25,7 +25,8 @@ function AppendFloats(doc, chunks, data, type) {
   if (type === "SCALAR") Object.assign(accessor, {min: [values[0]], max: [values.at(-1)]});
   return doc.accessors.push(accessor) - 1;
 }
-for (const record of manifest.models.filter(row => row.appearance)) {
+const appearance = process.argv.find(arg => arg.startsWith("--appearance="))?.slice("--appearance=".length);
+for (const record of manifest.models.filter(row => row.appearance && (!appearance || row.appearance === appearance))) {
   const sourceId = record.faction === "nra" ? "TengxianNra02"
     : record.id === "TengxianIja06" ? "TengxianIja02" : record.id;
   const sourceFile = "Animation_" + sourceId + "Infantry.glb";

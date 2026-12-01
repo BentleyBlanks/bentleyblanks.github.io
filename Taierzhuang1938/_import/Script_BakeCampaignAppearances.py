@@ -3,6 +3,7 @@ Run with Python, numpy and scipy. The pinned Git objects supply motion, sockets
 and facial controls only. All visible body triangles and UVs come from the Tripo kits.
 """
 
+import argparse
 import copy
 import hashlib
 import gzip
@@ -287,9 +288,9 @@ FACE_LANDMARKS = {
             [-0.000883, 1.612585, 0.141820],
         ],
         [
-            [-0.033798, 1.644585, 0.084954],
-            [0.026693, 1.643696, 0.085115],
-            [-0.005331, 1.583251, 0.108537],
+            [-0.033706, 1.631166, 0.073220],
+            [0.028325, 1.631375, 0.073287],
+            [-0.003660, 1.571817, 0.103202],
         ],
     ),
     "Interpreter": (
@@ -591,10 +592,12 @@ def ShareFacialGeometry(data, body, filename):
     )
 
 
-def Main():
+def Main(appearance=None):
     path = DIRECTORY / "Data_TengxianCharacterManifest.json"
     manifest = json.loads(path.read_text(encoding="utf-8"))
     for old, name in APPEARANCES.items():
+        if appearance and name != appearance:
+            continue
         record = next(r for r in manifest["models"] if r["id"] == old)
         native_path = DIRECTORY / ("Model_" + name + ".glb")
         native = Model(native_path.read_bytes())
@@ -646,18 +649,22 @@ def Main():
         input=json.dumps(manifest, ensure_ascii=False).encode(),
     )
     path.write_bytes(formatted)
+    selection = ["--appearance=" + appearance] if appearance else []
     subprocess.run(
-        ["node", str(PROJECT / "_import/Script_FitCampaignInfantry.mjs")], check=True
+        ["node", str(PROJECT / "_import/Script_FitCampaignInfantry.mjs"), *selection], check=True
     )
     subprocess.run(
         [
             "node",
             str(PROJECT / "_import/Script_StandardCharacterAudit.mjs"),
             "--formal-appearances",
+            *selection,
         ],
         check=True,
     )
 
 
 if __name__ == "__main__":
-    Main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--appearance", choices=APPEARANCES.values())
+    Main(parser.parse_args().appearance)

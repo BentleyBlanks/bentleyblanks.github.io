@@ -1044,6 +1044,7 @@
   },
   {
    "id": "Game_SquadLeaderLuo",
+   "faceSeedM": [0.001297, 1.624097, 0.095579],
    "napeLift": 0.009,
    "hairRootFit": "headSurface",
    "capFringe": true,

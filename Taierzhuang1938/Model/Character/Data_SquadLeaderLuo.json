@@ -1,23 +1,21 @@
 {
  "schema": 1,
- "built": "2026-11-03",
- "script": "_import/Script_BuildXBotRigCharacter.mjs",
+ "built": "2026-12-01",
+ "script": "_import/Script_BuildSquadLeaderLuo.mjs",
  "source": {
-  "file": "SquadLeaderLuo_Merged_V13_Bones.glb",
-  "bytes": 14046328,
-  "sha256": "de4593fcc920af51d9a8bb0ef175d814052c338a07c2734eda6da2ff51fa1c9f",
-  "heightM": 1
+  "file": "Model_SquadLeaderLuoDirty_Merged_V4_Bones.glb",
+  "sha256": "c2a1984ad8d075cf964794d34c73484f22aa0766c531f202eb87aa92c607cf3a"
  },
  "output": {
   "file": "Model/Character/Model_SquadLeaderLuo.glb",
-  "bytes": 11045656,
-  "sha256": "643047adfec7216b844d3c4de02bd4aa14399d39a44b9ef1aac04dc2d296b4fa"
+  "bytes": 12384084,
+  "sha256": "a19f6f7cf8fa1c2e11390497e306e0dd2279d77d5f510245b7f389d7005a3d0e"
  },
  "scale": 1.791,
  "crownM": 1.791,
- "triangles": 49656,
- "vertices": 49782,
- "sourceVertices": 49782,
+ "triangles": 49463,
+ "vertices": 42144,
+ "sourceVertices": 42144,
  "bones": 65,
  "addedEndBones": [
   "HeadTop_End",
@@ -36,7 +34,7 @@
    0.015,
    0.09
   ],
-  "vertices": 7158
+  "vertices": 3249
  },
  "hipsY": 0.934,
  "xbotHipsY": 1.0427,
@@ -49,24 +47,31 @@
    "role": "baseColor",
    "width": 4096,
    "height": 4096,
-   "sourceBytes": 4717634,
-   "bytes": 3179100
+   "bytes": 4250400
   },
   {
    "index": 1,
    "role": "metallicRoughness",
    "width": 4096,
    "height": 4096,
-   "sourceBytes": 2958012,
-   "bytes": 1500338
+   "bytes": 2335342
   },
   {
    "index": 2,
    "role": "normal",
    "width": 4096,
    "height": 4096,
-   "sourceBytes": 2959428,
-   "bytes": 3156792
+   "bytes": 3116706
   }
- ]
+ ],
+ "bindDonor": {
+  "file": "Model_SquadLeaderLuoOnlineRig.glb",
+  "sha256": "643047adfec7216b844d3c4de02bd4aa14399d39a44b9ef1aac04dc2d296b4fa"
+ },
+ "preparation": {
+  "sculpt": "_blender/Script_PrepareSquadLeaderLuo.py",
+  "atlases": "_import/Script_BakeSquadLeaderLuo.py",
+  "bindNodesPreserved": true,
+  "cuffGeometryAndLining": "both wrists"
+ }
 }

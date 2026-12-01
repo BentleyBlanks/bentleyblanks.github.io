@@ -5,7 +5,9 @@ import { LoadGlb, MeasurePose } from './Script_LugouGlbPose.mjs';
 const project=path.resolve(import.meta.dirname,'..');
 const file=path.join(project,'Model/Character/Data_TengxianCharacterManifest.json');
 const manifest=JSON.parse(fs.readFileSync(file));
+const appearance=process.argv.find(arg=>arg.startsWith("--appearance="))?.slice("--appearance=".length);
 for(const model of manifest.models){
+ if(appearance && model.appearance!==appearance)continue;
  if(process.argv.includes("--formal-appearances") && !model.appearance)continue;
  const glb=LoadGlb(path.join(project,model.url));
  const measured=MeasurePose(glb,{samples:121,ground:true,pelvisName:model.boneRoles.pelvis,headName:model.boneRoles.head});

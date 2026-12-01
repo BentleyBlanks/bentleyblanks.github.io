@@ -462,6 +462,7 @@ export const testDefs = {
   NpcLocomotion3CTest: { file: "Script_NpcLocomotion3CTest.mjs", desc: "NPC 第三人称 3C 动作系统：2D 四向混合权重、朝向扭曲、原地转身死区与收敛、脊柱瞄准分摊、开火 Additive 后坐及 Mixamo 清单文件核对（纯 Node，毫秒级）" },
   ShunziCharacterBrowserTest: { file: "Script_ShunziCharacterBrowserTest.mjs", timeoutMs: 300000, desc: "顺子 V5：真实动作预览、六个代表动作逐帧蒙皮、原头部与帽子刚性、播放交互及 720p 取证" },
   DongguaCharacterBrowserTest: { file: "Script_DongguaCharacterBrowserTest.mjs", timeoutMs: 600000, desc: "冬瓜战损版：65骨蒙皮、腰部拉伸、头帽刚性和场景角色映射" },
+  SquadLeaderLuoCharacterBrowserTest: { file: "Script_SquadLeaderLuoCharacterBrowserTest.mjs", timeoutMs: 600000, desc: "罗班长战损外观：开场和代表动作的双侧袖口、腕部蒙皮和头帽挂接" },
   TaniHisaoCharacterBrowserTest: { file: "Script_TaniHisaoCharacterBrowserTest.mjs", timeoutMs: 600000, desc: "谷寿夫 V4：共用骨架、代表动作、头帽刚性和场景角色配置" },
   AzumaShiroCharacterBrowserTest: { file: "Script_AzumaShiroCharacterBrowserTest.mjs", timeoutMs: 600000, desc: "东史郎 V12：共用骨架、代表动作、头盔刚性、场景身份与正式试玩" },
   NierCharacterBrowserTest: { file: "Script_NierCharacterBrowserTest.mjs", timeoutMs: 600000, desc: "妮儿 Dirty V4：原身高、八组动作、下颌刚性、材质和第一关实际角色" },
@@ -784,7 +785,7 @@ export const browserTests = new Set([
   "FrontStoryboardShotsTest",
   "CarriagePropVelocityTest",
   "DraftCartEditorTest",
-  "MotionVectorContractTest", "FpsRifleViewTest", "Type38_511BrowserTest", "HanYang173RBrowserTest", "HanYang173RDefaultTest", "ShunziCharacterBrowserTest", "DongguaCharacterBrowserTest", "TaniHisaoCharacterBrowserTest", "AzumaShiroCharacterBrowserTest", "NierCharacterBrowserTest", "ErYaCharacterBrowserTest", "YaowaCharacterBrowserTest", "OldGengCharacterBrowserTest", "LiuWencaiCharacterBrowserTest", "InterpreterCharacterBrowserTest", "TianSaoCharacterBrowserTest",
+  "MotionVectorContractTest", "FpsRifleViewTest", "Type38_511BrowserTest", "HanYang173RBrowserTest", "HanYang173RDefaultTest", "ShunziCharacterBrowserTest", "DongguaCharacterBrowserTest", "SquadLeaderLuoCharacterBrowserTest", "TaniHisaoCharacterBrowserTest", "AzumaShiroCharacterBrowserTest", "NierCharacterBrowserTest", "ErYaCharacterBrowserTest", "YaowaCharacterBrowserTest", "OldGengCharacterBrowserTest", "LiuWencaiCharacterBrowserTest", "InterpreterCharacterBrowserTest", "TianSaoCharacterBrowserTest",
   "BrowserBundleTest",
   "FirstPersonSelfShadowTest",
 
@@ -1007,6 +1008,7 @@ export const domains = {
   motionVector: {label:'统一运动矢量接入契约',tests:['MotionVectorContractTest']},
   shunziCharacter: {label:'顺子 V5 外观与动作预览',tests:['XBotCharactersTest','ShunziCharacterBrowserTest']},
   dongguaCharacter: {label:'冬瓜战损外观与腰部蒙皮',tests:['XBotCharactersTest','DongguaCharacterBrowserTest']},
+  luoCharacter: {label:'罗班长战损外观与腕部蒙皮',tests:['XBotCharactersTest','SquadLeaderLuoCharacterBrowserTest','CharacterModelTest','CharacterSpeechTest']},
   taniHisaoCharacter: {label:'谷寿夫 V4 外观与动作',tests:['XBotCharactersTest','TaniHisaoCharacterBrowserTest']},
   azumaShiroCharacter: {label:'东史郎 V12 外观与动作',tests:['XBotCharactersTest','AzumaShiroCharacterBrowserTest','ModelFacingTest']},
   nierCharacter: {label:'妮儿 Dirty V4 外观与骨架',tests:['XBotCharactersTest','NierCharacterBrowserTest','NierEncounterBrowserTest']},
@@ -1452,6 +1454,7 @@ const prepushGateRules = [
   {pattern:/JapaneseSoldierC/,tests:['XBotCharactersTest','JapaneseSoldierCBrowserTest']},
   {pattern:/Shunzi/i,tests:['XBotCharactersTest','ShunziCharacterBrowserTest']},
   {pattern:/Donggua/i,tests:['XBotCharactersTest','DongguaCharacterBrowserTest']},
+  {pattern:/SquadLeaderLuo/i,tests:['XBotCharactersTest','SquadLeaderLuoCharacterBrowserTest','CharacterModelTest','CharacterSpeechTest']},
   // Every production module can introduce an asynchronously attached renderer.
   // This small fixture must not depend on recognizing an old asset/factory name.
   {pattern:/\/(?:Script_|Data_).*\.mjs$|\.(?:glb|gltf)$/i,tests:['MotionVectorContractTest']},

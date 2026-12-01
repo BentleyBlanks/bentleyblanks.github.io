@@ -2627,7 +2627,7 @@
     {
       "id": "TengxianNra05",
       "facialUrl": "./Model/Character/Model_SquadLeaderLuoFacial.glb",
-      "facialVersion": "47e320910926fd21",
+      "facialVersion": "efeb9658339b9b96",
       "facialCast": [
         "luo"
       ],
@@ -2636,10 +2636,10 @@
       "source": "Model_SquadLeaderLuo.glb",
       "animationSource": "TengxianHumanoidV1",
       "animationSourceModel": "TengxianNra02",
-      "vertices": 49782,
-      "triangles": 49656,
+      "vertices": 42144,
+      "triangles": 49463,
       "limitedWeightVertices": 0,
-      "bytes": 3637152,
+      "bytes": 3269152,
       "boneRoles": {
         "head": "Bip001 Head",
         "neck": "Bip001 Neck",
@@ -2660,19 +2660,19 @@
       },
       "bounds": {
         "min": [
-          -0.885695919673959,
-          -0.2097164807385647,
+          -0.885695538204241,
+          -0.1896666603721491,
           0
         ],
         "max": [
-          0.8830251990137279,
-          0.20412117193108797,
-          1.7776878327401249
+          0.8830254278955587,
+          0.1914099045396488,
+          1.7647727700701894
         ],
         "size": [
-          1.768721118687687,
-          0.41383765266965267,
-          1.7776878327401249
+          1.7687209660997998,
+          0.38107656491179787,
+          1.7647727700701894
         ]
       },
       "sockets": [
@@ -2728,25 +2728,25 @@
           "WoundedLimp"
         ],
         "maxGroundPenetrationMeters": {
-          "AdvanceFire": 0.010866523748084568,
-          "AdvanceKneelFire": 0.009509315716962372,
-          "AttackCommand": 0.006981657851187869,
-          "CrouchFire": 0.0040200994364615735,
-          "CrouchFireAlt": 0.004020097049712657,
-          "CrouchIdle": 0.0046926651090397195,
-          "EmplacementIdle": 0.004006281343285695,
-          "LeanWallSitPeek": 0.002652471032350422,
-          "MachineGunFire": 0.0035632701287500327,
+          "AdvanceFire": 0.011019652472998747,
+          "AdvanceKneelFire": 0.007742939069700484,
+          "AttackCommand": 0.007744073996226372,
+          "CrouchFire": 0.003926439139043211,
+          "CrouchFireAlt": 0.003926488094008321,
+          "CrouchIdle": 0.00359779816392769,
+          "EmplacementIdle": 0.003904157984748899,
+          "LeanWallSitPeek": 0,
+          "MachineGunFire": 0.0069142624950757625,
           "PistolFire": 0,
-          "ProneFire": 0.00566462687948326,
-          "RifleIdle": 0.005645732406947196,
-          "RifleIdleAlt": 0.005645732406947196,
-          "RifleRun": 0.01116094400518214,
-          "StandFireCrouch": 0.0007729152300756728,
-          "StandFireCrouchAlt": 0.00740835580977969,
-          "CarryStretcherFront": 0.001978213753246359,
-          "CarryStretcherRear": 0.01164023800326116,
-          "WoundedLimp": 0.008168770918906297
+          "ProneFire": 0,
+          "RifleIdle": 0,
+          "RifleIdleAlt": 0,
+          "RifleRun": 0.014421334776564291,
+          "StandFireCrouch": 0,
+          "StandFireCrouchAlt": 0.008104816510283825,
+          "CarryStretcherFront": 0,
+          "CarryStretcherRear": 0.008529049892257086,
+          "WoundedLimp": 0.008730045318095556
         }
       },
       "pelvisHeightSpreadMeters": 0.843751,
@@ -2978,7 +2978,7 @@
             0.21644815715846122,
             0.22930447751018418
           ],
-          "maxGroundPenetrationMeters": 0.002652471032350422
+          "maxGroundPenetrationMeters": 0
         },
         "RifleIdle": {
           "sourceFrames": 52,
@@ -2987,7 +2987,7 @@
             0.3787211321294188,
             0.37986541977264693
           ],
-          "maxGroundPenetrationMeters": 0.005645732406947196
+          "maxGroundPenetrationMeters": 0
         },
         "RifleIdleAlt": {
           "sourceFrames": 52,
@@ -2996,7 +2996,7 @@
             0.3787211321294188,
             0.37986541977264693
           ],
-          "maxGroundPenetrationMeters": 0.005645732406947196
+          "maxGroundPenetrationMeters": 0
         },
         "RifleRun": {
           "sourceFrames": 44,
@@ -3005,7 +3005,7 @@
             0.7574698210650602,
             0.861921913921833
           ],
-          "maxGroundPenetrationMeters": 0.01116094400518214
+          "maxGroundPenetrationMeters": 0.014421334776564291
         },
         "CrouchFire": {
           "sourceFrames": 24,
@@ -3014,7 +3014,7 @@
             0.6119112409675382,
             0.612896308291174
           ],
-          "maxGroundPenetrationMeters": 0.0040200994364615735
+          "maxGroundPenetrationMeters": 0.003926439139043211
         },
         "CrouchFireAlt": {
           "sourceFrames": 9,
@@ -3023,7 +3023,7 @@
             0.6119611039757729,
             0.6128923244690767
           ],
-          "maxGroundPenetrationMeters": 0.004020097049712657
+          "maxGroundPenetrationMeters": 0.003926488094008321
         },
         "CrouchIdle": {
           "sourceFrames": 2,
@@ -3032,7 +3032,7 @@
             0.6569430232048034,
             0.6569430232048036
           ],
-          "maxGroundPenetrationMeters": 0.0046926651090397195
+          "maxGroundPenetrationMeters": 0.00359779816392769
         },
         "MachineGunFire": {
           "sourceFrames": 31,
@@ -3041,7 +3041,7 @@
             0.5460839448496699,
             0.5494216857478023
           ],
-          "maxGroundPenetrationMeters": 0.0035632701287500327
+          "maxGroundPenetrationMeters": 0.0069142624950757625
         },
         "EmplacementIdle": {
           "sourceFrames": 2,
@@ -3050,7 +3050,7 @@
             0.6112239062786101,
             0.6112239062786102
           ],
-          "maxGroundPenetrationMeters": 0.004006281343285695
+          "maxGroundPenetrationMeters": 0.003904157984748899
         },
         "AttackCommand": {
           "sourceFrames": 121,
@@ -3059,7 +3059,7 @@
             0.8297959282801904,
             0.9403043899133585
           ],
-          "maxGroundPenetrationMeters": 0.006981657851187869
+          "maxGroundPenetrationMeters": 0.007744073996226372
         },
         "ProneFire": {
           "sourceFrames": 14,
@@ -3068,7 +3068,7 @@
             0.951542165684715,
             0.9555762559175491
           ],
-          "maxGroundPenetrationMeters": 0.00566462687948326
+          "maxGroundPenetrationMeters": 0
         },
         "StandFireCrouch": {
           "sourceFrames": 2,
@@ -3077,7 +3077,7 @@
             0.3183449583519007,
             0.3183449583519007
           ],
-          "maxGroundPenetrationMeters": 0.0007729152300756728
+          "maxGroundPenetrationMeters": 0
         },
         "StandFireCrouchAlt": {
           "sourceFrames": 96,
@@ -3086,7 +3086,7 @@
             0.3963041924141814,
             0.8394891961683396
           ],
-          "maxGroundPenetrationMeters": 0.00740835580977969
+          "maxGroundPenetrationMeters": 0.008104816510283825
         },
         "AdvanceKneelFire": {
           "sourceFrames": 101,
@@ -3095,7 +3095,7 @@
             0.4020521536665702,
             0.824871701839821
           ],
-          "maxGroundPenetrationMeters": 0.009509315716962372
+          "maxGroundPenetrationMeters": 0.007742939069700484
         },
         "AdvanceFire": {
           "sourceFrames": 88,
@@ -3104,7 +3104,7 @@
             0.8402895922524296,
             0.9860065560565582
           ],
-          "maxGroundPenetrationMeters": 0.010866523748084568
+          "maxGroundPenetrationMeters": 0.011019652472998747
         },
         "PistolFire": {
           "sourceFrames": 81,
@@ -3122,7 +3122,7 @@
             0.8907094441415762,
             0.9585269552114597
           ],
-          "maxGroundPenetrationMeters": 0.001978213753246359
+          "maxGroundPenetrationMeters": 0
         },
         "CarryStretcherRear": {
           "sourceFrames": 25,
@@ -3131,7 +3131,7 @@
             0.9144188776476244,
             0.9711490983477687
           ],
-          "maxGroundPenetrationMeters": 0.01164023800326116
+          "maxGroundPenetrationMeters": 0.008529049892257086
         },
         "WoundedLimp": {
           "sourceFrames": 45,
@@ -3140,16 +3140,16 @@
             0.8858460897264084,
             0.957728593070063
           ],
-          "maxGroundPenetrationMeters": 0.008168770918906297
+          "maxGroundPenetrationMeters": 0.008730045318095556
         }
       },
       "skeleton": "TengxianHumanoidV1",
       "motionSourceSha256": "0c1f2b1e822be08d0a477aaae4ca27cc34f3d66e71a1d22754dff043e5966e72",
       "scaleHeight": 1.817118,
-      "version": "b071a711aaf52140",
+      "version": "d65c5533a8bcb543",
       "appearance": "SquadLeaderLuo",
-      "appearanceSha256": "643047adfec7216b844d3c4de02bd4aa14399d39a44b9ef1aac04dc2d296b4fa",
-      "infantryVersion": "4eb01d6d7f8c4783",
+      "appearanceSha256": "a19f6f7cf8fa1c2e11390497e306e0dd2279d77d5f510245b7f389d7005a3d0e",
+      "infantryVersion": "4bc5934007ba2363",
       "infantryUrl": "./Model/Character/Animation_SquadLeaderLuoInfantry.glb"
     },
     {
