@@ -191,7 +191,16 @@ for (const g of manifest.grooms) {
         && ear.halfWidth === measured.halfWidth && ear.innerWidth === measured.innerWidth && ear.front < ear.back
         && [ear.centerX, ear.centerZ, ear.front, ear.back].every(Number.isFinite),
       `${g.id}：运行时耳廓裁剪基于本人头模量尺`);
+      if (measured.positive) Check(JSON.stringify(ear.positive) === JSON.stringify(measured.positive),
+        `${g.id}：右侧以游戏头模的独立耳廓边界裁剪`);
     } else Check(!H.earCut, `${g.id}：展示样本不施加游戏耳廓裁剪`);
+    const collar = H.collar;
+    Check(!!collar === !!entry.collar, `${g.id}：衣领避让仅挂接到登记的游戏人物`);
+    if (collar) {
+      Check(collar.bone === entry.collar.bone && collar.attach.length === 16 && collar.attach.every(Number.isFinite)
+        && collar.radii.length === 3 && collar.radii.every(radius => radius > 0)
+        && collar.blendY[0] < collar.blendY[1], `${g.id}：衣领代理的骨骼、反绑及范围有效`);
+    }
     const guides = sec('hairGuides');
     Check(guides && guides.length === G * K * 4, `${g.id}：导向发丝 ${G} × ${K} 点`);
     let finite = true; for (const v of guides) if (!Number.isFinite(v)) { finite = false; break; }
@@ -207,8 +216,11 @@ for (const g of manifest.grooms) {
         ?? styles.hair[entry.hair].hairline.earMaskHalfWidth ?? .8;
       const OnEar = (x, y, z, widthFactor, topMargin) => {
         const phi = Math.atan2(Math.abs(x - centerX), -(z - zc)) * 180 / Math.PI;
-        return phi > front && phi < back && y > ear.yMin - .006 && y < ear.yMax + topMargin
-          && Math.abs(x - centerX) > (ear.innerWidth ?? ear.halfWidth * widthFactor);
+        const positive = x > centerX && ear.positive;
+        const boundary = positive || ear;
+        return phi > (positive ? positive.front - 4 : front) && phi < (positive ? positive.back + 6 : back)
+          && y > boundary.yMin - .006 && y < boundary.yMax + topMargin
+          && Math.abs(x - centerX) > (boundary.innerWidth ?? boundary.halfWidth * widthFactor);
       };
       let earRoots = 0;
       for (let i = 0; i < G; i++) if (OnEar(guides[4 * i * K], guides[4 * i * K + 1], guides[4 * i * K + 2], factor, .006)) earRoots++;

@@ -117,6 +117,61 @@ try {
     return { errorM, samples: samples.length };
   });
   assert.ok(headTurns.errorM < .0001);
+  const collarContact = await page.evaluate(async () => {
+    const P = window.__preview, { mesh, THREE } = window.__erYaReview;
+    await P.SelectFile("Animation_Mixamo_SittingIdle_V2.glb");
+    const scrub = document.querySelector("#scrub");
+    scrub.value = P.action.getClip().duration * .66;
+    scrub.dispatchEvent(new Event("input"));
+    P.Place();
+    const hair = P.hair;
+    hair.Update(1/60, P.camera, P.renderer);
+    const uniforms = hair.collar.uniforms;
+    const toCollar = uniforms.uHairToCollar.value, fromCollar = uniforms.uCollarToHair.value;
+    const ray = new THREE.Raycaster(), world = hair.root.matrixWorld;
+    const rear = new THREE.Vector3(0,0,1).transformDirection(world), sample = new THREE.Vector3();
+    mesh.computeBoundingSphere();
+    const side = mesh.material.side;
+    mesh.material.side = THREE.DoubleSide;
+    function InsideCoat(point) {
+      ray.set(sample.copy(point).applyMatrix4(world), rear);
+      const hits = ray.intersectObject(mesh, false);
+      if (!hits.length || hits[0].distance < .003) return false;
+      // A duplicate hit on a shared triangle edge counts as one boundary.
+      return hits.filter((hit, index) => index === 0 || hit.distance - hits[index-1].distance > .0003).length % 2 === 1;
+    }
+    const measurements = [];
+    try {
+      for (const part of ["cards", "shell"]) {
+        const layer = hair.meshes[part], positions = layer.geometry.attributes.position;
+        let inside = 0, corrected = 0, movement = 0;
+        for (let i = 0; i < positions.count; i += 21) {
+          const rest = new THREE.Vector3().fromBufferAttribute(positions, i);
+          if (rest.z < .025 || rest.y < .05 || rest.y >= uniforms.uCollarBlendY.value.x) continue;
+          const collider = rest.clone().applyMatrix4(toCollar);
+          if (collider.lengthSq() >= 1) continue;
+          const lifted = collider.normalize().applyMatrix4(fromCollar);
+          if (InsideCoat(rest)) inside++;
+          if (InsideCoat(lifted)) corrected++;
+          movement = Math.max(movement, lifted.distanceTo(rest));
+        }
+        measurements.push({ part, inside, corrected, movement });
+      }
+    } finally {
+      mesh.material.side = side;
+    }
+    const sameCollider = ["strands", "cards", "shell"].every(part => {
+      const layer = hair.meshes[part];
+      return layer.material.uniforms.uHairToCollar === uniforms.uHairToCollar
+        && layer.userData.ownPrepass.uniforms.uPrevHairToCollar === uniforms.uPrevHairToCollar;
+    });
+    return { measurements, sameCollider };
+  });
+  assert.ok(collarContact.sameCollider, "all hair tiers use the animated collar in color and motion passes");
+  for (const { part, inside, corrected, movement } of collarContact.measurements) {
+    assert.ok(inside >= 7 && corrected < inside * .6 && movement < .06,
+      `${part} follows the collar in the seated pose: ${inside} -> ${corrected}, maximum displacement ${movement} m`);
+  }
   await page.evaluate(() => {
     const P = window.__preview, { head, THREE } = window.__erYaReview;
     P.orbit.target.copy(head.getWorldPosition(new THREE.Vector3())); P.orbit.target.y += .035;
@@ -190,7 +245,7 @@ try {
   assert.ok(play.cameraDistanceM < 3);
   assert.ok(Math.abs(play.screen[0]) < .5 && Math.abs(play.screen[1]) < .5);
   await Capture(page, "Preview_ErYa_Play.jpg");
-  fs.writeFileSync(path.join(output, "Data_ErYaBrowserValidation.json"), JSON.stringify({ info, results, headTurns, editor, play, failures, resourceFailures, optionalResources }, null, 2));
+  fs.writeFileSync(path.join(output, "Data_ErYaBrowserValidation.json"), JSON.stringify({ info, results, headTurns, collarContact, editor, play, failures, resourceFailures, optionalResources }, null, 2));
   assert.deepEqual(failures, []);
   assert.deepEqual(resourceFailures, []);
   console.log("ErYaCharacterBrowserTest passed");

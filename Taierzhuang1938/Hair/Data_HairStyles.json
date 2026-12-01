@@ -1011,7 +1011,8 @@
  ],
  "gameGrooms": [
   { "id": "Game_ErYa", "head": "ErYa", "labHead": "ErYa", "model": "Model/Character/Model_ErYa.glb",
-    "hairRootFit": "headSurface", "hair": "LongStraight", "beard": null, "label": "二丫（游戏挂接）", "referenceLook": "ErYa" },
+    "hairRootFit": "headSurface", "hair": "LongStraight", "beard": null, "label": "二丫（游戏挂接）", "referenceLook": "ErYa",
+    "collar": { "bone": "Spine2", "center": [0, -0.018, 0.028], "radii": [0.134, 0.091, 0.105], "blendY": [0.095, 0.120] } },
   { "id": "Game_TianSao", "head": "TianSao", "labHead": "TianSao", "model": "Model/Character/Model_TianSao.glb",
     "hairRootFit": "headSurface", "hair": "LongStraight", "beard": null, "label": "田嫂（游戏挂接）", "referenceLook": "TianSao" },
   {
@@ -1043,6 +1044,7 @@
   },
   {
    "id": "Game_SquadLeaderLuo",
+   "napeLift": 0.009,
    "hairRootFit": "headSurface",
    "capFringe": true,
    "model": "Model/Character/Model_SquadLeaderLuo.glb",
@@ -1089,6 +1091,7 @@
   },
   {
    "id": "Game_Donggua",
+   "napeLift": 0.013,
    "hairRootFit": "headSurface",
    "faceSeedM": [0.0037, 1.6454, 0.1204],
    "capFringe": true,
@@ -1155,7 +1158,8 @@
   {
    "id": "Game_TaniHisao",
    "capBridge": true,
-   "gameEar": { "front": 121, "back": 144, "yMin": 0.178, "yMax": 0.244, "halfWidth": 0.095, "innerWidth": 0.079 },
+   "gameEar": { "front": 121, "back": 144, "yMin": 0.178, "yMax": 0.244, "halfWidth": 0.095, "innerWidth": 0.079,
+    "positive": { "front": 103, "back": 133, "yMin": 0.195, "yMax": 0.257, "halfWidth": 0.125, "innerWidth": 0.103 } },
    "beardFit": { "mouth": [0.0008, 0.169], "noseBase": [-0.0104, 0.1986], "chin": [0.0104, 0.1002], "mouthHalfWidth": 0.0335, "rollDegrees": 7.5 },
    "hairRootFit": "headSurface",
    "capFringe": true,

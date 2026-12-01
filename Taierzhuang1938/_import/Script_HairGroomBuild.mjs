@@ -221,8 +221,9 @@ class HeadFrame {
     return this.HairlineY(phi, hl) + n;
   }
   IsEar(p, halfWidthFactor = .8, topMargin = .006) {
-    const phi = this.Phi(p), ear = this.earMask?.marks || this.m.ear;
-    const front = this.earMask?.front ?? this.earFront, back = this.earMask?.back ?? this.earBack;
+    const mask = p[0] > this.centerX && this.earMask?.positive ? this.earMask.positive : this.earMask;
+    const phi = this.Phi(p), ear = mask?.marks || this.m.ear;
+    const front = mask?.front ?? this.earFront, back = mask?.back ?? this.earBack;
     return phi > front - 4 && phi < back + 6 && p[1] > ear.yMin - .006 && p[1] < ear.yMax + topMargin
       && Math.abs(p[0] - this.centerX) > (ear.innerWidth ?? ear.halfWidth * halfWidthFactor);
   }
@@ -233,13 +234,13 @@ class HeadFrame {
     if (p[2] < this.m.glabella[2] + 0.012 && y < this.gl + 0.15 * this.T) return 0;   // 眉骨、脸
     // 过渡带按头皮上到发际线的距离算（方位角换成弧长），不只按高度差：鬓角、耳前这些发际线陡的地方也软
     const side = p[0] >= this.centerX ? 1 : -1, arc = (0.085 * Math.PI) / 180;
-    let h0 = this.NoisyHairlineY(phi, hl, side);
+    let h0 = this.NoisyHairlineY(phi, hl, side) + this.NapeLift(phi);
     if (this.referenceProjection && hl.reference !== false) {
       // A frontal image has no usable depth at the temples. Join its hairline
       // to the ear-aware side outline before projection becomes tangential.
       const [start, end] = HAIR_SHADING.referenceFrontFadeDegrees;
       const Height = (q) => {
-        const angle = this.Phi(q), base = this.NoisyHairlineY(angle, hl, side);
+        const angle = this.Phi(q), base = this.NoisyHairlineY(angle, hl, side) + this.NapeLift(angle);
         return angle >= end ? base : Mix(this.referenceProjection.HairlineY(q), base, Smooth(start, end, angle));
       };
       h0 = Height(p);
@@ -247,7 +248,7 @@ class HeadFrame {
       const dz = (Height([p[0],y,p[2]+.001])-Height([p[0],y,p[2]-.001]))/.002;
       const portrait = Smooth(0, band, (y-h0)/Math.hypot(1,dx,dz));
       const measured = this.capRim?.(p);
-      const fade = measured ? measured.clearance * (1 - Smooth(.017, measured.limit, measured.gap)) : 1;
+      const fade = measured ? measured.clearance * (1 - Smooth(.017, measured.limit, measured.gap + this.NapeLift(phi))) : 1;
       return Math.max(portrait, this.CapFringe(p)) * fade;
     }
     const inside = y > h0;
@@ -255,11 +256,12 @@ class HeadFrame {
     for (let dp = -24; dp <= 24; dp += 2) {
       const ph = phi + dp;
       if (ph < 0 || ph > 180 || dp === 0) continue;
-      const hy = this.NoisyHairlineY(ph, hl, side);
+      const hy = this.NoisyHairlineY(ph, hl, side) + this.NapeLift(ph);
       d = Math.min(d, Math.hypot(dp * arc, y - hy));
     }
     return inside ? Smooth(0, band, d) : 0;
   }
+  NapeLift(phi) { return (this.napeLift || 0) * Smooth(105, 153, phi); }
   CapFringe(p) {
     if (this.capRim) {
       const { angle, gap } = this.capRim(p);
@@ -267,7 +269,7 @@ class HeadFrame {
     }
     if (!this.capSdf) return 0;
     const phi = this.Phi(p), temple = Smooth(28, 78, phi);
-    const ear = this.earMask.marks;
+    const ear = p[0] > this.centerX && this.earMask.positive ? this.earMask.positive.marks : this.earMask.marks;
     const floor = Mix(this.gl + .010, ear.yMin + (ear.yMax-ear.yMin)*.44, temple);
     // The crown of these caps sits higher over the ear. Follow the scalp
     // above the ear root where the ordinary temple and nape masks separate.
@@ -471,9 +473,13 @@ function CombDir(style, frame, p, n) {
   if (c.type === 'bob') {
     const side = p[0] >= c.partX ? 1 : -1;
     const front = 1 - Smooth(38, 70, frame.Phi(p));
+    const back = Smooth(75, 142, frame.Phi(p));
     const crown = frame.Regions(p).top;
     const fringe = Norm(Project([side * .22, -.95, -.4], n));
-    const sides = Norm(Project([side * (.3 + crown * .65), -.9, .12], n));
+    // Leave the part at the fringe. Down the crown and back, carry the roots
+    // over the nape in one sweep instead of separating the hem into two lobes.
+    const lateral = Mix(side * (.3 + crown * .65), (p[0]-c.partX) * -2, back);
+    const sides = Norm(Project([lateral, -.9, Mix(.12, .6, back)], n));
     return Norm(Add(Scale(sides, 1 - front), Scale(fringe, front)));
   }
   if (c.type === 'crew') {
@@ -847,7 +853,8 @@ function BuildHair(groomId, style, frame, mesh, sdf, sampler, tiles, exclude = n
     if (style.comb.type === 'bob') {
       const c = style.comb, front = 1 - Smooth(38, 70, frame.Phi(p));
       const fringe = Clamp(p[1] - frame.gl - c.fringeClearance, c.fringeMinLength, L.front);
-      const hem = Clamp((p[1]-frame.men-c.hemOffset)*1.05 + r.top*c.crownTravel, c.hemMinLength, L.top);
+      const corners = Smooth(.038, .084, Math.abs(p[0]-frame.centerX));
+      const hem = Clamp((p[1]-frame.men-c.hemOffset-.006*corners)*1.05 + r.top*c.crownTravel, c.hemMinLength, L.top);
       return Mix(hem, fringe, front);
     }
     return length;
@@ -1030,7 +1037,7 @@ function BuildHair(groomId, style, frame, mesh, sdf, sampler, tiles, exclude = n
     shell = { pos: net.pos, nrm, tan, data, idx: net.idx };
     // Strand density can be hollow at the crown. The coarse volume must also
     // cover the roots, including where the hanging hair parts around the scalp.
-    const cap = ScalpPatch(mesh, Weight, () => .0015, (p, n) => CombDir(style, frame, p, n), .02, earSurface);
+    const cap = ScalpPatch(mesh, Weight, () => style.rootCapClearance ?? .0015, (p, n) => CombDir(style, frame, p, n), .02, earSurface);
     const baseVertex = shell.pos.length / 3;
     for (const key of ['pos', 'nrm', 'tan', 'data']) shell[key].push(...cap[key]);
     shell.idx.push(...cap.idx.map(index => index + baseVertex));
@@ -1079,12 +1086,13 @@ function BuildBraid(frame, cfg) {
       const orbit = cfg.orbit * Smooth(0, .12, t) * (1 - .38 * t);
       const radius = cfg.radius * (1 - .58 * t);
       const [cx, y, cz] = CenterAt(t);
-      const x = cx + orbit * Math.cos(phase), z = cz + orbit * Math.sin(phase) * .72;
+      const width = cfg.widthScale ?? 1;
+      const x = cx + orbit * Math.cos(phase) * width, z = cz + orbit * Math.sin(phase) * .72;
       const tangent = Norm([cfg.sway * Math.PI * Math.cos(Math.PI * t), -cfg.length, cfg.backTravel * 1.2 * Math.pow(Math.max(t, .001), .2)]);
       for (let side = 0; side < sides; side++) {
         const angle = Math.PI * 2 * side / sides, nx = Math.cos(angle), nz = Math.sin(angle);
-        out.pos.push(x + nx * radius, y, z + nz * radius);
-        out.nrm.push(nx, 0, nz);
+        out.pos.push(x + nx * radius * width, y, z + nz * radius);
+        out.nrm.push(...Norm([nx/width, 0, nz]));
         out.tan.push(...tangent);
         out.data.push(1, 0);
         out.progress.push(t);
@@ -1127,10 +1135,16 @@ function BuildBun(frame, style) {
     for (let side = 0; side < sides; side++) {
       const angle = 2 * Math.PI * side / sides;
       const x = Math.cos(angle), y = Math.sin(angle);
-      const coil = 1 + .036 * width * Math.sin(18*latitude - 3*angle);
+      const phase = 15*latitude - 3*angle;
+      const wave = Math.sin(phase), slope = Math.cos(phase);
+      const coil = 1 + .045 * width * wave;
       const unit = [width*x, width*y, z];
       bun.pos.push(...unit.map((value, axis) => center[axis]+value*radii[axis]*coil));
-      bun.nrm.push(...Norm(unit.map((value, axis) => value/radii[axis])));
+      const bendLat = .045 * (z * wave + 15 * width * slope);
+      const bendAz = -.135 * width * slope;
+      const lat = [z*x, z*y, -width].map((value, axis) => radii[axis]*(value*coil+unit[axis]*bendLat));
+      const az = [-y, x, 0].map((value, axis) => radii[axis]*(value*width*coil+unit[axis]*bendAz));
+      bun.nrm.push(...(width < 1e-8 ? [0,0,z] : Norm(Cross(lat,az))));
       bun.tan.push(...Norm([-radii[0]*y, radii[1]*x, -.16*radii[2]*width]));
       bun.data.push(1, 0);
       if (ring === rings) continue;
@@ -1678,6 +1692,7 @@ async function BuildGroom(entry, tiles) {
   const reference = entry.referenceLook ? REFERENCES[entry.referenceLook] : null;
   if (entry.referenceLook && !reference) throw new Error(`Missing reference look: ${entry.referenceLook}`);
   const frame = reference ? new HeadFrame(DeepMerge(baseFrame.m, reference.landmarks)) : baseFrame;
+  frame.napeLift = entry.napeLift;
   if (reference) {
     frame.capSdf = game?.capSdf;
     frame.capRim = game?.capRim;
@@ -1687,6 +1702,10 @@ async function BuildGroom(entry, tiles) {
     // portrait landmarks for the authored hairline and facial projection.
     frame.earMask = entry.gameEar ? { marks: entry.gameEar, front: entry.gameEar.front, back: entry.gameEar.back }
       : { marks: baseFrame.m.ear, front: baseFrame.earFront, back: baseFrame.earBack };
+    if (entry.gameEar?.positive) {
+      const positive = entry.gameEar.positive;
+      frame.earMask.positive = { marks: positive, front: positive.front, back: positive.back };
+    }
     frame.referenceProjection = new ReferenceProjection(REFERENCE_MASKS.looks[entry.referenceLook], frame, reference.beard.referenceParts);
     header.portrait = {center: [frame.centerX, (frame.top + frame.men) * .5, frame.zc], height: frame.top - frame.men};
   }
@@ -1733,19 +1752,25 @@ async function BuildGroom(entry, tiles) {
       ...(bun ? MeshSections('hairBun', bun, { dataScale: [1, 0.05] }) : {}),
     });
     const measuredEar = frame.earMask || { marks: frame.m.ear, front: frame.earFront, back: frame.earBack };
+    const collar = entry.collar;
+    const collarBind = collar && game?.attachBones[game.jointNames.indexOf(collar.bone)];
+    if (collar && !collarBind) throw new Error(`${entry.id}: missing collar joint ${collar.bone}`);
     header.hair = {
       style: entry.hair, name: style.name, family: style.family, guides: G, points: K, strands: S,
       ...(weighted ? { skinning: scalpSkin } : {}),
       ...(entry.hairRootFit ? { rootFit: entry.hairRootFit } : {}),
+      ...(collar ? { collar: { ...collar, attach: collarBind } } : {}),
       ...(game ? { earCut: { centerX: frame.centerX, centerZ: frame.zc,
         front: measuredEar.front, back: measuredEar.back,
         yMin: measuredEar.marks.yMin, yMax: measuredEar.marks.yMax,
         halfWidth: measuredEar.marks.halfWidth,
+        ...(measuredEar.positive ? { positive: measuredEar.positive.marks } : {}),
         ...(measuredEar.marks.innerWidth ? { innerWidth: measuredEar.marks.innerWidth } : {}) } } : {}),
       bounds: { min: h.bmin, max: h.bmax }, density: { res: h.vn, voxel: h.vox, min: h.bmin, extinctionMax: h.extMax, encoding: 'sqrt' },
       cards: { count: h.cards.idx.length / 6 / (K - 1 || 1), triangles: h.cards.idx.length / 3 },
       shell: { kind: style.shell.kind, triangles: h.shell.idx.length / 3, opacity: style.shell.opacity, ...(h.shell.rootCapTriangles ? {rootCapTriangles: h.shell.rootCapTriangles} : {}) },
-      scalp: { triangles: h.scalp.idx.length / 3, tint: style.scalpTint ?? { Short: 0.8, Medium: 0.6, Long: 0.55 }[style.family] ?? 0.6 },
+      scalp: { triangles: h.scalp.idx.length / 3, tint: style.scalpTint ?? { Short: 0.8, Medium: 0.6, Long: 0.55 }[style.family] ?? 0.6,
+        ...(style.scalpTone != null ? { tone: style.scalpTone } : {}) },
       ...(braid ? { braid: { triangles: braid.idx.length / 3, length: style.braid.length, color: style.braid.color || style.color,
         ...(braidSkin ? { skinning: braidSkin, anchors: braid.anchors } : {}) } } : {}),
       ...(bun ? { bun: { triangles: bun.idx.length / 3 } } : {}),

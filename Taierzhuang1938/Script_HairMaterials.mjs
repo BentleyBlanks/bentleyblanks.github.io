@@ -119,6 +119,16 @@ uniform float uAmbient;
 uniform float uEnvironmentReflection;
 uniform vec3 uLightLocal;
 uniform float uSelfShadow;
+vec3 HairSky(vec3 normal) {
+  vec3 irradiance = ambientLightColor;
+#ifdef USE_LIGHT_PROBES
+  irradiance += getLightProbeIrradiance(lightProbe, normal);
+#endif
+#if NUM_HEMI_LIGHTS > 0
+  for (int i = 0; i < NUM_HEMI_LIGHTS; i++) irradiance += getHemisphereLightIrradiance(hemisphereLights[i], normal);
+#endif
+  return irradiance;
+}
 vec3 HairLight(vec3 T, vec3 V, vec3 base, vec3 worldPos, vec3 localPos, float occlusion, float jitter) {
   vec3 fakeN = normalize(V - T * dot(V, T));
   vec3 color = vec3(0.0);
@@ -130,10 +140,7 @@ vec3 HairLight(vec3 T, vec3 V, vec3 base, vec3 worldPos, vec3 localPos, float oc
   float shadow = sun * volume;
   color += HairBsdf(T, V, L, base, uRoughness, uSpecular, uScatter, uBacklit, shadow) * directionalLights[ 0 ].color * shadow;
 #endif
-  vec3 irradiance = ambientLightColor;
-#ifdef USE_LIGHT_PROBES
-  irradiance += getLightProbeIrradiance(lightProbe, fakeN);
-#endif
+  vec3 irradiance = HairSky(fakeN);
   color += irradiance * (base + sqrt(base) * uScatter * 0.35) * 0.31831 * occlusion * uAmbient;
   // Integrate the neutral surface-reflection lobe over the sky hemisphere.
   // Melanin absorbs transmitted light; this surface reflection keeps black
@@ -230,9 +237,23 @@ const SkinMatrix = palette => `(aBoneWeights.x * ${palette}[int(aBoneIndices.x)]
   + aBoneWeights.y * ${palette}[int(aBoneIndices.y)]
   + aBoneWeights.z * ${palette}[int(aBoneIndices.z)]
   + aBoneWeights.w * ${palette}[int(aBoneIndices.w)])`;
-const STRAND_VERTEX = (prepass, skinned) => /* glsl */`
+const CollarDeclarations = prepass => /* glsl */`
+uniform mat4 uCollarToHair, uHairToCollar;
+uniform vec2 uCollarBlendY;
+${prepass ? 'uniform mat4 uPrevCollarToHair, uPrevHairToCollar;' : ''}
+vec3 ClearCollar(vec3 p, float restY, mat4 toCollar, mat4 toHair) {
+  if (restY >= uCollarBlendY.y) return p;
+  vec3 q = (toCollar * vec4(p,1.0)).xyz;
+  float radius = length(q);
+  if (radius >= 1.0) return p;
+  vec3 outside = (toHair * vec4(q/max(radius, .01), 1.0)).xyz;
+  return mix(p, outside, 1.0 - smoothstep(uCollarBlendY.x,uCollarBlendY.y,restY));
+}
+`;
+const STRAND_VERTEX = (prepass, skinned, collar) => /* glsl */`
 precision highp float;
 ${skinned ? SkinDeclarations(prepass) : ''}
+${collar ? CollarDeclarations(prepass) : ''}
 uniform highp sampler2D uGuides;
 uniform float uK;
 uniform vec2 uWidth;
@@ -314,6 +335,7 @@ void main() {
   ${skinned ? `mat4 skin = ${SkinMatrix('uBeardBones')};
   P = (skin * vec4(restP, 1.0)).xyz;
   vec3 T = mat3(skin) * restT;` : 'vec3 T = restT;'}
+  ${collar ? 'P = ClearCollar(P, restP.y, uHairToCollar, uCollarToHair);' : ''}
   T = length(T) > 1e-8 ? normalize(T) : vec3(0.0, 1.0, 0.0);
   vec3 toCam = normalize(uCameraLocal - P);
   vec3 side = cross(T, toCam);
@@ -327,7 +349,8 @@ void main() {
   ${prepass ? `
   ${skinned ? `mat4 prevSkin = ${SkinMatrix('uPrevBeardBones')};
   vec3 prevP = (prevSkin * vec4(restP, 1.0)).xyz;
-  vec3 prevT = mat3(prevSkin) * restT;` : 'vec3 prevP = P; vec3 prevT = T;'}
+  vec3 prevT = mat3(prevSkin) * restT;` : 'vec3 prevP = restP; vec3 prevT = T;'}
+  ${collar ? 'prevP = ClearCollar(prevP, restP.y, uPrevHairToCollar, uPrevCollarToHair);' : ''}
   vec3 prevSide = cross(prevT, normalize(uPrevCameraLocal - prevP));
   prevSide = length(prevSide) > 1e-6 ? normalize(prevSide) : vec3(1.0, 0.0, 0.0);
   float prevScale = max(uPrevModelScale, 1e-6);
@@ -403,17 +426,23 @@ const GLSL_EAR_CUT = /* glsl */`
 uniform float uEarCutEnabled;
 uniform vec4 uEarCutAnglesY;
 uniform vec4 uEarCutCenterWidth;
+uniform vec4 uEarCutPositiveAnglesY;
+uniform vec2 uEarCutPositiveWidth;
 float HairEarKeep(vec3 p) {
   if (uEarCutEnabled < 0.5) return 1.0;
-  float side = abs(p.x - uEarCutCenterWidth.x);
+  float lateral = p.x - uEarCutCenterWidth.x;
+  float side = abs(lateral);
   float phi = degrees(atan(side + 0.000001, -(p.z - uEarCutCenterWidth.y)));
-  float azimuth = smoothstep(uEarCutAnglesY.x - 8.0, uEarCutAnglesY.x + 1.0, phi)
-    * (1.0 - smoothstep(uEarCutAnglesY.y - 2.0, uEarCutAnglesY.y + 8.0, phi));
-  float height = smoothstep(uEarCutAnglesY.z - 0.01, uEarCutAnglesY.z + 0.003, p.y)
-    * (1.0 - smoothstep(uEarCutAnglesY.w - 0.003, uEarCutAnglesY.w + 0.012, p.y));
-  float outer = uEarCutCenterWidth.w > 0.0
-    ? smoothstep(uEarCutCenterWidth.w, uEarCutCenterWidth.w + .007, side)
-    : smoothstep(uEarCutCenterWidth.z * 0.58, uEarCutCenterWidth.z * 0.82, side);
+  bool distinctEar = lateral > 0.0 && uEarCutPositiveWidth.x > 0.0;
+  vec4 anglesY = distinctEar ? uEarCutPositiveAnglesY : uEarCutAnglesY;
+  vec2 width = distinctEar ? uEarCutPositiveWidth : uEarCutCenterWidth.zw;
+  float azimuth = smoothstep(anglesY.x - 8.0, anglesY.x + 1.0, phi)
+    * (1.0 - smoothstep(anglesY.y - 2.0, anglesY.y + 8.0, phi));
+  float height = smoothstep(anglesY.z - 0.01, anglesY.z + 0.003, p.y)
+    * (1.0 - smoothstep(anglesY.w - 0.003, anglesY.w + 0.012, p.y));
+  float outer = width.y > 0.0
+    ? smoothstep(width.y, width.y + .007, side)
+    : smoothstep(width.x * 0.58, width.x * 0.82, side);
   return 1.0 - azimuth * height * outer;
 }
 `;
@@ -471,11 +500,12 @@ void main() {
 
 // ---------------------------------------------------------------------------------------------------------------
 // 发片 / 头发壳 / 胡茬：普通网格，局部空间顶点
-const MESH_VERTEX = (prepass, skinBeard = false) => /* glsl */`
+const MESH_VERTEX = (prepass, skinBeard = false, collar = false) => /* glsl */`
 precision highp float;
 attribute vec3 aTangent;
 attribute vec3 aData;
 ${skinBeard ? SkinDeclarations(prepass) : ''}
+${collar ? CollarDeclarations(prepass) : ''}
 out vec3 vTangent;
 out vec3 vNormalV;
 out vec3 vViewPos;
@@ -503,6 +533,8 @@ void main() {
   vec3 hairTangent = aTangent;
   vec3 hairNormal = normal;
   ${prepass ? 'vec3 hairLocalPrev = position;' : ''}`}
+  ${collar ? 'hairLocal = ClearCollar(hairLocal, position.y, uHairToCollar, uCollarToHair);' : ''}
+  ${collar && prepass ? 'hairLocalPrev = ClearCollar(hairLocalPrev, position.y, uPrevHairToCollar, uPrevCollarToHair);' : ''}
   vTangentL = hairTangent;
   vec4 mv = modelViewMatrix * vec4(hairLocal, 1.0);
   vViewPos = mv.xyz;
@@ -600,6 +632,7 @@ uniform float uRedness;
 uniform float uGray;
 uniform float uOpacity;
 uniform float uStreakFreq;
+uniform bool uWrappedBun;
 in vec3 vTangent;
 in vec3 vNormalV;
 in vec3 vViewPos;
@@ -620,7 +653,18 @@ void main() {
   vec3 base = HairColorFromMelanin(uMelanin * mix(0.93, 1.0, st), uRedness);
   base = mix(base, vec3(0.62, 0.6, 0.56), uGray);
   float occ = mix(0.35, 0.85, st);
-  fragColor = HairOutput(HairLight(T, V, base, vWorldPos, vLocalPos, occ, fract(h * 7.0)));
+  if (uWrappedBun) {
+    // In a compact coil the fibre directions cancel out around the crown.
+    // Shade the mass with its surface normal and keep strand-scale variation.
+    vec3 N = normalize(vNormalV);
+    vec3 light = HairSky(N);
+#if NUM_DIR_LIGHTS > 0
+    light += directionalLights[0].color * max(0.0, dot(N, directionalLights[0].direction))
+      * SunShadowVisibility(vWorldPos, inverseTransformDirection(N,viewMatrix));
+#endif
+    vec3 fibres = vec3(.012) + sqrt(base) * mix(.75, 1.6, st);
+    fragColor = HairOutput(light * fibres * .31831 + .002);
+  } else fragColor = HairOutput(HairLight(T, V, base, vWorldPos, vLocalPos, occ, fract(h * 7.0)));
 }
 `;
 const SHELL_PREPASS_FRAGMENT = /* glsl */`
@@ -766,6 +810,7 @@ ${reference ? GLSL_REFERENCE_FRONT : ''}
 uniform float uMelanin;
 uniform float uRedness;
 uniform float uStrength;
+uniform float uScalpTone;
 uniform float uFade;
 ${reference ? 'uniform sampler2D uReferenceMask; uniform float uReferenceMelanin; in vec2 vUv; in vec3 vNormalV; in vec3 vWorldPos;' : ''}
 in vec3 vLocalPos;
@@ -780,6 +825,7 @@ void main() {
   if (alpha < 0.004) discard;
   vec3 base = HairMelaninColor(uMelanin, uRedness);
   vec3 color = base * 0.6 + 0.003;
+  if (uScalpTone >= 0.0) color = vec3(uScalpTone * (0.8 + 0.4 * st));
   ${reference ? `
   vec3 normalV = normalize(vNormalV);
   vec3 illumination = ambientLightColor;
@@ -840,8 +886,11 @@ function ColorUniforms(color) {
 }
 function EarCutUniforms(part) {
   const ear = part.header?.drapeOverEar ? null : part.header?.earCut;
+  const anglesY = region => new THREE.Vector4(region?.front ?? 0, region?.back ?? 0, region?.yMin ?? 0, region?.yMax ?? 0);
   return { uEarCutEnabled: { value: ear ? 1 : 0 },
-    uEarCutAnglesY: { value: new THREE.Vector4(ear?.front ?? 0, ear?.back ?? 0, ear?.yMin ?? 0, ear?.yMax ?? 0) },
+    uEarCutAnglesY: { value: anglesY(ear) },
+    uEarCutPositiveAnglesY: { value: anglesY(ear?.positive) },
+    uEarCutPositiveWidth: { value: new THREE.Vector2(ear?.positive?.halfWidth ?? 0, ear?.positive?.innerWidth ?? 0) },
     uEarCutCenterWidth: { value: new THREE.Vector4(ear?.centerX ?? 0, ear?.centerZ ?? 0, ear?.halfWidth ?? 0, ear?.innerWidth ?? 0) } };
 }
 function ReferenceFrontUniforms(center) {
@@ -869,7 +918,7 @@ function ReferenceColourUniforms(reference, atlas, melanin) {
   };
 }
 
-export function MakeStrandMaterials(hair, shared, lightRig, referenceAtlas = null, skinBones = null) {
+export function MakeStrandMaterials(hair, shared, lightRig, referenceAtlas = null, skinBones = null, collar = null) {
   const r = hair.render;
   const reference = !!hair.referenceScalp?.projection;
   const own = {
@@ -880,30 +929,31 @@ export function MakeStrandMaterials(hair, shared, lightRig, referenceAtlas = nul
     ...EarCutUniforms(hair),
   };
   if (reference) Object.assign(own, ReferenceColourUniforms(hair.referenceScalp, referenceAtlas, r.color.melanin));
-  const uniforms = { ...shared, ...own, ...ColorUniforms(r.color), ...DensityUniforms(hair.density), ...skinBones };
-  const main = LitMaterial(STRAND_VERTEX(false, !!skinBones), STRAND_FRAGMENT(reference), uniforms, { lightRig });
-  const prepass = PrepassMaterial(STRAND_VERTEX(true, !!skinBones), STRAND_PREPASS_FRAGMENT, { ...shared, ...own, ...skinBones });
+  const uniforms = { ...shared, ...own, ...ColorUniforms(r.color), ...DensityUniforms(hair.density), ...skinBones, ...collar };
+  const main = LitMaterial(STRAND_VERTEX(false, !!skinBones, !!collar), STRAND_FRAGMENT(reference), uniforms, { lightRig });
+  const prepass = PrepassMaterial(STRAND_VERTEX(true, !!skinBones, !!collar), STRAND_PREPASS_FRAGMENT, { ...shared, ...own, ...skinBones, ...collar });
   return { main, prepass, own };
 }
-export function MakeCardMaterials(part, atlas, shared, lightRig, density, referenceAtlas = null, skinBeard = null) {
+export function MakeCardMaterials(part, atlas, shared, lightRig, density, referenceAtlas = null, skinBeard = null, collar = null) {
   const r = part.render;
   const reference = !!part.referenceScalp?.projection;
   const own = { uAtlas: { value: atlas }, uFade: { value: 1 }, uAlphaScale: { value: HAIR_SHADING.cardAlphaScale * (part.render.cardAlphaScale ?? (part.stubble?.perVertexLength ? HAIR_SHADING.referenceBeardAlphaScale : 1)) },
     uRoughness: { value: r.roughness }, uSpecular: { value: r.specular }, uScatter: { value: r.scatter }, ...EarCutUniforms(part) };
   if (reference) Object.assign(own, ReferenceColourUniforms(part.referenceScalp, referenceAtlas, r.color.melanin));
-  const uniforms = { ...shared, ...own, ...ColorUniforms(r.color), ...DensityUniforms(density), ...(skinBeard || {}) };
-  const main = LitMaterial(MESH_VERTEX(false, !!skinBeard), CARD_FRAGMENT(reference), uniforms, { lightRig });
-  const prepass = PrepassMaterial(MESH_VERTEX(true, !!skinBeard), CARD_PREPASS_FRAGMENT, { ...shared, ...own, ...(skinBeard || {}) });
+  const uniforms = { ...shared, ...own, ...ColorUniforms(r.color), ...DensityUniforms(density), ...skinBeard, ...collar };
+  const main = LitMaterial(MESH_VERTEX(false, !!skinBeard, !!collar), CARD_FRAGMENT(reference), uniforms, { lightRig });
+  const prepass = PrepassMaterial(MESH_VERTEX(true, !!skinBeard, !!collar), CARD_PREPASS_FRAGMENT, { ...shared, ...own, ...skinBeard, ...collar });
   return { main, prepass, own };
 }
-export function MakeShellMaterials(hair, shared, lightRig, skinBones = null) {
+export function MakeShellMaterials(hair, shared, lightRig, skinBones = null, collar = null, wrappedBun = false) {
   const r = hair.render;
   const own = { uFade: { value: 1 }, uOpacity: { value: hair.shellOpacity }, uStreakFreq: { value: HAIR_SHADING.shellStreakFrequency },
     uRoughness: { value: Math.min(0.9, r.roughness + 0.12) }, uSpecular: { value: r.specular * 0.7 }, uScatter: { value: r.scatter },
     ...EarCutUniforms(hair) };
-  const uniforms = { ...shared, ...own, ...ColorUniforms(r.color), ...DensityUniforms(hair.density), ...(skinBones || {}) };
-  const main = LitMaterial(MESH_VERTEX(false, !!skinBones), SHELL_FRAGMENT, uniforms, { lightRig, side: THREE.FrontSide });
-  const prepass = PrepassMaterial(MESH_VERTEX(true, !!skinBones), SHELL_PREPASS_FRAGMENT, { ...shared, ...own, ...(skinBones || {}) }, THREE.FrontSide);
+  const uniforms = { ...shared, ...own, ...ColorUniforms(r.color), ...DensityUniforms(hair.density), ...skinBones, ...collar,
+    uWrappedBun: { value: wrappedBun } };
+  const main = LitMaterial(MESH_VERTEX(false, !!skinBones, !!collar), SHELL_FRAGMENT, uniforms, { lightRig, side: THREE.FrontSide });
+  const prepass = PrepassMaterial(MESH_VERTEX(true, !!skinBones, !!collar), SHELL_PREPASS_FRAGMENT, { ...shared, ...own, ...skinBones, ...collar }, THREE.FrontSide);
   return { main, prepass, own };
 }
 export function MakeStubbleMaterial(beard, shared, referenceAtlas = null, lightRig = null, referenceLuminance = null, skinBeard = null) {
@@ -940,6 +990,7 @@ export function MakeStubbleMaterial(beard, shared, referenceAtlas = null, lightR
 
 export function MakeScalpTintMaterial(hair, referenceAtlas = null, lightRig = null, skinBones = null) {
   const own = { uMelanin: { value: hair.render.color.melanin }, uRedness: { value: hair.render.color.redness },
+    uScalpTone: { value: hair.header.scalp?.tone ?? -1 },
     ...skinBones, uStrength: { value: hair.scalpTint }, uFade: { value: 1 }, ...EarCutUniforms(hair) };
   if (hair.referenceScalp) {
     if (!referenceAtlas) throw new Error('Missing character reference scalp atlas');

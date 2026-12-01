@@ -239,6 +239,19 @@ export class HairGroom {
     this.screenPx = 0; this.strandFraction = 1;
     this.stats = { lod: 'none', strandsDrawn: 0, screenPx: 0 };
     const h = asset.hair;
+    const collar = h?.header.collar;
+    if (collar) {
+      const bone = boneRoot?.getObjectByName(collar.bone);
+      if (!bone?.isBone) throw new Error(`${asset.id}: missing collar joint ${collar.bone}`);
+      const unitToRest = new THREE.Matrix4().makeScale(...collar.radii);
+      unitToRest.setPosition(...collar.center);
+      this.collar = { bone, attach: new THREE.Matrix4().fromArray(collar.attach).multiply(unitToRest), ready: false,
+        uniforms: {
+          uCollarToHair: { value: new THREE.Matrix4() }, uHairToCollar: { value: new THREE.Matrix4() },
+          uPrevCollarToHair: { value: new THREE.Matrix4() }, uPrevHairToCollar: { value: new THREE.Matrix4() },
+          uCollarBlendY: { value: new THREE.Vector2().fromArray(collar.blendY) },
+        } };
+    }
     this.shortGameUnderlay = !!asset.header.model && (h?.family === 'Short' || h?.family === 'Medium');
     if (h) {
       const sg = new THREE.InstancedBufferGeometry();
@@ -246,17 +259,18 @@ export class HairGroom {
       sg.instanceCount = h.strands;
       sg.boundingSphere = h.sphere.clone();
       this.ownGeometries.push(sg);
-      const strand = MakeStrandMaterials(h, this.shared, lightRig, referenceAtlases.get(atlas), this.scalpSkin?.uniforms);
+      const collarUniforms = this.collar?.uniforms;
+      const strand = MakeStrandMaterials(h, this.shared, lightRig, referenceAtlases.get(atlas), this.scalpSkin?.uniforms, collarUniforms);
       this.strandUniforms = strand.own;
       this.meshes.strands = this.Mesh(sg, strand, 'Strands');
-      if (h.cardGeometry) this.meshes.cards = this.Mesh(h.cardGeometry, MakeCardMaterials(h, atlas, this.shared, lightRig, h.density, referenceAtlases.get(atlas), this.scalpSkin?.uniforms), 'Cards');
-      if (h.shellGeometry) this.meshes.shell = this.Mesh(h.shellGeometry, MakeShellMaterials(h, this.shared, lightRig, this.scalpSkin?.uniforms), 'Shell');
+      if (h.cardGeometry) this.meshes.cards = this.Mesh(h.cardGeometry, MakeCardMaterials(h, atlas, this.shared, lightRig, h.density, referenceAtlases.get(atlas), this.scalpSkin?.uniforms, collarUniforms), 'Cards');
+      if (h.shellGeometry) this.meshes.shell = this.Mesh(h.shellGeometry, MakeShellMaterials(h, this.shared, lightRig, this.scalpSkin?.uniforms, collarUniforms), 'Shell');
       this.cardBaseAlpha = this.meshes.cards?.userData.hairUniforms.uAlphaScale.value;
       if (h.braidGeometry) {
         const braidLook = { ...h, render: { ...h.render, color: h.header.braid.color, roughness: .55, specular: .25, scatter: .25 } };
         this.meshes.braid = this.Mesh(h.braidGeometry, MakeShellMaterials(braidLook, this.shared, lightRig, this.braidSkin?.uniforms), 'Braid');
       }
-      if (h.bunGeometry) this.meshes.bun = this.Mesh(h.bunGeometry, MakeShellMaterials(h, this.shared, lightRig), 'Bun');
+      if (h.bunGeometry) this.meshes.bun = this.Mesh(h.bunGeometry, MakeShellMaterials(h, this.shared, lightRig, null, null, true), 'Bun');
       if (h.scalpGeometry) this.meshes.scalp = this.Overlay(h.scalpGeometry, MakeScalpTintMaterial(h, referenceAtlases.get(atlas), lightRig, this.scalpSkin?.uniforms), 'ScalpTint', 1);
     }
     const b = asset.beard;
@@ -345,6 +359,17 @@ export class HairGroom {
     const sh = this.shared;
     sh.uFrame.value = (sh.uFrame.value + 1) % 4096;
     this.root.updateWorldMatrix(true, false);
+    if (this.collar) {
+      const { bone, attach, uniforms, ready } = this.collar;
+      const { uCollarToHair: forward, uHairToCollar: inverse,
+        uPrevCollarToHair: previousForward, uPrevHairToCollar: previousInverse } = uniforms;
+      if (ready) { previousForward.value.copy(forward.value); previousInverse.value.copy(inverse.value); }
+      bone.updateWorldMatrix(true, false);
+      forward.value.copy(this.root.matrixWorld).invert().multiply(bone.matrixWorld).multiply(attach);
+      inverse.value.copy(forward.value).invert();
+      if (!ready) { previousForward.value.copy(forward.value); previousInverse.value.copy(inverse.value); }
+      this.collar.ready = true;
+    }
     for (const skin of this.skins) {
       const current = skin.uniforms.uBeardBones.value, previous = skin.uniforms.uPrevBeardBones.value;
       _m.copy(this.root.matrixWorld).invert();

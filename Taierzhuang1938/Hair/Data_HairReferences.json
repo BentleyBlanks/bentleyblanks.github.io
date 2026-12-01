@@ -1747,16 +1747,16 @@
    "hair": {
     "name": "老耿：退后灰短发、灰唇须与下巴须",
     "length": {
-     "top": 0.019,
+     "top": 0.024,
      "front": 0.01,
-     "side": 0.011,
-     "back": 0.014
+     "side": 0.013,
+     "back": 0.019
     },
     "lengthJitter": 0.22,
     "lift": {
      "top": 0.65,
      "side": 0.1,
-     "back": 0.16
+     "back": 0.23
     },
     "hairline": {
      "front": 0.7,
@@ -1769,17 +1769,18 @@
     "clump": 0.13,
     "frizz": 0.09,
     "referenceScalpTint": false,
-    "scalpTint": 0.85,
+    "scalpTint": 1.12,
     "color": {
      "melanin": 0.94,
      "redness": 0.08,
-     "gray": 0.72
+     "gray": 0.8
     },
     "comb": {
      "type": "crew"
     },
     "strands": 44000,
-    "guideSpacing": 0.0045
+    "guideSpacing": 0.0045,
+    "scalpTone": 0.065
    },
    "beard": {
     "name": "老耿：退后灰短发、灰唇须与下巴须",
@@ -1960,16 +1961,16 @@
    "hair": {
     "name": "妮儿：额前碎发、耳后束发与长辫",
     "length": {
-     "top": 0.07,
+     "top": 0.077,
      "front": 0.062,
      "side": 0.035,
-     "back": 0.03
+     "back": 0.041
     },
     "lengthJitter": 0.22,
     "lift": {
-     "top": 0.06,
+     "top": 0.09,
      "side": 0.04,
-     "back": 0.03
+     "back": 0.08
     },
     "hairline": {
      "front": 0.48,
@@ -1981,10 +1982,10 @@
      "reference": false
     },
     "clump": 0.18,
-    "frizz": 0.1,
-    "scalpTint": 0.7,
+    "frizz": 0.19,
+    "scalpTint": 0.9,
     "color": {
-     "melanin": 0.98,
+     "melanin": 0.93,
      "redness": 0.08,
      "gray": 0
     },
@@ -2000,9 +2001,14 @@
      "backTravel": 0.035,
      "orbit": 0.0065,
      "radius": 0.006,
+     "widthScale": 1.28,
      "turns": 6.5,
      "sway": 0.004,
-     "color": { "melanin": 1, "redness": 0, "gray": 0 },
+     "color": {
+      "melanin": 0.91,
+      "redness": 0,
+      "gray": 0
+     },
      "segments": 96,
      "sides": 8
     },
@@ -2022,7 +2028,10 @@
     "shell": {
      "kind": "hull",
      "opacity": 1
-    }
+    },
+    "scalpTone": 0.022,
+    "referenceScalpTint": false,
+    "rootCapClearance": 0.004
    },
    "beard": {
     "name": "妮儿：净面",
@@ -2809,12 +2818,12 @@
    "hair": {
     "name": "翻译：黑色凌乱短发与额前碎发",
     "length": {
-     "top": 0.052,
+     "top": 0.047,
      "front": 0.065,
      "side": 0.018,
-     "back": 0.028
+     "back": 0.024
     },
-    "lengthJitter": 0.27,
+    "lengthJitter": 0.34,
     "lift": {
      "top": 0.62,
      "side": 0.12,
@@ -2825,25 +2834,28 @@
      "temple": 0.54,
      "templeLow": 0.27,
      "sideburn": 0.48,
-     "nape": 0.033,
+     "nape": 0.023,
      "band": 0.006
     },
-    "clump": 0.24,
-    "frizz": 0.32,
+    "clump": 0.30,
+    "frizz": 0.40,
     "volume": 0.002,
-    "curl": [0, 0],
-    "scalpTint": 0.82,
+    "curl": [
+     0,
+     0
+    ],
+    "scalpTint": 1.06,
     "color": {
-     "melanin": 0.96,
+     "melanin": 0.89,
      "redness": 0.06,
      "gray": 0
     },
     "comb": {
      "type": "whorl",
      "whorl": [
-      0,
+      0.011,
       -0.022,
-      0.055
+      0.052
      ],
      "forward": 0.55
     },
@@ -2853,7 +2865,10 @@
      "width": 0.01,
      "layers": 2,
      "tile": "Wavy"
-    }
+    },
+    "scalpTone": 0.019,
+    "roughness": 0.42,
+    "specular": 0.43
    },
    "beard": {
     "name": "翻译：参考净面",
@@ -3031,7 +3046,7 @@
      "side": 0.18,
      "back": 0.16
     },
-    "lengthJitter": 0.067,
+    "lengthJitter": 0.1,
     "gravity": 0.88,
     "stiffness": 0.36,
     "comb": {
@@ -3039,9 +3054,9 @@
      "partX": 0.005,
      "fringeClearance": 0.001,
      "fringeMinLength": 0.02,
-     "hemOffset": 0.011,
-     "hemMinLength": 0.035,
-     "crownTravel": 0.038
+     "hemOffset": 0.019,
+     "hemMinLength": 0.025,
+     "crownTravel": 0.022
     },
     "hairline": {
      "front": 0.36,
@@ -3055,14 +3070,14 @@
     },
     "strands": 44000,
     "points": 16,
-    "clump": 0.27,
-    "frizz": 0.1,
+    "clump": 0.23,
+    "frizz": 0.17,
     "volume": 0.005,
     "drapeOverEar": true,
-    "scalpTint": 0.68,
+    "scalpTint": 1.1,
     "referenceScalpTint": false,
     "color": {
-     "melanin": 0.88,
+     "melanin": 0.87,
      "redness": 0.11,
      "gray": 0
     },
@@ -3071,7 +3086,8 @@
      "width": 0.016,
      "layers": 3,
      "tile": "Long"
-    }
+    },
+    "scalpTone": 0.026
    },
    "beard": {
     "enabled": false,
