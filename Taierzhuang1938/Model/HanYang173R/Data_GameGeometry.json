@@ -1,7 +1,7 @@
 {
   "sourceSha256": "3f380317c1930c7c141f6f0c0abb415a336354e25b78f24cc7bb9aa8c650a38c",
-  "gameSha256": "89839a0a7e3891d10d8928e090fb985c06405d63b49ff5cb7ab6a73cd615ffbc",
-  "triangles": 79984,
+  "gameSha256": "4fac2e695dd1d4dac73d4eb030acdcb17149fd759811a8c49baf4218f2a93d23",
+  "triangles": 80000,
   "repairedTangents": 45491,
   "parts": [
     {
@@ -427,7 +427,7 @@
     {
       "part": "RearOuterCover_RoundedSideReturn",
       "sourceTriangles": 2936,
-      "gameTriangles": 1164,
+      "gameTriangles": 1180,
       "gameToSourceMaxM": 0.023654422015105342,
       "sourceToGameMaxM": 0.009502370089390194,
       "gameplayAdaptation": null,
@@ -740,24 +740,24 @@
     },
     {
       "name": "HanYang173R_body_Atlas4_BaseColor",
-      "sha256": "64ca447eaa51028b0d888a5ad0d618e80c1b8f77c46f6873d6084d155b3c9d5c",
-      "sourceSha256": "29af5073ddad56123310a7a31c8bd8bb2b54c6f274f6e95e1af719e119d023d9",
+      "sha256": "0748e82fe0ea4d5826bd439fd486ef7da98ec458a8eed1a75b86a7241c2cb79d",
+      "sourceSha256": "7a8e57620da0c5f40c179cc322d17d28240a4ebccba3e28896031b1a863833ac",
       "mimeType": "image/webp",
       "islandCoverage": 0.449166,
       "rebake": true
     },
     {
       "name": "HanYang173R_body_Atlas4_ORM",
-      "sha256": "a87ab836c1bb2e515ebe9325f1fcbef3dd04ae5b806b9e7f9e4fea105e6417c8",
-      "sourceSha256": "a0ac1a7070c6a685af476ac06ff41023ca3af120773e036fbc41b32e8ee90f3d",
+      "sha256": "52e9699c4f4437da1785af8a2459ad1efa9610bf23c9c314cce70ec2df7b4810",
+      "sourceSha256": "7f08048ee74958cf4dce4af6656ffc027b09a41e8ee50fcfe2dc94d3a4a30f7e",
       "mimeType": "image/webp",
       "islandCoverage": 0.449166,
       "rebake": true
     },
     {
       "name": "HanYang173R_body_Atlas4_Normal",
-      "sha256": "ffb70eb54b758930a243f6033b51dfcf80054257c5e741fa2908369723198f31",
-      "sourceSha256": "e2e9cb84bffc0d9ac65c3ed33ad955b5cae798a95401843e5945817e0aeb92de",
+      "sha256": "f2309ff31ac4397129611f5654e7b9969a72df69f0bcb38c11f4d82977fce118",
+      "sourceSha256": "3db539190a9769aefaf62d85eade67c482a936e02d982e7dac1f41ee67f1c309",
       "mimeType": "image/webp",
       "islandCoverage": 0.449166,
       "rebake": true
@@ -996,7 +996,7 @@
     }
   ],
   "textureFill": "Closest occupied atlas texel, independently per part, using the rasterized UV mask; lossless WebP. sourceSha256 hashes the final decoded RGB.",
-  "rebake": "R82 refined cheek bend and seated visible lower contour",
+  "rebake": "R83 fitted side relief and clean cover seam",
   "surfaceRepair": {
     "band": {
       "maximumDisplacementMm": 8.83437220917257,
@@ -1264,7 +1264,7 @@
     ]
   },
   "materialMatch": {
-    "version": "173R-20261202R82",
+    "version": "173R-20261202R83",
     "woodParts": [
       "FrontWood_ContinuousOval",
       "MainWood_ContinuousLowerShoulder",
@@ -1471,7 +1471,7 @@
   },
   "runtimeLosslessPacking": "Per-image WebP lossless; round-trip RGB equality checked.",
   "exteriorFinish": {
-    "version": "173R-20261202R82",
+    "version": "173R-20261202R83",
     "baseline": "6f302b5dd315a7cec8b5bcebfcf0421302740de45609b2768afcdde4133c068d",
     "newCharts": [
       "ButtCap_LimitedProfileBlend",
@@ -3021,6 +3021,17 @@
       "addedCoverTriangles": 88,
       "coverVerticesMoved": 298,
       "stockVerticesMoved": 381
+    },
+    "oppositeRelief": {
+      "baseSha256": "89839a0a7e3891d10d8928e090fb985c06405d63b49ff5cb7ab6a73cd615ffbc",
+      "addedCoverTriangles": 16,
+      "inletVerticesMoved": 187,
+      "clearanceVerticesMoved": 52,
+      "changedMaps": [
+        "HanYang173R_body_Atlas4_BaseColor",
+        "HanYang173R_body_Atlas4_ORM",
+        "HanYang173R_body_Atlas4_Normal"
+      ]
     }
   },
   "batching": {

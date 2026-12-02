@@ -163,7 +163,7 @@ def FitAxis(points, fitted, targets, triangles, axis, leaders, joined):
     along = points[triangles[local,1]]-points[triangles[local,0]]
     along /= np.linalg.norm(along,axis=1,keepdims=True)
     across = np.cross(normal,along)
-    tilt = .52 if axis==2 else .67
+    tilt = .52 if axis!=1 else .67
     directions = np.stack((normal, tilt*normal+along, tilt*normal-along,
                            tilt*normal+across, tilt*normal-across))
     coefficients = np.einsum('fvc,pfc->pfv',gradients,directions)/(1000.*oldArea[None,local,None])

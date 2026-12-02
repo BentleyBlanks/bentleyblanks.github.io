@@ -51,7 +51,7 @@ for(const mesh of doc.meshes)for(const p of mesh.primitives){
   assert.equal(Math.abs(ts[i][3]),1);
  }
 }
-assert.equal(triangles,report.triangles);assert.equal(triangles,79984);
+assert.equal(triangles,report.triangles);assert.equal(triangles,80000);
 assert.equal(doc.asset.extras.gameTriangles,triangles);
 assert.equal(report.exteriorFinish.triangleLimit,80000);assert(triangles<=report.exteriorFinish.triangleLimit);
 for(const node of doc.nodes.filter(node=>node.mesh!==undefined)){
@@ -416,12 +416,14 @@ for(const node of doc.nodes.filter(node=>node.mesh!==undefined)){
  }
 
 }
-assert.equal(baselineSurface.digest('hex'),'d1ca66d7b72a117c53b875fa3a247c960b45381de080b772d315e6a8faed7e2c','the mesh streams match the approved exterior fit');
+assert.equal(baselineSurface.digest('hex'),'5e60489e28f09a0f3ccebf62b07c1e3b6e581cbc5992980b17e7456699159855','the mesh streams match the approved exterior fit');
 assert.deepEqual(new Set(Object.keys(report.exteriorFinish.inspectionBevels)),bevelParts);
 const coverAddedTriangles=report.exteriorFinish.rearContourFit.addedCoverTriangles;
 assert.equal(coverAddedTriangles,88,'local cover refinement uses the allocated triangles');
+const reliefAddedTriangles=report.exteriorFinish.oppositeRelief.addedCoverTriangles;
+assert.equal(reliefAddedTriangles,16,'the side relief uses the remaining allocated triangles');
 for(const [name,{before,after,roundedFaces}] of Object.entries(report.exteriorFinish.inspectionBevels)){
- const added=name===D.stockReturn?coverAddedTriangles:0;
+ const added=name===D.stockReturn?coverAddedTriangles+reliefAddedTriangles:0;
  assert(after!==before&&report.parts.find(part=>part.part===name).gameTriangles===after+added,name+' exports the rounded edges');
  assert(Number.isInteger(roundedFaces)&&roundedFaces>0&&roundedFaces<after,name+' identifies the faces used to bake edge wear');
 }
@@ -717,6 +719,12 @@ for(const side of [-1,1]){
  }
 }
 assert(joinSamples>=22,'the rays sample the fitted overlap where both near-side surfaces exist');
+for(const [height,z] of [[.0385,-.111],[.039,-.1045],[.0392,-.098],[.0375,-.092]]){
+ fitRay.set(new THREE.Vector3(-1,height,z),new THREE.Vector3(1,0,0));
+ const relief=fitRay.intersectObject(finalTail,false)[0],wood=fitRay.intersectObject(lowerTimber,false)[0];
+ assert(relief&&wood&&relief.distance+.00065<wood.distance,
+   'the photographed opposite relief stands clear of its wood inlet');
+}
 const seatBounds=new THREE.Box3().setFromPoints(PartPositions('Sight_ShallowRoundSeat'));
 for(const z of [seatBounds.min.z-.00032,seatBounds.max.z+.00036]){
  for(const x of [-.0012,0,.0012]){
