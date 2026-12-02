@@ -11,7 +11,7 @@ import numpy as np
 FEATURES = {
     "LeftEye": (-.03325, 1.7013, .0291, .0215, .055, (1040,1000,224,120)),
     "RightEye": (.03415, 1.7013, .0291, .0215, .055, (208,1008,208,112)),
-    "Mouth": (.0005, 1.6291, .0375, .0212, .080, (1376,1000,256,120)),
+    "Mouth": (.0005, 1.6263, .0375, .0244, .080, (1376,1000,256,120)),
 }
 SEGMENTS = 72
 
@@ -146,7 +146,7 @@ def MouthDepth(x,y,cx,guide):
     surface=Read(py)
     contact=Read(np.clip(guideRow,0,1023))
     side=np.minimum(abs((x-cx)/MOUTH_HALF_WIDTH),1.48)
-    return .1182-.0089*side**1.74+.0105*(contact-.416)+.0115*(surface-contact)
+    return .1182-.0089*side**1.74+.0105*(contact-.416)+.0161*(surface-contact)
 
 
 def MouthLines(x,cx):
@@ -167,6 +167,7 @@ class FacialPatch:
         self.near=triangles[area&(radius<1.48)]
         self.source=points
         self.boundary=OuterLoop(triangles[self.remove],first,inverse,points,cx,cy)
+        self.ocular={}
         self.positions=[]
         self.faces=[]
         self.rings=[]
@@ -180,19 +181,20 @@ class FacialPatch:
             self.eye(cx)
         self.stitch()
         if name=="Mouth":
-            # Join the lower vermilion directly to the labiomental fold. The
-            # former lip must not leave a second ridge in the transition skin.
+            # Apply the registered field beyond the vermilion too. Otherwise
+            # the old philtrum and fold can leave a second surface ridge.
             pp=np.asarray(self.positions)
             xx,yy=pp[:,0],pp[:,1]
-            _,_,lower=MouthLines(xx,cx)
-            dist=lower-yy
-            affected=(dist>0)&(dist<.014)&(np.arange(len(pp))>=len(self.boundary))
-            xx=xx[affected];low=lower[affected];d=dist[affected]
-            t=np.clip(1-d/.014,0,1)
-            zlow=self.depth(xx,low-.014)
-            target=zlow+(MouthDepth(xx,low,cx,mouthGuide)-zlow)*t*t*(3-2*t)
-            blend=np.exp(-((xx-cx)/.021)**4)*np.clip((.014-d)/.005,0,1)
-            pp[affected,2]+=blend*(target-pp[affected,2])
+            _,upper,lower=MouthLines(xx,cx)
+            dist=np.maximum(yy-upper,lower-yy)
+            fringe=np.arange(len(pp))>=len(self.boundary)
+            mix=np.clip(1-np.maximum(0,dist)/np.where(yy<lower,.019,.010),0,1)
+            mix=mix*mix*(3-2*mix)
+            across=np.clip((.036-np.abs(xx-cx))/.010,0,1)
+            fitted=MouthDepth(xx,yy,cx,mouthGuide)
+            keepCrease=(dist<0)
+            mix*=fringe*across*(~keepCrease)
+            pp[:,2]+=mix*(fitted-pp[:,2])
             self.positions=pp.tolist()
 
     def add(self, pts):
@@ -223,8 +225,7 @@ class FacialPatch:
             (.0011,.0016, .01, .00155, .00050),
             (.0004,.00055, 0, .00145,.00070),
             (0,0,0,.00090,.00045),
-            (-.00014,-.00020,0,.00038,.00014),
-            (-.00022,-.00035,0,-.00035,-.00023),
+            (0,0,0,0,0),
         ):
             xx=x+dx*self.h
             yy=y+dy*self.v
@@ -232,22 +233,38 @@ class FacialPatch:
             if skinMix:
                 skin=skin*(1-skinMix)+self.depth(xx,yy)*skinMix
             self.ring(xx,yy,skin)
-        # A low domed cornea lives inside the rim; radial rings let the
-        # highlight travel across the eyeball instead of along the lid ridge.
-        # Interpolate between the actual top/bottom of the posterior margin
-        # at each longitude. A homothetic ellipse folds over the canthi here.
-        edgeX=x-.00022*self.h
-        edgeY=y-.00035*self.v
-        for k in (.90,.72,.54,.36,.16):
-            xx=cx+k*(edgeX-cx)
-            hi=np.interp(xx,edgeX[:SEGMENTS//2+1][::-1],edgeY[:SEGMENTS//2+1][::-1])
-            low=np.interp(xx,np.r_[edgeX[SEGMENTS//2:],edgeX[0]],np.r_[edgeY[SEGMENTS//2:],edgeY[0]])
-            mid=(hi+low)*.5
-            yy=mid+np.where(self.upper,1,-1)*(hi-low)*.5*k
-            self.ring(xx,yy,Globe(xx,yy,cx))
-        center=len(self.positions);self.positions.append([cx,1.70145,float(Globe(cx,1.70145,cx))])
-        inner=self.rings[-1]
-        for a,b in zip(inner,np.roll(inner,-1)):self.faces.append((a,b,center))
+        # A single column grid tiles the open aperture. Each column runs from
+        # the lower free edge to the upper edge. Using concentric contracted
+        # rings here produces overlapping triangles close to both canthi.
+        edge=self.rings[-1]
+        surface=[]
+        steps=9
+        for i in range(SEGMENTS//2+1):
+            xx=x[i]
+            hi=np.asarray(self.positions[edge[i]])
+            lo=np.asarray(self.positions[edge[-i%SEGMENTS]])
+            column=[]
+            for k in range(steps+1):
+                if i in (0,SEGMENTS//2) and k:
+                    column.append(column[0])
+                    continue
+                ratio=k/steps
+                yy=(1-ratio)*lo[1]+ratio*hi[1]
+                zz=Globe(xx,yy,cx)
+                vertex=len(self.positions)
+                self.positions.append([xx,yy,zz])
+                # The cornea has its own optical normal right up to the tear
+                # margin, independent of the adjoining eyelid's steep wall.
+                step=.00005
+                dx=(Globe(xx+step,yy,cx)-Globe(xx-step,yy,cx))/(2*step)
+                dy=(Globe(xx,yy+step,cx)-Globe(xx,yy-step,cx))/(2*step)
+                n=np.array([-dx,-dy,1.0]);self.ocular[vertex]=n/np.linalg.norm(n)
+                column.append(vertex)
+            surface.append(column)
+        for right,left in zip(surface,surface[1:]):
+            for k in range(steps):
+                for tri in ((right[k],right[k+1],left[k+1]),(right[k],left[k+1],left[k])):
+                    if len(set(tri))==3:self.faces.append(tri)
 
     def lips(self,cx,guide):
         x=cx+MOUTH_HALF_WIDTH*self.h
@@ -260,7 +277,7 @@ class FacialPatch:
         for t in (1,.88,.72,.56,.40,.26,.14,.065,.026,.009):
             xx=cx+(x-cx)*(1-.0028*(1-t))
             yy=line+t*(rim-line)
-            recess=.00024*(1-min(t/.14,1))**2*abs(self.v)
+            recess=.00018*(1-min(t/.14,1))**2*abs(self.v)
             self.ring(xx,yy,MouthDepth(xx,yy,cx,guide)-recess)
         inner=self.rings[-1]
         for i in range(SEGMENTS//2):
@@ -419,6 +436,7 @@ def NasalSubdivision(points, triangles, retained, parts, inverse):
 
 def BuildFacialTopology(points,triangles,first,inverse,parts,mouthGuide):
     retained=np.ones(len(triangles),bool)
+    opticalIndices=[];opticalNormals=[]
     verts=[]; addFaces=[]; sourceFaces=[]; weights=[]; charts=[]; regions=[]; measured=[]
     for region,(name,spec) in enumerate(FEATURES.items()):
         chartSpace=points
@@ -436,6 +454,9 @@ def BuildFacialTopology(points,triangles,first,inverse,parts,mouthGuide):
         face=face[valid]
         offset=len(points)+sum(len(chunk) for chunk in verts)
         addFaces.append(face+offset)
+        for vertex,direction in patch.ocular.items():
+            opticalIndices.append(vertex+offset)
+            opticalNormals.append(direction)
         left,top,width,height=spec[-1]
         xy=(pp[:,:2]-pp[:,:2].min(0))/np.maximum(np.ptp(pp[:,:2],axis=0),1e-7)
         chart=(np.column_stack((left+9+xy[:,0]*(width-18),top+9+(1-xy[:,1])*(height-18))))/4096
@@ -453,6 +474,7 @@ def BuildFacialTopology(points,triangles,first,inverse,parts,mouthGuide):
     charts.append(np.zeros((len(noseIndices),2)))
     regions.append(np.full(len(noseIndices),3,np.uint8))
     return dict(points=np.vstack(verts),faces=np.vstack([nasalFaces,*addFaces]),
+                opticalIndices=np.asarray(opticalIndices),opticalNormals=np.asarray(opticalNormals),
                 noseDelta=nasal["delta"],nasalEdges=noseIndices,
                 donor=np.vstack(sourceFaces),bary=np.vstack(weights),uv=np.vstack(charts),
                 regions=np.concatenate(regions),retainedFaces=np.flatnonzero(retained),

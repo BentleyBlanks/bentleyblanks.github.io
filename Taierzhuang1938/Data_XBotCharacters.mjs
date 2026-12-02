@@ -15,7 +15,7 @@ export const XBOT_CHARACTERS = Object.freeze({
   ijaJia: Object.freeze({ name: "日兵甲", file: "./Model/Character/Model_JapaneseSoldierJia.glb", hipsScale: 0.9074, ownMaterial: true,
     report: "./Model/Character/Data_JapaneseSoldierJia.json", groom: "./Hair/Grooms/Groom_Game_JapaneseSoldierJia.bin" }),
   // 何有田原造型 V6：细修帽冠、眼睑和图集，沿用 NeckFix 绑定。
-  heYoutian: Object.freeze({ name: "何有田", file: "./Model/Character/Model_HeYoutian.glb", modelRevision: "v6-face-depth-20261202", hipsScale: 0.9612, ownMaterial: true,
+  heYoutian: Object.freeze({ name: "何有田", file: "./Model/Character/Model_HeYoutian.glb", modelRevision: "v6-cornea-lips-20261202", hipsScale: 0.9612, ownMaterial: true,
     report: "./Model/Character/Data_HeYoutian.json", groom: "./Hair/Grooms/Groom_Game_HeYoutian.bin" }),
   // 罗班长：战损 V4 外观拟合至原 V13 绑定，重做翻袖、前臂和表面材质。
   luo: Object.freeze({ name: "罗班长", file: "./Model/Character/Model_SquadLeaderLuo.glb", hipsScale: 0.8957, ownMaterial: true,

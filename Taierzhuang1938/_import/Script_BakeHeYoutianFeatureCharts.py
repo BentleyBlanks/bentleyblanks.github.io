@@ -69,6 +69,7 @@ def ComposeGeometry(source, topo, base, originalNormals, oldUV):
     valid=newSurface&(np.linalg.norm(fresh[:count],axis=1)>.95)
     old[valid]=fresh[:count][valid]
     normals=np.vstack((old,fresh[count:]))
+    normals[topo["opticalIndices"]]=topo["opticalNormals"]
     newUV=topo["uv"].copy()
     newUV[topo["regions"]==3]=oldUV[topo["nasalEdges"]].mean(1)
     uv=np.vstack((oldUV,newUV))
@@ -118,7 +119,7 @@ def PaintFeatureCharts(images, portrait, topology, baseline, triangles, parts, o
             upper,lower=EyeLines(x,cx)
             inside=Smooth(lower-.00035,lower+.00045,y)*(1-Smooth(upper-.00035,upper+.00045,y))*(1-Smooth(.0166,.0176,abs(x-cx)))
             lid=np.exp(-((y-lower)/.0012)**2)*(1-Smooth(.015,.019,abs(x-cx)))
-            skinRough=.70-.45*inside-.08*lid
+            skinRough=.71-.38*inside-.055*lid
         px=sx*(photo.shape[1]-1)/733
         py=sy*(photo.shape[0]-1)/719
         color=SampleRgb(photo,px,py)

@@ -10,13 +10,13 @@
  },
  "output": {
   "file": "Model/Character/Model_HeYoutian.glb",
-  "bytes": 12501740,
-  "sha256": "e5deb6e7a10c830a1f72667a620584d3f013656dac16ca63ac9c6d00aa17bc65"
+  "bytes": 12487668,
+  "sha256": "327fdc2afc646a642e79974017791e61017361cb0d40c0091e7fb027b4b86f5f"
  },
  "scale": 1.826299,
  "crownM": 1.8263,
- "triangles": 59873,
- "vertices": 52636,
+ "triangles": 59253,
+ "vertices": 52517,
  "sourceVertices": 156273,
  "bones": 65,
  "addedEndBones": [],
@@ -38,21 +38,21 @@
    "role": "baseColor",
    "width": 4096,
    "height": 4096,
-   "bytes": 4059448
+   "bytes": 4059170
   },
   {
    "index": 1,
    "role": "metallicRoughness",
    "width": 4096,
    "height": 4096,
-   "bytes": 1583180
+   "bytes": 1583198
   },
   {
    "index": 2,
    "role": "normal",
    "width": 4096,
    "height": 4096,
-   "bytes": 3378796
+   "bytes": 3378608
   }
  ],
  "referencePass": {
@@ -69,18 +69,18 @@
    "removedFacesAddedFacesAddedVertices": [
     [
      605,
-     2189,
-     1119
+     1879,
+     1038
     ],
     [
      600,
-     2186,
-     1119
+     1876,
+     1038
     ],
     [
-     755,
-     2193,
-     1131
+     840,
+     2278,
+     1174
     ]
    ],
    "newNasalVertices": 567

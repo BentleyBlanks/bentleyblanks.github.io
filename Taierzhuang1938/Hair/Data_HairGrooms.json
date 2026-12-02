@@ -689,10 +689,10 @@
    "label": "何有田（游戏挂接）：碎寸头 + 细唇须下颌短须",
    "model": "Model/Character/Model_HeYoutian.glb",
    "file": "Grooms/Groom_Game_HeYoutian.bin",
-   "bytes": 851291,
+   "bytes": 852320,
    "strands": 46000,
-   "guides": 595,
-   "cardTriangles": 4410,
+   "guides": 593,
+   "cardTriangles": 4588,
    "shellTriangles": 843
   },
   {
