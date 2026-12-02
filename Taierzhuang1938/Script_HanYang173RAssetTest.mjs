@@ -51,7 +51,7 @@ for(const mesh of doc.meshes)for(const p of mesh.primitives){
   assert.equal(Math.abs(ts[i][3]),1);
  }
 }
-assert.equal(triangles,report.triangles);assert.equal(triangles,79896);
+assert.equal(triangles,report.triangles);assert.equal(triangles,79984);
 assert.equal(doc.asset.extras.gameTriangles,triangles);
 assert.equal(report.exteriorFinish.triangleLimit,80000);assert(triangles<=report.exteriorFinish.triangleLimit);
 for(const node of doc.nodes.filter(node=>node.mesh!==undefined)){
@@ -416,10 +416,13 @@ for(const node of doc.nodes.filter(node=>node.mesh!==undefined)){
  }
 
 }
-assert.equal(baselineSurface.digest('hex'),'537becdbda36c3cb94ef5fa8a132e774988ed35bede95e930c2b739a61705484','the mesh streams match the approved exterior fit');
+assert.equal(baselineSurface.digest('hex'),'d1ca66d7b72a117c53b875fa3a247c960b45381de080b772d315e6a8faed7e2c','the mesh streams match the approved exterior fit');
 assert.deepEqual(new Set(Object.keys(report.exteriorFinish.inspectionBevels)),bevelParts);
+const coverAddedTriangles=report.exteriorFinish.rearContourFit.addedCoverTriangles;
+assert.equal(coverAddedTriangles,88,'local cover refinement uses the allocated triangles');
 for(const [name,{before,after,roundedFaces}] of Object.entries(report.exteriorFinish.inspectionBevels)){
- assert(after!==before&&report.parts.find(part=>part.part===name).gameTriangles===after,name+' exports the rounded edges');
+ const added=name===D.stockReturn?coverAddedTriangles:0;
+ assert(after!==before&&report.parts.find(part=>part.part===name).gameTriangles===after+added,name+' exports the rounded edges');
  assert(Number.isInteger(roundedFaces)&&roundedFaces>0&&roundedFaces<after,name+' identifies the faces used to bake edge wear');
 }
 assert.deepEqual(report.exteriorFinish.closedFittings,{RearBand_ExternalAttachmentBridge:{before:18,after:76},RearStock_ExternalAttachmentBridge:{before:18,after:68}});

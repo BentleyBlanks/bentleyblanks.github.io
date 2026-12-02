@@ -1,7 +1,7 @@
 {
   "sourceSha256": "3f380317c1930c7c141f6f0c0abb415a336354e25b78f24cc7bb9aa8c650a38c",
-  "gameSha256": "ac1b9a54b52422a9e969210e5faec0a059611ba70ccd30c26151c664002df07d",
-  "triangles": 79896,
+  "gameSha256": "89839a0a7e3891d10d8928e090fb985c06405d63b49ff5cb7ab6a73cd615ffbc",
+  "triangles": 79984,
   "repairedTangents": 45491,
   "parts": [
     {
@@ -427,7 +427,7 @@
     {
       "part": "RearOuterCover_RoundedSideReturn",
       "sourceTriangles": 2936,
-      "gameTriangles": 1076,
+      "gameTriangles": 1164,
       "gameToSourceMaxM": 0.023654422015105342,
       "sourceToGameMaxM": 0.009502370089390194,
       "gameplayAdaptation": null,
@@ -996,7 +996,7 @@
     }
   ],
   "textureFill": "Closest occupied atlas texel, independently per part, using the rasterized UV mask; lossless WebP. sourceSha256 hashes the final decoded RGB.",
-  "rebake": "R81 seated rear cover and rounded lower return",
+  "rebake": "R82 refined cheek bend and seated visible lower contour",
   "surfaceRepair": {
     "band": {
       "maximumDisplacementMm": 8.83437220917257,
@@ -1264,7 +1264,7 @@
     ]
   },
   "materialMatch": {
-    "version": "173R-20261202R81",
+    "version": "173R-20261202R82",
     "woodParts": [
       "FrontWood_ContinuousOval",
       "MainWood_ContinuousLowerShoulder",
@@ -1471,7 +1471,7 @@
   },
   "runtimeLosslessPacking": "Per-image WebP lossless; round-trip RGB equality checked.",
   "exteriorFinish": {
-    "version": "173R-20261202R81",
+    "version": "173R-20261202R82",
     "baseline": "6f302b5dd315a7cec8b5bcebfcf0421302740de45609b2768afcdde4133c068d",
     "newCharts": [
       "ButtCap_LimitedProfileBlend",
@@ -3015,6 +3015,12 @@
           "movedVertices": 138
         }
       }
+    },
+    "rearContourFit": {
+      "baseSha256": "ac1b9a54b52422a9e969210e5faec0a059611ba70ccd30c26151c664002df07d",
+      "addedCoverTriangles": 88,
+      "coverVerticesMoved": 298,
+      "stockVerticesMoved": 381
     }
   },
   "batching": {

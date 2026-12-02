@@ -5,7 +5,7 @@ The HanYang first-person, carried and dropped world model uses only Dots' 173R d
 ## Asset identity and provenance
 
 - Original delivery: `Hanyang173R_final.glb`, 295,470 triangles. SHA256 `3f380317c1930c7c141f6f0c0abb415a336354e25b78f24cc7bb9aa8c650a38c`.
-- Game geometry: **79,896 triangles of an 80,000 triangle cap**, 44 named parts, 13 render meshes and 41 embedded maps, including two linear oil-film masks. In `Data_GameGeometry.json`, `gameSha256` identifies the finished GLB and `exteriorFinish.surfaceComparisons` records local-space distances to both Dots and R2. The two exterior ring display poses are recorded separately. Earlier `surfaceRepair` and `mechanismRepair` entries describe their respective revisions.
+- Game geometry: **79,984 triangles of an 80,000 triangle cap**, 44 named parts, 13 render meshes and 41 embedded maps, including two linear oil-film masks. In `Data_GameGeometry.json`, `gameSha256` identifies the finished GLB and `exteriorFinish.surfaceComparisons` records local-space distances to both Dots and R2. The two exterior ring display poses are recorded separately. Earlier `surfaceRepair` and `mechanismRepair` entries describe their respective revisions.
 - R3 uses a unique atlas for each of the three wood pieces and keeps the grain lengthwise on the sides and samples the caps in the same object-space coordinates. Base colour, roughness/metalness and tangent-space normals are baked from a continuous object-space finish into the final UVs. The steel is darker in protected regions; age and wear vary across its surface rather than following the mesh triangles.
 - The exterior revisions shape the wood shoulder and nose, the two band profiles and the rounded rear outline. The surface-distance record compares digital meshes. The historical photographs supply visual references.
 - A 4.5 mm notch is cut into the previously solid rear sight crosspiece so the front blade is visible. This is a gameplay adaptation. The actual front blade and rear crown define ADS pitch and position.
@@ -477,6 +477,12 @@ Run `python Taierzhuang1938/_import/Script_HanYangRearExteriorPhoto.py <R79-dire
 The full reference shows the narrow return continuing beyond the left edge of the original review crop. The cover now extends to that visible end. Its upper contour follows the stock at the centre, and the edges taper into a shallow inlet. The near cheek's lower lip and rear sweep follow the same full photograph. Comparing the actual top view catches intermittent exposure where the old cover crossed the stock surface. [Original close-up showing the complete return](https://dygtyjqp7pi0m.cloudfront.net/i/13268/13828566_3.jpg?v=8CF5F3681E76EB0)
 
 Run `python Taierzhuang1938/_import/Script_HanYangRearCoverSeating.py <R80-directory> <staged-output>` from the repository root. The fit updates the existing cover and stock position, normal and tangent streams. The asset test samples the visible centre and the exposed-to-seated transition across the narrow end.
+
+### R82 fitted lower contour and cheek sweep
+
+The visible outside edge of the lower return now follows the full registered photograph through the heel and along the stock. A shared local height fit keeps the metal seated in the wood while moving the visible edge. The cheek rises through a smoother bend. The cover uses 88 additional triangles where the new profile curves between the former sections. The fitted faces keep their outward orientation, and the split edges share the original position across the texture charts. [Original close-up](https://dygtyjqp7pi0m.cloudfront.net/i/13268/13828566_3.jpg?v=8CF5F3681E76EB0)
+
+Run `python Taierzhuang1938/_import/Script_HanYangRearContourFit.py <R81-directory> <staged-output>` from the repository root.
 
 ### Rebuild and inspect
 
