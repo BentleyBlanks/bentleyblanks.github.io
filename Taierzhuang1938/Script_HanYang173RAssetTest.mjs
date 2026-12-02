@@ -416,7 +416,7 @@ for(const node of doc.nodes.filter(node=>node.mesh!==undefined)){
  }
 
 }
-assert.equal(baselineSurface.digest('hex'),'4cc5c97c956f6f65e9c5abaaeb000b72a2473ff66e2d46c5dc4a788808c754d1','the mesh streams match the approved exterior fit');
+assert.equal(baselineSurface.digest('hex'),'537becdbda36c3cb94ef5fa8a132e774988ed35bede95e930c2b739a61705484','the mesh streams match the approved exterior fit');
 assert.deepEqual(new Set(Object.keys(report.exteriorFinish.inspectionBevels)),bevelParts);
 for(const [name,{before,after,roundedFaces}] of Object.entries(report.exteriorFinish.inspectionBevels)){
  assert(after!==before&&report.parts.find(part=>part.part===name).gameTriangles===after,name+' exports the rounded edges');
@@ -805,6 +805,23 @@ for(const [x,z] of [[.00685,-.060],[.0084,-.064],[.0084,-.068],[.0084,-.072]]){
  const lip=Down(finalTail,x,z),wood=Down(lowerTimber,x,z);
  assert(lip.length>=2&&wood.length>=2&&lip.at(-1)<wood[0]&&lip[0]>wood[0]+.00015,
    'the lower steel rim is visible and seated along the wrist');
+}
+for(const z of [-.05445,-.052,-.048,-.044,-.041,-.0395]){
+ for(const x of [-.0008,0,.0008]){
+  const steel=Down(finalTail,x,z),wood=Down(lowerTimber,x,z);
+  assert(steel.length>=2&&wood.length>=2&&steel[0]>wood[0]+.00009,
+    'the exposed tail return has an uninterrupted seat behind the cap');
+ }
+}
+for(const x of [-.0016,.0016]){
+ assert(Down(finalTail,x,-.044)[0]>Down(lowerTimber,x,-.044)[0]+.00015,
+   'the sides of the return are exposed halfway along its run');
+ assert(Down(finalTail,x,-.0395)[0]<Down(lowerTimber,x,-.0395)[0]-.00006,
+   'the sides taper into the inlet before the centre of the rounded end');
+}
+for(const x of [-.0008,0,.0008]){
+ assert(Down(finalTail,x,-.0363)[0]<Down(lowerTimber,x,-.0363)[0]-.00013,
+   'the hidden end of the cover remains under the wood');
 }
 for(const mesh of [frontSeam,rearSeam,lowerTimber,upperTimber,foreMesh,finalTail,finalCollar,finalSeat,
  wing,rearBody,rolledStrip,rearDisc])mesh.geometry.dispose();

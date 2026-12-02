@@ -472,6 +472,12 @@ The photo depth is a single-view relative estimate. It guides the depth separati
 
 Run `python Taierzhuang1938/_import/Script_HanYangRearExteriorPhoto.py <R79-directory> <staged-output>` from the repository root. The revised external profiles use the original atlas tiles and per-part triangle allocations.
 
+### R81 continuous rear cover and stock inlet
+
+The full reference shows the narrow return continuing beyond the left edge of the original review crop. The cover now extends to that visible end. Its upper contour follows the stock at the centre, and the edges taper into a shallow inlet. The near cheek's lower lip and rear sweep follow the same full photograph. Comparing the actual top view catches intermittent exposure where the old cover crossed the stock surface. [Original close-up showing the complete return](https://dygtyjqp7pi0m.cloudfront.net/i/13268/13828566_3.jpg?v=8CF5F3681E76EB0)
+
+Run `python Taierzhuang1938/_import/Script_HanYangRearCoverSeating.py <R80-directory> <staged-output>` from the repository root. The fit updates the existing cover and stock position, normal and tangent streams. The asset test samples the visible centre and the exposed-to-seated transition across the narrow end.
+
 ### Rebuild and inspect
 
 The archived R40 review opens on `Review_StockFlank` with the packed materials, studio world and scene lights enabled. Use `Review_Band` to inspect the front band. Use `Review_Receiver` for the wood-to-steel junction, `Review_ForeWood` and `Review_UnderWood` for the feedback regions, or `Review_Side` for the full silhouette. `gameAssetSha256` identifies the inspected GLB. The band relief and broken finish are an interpretation of visible wear, not a recovered serial number. The Te Papa close-up is the material reference; the [National Museum of China catalogue photograph](https://www.chnmuseum.cn/zp/zpml/gmww/202104/t20210402_249522.shtml) is an additional specimen, not a colour standard or a template for its wear marks.
