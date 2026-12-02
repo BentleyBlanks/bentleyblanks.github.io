@@ -1,6 +1,6 @@
 {
   "sourceSha256": "3f380317c1930c7c141f6f0c0abb415a336354e25b78f24cc7bb9aa8c650a38c",
-  "gameSha256": "d1b8c45868afa5d17e8b53986393c88e9ffcd16a99251278c4c10034aebc8211",
+  "gameSha256": "acfc762f0d569edfbe2648923d0f384ec40b6b2a10abd2873159de2eb9922ebc",
   "triangles": 80000,
   "repairedTangents": 45491,
   "parts": [
@@ -996,7 +996,7 @@
     }
   ],
   "textureFill": "Closest occupied atlas texel, independently per part, using the rasterized UV mask; lossless WebP. sourceSha256 hashes the final decoded RGB.",
-  "rebake": "R85 rounded side relief and continuous visible cheek bend",
+  "rebake": "R86 continuous near-side wood surface at the rear cover",
   "surfaceRepair": {
     "band": {
       "maximumDisplacementMm": 8.83437220917257,
@@ -1264,7 +1264,7 @@
     ]
   },
   "materialMatch": {
-    "version": "173R-20261202R85",
+    "version": "173R-20261202R86",
     "woodParts": [
       "FrontWood_ContinuousOval",
       "MainWood_ContinuousLowerShoulder",
@@ -1471,7 +1471,7 @@
   },
   "runtimeLosslessPacking": "Per-image WebP lossless; round-trip RGB equality checked.",
   "exteriorFinish": {
-    "version": "173R-20261202R85",
+    "version": "173R-20261202R86",
     "baseline": "6f302b5dd315a7cec8b5bcebfcf0421302740de45609b2768afcdde4133c068d",
     "newCharts": [
       "ButtCap_LimitedProfileBlend",
@@ -3042,6 +3042,10 @@
       "reliefSamples": 9,
       "reassignedCuts": 6,
       "bendVerticesMoved": 45
+    },
+    "rearWoodSeamStitch": {
+      "baseSha256": "d1b8c45868afa5d17e8b53986393c88e9ffcd16a99251278c4c10034aebc8211",
+      "stockVerticesMoved": 7
     }
   },
   "batching": {
