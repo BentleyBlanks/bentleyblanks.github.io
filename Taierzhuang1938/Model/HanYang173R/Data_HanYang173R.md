@@ -496,6 +496,12 @@ The wood shoulder now recedes locally in front of the raised side relief. In the
 
 Run `python Taierzhuang1938/_import/Script_HanYangRearStockInlet.py <R83-directory> <staged-output>` from the repository root. The wood fit reuses the original faces and UVs. The game model has 80,000 triangles.
 
+### R85 near cheek bend and rounded opposite relief
+
+The static cover curves into its near-side shoulder. Six earlier subpixel cuts along the end of the lower return were reassigned to give the bend enough samples. The mean deviation of the 12 marked near-side edges fell from 4.31 to 3.42 pixels in the registered 1280×720 view. The opposite relief rounds toward its trailing end. In the registered opposite view, wood pixels between the relief and the adjoining steel fell from 107 to zero.
+
+Run `python Taierzhuang1938/_import/Script_HanYangRearRoundProfiles.py <R84-directory> <staged-output>` from the repository root. Reassigned edges interpolate within the existing cover UV chart. The closed decorative cover contributes the same face count to the 80,000-triangle model.
+
 ### Rebuild and inspect
 
 The archived R40 review opens on `Review_StockFlank` with the packed materials, studio world and scene lights enabled. Use `Review_Band` to inspect the front band. Use `Review_Receiver` for the wood-to-steel junction, `Review_ForeWood` and `Review_UnderWood` for the feedback regions, or `Review_Side` for the full silhouette. `gameAssetSha256` identifies the inspected GLB. The band relief and broken finish are an interpretation of visible wear, not a recovered serial number. The Te Papa close-up is the material reference; the [National Museum of China catalogue photograph](https://www.chnmuseum.cn/zp/zpml/gmww/202104/t20210402_249522.shtml) is an additional specimen, not a colour standard or a template for its wear marks.
