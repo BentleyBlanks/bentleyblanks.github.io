@@ -1,5 +1,22 @@
 # 顺子角色模型
 
+## V6 军服复验（2026-12-02）
+
+军服颜色和磨损以原造型军服拆件为正面来源，背面、侧面和裤脚沿用 V6 三视图。源照片的控制点对应领口、纽扣、袋口、衣摆、袖补丁和袖口，避免同一条缝在衣面上叠影。经遮挡、朝向和轮廓检测后，棉纱、短绒、针脚及粗糙度分开烘焙。转面的褶皱由原件色谱和法线补足。
+
+补合了口袋及衣摆的六处开口。新三角面的拐角沿用布边原来的坐标、骨骼索引与权重，现有动作测试在每帧检查这些拐角是否同步。贴图继续按同一发布规则压缩。
+
+从仓库根目录运行。
+
+```powershell
+python Taierzhuang1938/_import/Script_BakeShunziUniform.py
+node Taierzhuang1938/_import/Script_HairGroomBuild.mjs Game_Shunzi
+node Taierzhuang1938/Script_TestRunner.mjs --domain-only=shunziCharacter
+```
+
+脚本从锁定的初版 V6 游戏模型及原造型图片重建，使用任务 worktree 的 Blender 入口补合缝边。`--work`、`--refs`、`--parts`、`--authoring`、`--output` 和 `--report` 支持独立目录。OneDrive 可编辑工程在 `AI/Models/Blender/Taierzhuang1938/ShunziClothReference_20261202/Scene_ShunziUniformReference.blend`，包含打包的三张 4K 图集。下节记录 V6 首轮的面部和绑定重建。
+
+
 ## V6 原造型对标（2026-12-02）
 
 现行游戏资产是 [Model_Shunzi.glb](../Model/Character/Model_Shunzi.glb)，通过 X Bot 名册的 `shunzi` 角色键装载。对标输入为 OneDrive `Sync/饮河/FPS/角色/Tripo/01_顺子` 的原造型 V6 正、侧、背及同一角色的拆件图。

@@ -13,6 +13,8 @@ const server=custom?null:await ServeRoot(root,0);
 const base=custom??`http://127.0.0.1:${server.address().port}`;
 const browser=await LaunchBrowser({extraArgs:['--mute-audio']});
 const errors=[];
+const report=JSON.parse(fs.readFileSync(path.join(import.meta.dirname,'Model/Character/Data_Shunzi.json'),'utf8'));
+const repairedVertices=report.uniformReference.pocketSeams.newSeamVertices;
 const clips=['Animation_Mixamo_Idle_V1.glb','Animation_Mixamo_RifleAimingIdle_V1.glb','Animation_Mixamo_Walking_V3.glb','Animation_Mixamo_RifleRun_V1.glb','Animation_Mixamo_CrouchWalking_V1.glb','Animation_Mixamo_ProneForward_V1.glb'];
 try {
  const page=await browser.newPage({viewport:{width:1280,height:720},deviceScaleFactor:1});
@@ -36,35 +38,53 @@ try {
    throw error;
  }
  await page.locator('#play').click();
- const info=await page.evaluate(()=>{
+ const info=await page.evaluate(repairedVertices=>{
    const p=window.__preview;
    const mesh=p.character.getObjectByProperty('isSkinnedMesh',true);
    const head=mesh.skeleton.getBoneByName('Head'),weight=mesh.geometry.attributes.skinWeight,joint=mesh.geometry.attributes.skinIndex;
    const headIndex=mesh.skeleton.bones.indexOf(head),headVertices=[];
    for(let i=0;i<weight.count;i++){let sum=0;for(let k=0;k<4;k++)if(joint.getComponent(i,k)===headIndex)sum+=weight.getComponent(i,k);if(sum>.99999)headVertices.push(i);}
-   window.__shunziAudit={mesh,head,headVertices};
+
+   const position=mesh.geometry.attributes.position;
+   const oldCount=position.count-repairedVertices;
+   const VertexKey=i=>[
+     position.getX(i),position.getY(i),position.getZ(i),
+     ...[0,1,2,3].map(k=>joint.getComponent(i,k)),
+     ...[0,1,2,3].map(k=>weight.getComponent(i,k)),
+   ].join('/');
+   const seamVertices=new Map();
+   for(let i=0;i<oldCount;i++)seamVertices.set(VertexKey(i),i);
+   const seamPairs=[];
+   for(let i=oldCount;i<position.count;i++){
+     const donor=seamVertices.get(VertexKey(i));
+     if(donor===undefined)throw Error('A sewn cloth corner differs from its authored skin anchor');
+     seamPairs.push([i,donor]);
+   }
+   window.__shunziAudit={mesh,head,headVertices,seamPairs};
    Object.assign(p.orbit,{yaw:.45,pitch:.12,dist:3.25});p.orbit.target.set(0,.9,0);p.orbit.pan.set(0,0,0);
    return {name:mesh.name,material:mesh.material.name,vertices:weight.count,bones:mesh.skeleton.bones.length,rigidHeadVertices:headVertices.length,
-     groomParent:p.hair.root.parent?.name,groom:p.hair.asset.id};
- });
+     groomParent:p.hair.root.parent?.name,groom:p.hair.asset.id,seamPairs:seamPairs.length};
+ },repairedVertices);
  assert.match(info.material,/Shunzi/);assert.equal(info.bones,65);assert.ok(info.rigidHeadVertices>4000);
  assert.equal(info.groomParent,'Head');assert.equal(info.groom,'Game_Shunzi');
+ assert.equal(info.seamPairs,repairedVertices);
  const results=[];
  for(const file of clips){
    console.log('[Shunzi review]',file);
    const result=await page.evaluate(async file=>{
      const p=window.__preview;await p.SelectFile(file);
-     const {mesh,head,headVertices}=window.__shunziAudit,V=p.camera.position.constructor;
+     const {mesh,head,headVertices,seamPairs}=window.__shunziAudit,V=p.camera.position.constructor;
      const action=p.action,mixer=action.getMixer(),duration=action.getClip().duration;
      const Pose=time=>{action.paused=false;mixer.setTime(time);action.paused=true;p.Place();mesh.skeleton.update();};
      const Point=i=>mesh.getVertexPosition(i,new V()).applyMatrix4(mesh.matrixWorld);
      Pose(0);const headInverse=head.matrixWorld.clone().invert();
      const rigidSample=headVertices.filter((_,i)=>i%8===0).map(i=>[i,Point(i).applyMatrix4(headInverse)]);
-     let maxHeadError=0,minY=Infinity,maxY=-Infinity,maxExtent=0,frames=0;
+     let maxHeadError=0,maxSeamError=0,minY=Infinity,maxY=-Infinity,maxExtent=0,frames=0;
      for(let f=0;f<=60;f++){
        Pose(Math.min(duration-.00001,duration*f/60));
        const inverse=head.matrixWorld.clone().invert();
        for(const [i,rest] of rigidSample)maxHeadError=Math.max(maxHeadError,Point(i).applyMatrix4(inverse).distanceTo(rest));
+       for(const [point,donor] of seamPairs)maxSeamError=Math.max(maxSeamError,Point(point).distanceTo(Point(donor)));
        const hips=p.character.getObjectByName('Hips').getWorldPosition(new V());
        const step=f%30===0?1:32;
        for(let i=0;i<mesh.geometry.attributes.position.count;i+=step){
@@ -75,9 +95,11 @@ try {
      }
      Pose(duration*.5);
      const hips=p.character.getObjectByName('Hips').getWorldPosition(new V());p.orbit.target.copy(hips);p.orbit.target.y=Math.max(.55,hips.y);p.orbit.pan.set(0,0,0);
-     return {file,duration,frames,maxHeadErrorM:maxHeadError,minY,maxY,maxExtent};
+     return {file,duration,frames,maxHeadErrorM:maxHeadError,maxSeamErrorM:maxSeamError,minY,maxY,maxExtent};
    },file);
    assert.ok(result.maxHeadErrorM<.00001,`${file}: original head and cap must stay rigid`);
+
+   assert.ok(result.maxSeamErrorM<.00001,file+' moves the sewn cloth away from its anchors');
    assert.ok(result.maxExtent<1.8,`${file}: skin must remain around its skeleton`);
    await page.waitForTimeout(150);
    await page.screenshot({path:path.join(output,`Check_Shunzi_${file.replace('.glb','')}.png`)});
@@ -104,5 +126,5 @@ try {
  }
  assert.deepEqual(errors,[],'Preview must render without browser errors');
  fs.writeFileSync(path.join(output,'Data_ShunziBrowserReview.json'),JSON.stringify({schema:1,viewport:[1280,720],muted:true,info,clips:results,errors},null,2));
- console.log('ShunziCharacterBrowserTest ok',JSON.stringify({info,clips:results.length,maxHeadErrorM:Math.max(...results.map(x=>x.maxHeadErrorM))}));
+ console.log('ShunziCharacterBrowserTest ok',JSON.stringify({info,clips:results.length,maxHeadErrorM:Math.max(...results.map(x=>x.maxHeadErrorM)),maxSeamErrorM:Math.max(...results.map(x=>x.maxSeamErrorM))}));
 } finally {await browser.close();if(server)await new Promise(resolve=>server.close(resolve));}

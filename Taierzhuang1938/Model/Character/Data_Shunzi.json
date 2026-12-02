@@ -2,8 +2,8 @@
   "schema": 1,
   "scale": 1,
   "crownM": 1.8312904834747314,
-  "triangles": 61703,
-  "vertices": 52100,
+  "triangles": 61720,
+  "vertices": 52129,
   "bones": 65,
   "addedEndBones": [],
   "rigidHead": {
@@ -20,7 +20,7 @@
   "headY": 1.6087,
   "xbotHeadY": 1.5993,
   "built": "2026-12-02",
-  "script": "_import/Script_BuildShunziReference.py",
+  "script": "_import/Script_BakeShunziUniform.py",
   "source": {
     "file": "Model_Shunzi.glb",
     "revision": "88eeaef5cbc36e28fe991fea184cd79df6f98041",
@@ -32,8 +32,8 @@
   },
   "output": {
     "file": "Model/Character/Model_Shunzi.glb",
-    "bytes": 13367068,
-    "sha256": "8cf8a828f65062e9c91031aebaf4785e6a9b498851d5a9fb05121d0a61dff39c"
+    "bytes": 38357580,
+    "sha256": "12eac8af87bc9e8e3918ccd4cb5b284a0c64dd70446689c4415a2ec18e930ef4"
   },
   "images": [
     {
@@ -41,21 +41,21 @@
       "role": "normal",
       "width": 4096,
       "height": 4096,
-      "bytes": 4350164
+      "bytes": 12356260
     },
     {
       "index": 1,
       "role": "baseColor",
       "width": 4096,
       "height": 4096,
-      "bytes": 3747902
+      "bytes": 11724794
     },
     {
       "index": 2,
       "role": "metallicRoughness",
       "width": 4096,
       "height": 4096,
-      "bytes": 1794572
+      "bytes": 10800380
     }
   ],
   "appearance": {
@@ -122,5 +122,47 @@
     "sameBindMatrices": true,
     "sameBoneNodes": true,
     "wristWeightsUnchanged": true
+  },
+  "uniformReference": {
+    "sourceRevision": "fa72188aafb1d6d755a6b9327823220e2fb38c83",
+    "sourceSha256": "8cf8a828f65062e9c91031aebaf4785e6a9b498851d5a9fb05121d0a61dff39c",
+    "sheets": {
+      "front": {
+        "file": "Character_Shunzi_Front_2K_3x4_V6.png",
+        "sha256": "2036fb6e908647bbe858316447855129ab625abdfe961db26e7ce41835a803ac"
+      },
+      "back": {
+        "file": "Character_Shunzi_Back_2K_3x4_V6.png",
+        "sha256": "a5b6b441823936afbdb901da41164187e072f16d086e11edeacaba4766cff376"
+      },
+      "side": {
+        "file": "Character_Shunzi_Side_2K_3x4_V6.png",
+        "sha256": "8d7bbddaa01797cd060c5dd45e4059ae7088349dd1717b5d64d9ba928a6ebf0e"
+      },
+      "body": {
+        "file": "Ref_Shunzi_Body_2K_V1.png",
+        "sha256": "66935faaf3ed3d9235496e9dbf457c3e80221707d7c25340951f68b512cd1012"
+      }
+    },
+    "clothTexels": 4623215,
+    "pocketSeams": {
+      "holesClosed": 6,
+      "newTriangles": 17,
+      "newSeamVertices": 29,
+      "longestEdgesM": [
+        0.011196255683898926,
+        0.04926794767379761,
+        0.0318182110786438,
+        0.03667038679122925,
+        0.007154732942581177,
+        0.02069324254989624
+      ],
+      "blenderVersion": "5.1.2"
+    },
+    "layers": [
+      "registered V6 dye and wear",
+      "directional yarn and stitch relief",
+      "matte cotton roughness"
+    ]
   }
 }
