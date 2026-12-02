@@ -1044,6 +1044,7 @@
   },
   {
    "id": "Game_SquadLeaderLuo",
+   "beardFit": {"mouth": [-0.00961, 0.14335], "noseBase": [-0.00929, 0.17063], "chin": [-0.01096, 0.10158], "mouthHalfWidth": 0.028, "rollDegrees": 0},
    "faceSeedM": [0.001297, 1.624097, 0.095579],
    "napeLift": 0.009,
    "hairRootFit": "headSurface",

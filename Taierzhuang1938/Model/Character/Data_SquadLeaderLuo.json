@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "built": "2026-12-01",
+ "built": "2026-12-02",
  "script": "_import/Script_BuildSquadLeaderLuo.mjs",
  "source": {
   "file": "Model_SquadLeaderLuoDirty_Merged_V4_Bones.glb",
@@ -8,14 +8,14 @@
  },
  "output": {
   "file": "Model/Character/Model_SquadLeaderLuo.glb",
-  "bytes": 12384084,
-  "sha256": "a19f6f7cf8fa1c2e11390497e306e0dd2279d77d5f510245b7f389d7005a3d0e"
+  "bytes": 12859256,
+  "sha256": "693335e91faa9abaaf42b38d5376a4983364a00fdd1000a503f61258f4134bd0"
  },
  "scale": 1.791,
  "crownM": 1.791,
- "triangles": 49463,
- "vertices": 42144,
- "sourceVertices": 42144,
+ "triangles": 62624,
+ "vertices": 49153,
+ "sourceVertices": 50609,
  "bones": 65,
  "addedEndBones": [
   "HeadTop_End",
@@ -34,7 +34,7 @@
    0.015,
    0.09
   ],
-  "vertices": 3249
+  "vertices": 3287
  },
  "hipsY": 0.934,
  "xbotHipsY": 1.0427,
@@ -47,27 +47,49 @@
    "role": "baseColor",
    "width": 4096,
    "height": 4096,
-   "bytes": 4250400
+   "bytes": 4351492
   },
   {
    "index": 1,
    "role": "metallicRoughness",
    "width": 4096,
    "height": 4096,
-   "bytes": 2335342
+   "bytes": 2232238
   },
   {
    "index": 2,
    "role": "normal",
    "width": 4096,
    "height": 4096,
-   "bytes": 3116706
+   "bytes": 3122424
   }
  ],
  "bindDonor": {
   "file": "Model_SquadLeaderLuoOnlineRig.glb",
   "sha256": "643047adfec7216b844d3c4de02bd4aa14399d39a44b9ef1aac04dc2d296b4fa"
  },
+ "surfaceInputs": [
+  {
+   "file": "Ref_SquadLeaderLuo_Head_Battleworn_2K_V2.png",
+   "sha256": "0033589572ffeefa8000a746826f85895832230aa87ae2f09b8a770ff2e9e047",
+   "role": "battleworn front face V2"
+  },
+  {
+   "file": "Texture_LuoCottonDrillMacro.png",
+   "sha256": "b82c8f2d1087deba297f96e67a3f123e57f30c4eefa50cb614da6b9b29554208",
+   "role": "cotton drill macro sample"
+  },
+  {
+   "file": "Model_LuoOriginalHeadHigh.glb",
+   "sha256": "fdd5a636103d21574e8c0907297a1cd0e439e57a0e632e0fbbbc7c58a8f39a46",
+   "role": "original high-resolution head depth"
+  },
+  {
+   "file": "Depth_LuoFaceImagegen.png",
+   "sha256": "d660e5be7822f4ccf0d641f9142ff1872dc514557916cef044ea472578ec790f",
+   "role": "reference-conditioned relative depth guide"
+  }
+ ],
  "preparation": {
   "sculpt": "_blender/Script_PrepareSquadLeaderLuo.py",
   "atlases": "_import/Script_BakeSquadLeaderLuo.py",

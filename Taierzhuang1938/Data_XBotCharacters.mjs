@@ -18,7 +18,7 @@ export const XBOT_CHARACTERS = Object.freeze({
     report: "./Model/Character/Data_HeYoutian.json", groom: "./Hair/Grooms/Groom_Game_HeYoutian.bin" }),
   // 罗班长：战损 V4 外观拟合至原 V13 绑定，重做翻袖、前臂和表面材质。
   luo: Object.freeze({ name: "罗班长", file: "./Model/Character/Model_SquadLeaderLuo.glb", hipsScale: 0.8957, ownMaterial: true,
-    report: "./Model/Character/Data_SquadLeaderLuo.json", groom: "./Hair/Grooms/Groom_Game_SquadLeaderLuo.bin", modelRevision: "battleworn-cuffs-20261201" }),
+    report: "./Model/Character/Data_SquadLeaderLuo.json", groom: "./Hair/Grooms/Groom_Game_SquadLeaderLuo.bin", modelRevision: "eye-lip-shape-20261202" }),
   // 顺子 V6 对标：原造型军服与草鞋，重做面部、材质和绑腿搭接，沿用顺子的 X Bot 骨架。
   shunzi: Object.freeze({ name: "顺子", file: "./Model/Character/Model_Shunzi.glb", modelRevision: "reference-v6-20261202", hipsScale: 0.9398, ownMaterial: true,
     report: "./Model/Character/Data_Shunzi.json", groom: "./Hair/Grooms/Groom_Game_Shunzi.bin" }),

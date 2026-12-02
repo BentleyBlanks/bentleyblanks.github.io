@@ -12,6 +12,10 @@ const python = process.env.LUO_PYTHON || "python";
 const baseRevision = "6e0ff44db7d82ef1292aae83842eff6b29437caf";
 const assets = path.join(project, "Model/Character");
 const fixedInputs = {
+  headScan: ["Model_LuoOriginalHeadHigh.glb", "fdd5a636103d21574e8c0907297a1cd0e439e57a0e632e0fbbbc7c58a8f39a46"],
+  depthGuide: ["Depth_LuoFaceImagegen.png", "d660e5be7822f4ccf0d641f9142ff1872dc514557916cef044ea472578ec790f"],
+  cotton: ["Texture_LuoCottonDrillMacro.png", "b82c8f2d1087deba297f96e67a3f123e57f30c4eefa50cb614da6b9b29554208"],
+  face: ["Ref_SquadLeaderLuo_Head_Battleworn_2K_V2.png", "0033589572ffeefa8000a746826f85895832230aa87ae2f09b8a770ff2e9e047"],
   bind: ["Model_SquadLeaderLuoOnlineRig.glb", "643047adfec7216b844d3c4de02bd4aa14399d39a44b9ef1aac04dc2d296b4fa"],
   dirty: ["Model_SquadLeaderLuoDirty_Merged_V4_Bones.glb", "c2a1984ad8d075cf964794d34c73484f22aa0766c531f202eb87aa92c607cf3a"],
 };
@@ -46,9 +50,11 @@ fs.mkdirSync(path.join(root, "tmp"), { recursive: true });
 const scratch = fs.mkdtempSync(path.join(root, "tmp/LuoBuild-"));
 const job = {
   ...inputs, scratch,
+  headDepth: path.join(scratch, "Data_LuoHeadDepth.f32"),
+  guideRelief: path.join(scratch, "Data_LuoGuideRelief.f32"),
   normalized: path.join(scratch, "Source_SquadLeaderLuoV4Normalized.glb"),
   report: path.join(scratch, "Data_SquadLeaderLuoV13.json"),
-  blend: saveSource ? path.join(authoring, "Scene_SquadLeaderLuoBattleworn.blend") : null,
+  blend: saveSource ? path.join(authoring, "Scene_SquadLeaderLuoFacialFabric.blend") : null,
 };
 fs.writeFileSync(job.report, Run("git", ["show", baseRevision + ":Taierzhuang1938/Model/Character/Data_SquadLeaderLuo.json"], true));
 const jobFile = path.join(scratch, "Data_LuoJob.json");
@@ -59,6 +65,7 @@ Run(process.execPath, [
   path.join(import.meta.dirname, "Script_BuildXBotRigCharacter.mjs"),
   job.dirty, "--crown", "1.791", "--out", job.normalized,
 ]);
+Run(process.execPath, [path.join(import.meta.dirname, "Script_LuoHeadDepth.mjs"), job.headScan, job.headDepth, job.depthGuide, job.guideRelief]);
 Run(process.execPath, [blender, "start", "--task", "LuoRebuild", "--batch", prepare, "--batch-args", batchArgs]);
 const bake = path.join(import.meta.dirname, "Script_BakeSquadLeaderLuo.py");
 Run(python, ["-X", "utf8", bake, jobFile]);

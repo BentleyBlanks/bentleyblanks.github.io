@@ -2,9 +2,17 @@
 
 from pathlib import Path
 import json
+import sys
 
 import bpy
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from Script_LuoScanRelief import FitDepth
+from Script_ModelLuoEyes import AddEyes, EYE, LID
+from Script_ModelLuoLips import AddClosedLips, LIP
+from Script_LuoFaceFeatures import EYES, NOSTRILS, Eyelid, LipSeam, NoseRadius, Oval
+
 
 
 CLOTH, FACE, CAP, LEFT_HAND, RIGHT_HAND, LEFT_FOOT, RIGHT_FOOT = range(7)
@@ -173,15 +181,104 @@ def ExtractPart(points, normals, triangles, uv, weights, region, mask, rectangle
     return points[used], normals[used], indices.reshape(-1, 3), PlaceUV(uv[face], rectangle), weights[used], region[used]
 
 
-def Assemble(online, dirty, names, donor, bind):
+def RefineFace(points, triangles, uv, weights, normals, region):
+    # Split both sides of each welded edge covered by the feature patches. This
+    # makes the creases editable without opening cracks along the UV islands.
+    x, y, z = points[triangles].mean(1).T
+    mask = (region[triangles[:, 0]] == FACE) & (y < -.033) & (abs(x) < .056)
+    features = ((z > 1.642) & (z < 1.670)) | ((z > 1.571) & (z < 1.631) & (abs(x) < .038))
+    wanted = triangles[mask & features]
+    welded, _ = PartLabels(points, triangles)
+
+    def Edge(a, b):
+        return (a, b) if a < b else (b, a)
+    split = {Edge(*welded[pair]) for tri in wanted for pair in (tri[[0, 1]], tri[[1, 2]], tri[[2, 0]])}
+    edgeIndex, newTriangles, newUV = {}, [], []
+    arrays = (points, weights, normals, region)
+    newVertices = [list(array) for array in arrays]
+    for tri, corners in zip(triangles, uv):
+        hit = [Edge(welded[tri[k]], welded[tri[(k + 1) % 3]]) in split for k in range(3)]
+        count = sum(hit)
+        if not count:
+            newTriangles.append(tri)
+            newUV.append(corners)
+            continue
+        if count < 3:
+            first = hit.index(True) if count == 1 else (hit.index(False) + 1) % 3
+            tri = np.roll(tri, -first)
+            corners = np.roll(corners, -first, axis=0)
+            hit = hit[first:] + hit[:first]
+        ids = list(tri)
+        values = list(corners)
+        for k in range(3):
+            a, b = tri[k], tri[(k + 1) % 3]
+            idx = -1
+            if hit[k]:
+                edge = Edge(a, b)
+                if edge not in edgeIndex:
+                    idx = len(newVertices[0])
+                    edgeIndex[edge] = idx
+                    for j, array in enumerate(arrays):
+                        midpoint = (array[a] + array[b]) * .5 if j != 3 else array[a]
+                        newVertices[j].append(midpoint)
+                else:
+                    idx = edgeIndex[edge]
+            ids.append(idx)
+            values.append((corners[k] + corners[(k + 1) % 3]) * .5)
+        faces = {
+            1: ((0, 3, 2), (3, 1, 2)),
+            2: ((0, 3, 2), (3, 1, 4), (3, 4, 2)),
+            3: ((0, 3, 5), (3, 1, 4), (5, 4, 2), (3, 4, 5)),
+        }[count]
+        for face in faces:
+            newTriangles.append([ids[i] for i in face])
+            newUV.append([values[i] for i in face])
+
+    points, weights, normals, region = [np.asarray(layer) for layer in newVertices]
+    triangles = np.asarray(newTriangles, dtype="i4")
+    old = points.copy()
+    x, y, z = points.T
+    front = (1 - Smooth(-.035, .005, y)) * (region == FACE)
+    displacement = np.zeros(len(points))
+    for center in EYES:
+        lower, upper, ends = Eyelid(x, center)
+        crease = np.exp(-((z - upper - .0025) / .0019) ** 2) * ends
+        upperRim = np.exp(-((z - upper + .00055) / .0019) ** 2) * ends
+        lowerRim = np.exp(-((z - lower + .0005) / .0018) ** 2) * ends
+        globe = Oval(x, z, center, 1.6569, .012, .0040)
+        duct = Oval(x, z, center - np.sign(center) * .019, 1.6551, .0037, .0023)
+        displacement += .00070 * crease - .00085 * upperRim - .00065 * lowerRim - .00053 * globe + .00065 * duct
+    for center in NOSTRILS:
+        radius = NoseRadius(x, z, center)
+        cavity = 1 - Smooth(.30, 1.12, radius)
+        wing = Oval(x, z, center + np.sign(center) * .0068, 1.6207, .0051, .0042)
+        rim = np.exp(-((radius - 1.08) / .23) ** 2)
+        displacement += .00185 * cavity - .00058 * rim - .00072 * wing
+    seam = LipSeam(x)
+    ends = 1 - Smooth(.021, .034, abs(x))
+    lipUpper = np.exp(-((z - seam - .0045) / .0037) ** 2)
+    lipLower = np.exp(-((z - seam + .0047) / .0040) ** 2)
+    closure = np.exp(-((z - seam) / .00135) ** 2)
+    displacement += ends * (.00083 * closure - .00105 * lipUpper - .00130 * lipLower)
+    y += front * displacement
+    welded, _ = PartLabels(old, triangles)
+    points = WeldedAverage(points, welded)
+    normals = UpdateNormals(old, points, triangles, Unit(normals), welded)
+    return points, normals, triangles, np.asarray(newUV, dtype="f4"), weights, region
+
+
+def Assemble(online, dirty, names, donor, bind, job):
     points, normals, triangles, uv, weights = Geometry(dirty, names)
     welded, region = PartLabels(points, triangles)
     fitted, sleeves = Sculpt(points, weights, region, names, donor, bind)
     fitted = WeldedAverage(fitted, welded)
     weights = WeldedAverage(weights, welded)
     normals = UpdateNormals(points, fitted, triangles, normals, welded)
+    fitted, normals, triangles, uv, weights, region = RefineFace(fitted, triangles, uv, weights, normals, region)
     rectangles = {
-        "body": (0, 0, 3200, 4096), "left": (3208, 8, 880, 2032), "right": (3208, 2056, 880, 2032)
+        "body": (0, 0, 3200, 4096), "left": (3208, 8, 880, 1444), "right": (3208, 1468, 880, 1444),
+        "eye0": (3208, 2932, 424, 242), "eye1": (3652, 2932, 424, 242),
+        "face": (3208, 3200, 880, 888)
     }
     parts = [ExtractPart(
         fitted, normals, triangles, uv, weights, region,
@@ -199,7 +296,26 @@ def Assemble(online, dirty, names, donor, bind):
         parts.append(ExtractPart(points, normals, triangles, uv, weights, region, region == skin, rectangles[label]))
     for i in range(1, len(parts)):
         parts[i][2][:] += sum(len(part[0]) for part in parts[:i])
-    return [np.concatenate(group, axis=0) for group in zip(*parts)], {"wrists": sleeves, "atlas": rectangles}
+    merged = [np.concatenate(group, axis=0) for group in zip(*parts)]
+    fittedFeatures = AddClosedLips(AddEyes(merged, names), names)
+    merged = list(FitDepth(fittedFeatures, merged, job["headDepth"], job["guideRelief"], Path(job["scratch"]) / "Data_LuoScanFit.json"))
+    vertices, _, triangles, originalUV, _, region = merged
+    centers = vertices[triangles].mean(1)
+    x, y, z = centers.T
+    facial = (region[triangles[:,0]] == FACE) & (abs(x) < .064) & (y < -.023) & (z > 1.562) & (z < 1.689)
+    facial |= np.isin(region[triangles[:,0]], [EYE, LID, LIP])
+    coords = vertices[triangles[facial]][:,:,[0,2]].copy()
+    coords -= [-.077, 1.551]
+    coords /= [.154, .151]
+    merged[3] = originalUV.copy()
+    merged[3][facial] = PlaceUV(coords, rectangles["face"])
+    for i,cx in enumerate(EYES):
+        ocular = (region[triangles[:,0]] == EYE) & (abs(x-cx) < .026)
+        globeUV = vertices[triangles[ocular]][:,:,[0,2]].copy()
+        globeUV -= [cx-.025, 1.64575]
+        globeUV /= [.050, .022]
+        merged[3][ocular] = PlaceUV(globeUV, rectangles["eye"+str(i)])
+    return merged, {"wrists": sleeves, "atlas": rectangles}, originalUV, facial
 
 
 def Sculpt(points, weights, region, names, donor, bind):
@@ -253,7 +369,7 @@ def Prepare(job):
     onlineMesh, armature, baseObjects, bind = ImportSkin(Path(job["bind"]))
     donorMesh, _, donorObjects, donor = ImportSkin(Path(job["normalized"]))
     names = list(bind)
-    geometry, tuning = Assemble(onlineMesh, donorMesh, names, donor, bind)
+    geometry, tuning, originalUV, facialChart = Assemble(onlineMesh, donorMesh, names, donor, bind, job)
     fitted, finalNormals, triangles, uv, weights, region = geometry
     order = np.argsort(-weights, axis=1, kind="stable")[:, :4]
     normalized = np.take_along_axis(weights, order, axis=1)
@@ -263,6 +379,7 @@ def Prepare(job):
         scratch / "Data_LuoSurface.npz", points=fitted.astype("f4"),
         normals=finalNormals.astype("f4"), triangles=triangles, uv=uv,
         region=region, joints=order, weights=normalized.astype("f4"),
+        sourceUV=originalUV.astype("f4"), facialChart=facialChart,
         names=np.array(names),
     )
     (scratch / "Data_LuoCuffs.json").write_text(json.dumps(tuning, indent=2), encoding="utf-8")
@@ -329,13 +446,26 @@ def ApplyMaps(job):
             tree.links.new(channels.outputs["Green"], shaders.inputs["Roughness"])
         else:
             tree.links.new(node.outputs["Color"], shaders.inputs["Base Color"])
+    tree.nodes.active = next(node for node in tree.nodes if node.label == "BaseColor")
     mesh.data.materials.clear()
     mesh.data.materials.append(material)
+    bpy.data.orphans_purge(do_recursive=True)
+    bpy.context.scene.view_settings.view_transform = "AgX"
+    bpy.context.scene.display.shading.color_type = "MATERIAL"
+    for area in bpy.context.screen.areas if bpy.context.screen else []:
+        if area.type == "VIEW_3D":
+            space = area.spaces.active
+            space.shading.type = "SOLID"
+            space.shading.color_type = "TEXTURE"
+            space.shading.light = "STUDIO"
+            space.shading.show_cavity = False
+            space.overlay.show_overlays = False
+            space.region_3d.view_distance = 2.8
+            space.region_3d.view_location = (0, 0, .92)
     bpy.ops.wm.save_as_mainfile(filepath=job["blend"], compress=True)
 
 
 if __name__ == "__main__":
-    import sys
     args = sys.argv[sys.argv.index("--") + 1:]
     job = json.loads(Path(args[0]).read_text(encoding="utf-8-sig"))
     if args[1:] == ["--maps"]:

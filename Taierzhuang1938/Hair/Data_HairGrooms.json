@@ -733,11 +733,11 @@
    "label": "罗班长（游戏挂接）：短寸头 + 下颌薄短须",
    "model": "Model/Character/Model_SquadLeaderLuo.glb",
    "file": "Grooms/Groom_Game_SquadLeaderLuo.bin",
-   "bytes": 870089,
+   "bytes": 1007616,
    "strands": 46000,
-   "guides": 798,
-   "cardTriangles": 7310,
-   "shellTriangles": 1270
+   "guides": 861,
+   "cardTriangles": 7782,
+   "shellTriangles": 1387
   },
   {
    "id": "Game_JapaneseSoldierA",

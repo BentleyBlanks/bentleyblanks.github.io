@@ -13,6 +13,8 @@ from scipy import ndimage
 
 from Script_BakeCampaignAppearances import Model, Writer
 from Script_BakeDongguaAtlas import Noise, RasterSurface, SIZE, Smooth, UNUSED
+from Script_BakeLuoFacialFabric import CottonDrill, DressSeams, FaceReference, RefineSkin, RegisteredFeatures
+from Script_LuoPortraitAtlas import PopulatePortrait
 
 
 CLOTH, FACE, CAP, LEFT_HAND, RIGHT_HAND, LEFT_FOOT, RIGHT_FOOT = range(7)
@@ -69,29 +71,14 @@ def CuffWeather(points, seam):
     return edge * blend, stitch * blend, shadow * blend
 
 
-def Yarn(points, normals):
-    weights = np.abs(normals) ** 5
-    weights /= np.maximum(weights.sum(axis=1, keepdims=True), 1e-5)
-    detail = np.zeros(len(points), dtype="f4")
-    phase = Noise(points, 112, 36)
-    for axis, (a, b) in enumerate(((1, 2), (0, 2), (0, 1))):
-        u = 2 * np.pi * (975 * points[:, a] + phase * .31)
-        v = 2 * np.pi * (1040 * points[:, b] - phase * .24)
-        over = np.cos(u * .50 - v * .50)
-        warp = np.cos(u) * (.56 + .44 * over)
-        weft = np.cos(v) * (.56 - .44 * over)
-        detail += weights[:, axis] * (.57 * warp + .43 * weft)
-    return detail
-
-
-def Fabric(color, roughness, points, normals, region, sleeves):
+def Fabric(color, roughness, points, normals, region, sleeves, cotton):
     x, y, z = points.T
     grit = Noise(points, 66, 39)
     ash = Noise(points, 15, 41)
     grey = color @ LUMA
-    charcoal = np.column_stack((grey * 1.014, grey * 1.021, grey * 1.032))
-    dyed = Mix(color, charcoal, .49)
-    fabric = Yarn(points, normals)
+    charcoal = np.column_stack((grey * .981, grey * .985, grey * 1.008))
+    dyed = Mix(color, charcoal, .74)
+    fabric = cotton.Sample(points, normals)
     front = 1 - Smooth(-.122, -.047, y)
     # Keep the V4 pocket, seam and tear shapes. Weather the raised areas and
     # the seams where the front draft and jacket part actually show dust.
@@ -103,9 +90,10 @@ def Fabric(color, roughness, points, normals, region, sleeves):
     dry *= Smooth(.27, .74, ash) * (.60 + .40 * grit)
     dustyColor = np.array([.504, .469, .419])
     dyed = Mix(dyed, dustyColor, dry)
-    dyed += (fabric * (.014 + .012 * grit))[:, None]
-    rough = .57 * roughness + .43 * (.76 + .088 * grit + .055 * dry)
-    height = fabric * .000071 * (.61 + .39 * grit)
+    dyed += (fabric * (.097 + .029 * grit) * (1 - dry * .44))[:, None]
+    rough = .28 * roughness + .72 * (.85 + .065 * grit + .045 * dry - .028 * fabric)
+    height = fabric * .000153 * (.75 + .25 * grit)
+    DressSeams(dyed, rough, height, points, front * (region == CLOTH))
 
     for side, sign in (("Left", 1), ("Right", -1)):
         mask = (region == CLOTH) & (sign * x > .565) & (z > 1.265)
@@ -116,7 +104,7 @@ def Fabric(color, roughness, points, normals, region, sleeves):
     return dyed, rough, height
 
 
-def Skin(color, roughness, points, normals, region):
+def Skin(color, roughness, points, normals, region, reference):
     x, y, z = points.T
     pores = Noise(points, 1920, 17)
     granular = Noise(points, 385, 51)
@@ -147,34 +135,19 @@ def Skin(color, roughness, points, normals, region):
     tone += ((pores - .54) * .015 + (granular - .50) * (.021 + .049 * hand))[:, None]
     rough += residue * .20
 
-    # Register the iris and the lower lid in bind space. The dyed donor's
-    # nearly white arc reads as a glare strip under the engine key light.
-    for cx, offset in ((-.0302, -.0005), (.0318, .0003)):
-        shape = (x - cx) / .020
-        lower = 1.6518 + .0041 * shape ** 2
-        upper = 1.6610 - .0044 * shape ** 2
-        side = 1 - Smooth(.85, 1.02, abs(shape))
-        opening = Smooth(-.0016, .00045, z - lower) * Smooth(-.0012, .00040, upper - z) * side * faceFront * skin
-        irisRadius = np.hypot((x - cx - offset) / .0060, (z - 1.6563) / .00585)
-        iris = 1 - Smooth(.80, 1.10, irisRadius)
-        pupil = 1 - Smooth(.33, .49, irisRadius)
-        darkRing = np.exp(-((irisRadius - .88) / .15) ** 2)
-        sclera = np.array([.477, .429, .387]) * (1 - .16 * abs(shape.clip(-1, 1)))[:, None]
-        inner = Mix(sclera, np.array([.126, .075, .047]), iris)
-        inner = Mix(inner, np.array([.042, .028, .021]), pupil)
-        inner -= (darkRing * .052)[:, None]
-        highlight = Oval(x, z, cx - .0013, 1.6589, .00083, .00074)
-        inner += (highlight * .17)[:, None]
-        tone = Mix(tone, inner, opening * .96)
-        rough = rough * (1 - opening * .84) + opening * .84 * (.74 + iris * .055)
-        lid = np.exp(-((z - lower) / .0016) ** 2) * side * faceFront * skin
-        height += lid * .00010
+    shown = skin & (faceFront > .01)
+    tone[shown], rough[shown], height[shown] = RefineSkin(
+        tone[shown], rough[shown], height[shown], points[shown], faceFront[shown], reference,
+    )
+    featureMask = np.isin(region,[FACE,7,8,9])
+    tone[featureMask],rough[featureMask],height[featureMask]=RegisteredFeatures(
+        tone[featureMask],rough[featureMask],height[featureMask],points[featureMask],region[featureMask],reference)
     return tone, rough, height
 
 
-def BakeMaps(geometry, donor, clean, tuning, folder):
+def BakeMaps(geometry, donor, clean, tuning, folder, cotton, reference):
     regions, points, normals, metric = RasterSurface(geometry)
-    base, rm, oldNormal = AtlasInputs(donor, clean, tuning["atlas"])
+    base, rm, oldNormal = PopulatePortrait(AtlasInputs(donor, clean, tuning["atlas"]), geometry, tuning["atlas"], reference)
     sleeves = tuning["wrists"]
     color = base.copy()
     roughness = rm.copy()
@@ -189,7 +162,7 @@ def BakeMaps(geometry, donor, clean, tuning, folder):
             n = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-6)
             shaders = Fabric if fabric else Skin
             args = [base[rows][mask] / np.float32(255), rm[rows, :, 1][mask] / np.float32(255), p, n, chart[mask]]
-            tint, surface, height = shaders(*args, sleeves) if fabric else shaders(*args)
+            tint, surface, height = shaders(*args, sleeves, cotton) if fabric else shaders(*args, reference)
             color[rows][mask] = np.rint(np.clip(tint, 0, 1) * 255).astype("u1")
             roughness[rows, :, 1][mask] = np.rint(np.clip(surface, .28, .96) * 255).astype("u1")
             relief[rows][mask] = height
@@ -209,9 +182,11 @@ def BakeMaps(geometry, donor, clean, tuning, folder):
         rows = slice(yStart, yStart + 256)
         on = (regions[rows] != UNUSED) | edge[rows]
         normalRows = oldNormal[rows][on].astype("f4") / 127.5 - 1
+        cloth = (regions[rows][on] == CLOTH) | (regions[rows][on] == CAP)
+        normalRows[cloth, :2] *= .70
         scale = np.maximum(metric[rows][on], .00015)
-        normalRows[:, 0] -= np.clip(dw[rows][on] / scale[:, 0], -.29, .29)
-        normalRows[:, 1] += np.clip(dh[rows][on] / scale[:, 1], -.29, .29)
+        normalRows[:, 0] -= np.clip(dw[rows][on] / scale[:, 0], -.38, .38)
+        normalRows[:, 1] += np.clip(dh[rows][on] / scale[:, 1], -.38, .38)
         normalRows[:, 2] = np.maximum(normalRows[:, 2], .1)
         normalRows /= np.linalg.norm(normalRows, axis=1, keepdims=True)
         normal[rows][on] = np.rint((normalRows + 1) * 127.5).astype("u1")
@@ -279,7 +254,9 @@ def Package(template, geometry, images, folder):
     result = writer.encode()
     out = folder / "Model_SquadLeaderLuo.glb"
     out.write_bytes(result)
-    return {"file": "Model/Character/Model_SquadLeaderLuo.glb", "bytes": len(result), "sha256": sha256(result).hexdigest()}, len(picked), imageReport
+    headNode = next(i for i, node in enumerate(template.doc["nodes"]) if node.get("name") == "Head")
+    upperHead = int(np.sum(geometry["points"][picked, 2] > template.world[headNode][1, 3] + .09))
+    return {"file": "Model/Character/Model_SquadLeaderLuo.glb", "bytes": len(result), "sha256": sha256(result).hexdigest()}, len(picked), imageReport, upperHead
 
 
 def Main():
@@ -296,19 +273,26 @@ def Main():
     if args.package_only:
         maps = [folder / ("Texture_Luo" + role + ".png") for role in ("BaseColor", "Roughness", "Normal")]
     else:
-        maps = BakeMaps(geom, donor, source, seams, folder)
-    output, vertices, images = Package(source, geom, maps, folder)
+        cotton = CottonDrill(job["cotton"])
+        reference = FaceReference(job["face"])
+        maps = BakeMaps(geom, donor, source, seams, folder, cotton, reference)
+    output, vertices, images, upperHead = Package(source, geom, maps, folder)
     report = json.loads(Path(job["report"]).read_text(encoding="utf-8"))
     report.update(
-        built="2026-12-01", script="_import/Script_BuildSquadLeaderLuo.mjs",
+        built="2026-12-02", script="_import/Script_BuildSquadLeaderLuo.mjs",
         source={"file": Path(job["dirty"]).name, "sha256": donor.sha256},
         bindDonor={"file": Path(job["bind"]).name, "sha256": source.sha256},
+        surfaceInputs=[
+            {"file": Path(job[key]).name, "sha256": sha256(Path(job[key]).read_bytes()).hexdigest(), "role": role}
+            for key, role in (("face", "battleworn front face V2"), ("cotton", "cotton drill macro sample"),
+                              ("headScan", "original high-resolution head depth"), ("depthGuide", "reference-conditioned relative depth guide"))
+        ],
         output=output, triangles=len(geom["triangles"]), vertices=vertices,
         sourceVertices=len(geom["points"]), images=images,
         preparation={"sculpt": "_blender/Script_PrepareSquadLeaderLuo.py", "atlases": "_import/Script_BakeSquadLeaderLuo.py",
                      "bindNodesPreserved": True, "cuffGeometryAndLining": "both wrists"},
     )
-    report["rigidHead"]["vertices"] = int(np.sum(geom["points"][:, 2] > report["headY"] + report["rigidHead"]["aboveHeadJointM"][1]))
+    report["rigidHead"]["vertices"] = upperHead
     (folder / "Data_SquadLeaderLuo.json").write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(json.dumps({"output": output, "vertices": vertices, "triangles": len(geom["triangles"])}))
 

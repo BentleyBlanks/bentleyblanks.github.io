@@ -59,6 +59,21 @@ try {
     const V = preview.camera.position.constructor;
     const Point = vertex => new V().fromBufferAttribute(position, vertex).applyMatrix4(mesh.matrixWorld);
     const rest = Array.from({ length: position.count }, (_, i) => Point(i));
+    const textureCoordinates = mesh.geometry.attributes.uv;
+    const opticalRings = [[3208, -.0302], [3652, .0318]].map(([atlasX, centerX]) => {
+      const limbus = [], pupil = [];
+      let front = null;
+      for (let i = 0; i < rest.length; i++) {
+        const u = textureCoordinates.getX(i) * 4096, v = textureCoordinates.getY(i) * 4096;
+        if (u < atlasX || u > atlasX + 424 || v < 2932 || v > 3174) continue;
+        const p = rest[i], radius = Math.hypot(p.x - centerX, p.y - 1.65675);
+        if (radius < .00004) front = p.z;
+        if (Math.abs(radius - .00517) < .00004) limbus.push(p.z);
+        if (Math.abs(radius - .00205) < .00004) pupil.push(p.z);
+      }
+      const edge = limbus.reduce((sum, value) => sum + value, 0) / Math.max(1, limbus.length);
+      return { limbus: limbus.length, pupil: pupil.length, crownM: front === null ? 0 : front - edge };
+    });
     const head = mesh.skeleton.getBoneByName("Head");
     const headIndex = mesh.skeleton.bones.indexOf(head);
     const headBindInverse = head.matrixWorld.clone().invert();
@@ -131,7 +146,7 @@ try {
     window.luoReview = { mesh, head, headVertices, wrists };
     return {
       bones: mesh.skeleton.bones.length, triangles: index.count / 3,
-      headSamples: headVertices.length,
+      headSamples: headVertices.length, opticalRings,
       groom: preview.hair.asset.id, groomOnHead: preview.hair.root.parent === head,
       maps: ["map", "normalMap", "roughnessMap"].map(name => {
         const tex = mesh.material[name];
@@ -143,8 +158,12 @@ try {
     };
   });
   assert.equal(restInfo.bones, 65);
+  if (!baseline) for (const eye of restInfo.opticalRings) {
+    assert.ok(eye.limbus >= 60 && eye.pupil >= 60 && eye.crownM > .00055,
+      "Pupil and limbal rings follow the curved ocular surface: " + JSON.stringify(eye));
+  }
   assert.equal(restInfo.groom, "Game_SquadLeaderLuo");
-  if (published) assert.deepEqual(restInfo.maps, [[4096, true], [2048, true], [2048, true]]);
+  if (published) assert.deepEqual(restInfo.maps, [[4096, true], [4096, true], [2048, true]]);
   else if (!baseline) assert.deepEqual(restInfo.maps, [[4096, false], [4096, false], [4096, false]]);
   assert.ok(restInfo.groomOnHead && restInfo.headSamples > 200);
   for (const data of Object.values(restInfo.wrists)) {
