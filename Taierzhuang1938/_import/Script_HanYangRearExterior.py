@@ -110,7 +110,7 @@ def Unit(vectors):
     return vectors/np.linalg.norm(vectors, axis=-1, keepdims=True)
 
 
-def Loft(sections, sideCount, axis, tile, atlas, padding):
+def Loft(sections, sideCount, axis, tile, atlas, padding, *, shape=None, centerCaps=False):
     """Closed, smooth section mesh with a lengthwise chart and two end islands."""
     angle = np.arange(sideCount)*2.*np.pi/sideCount-np.pi/2.
     cosine, sine = np.cos(angle), np.sin(angle)
@@ -121,6 +121,8 @@ def Loft(sections, sideCount, axis, tile, atlas, padding):
     curve[:,:,otherAxis] = centre[:,None]+width[:,None]*cosine
     curve[:,:,1] = (height[:,None]+halfHeight[:,None]*sine
                     +slope[:,None]*cosine+curl[:,None]*cosine**2)
+    if shape is not None:
+        curve = shape(curve)
 
     ringVector = np.roll(curve,-1,axis=1)-np.roll(curve,1,axis=1)
     lengthVector = np.gradient(curve, abs(axial-axial[0]), axis=0)
@@ -152,9 +154,16 @@ def Loft(sections, sideCount, axis, tile, atlas, padding):
         vertexNormals.extend([capNormal]*sideCount)
         frames.extend([np.r_[capTangent,handedness]]*sideCount)
         texcoords.extend(np.column_stack((centreU+.075*cosine,.856+.092*sine)))
-        for corner in range(1,sideCount-1):
-            a,b,c = start,start+corner,start+corner+1
-            faces.append((a,c,b) if end==0 else (a,b,c))
+        if centerCaps:
+            center = len(points)
+            points.append(curve[end].mean(axis=0))
+            vertexNormals.append(capNormal)
+            frames.append(np.r_[capTangent,handedness])
+            texcoords.append((centreU,.856))
+            capFaces = [(center,start+corner,start+(corner+1)%sideCount) for corner in range(sideCount)]
+        else:
+            capFaces = [(start,start+corner,start+corner+1) for corner in range(1,sideCount-1)]
+        faces.extend((a,c,b) if end==0 else (a,b,c) for a,b,c in capFaces)
 
     x,y,w,h = tile
     texcoords = (np.array([x+padding,y+padding])
@@ -259,7 +268,7 @@ def RefineFittedSteel(context, program, name, streams, indices, tile, base, orm,
     frames += (np.array([128.,128.,255.])-frames)*weight[:,None]
     base[samples],orm[samples],normal[samples] = map(ToByte,(pigment,surface,frames))
 
-def RetouchAtlas(doc, blocks, report, slot, parts, context, program):
+def RetouchAtlas(doc, blocks, report, slot, parts, context, program, *, refine=None):
     material = doc['materials'][slot]
     pbr = material['pbrMetallicRoughness']
     maps = [AtlasImage(doc, item) for item in
@@ -270,7 +279,9 @@ def RetouchAtlas(doc, blocks, report, slot, parts, context, program):
             pixels.append(np.array(picture.convert('RGB')))
     for name, streams, indices in parts:
         tile = Tile(report,name,pixels[0].shape)
-        if name in PROFILES:
+        if refine is not None:
+            refine(context,program,name,streams,indices,tile,pixels)
+        elif name in PROFILES:
             FitFinish(name,tile,*pixels)
         else:
             RefineFittedSteel(context,program,name,streams,indices,tile,*pixels)

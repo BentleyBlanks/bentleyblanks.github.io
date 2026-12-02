@@ -464,6 +464,14 @@ The left photograph in the user's comparison is the exterior shape reference for
 
 From the repository root, run `python Taierzhuang1938/_import/Script_HanYangRearExterior.py <R78-directory> <staged-output>`. The two profiled game meshes reuse their original triangle allocations and atlas tiles. The four adjacent pieces keep their indexed surfaces and UVs. The altered finish is limited to the wing, rail, cap and rear cover tiles. Reference images and matched bench captures are kept locally.
 
+### R80 registered tail profiles and depth review
+
+The marked reference and the inspection render share a camera scale anchored to the visible cap face. The wide wing has a rolled near lip and a short seated root. The shorter crown ends in a stepped collar. The near cheek rises to the long dark face seen in the photograph, then meets the low steel return through the relieved wood inlet. A rounded cap, recessed-looking centre and small lower index complete the exterior. The full original and the reverse view of the same specimen were used to check the stepped area beneath the crown and the low relief on the opposite side. [Original close-up](https://dygtyjqp7pi0m.cloudfront.net/i/13268/13828566_3.jpg?v=8CF5F3681E76EB0) · [Opposite view](https://dygtyjqp7pi0m.cloudfront.net/i/13268/13828566_4.jpg?v=8CF5F3681E76EB0)
+
+The photo depth is a single-view relative estimate. It guides the depth separation of the wing's face and near edge, and the setback of the cheek face. The model depth renders use the same registered camera and a common model colour scale. Alongside the depth comparison, mesh checks verify the root, free paddle, rolled crown, exposed lower return and adjoining receiver seat. The reference photographs stay in the review evidence.
+
+Run `python Taierzhuang1938/_import/Script_HanYangRearExteriorPhoto.py <R79-directory> <staged-output>` from the repository root. The revised external profiles use the original atlas tiles and per-part triangle allocations.
+
 ### Rebuild and inspect
 
 The archived R40 review opens on `Review_StockFlank` with the packed materials, studio world and scene lights enabled. Use `Review_Band` to inspect the front band. Use `Review_Receiver` for the wood-to-steel junction, `Review_ForeWood` and `Review_UnderWood` for the feedback regions, or `Review_Side` for the full silhouette. `gameAssetSha256` identifies the inspected GLB. The band relief and broken finish are an interpretation of visible wear, not a recovered serial number. The Te Papa close-up is the material reference; the [National Museum of China catalogue photograph](https://www.chnmuseum.cn/zp/zpml/gmww/202104/t20210402_249522.shtml) is an additional specimen, not a colour standard or a template for its wear marks.

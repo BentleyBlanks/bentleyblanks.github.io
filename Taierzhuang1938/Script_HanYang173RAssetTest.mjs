@@ -416,7 +416,7 @@ for(const node of doc.nodes.filter(node=>node.mesh!==undefined)){
  }
 
 }
-assert.equal(baselineSurface.digest('hex'),'f28f28695dd5b2d937d4fdd0e74dc6cb8306463a5558bf16bd74d0a2782a01df','the mesh streams match the approved exterior fit');
+assert.equal(baselineSurface.digest('hex'),'4cc5c97c956f6f65e9c5abaaeb000b72a2473ff66e2d46c5dc4a788808c754d1','the mesh streams match the approved exterior fit');
 assert.deepEqual(new Set(Object.keys(report.exteriorFinish.inspectionBevels)),bevelParts);
 for(const [name,{before,after,roundedFaces}] of Object.entries(report.exteriorFinish.inspectionBevels)){
  assert(after!==before&&report.parts.find(part=>part.part===name).gameTriangles===after,name+' exports the rounded edges');
@@ -697,8 +697,8 @@ const finalSeat=SeamSurface('Sight_ShallowRoundSeat');
 const fitRay=new THREE.Raycaster();
 let joinSamples=0;
 for(const side of [-1,1]){
- for(const z of [-.134,-.130,-.126,-.123,-.121,-.12015]){
-  for(const height of [.032,.035,.037,.0385,.0415,.0438,.0465,.0487]){
+ for(const z of [-.141,-.139,-.137,-.134,-.130,-.126,-.123,-.121,-.12015]){
+  for(const height of [.032,.035,.037,.0385,.040,.0415,.0422,.0431,.0438,.0465,.0487]){
    fitRay.set(new THREE.Vector3(side,height,z),new THREE.Vector3(-side,0,0));
    const tail=fitRay.intersectObject(finalTail,false)[0],collar=fitRay.intersectObject(finalCollar,false)[0];
    if(!tail||!collar||side*tail.point.x<=0||side*collar.point.x<=0)continue;
@@ -708,8 +708,9 @@ for(const side of [-1,1]){
  }
  for(const z of [-.0753,-.075,-.0744]){
   fitRay.set(new THREE.Vector3(side*.01168,1,z),new THREE.Vector3(0,-1,0));
-  const tail=fitRay.intersectObject(finalTail,false)[0],wood=fitRay.intersectObject(lowerTimber,false)[0];
-  assert(tail&&wood&&wood.distance+.0006<tail.distance,'the rear side lip stays inside the wooden shoulder');
+  const lip=fitRay.intersectObject(finalTail,false),wood=fitRay.intersectObject(lowerTimber,false)[0];
+  assert(lip.length>=2&&wood&&lip.at(-1).distance>wood.distance+.0006
+    &&lip[0].distance>wood.distance-.00150,'the lower lip seats in the wood with a narrow visible reveal');
  }
 }
 assert(joinSamples>=22,'the rays sample the fitted overlap where both near-side surfaces exist');
@@ -733,6 +734,7 @@ const saddleBounds=new THREE.Box3().setFromPoints(rearSaddle);
 const aftCheeks=rearSaddle.filter(point=>point.z>capBox.min.z);
 assert(aftCheeks.every(point=>point.y<capBox.max.y+.0002),'the rear cheek returns fall below the cap crown');
 const tailCentre=capBox.getCenter(new THREE.Vector3());
+const capFaceAxisY=.04194;
 assert(saddleBounds.max.z>capBox.max.z+.001
  && rearSaddle.filter(p=>p.z>capBox.max.z).every(p=>p.y<tailCentre.y-.004),
  'the tapered tail stays low against the stock behind the cap');
@@ -751,32 +753,58 @@ function Down(section,x,z){
  fitRay.set(new THREE.Vector3(x,1,z),new THREE.Vector3(0,-1,0));
  return fitRay.intersectObject(section,false).map(hit=>hit.point.y);
 }
-for(const x of [-.001,0,.0008])for(const z of [-.0740,-.0733,-.07255]){
+for(const x of [-.001,0,.0008])for(const z of [-.0704,-.0694]){
  const tab=Down(wing,x,z),body=Down(rearBody,x,z);
  assert(tab.length>=2&&body.length>=2,'both rear pieces span the joint');
- assert(tab.at(-1)<body[0]-.00045&&tab[0]>body[0]+.001,
+ assert(tab.at(-1)<body[0]-.00040&&tab[0]>body[0]+.00085,
    'the wing root seats in the tail housing and leaves the visible shoulder');
 }
-for(const [x,z] of [[-.016,-.0616],[-.017,-.0609],[-.014,-.0621]]){
+for(const [x,z] of [[-.0169,-.0623],[-.0153,-.0621],[-.0136,-.0622]]){
  const tab=Down(wing,x,z);
- assert(tab.length>=2&&tab[0]-tab.at(-1)>.0004&&tab[0]-tab.at(-1)<.0011,
-   'the free paddle retains its thin curved section');
+ assert(tab.length>=2&&tab[0]-tab.at(-1)>.0009&&tab[0]-tab.at(-1)<.0019,
+   'the turned paddle keeps a thin, solid edge');
  assert([rearBody,rearDisc,finalTail].every(section=>Down(section,x,z).length===0),
    'the free paddle retains daylight beneath the tip');
 }
-const railCrown=Down(rolledStrip,0,-.107)[0];
+// Rays in the registered game review view distinguish the cupped face from its
+// nearer folded edge even where the two outlines coincide in projection.
+const reviewRight=new THREE.Vector3(4837,381,-7160).normalize();
+const reviewUp=new THREE.Vector3(-3023,7940,-1619).normalize();
+const towardCamera=reviewRight.clone().cross(reviewUp).normalize();
+function WingViewDistance(x,y){
+ const origin=new THREE.Vector3(0,capFaceAxisY,-.0548)
+   .addScaledVector(reviewRight,(x-78.782)/8649.266)
+   .addScaledVector(reviewUp,(370.316-y)/8649.266).add(towardCamera);
+ fitRay.set(origin,towardCamera.clone().negate());
+ const hit=fitRay.intersectObject(wing,false)[0];
+ assert(hit,'the photo sample lies on the wing');
+ return hit.distance;
+}
+assert(WingViewDistance(91,252)-WingViewDistance(88,286)>.004,
+ 'the visible folded edge lies forward of the face in the photo view');
+const railBounds=new THREE.Box3().setFromPoints(PartPositions('RearTopExternalLever'));
+assert(railBounds.min.z>-.115&&railBounds.max.z>-.073,'the short crown ends at the raised seat');
+const railCrown=Down(rolledStrip,0,-.097)[0];
 for(const x of [-.0021,.0021]){
- assert(railCrown>Down(rolledStrip,x,-.107)[0]+.00075,'the rail has a rolled crown across its width');
+ assert(railCrown>Down(rolledStrip,x,-.097)[0]+.00075,'the rail has a rolled crown across its width');
 }
 function DiscRadius(z){
- fitRay.set(new THREE.Vector3(1,tailCentre.y,z),new THREE.Vector3(-1,0,0));
+ fitRay.set(new THREE.Vector3(1,capFaceAxisY,z),new THREE.Vector3(-1,0,0));
  return fitRay.intersectObject(rearDisc,false)[0]?.point.x;
 }
-assert(DiscRadius(-.05555)>DiscRadius(-.0637)+.002
- &&DiscRadius(-.074)>DiscRadius(-.0637)+.0006,'the disc rim and forward shoulder bound a narrowed neck');
-for(const x of [-.0115,.0115])for(const z of [-.106,-.095,-.088]){
- const cheek=Down(finalTail,x,z)[0],wood=Down(lowerTimber,x,z)[0];
- assert(cheek>wood+.003,'both shaped protection cheeks show above the stock');
+assert(DiscRadius(-.0555)>DiscRadius(-.0607)+.002
+ &&DiscRadius(-.069)>DiscRadius(-.0607)+.001,'the disc rim and forward shoulder bound a narrowed neck');
+assert(capBox.min.y<capFaceAxisY-capSize.x*.5-.001,'the lower cap index reaches past the round rim');
+for(const z of [-.106,-.095,-.088]){
+ const cheek=Down(finalTail,.0115,z)[0],wood=Down(lowerTimber,.0115,z)[0];
+ const far=Down(finalTail,-.0115,z)[0],farWood=Down(lowerTimber,-.0115,z)[0];
+ assert(cheek>wood+.006&&far>farWood+.002&&cheek>far+.0035,
+   'raised near cheek and lower far return sit at the photographed relative heights');
+}
+for(const [x,z] of [[.00685,-.060],[.0084,-.064],[.0084,-.068],[.0084,-.072]]){
+ const lip=Down(finalTail,x,z),wood=Down(lowerTimber,x,z);
+ assert(lip.length>=2&&wood.length>=2&&lip.at(-1)<wood[0]&&lip[0]>wood[0]+.00015,
+   'the lower steel rim is visible and seated along the wrist');
 }
 for(const mesh of [frontSeam,rearSeam,lowerTimber,upperTimber,foreMesh,finalTail,finalCollar,finalSeat,
  wing,rearBody,rolledStrip,rearDisc])mesh.geometry.dispose();
