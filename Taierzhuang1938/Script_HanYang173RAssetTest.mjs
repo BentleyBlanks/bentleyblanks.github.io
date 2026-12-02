@@ -416,7 +416,7 @@ for(const node of doc.nodes.filter(node=>node.mesh!==undefined)){
  }
 
 }
-assert.equal(baselineSurface.digest('hex'),'5e60489e28f09a0f3ccebf62b07c1e3b6e581cbc5992980b17e7456699159855','the mesh streams match the approved exterior fit');
+assert.equal(baselineSurface.digest('hex'),'788a3f10840278e84b038aa02971188243333794a29c95e0c66257921d6335a6','the mesh streams match the approved exterior fit');
 assert.deepEqual(new Set(Object.keys(report.exteriorFinish.inspectionBevels)),bevelParts);
 const coverAddedTriangles=report.exteriorFinish.rearContourFit.addedCoverTriangles;
 assert.equal(coverAddedTriangles,88,'local cover refinement uses the allocated triangles');

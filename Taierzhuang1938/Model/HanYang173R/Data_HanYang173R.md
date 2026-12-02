@@ -490,6 +490,12 @@ The second close-up of the same reference shows a raised, rounded relief below t
 
 Run `python Taierzhuang1938/_import/Script_HanYangRearOppositeRelief.py <R82-directory> <staged-output>` from the repository root. The opposite relief contributes 16 triangles, for a model total of 80,000.
 
+### R84 continuous opposite-side wood seam
+
+The wood shoulder now recedes locally in front of the raised side relief. In the registered opposite view, visible wood interrupting the metal edge fell from 410 to 107 pixels. The shallow notch near the forward end remains visible. The vertex fit tapers before the long forward edge, where an earlier trial exposed an unintended strip of steel.
+
+Run `python Taierzhuang1938/_import/Script_HanYangRearStockInlet.py <R83-directory> <staged-output>` from the repository root. The wood fit reuses the original faces and UVs. The game model has 80,000 triangles.
+
 ### Rebuild and inspect
 
 The archived R40 review opens on `Review_StockFlank` with the packed materials, studio world and scene lights enabled. Use `Review_Band` to inspect the front band. Use `Review_Receiver` for the wood-to-steel junction, `Review_ForeWood` and `Review_UnderWood` for the feedback regions, or `Review_Side` for the full silhouette. `gameAssetSha256` identifies the inspected GLB. The band relief and broken finish are an interpretation of visible wear, not a recovered serial number. The Te Papa close-up is the material reference; the [National Museum of China catalogue photograph](https://www.chnmuseum.cn/zp/zpml/gmww/202104/t20210402_249522.shtml) is an additional specimen, not a colour standard or a template for its wear marks.

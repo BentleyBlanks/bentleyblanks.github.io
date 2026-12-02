@@ -1,6 +1,6 @@
 {
   "sourceSha256": "3f380317c1930c7c141f6f0c0abb415a336354e25b78f24cc7bb9aa8c650a38c",
-  "gameSha256": "4fac2e695dd1d4dac73d4eb030acdcb17149fd759811a8c49baf4218f2a93d23",
+  "gameSha256": "c242e89b044b75e073186f87f207654437c0c651b343da1aaf3922745c2cf182",
   "triangles": 80000,
   "repairedTangents": 45491,
   "parts": [
@@ -996,7 +996,7 @@
     }
   ],
   "textureFill": "Closest occupied atlas texel, independently per part, using the rasterized UV mask; lossless WebP. sourceSha256 hashes the final decoded RGB.",
-  "rebake": "R83 fitted side relief and clean cover seam",
+  "rebake": "R84 continuous wood seam beneath the visible side relief",
   "surfaceRepair": {
     "band": {
       "maximumDisplacementMm": 8.83437220917257,
@@ -1264,7 +1264,7 @@
     ]
   },
   "materialMatch": {
-    "version": "173R-20261202R83",
+    "version": "173R-20261202R84",
     "woodParts": [
       "FrontWood_ContinuousOval",
       "MainWood_ContinuousLowerShoulder",
@@ -1471,7 +1471,7 @@
   },
   "runtimeLosslessPacking": "Per-image WebP lossless; round-trip RGB equality checked.",
   "exteriorFinish": {
-    "version": "173R-20261202R83",
+    "version": "173R-20261202R84",
     "baseline": "6f302b5dd315a7cec8b5bcebfcf0421302740de45609b2768afcdde4133c068d",
     "newCharts": [
       "ButtCap_LimitedProfileBlend",
@@ -3032,6 +3032,10 @@
         "HanYang173R_body_Atlas4_ORM",
         "HanYang173R_body_Atlas4_Normal"
       ]
+    },
+    "oppositeStockInlet": {
+      "baseSha256": "4fac2e695dd1d4dac73d4eb030acdcb17149fd759811a8c49baf4218f2a93d23",
+      "stockVerticesMoved": 100
     }
   },
   "batching": {
