@@ -10,7 +10,7 @@
 - `Hair/Data_HairStyles.json` 记录游戏头皮、耳廓和唇须定位。发束从新头的连通表面取根，发卡和须卡用已有 Head 和局部蒙皮跟随。角色列表为模型和随模型重烘的发束登记版本。
 - 待机、持枪、行走等共有动作沿用动作库。四条老耿专用动作重新逐帧烘焙贴地曲线，只改胯部位移轨。接触数据及哈希见 `Animation/OldGeng/Data_OldGengContacts.json`。
 - `oldGeng` 及剧情身份 `geng` 共用外观。动作预览为 `AdvancedTools/Tool_MixamoAnimationPreview.html?who=oldGeng`。第一关 06–10 中的 `Geng` 单位沿用这个登记。
-- 发布将底色、法线和粗糙度转换为带 mipmap 的 BC7 KTX2，发布分辨率依次是 4096、4096 和 2048。材质、面数、绑定和源文件哈希见 `Model/Character/Data_OldGeng.json`。
+- 发布保留 4096 像素的底色和法线，采用高质量 WebP。粗糙度采用带 mipmap 的 2048 像素 KTX2 ETC1S。材质、面数、绑定和源文件哈希见 `Model/Character/Data_OldGeng.json`。
 
 ## 重建与验证
 

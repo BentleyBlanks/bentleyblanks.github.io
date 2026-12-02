@@ -203,7 +203,7 @@ try {
     assert.ok(feature.reliefM.every((value,i)=>Math.abs(value-feature.guideM[i])<.00085), "lid or lip depth: "+JSON.stringify(feature));
   }
   assert.ok(Object.values(info.seamCounts).every(count => count >= 100), "collar, waist and cuffs have measurable edges");
-  if (publishedModel) assert.deepEqual(info.maps, [[4096, true], [4096, true], [2048, true]]);
+  if (publishedModel) assert.deepEqual(info.maps, [[4096, false], [4096, false], [2048, true]]);
   else if (!custom) assert.deepEqual(info.maps, [[4096, false], [4096, false], [4096, false]]);
   // The native skin blends the lower face into Neck. The shared static test
   // verifies that every upper-head vertex has full Head influence.
