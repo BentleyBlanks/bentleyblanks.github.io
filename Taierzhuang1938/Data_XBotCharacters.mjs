@@ -73,8 +73,9 @@ export const XBOT_CHARACTERS = Object.freeze({
       "Animation_Mixamo_KneelingInspecting_V1.glb": "./Animation/Nier/Animation_Nier_KneelingInspecting_V1.glb",
       "Animation_Mixamo_SittingIdle_V2.glb": "./Animation/Nier/Animation_Nier_SittingIdle_V2.glb",
     }) }),
-  // 二丫 Dirty：用户下载的六部件绑骨版，恢复原 1.30 米尺寸并合并为游戏图集。
+  // 二丫 Dirty 绑骨版的风尘与战损重制。
   erya: Object.freeze({ name: "二丫", file: "./Model/Character/Model_ErYa.glb", hipsScale: 0.6258, heightM: 1.30, ownMaterial: true,
+    modelRevision: "weathered-depth-20261202",
     report: "./Model/Character/Data_ErYa.json", groom: "./Hair/Grooms/Groom_Game_ErYa.bin",
     clipOverrides: Object.freeze({
       "Animation_Mixamo_UnarmedRunForward_V1.glb": "./Animation/ErYa/Animation_ErYa_UnarmedRunForward_V1.glb",

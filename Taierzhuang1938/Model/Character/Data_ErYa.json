@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "built": "2026-11-15",
+  "built": "2026-12-02",
   "script": "_import/Script_BuildErYa.mjs",
   "source": {
     "file": "Model_ErYa_Atlas_Bones.glb",
@@ -10,13 +10,13 @@
   },
   "output": {
     "file": "Model/Character/Model_ErYa.glb",
-    "bytes": 9296228,
-    "sha256": "03f62db644a2251776635d32e980357ceaca49adda4003863517fefa23167bfd"
+    "bytes": 14069616,
+    "sha256": "7957f39474755dbde6a37402e007f7e328adaf85d0990c5a78aae6cc3cb38de4"
   },
   "scale": 1.3,
   "crownM": 1.3,
-  "triangles": 43142,
-  "vertices": 36755,
+  "triangles": 67312,
+  "vertices": 50751,
   "sourceVertices": 36755,
   "bones": 65,
   "addedEndBones": [
@@ -51,24 +51,24 @@
       "role": "baseColor",
       "width": 4096,
       "height": 4096,
-      "sourceBytes": 32697204,
-      "bytes": 3429522
+      "sourceBytes": 23832670,
+      "bytes": 5064698
     },
     {
       "index": 1,
       "role": "metallicRoughness",
       "width": 4096,
       "height": 4096,
-      "sourceBytes": 15468852,
-      "bytes": 1001730
+      "sourceBytes": 10652114,
+      "bytes": 1532748
     },
     {
       "index": 2,
       "role": "normal",
       "width": 4096,
       "height": 4096,
-      "sourceBytes": 17041523,
-      "bytes": 2411286
+      "sourceBytes": 16539382,
+      "bytes": 4000572
     }
   ],
   "input": {
@@ -87,7 +87,7 @@
       "Material_ErYaDirty_LeftHand_0",
       "Material_ErYaDirty_HeadBald_0"
     ],
-    "originalGeometryPreserved": true
+    "originalGeometryPreserved": false
   },
   "headSkinRepair": {
     "neckBlendStartM": 1.045,
@@ -202,5 +202,63 @@
     ],
     "level": "FirstLevel1218",
     "keyframe": "12-7"
+  },
+  "appearance": {
+    "revision": "weathered-depth-20261202",
+    "blender": "_import/Script_ModelErYaWeathering.py",
+    "atlas": "_import/Script_ErYaSurfaceBake.py",
+    "package": "_import/Script_BuildErYaWeathered.mjs",
+    "source": {
+      "revision": "fc464b4ac6876fe9c8e804c138b988f4fb049a16",
+      "sha256": "03f62db644a2251776635d32e980357ceaca49adda4003863517fefa23167bfd"
+    },
+    "references": [
+      "ErYa original front/left/back",
+      "ErYa four Weathered V2 parts",
+      "Image_ErYa_Tattered_Imagegen.png"
+    ],
+    "originalVertices": 36755,
+    "originalWeightsPreserved": true,
+    "face": {
+      "landmarks": "_import/Script_ErYaFaceDetail.py",
+      "newVertices": 10564,
+      "newTriangles": 18450,
+      "orbitalPatches": 2,
+      "lipPatch": 1,
+      "nostrilPockets": 2,
+      "depthGuide": "Depth Anything V2 relative depth, registered to the Weathered V2 portrait and original left view"
+    },
+    "wear": {
+      "JacketHem": {
+        "strokes": 118,
+        "triangles": 2360,
+        "firstVertex": 47319,
+        "vertices": 1416
+      },
+      "SleeveCuffs": {
+        "strokes": 48,
+        "triangles": 960,
+        "firstVertex": 48735,
+        "vertices": 576
+      },
+      "TrouserCuffs": {
+        "strokes": 56,
+        "triangles": 1120,
+        "firstVertex": 49311,
+        "vertices": 672
+      },
+      "KneeAndJacketRepairs": {
+        "strokes": 49,
+        "triangles": 980,
+        "firstVertex": 49983,
+        "vertices": 588
+      },
+      "ShoeToeSeams": {
+        "strokes": 15,
+        "triangles": 300,
+        "firstVertex": 50571,
+        "vertices": 180
+      }
+    }
   }
 }

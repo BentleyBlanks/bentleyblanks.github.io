@@ -645,11 +645,11 @@
    "label": "二丫（游戏挂接）",
    "model": "Model/Character/Model_ErYa.glb",
    "file": "Grooms/Groom_Game_ErYa.bin",
-   "bytes": 1827118,
+   "bytes": 1821537,
    "strands": 44000,
    "guides": 1416,
-   "cardTriangles": 50490,
-   "shellTriangles": 34514
+   "cardTriangles": 50280,
+   "shellTriangles": 34358
   },
   {
    "id": "Game_TianSao",
