@@ -9,7 +9,7 @@ import sys
 import numpy as np
 from PIL import Image
 from scipy import ndimage
-from scipy.interpolate import RBFInterpolator
+import Script_LiuWencaiPortrait as portrait
 
 
 CLOTH, FACE, CAP, HAND, FOOT = range(5)
@@ -18,25 +18,6 @@ LUMA = np.array([.2126, .7152, .0722], dtype=np.float32)
 DUST = np.array([.60, .51, .40], dtype=np.float32)
 SOOT = np.array([.29, .28, .26], dtype=np.float32)
 FACE_LIGHT = np.array([.95, .95, .96], dtype=np.float32)
-# Coordinates in the 1280x720 bind-view capture and the 650-pixel HeadBald plate.
-FACE_MARKS = (
-    ((640, 151), (323, 160)), ((530, 167), (247, 174)), ((742, 167), (403, 173)),
-    ((640, 194), (324, 196)), ((534, 194), (249, 194)), ((737, 193), (398, 193)),
-    ((507, 247), (239, 228)), ((552, 245), (269, 229)), ((594, 244), (302, 228)),
-    ((670, 246), (349, 229)), ((721, 245), (380, 228)), ((766, 248), (412, 230)),
-    ((552, 228), (269, 219)), ((721, 227), (381, 218)),
-    ((552, 260), (269, 237)), ((721, 261), (381, 236)),
-    ((631, 291), (323, 268)), ((632, 352), (323, 306)),
-    ((604, 367), (295, 315)), ((679, 367), (350, 314)), ((634, 376), (322, 321)),
-    ((483, 334), (225, 286)), ((792, 340), (421, 295)),
-    ((481, 279), (216, 260)), ((798, 273), (431, 257)),
-    ((568, 448), (279, 365)), ((638, 443), (324, 362)), ((712, 450), (373, 364)),
-    ((639, 467), (324, 374)), ((634, 515), (324, 404)), ((635, 555), (324, 439)),
-    ((490, 452), (226, 355)), ((793, 452), (425, 357)),
-    ((520, 505), (241, 395)), ((752, 501), (405, 394)),
-    ((626, 585), (317, 457)), ((636, 650), (323, 502)), ((639, 699), (324, 540)),
-    ((444, 300), (172, 262)), ((840, 300), (471, 262)),
-)
 POCKETS = (
     ((-.165, 1.350), (-.159, 1.275), (-.145, 1.257), (-.081, 1.253), (-.059, 1.271), (-.052, 1.352)),
     ((.053, 1.352), (.060, 1.275), (.076, 1.258), (.145, 1.260), (.164, 1.278), (.168, 1.350)),
@@ -78,19 +59,51 @@ def Noise(points, scale, seed):
     return result
 
 
-def Weave(points, normals, period):
-    weight = np.abs(normals) ** 5
-    weight /= np.maximum(weight.sum(axis=1, keepdims=True), 1e-5)
-    result = np.zeros(len(points), dtype=np.float32)
-    for axis, (a, b) in enumerate(((1, 2), (0, 2), (0, 1))):
-        x, y = points[:, a], points[:, b]
-        u = (x + .00045 * np.sin(y * 156 + x * 61)) / period
-        v = (y + .00043 * np.sin(x * 188 - y * 70)) / (period * 1.11)
-        warp = np.cos(u * 2 * np.pi)
-        weft = np.cos(v * 2 * np.pi)
-        stagger = np.cos((u - v) * np.pi * .91)
-        result += weight[:, axis] * (.53 * warp + .37 * weft + .43 * stagger * (warp - weft))
-    return np.clip(result, -1, 1)
+class Cotton:
+    """Sample cross-grain fibre relief and lint from the supplied flat textile."""
+    def __init__(self, file):
+        with Image.open(file) as image:
+            size = min(image.size)
+            start = ((image.width - size) // 2, (image.height - size) // 2)
+            crop = image.crop((start[0], start[1], start[0] + size, start[1] + size))
+            color = np.asarray(crop.resize((1024, 1024), Image.Resampling.LANCZOS).convert("RGB"),
+                               dtype=np.float32) / 255
+        luminance = color @ LUMA
+        low = ndimage.gaussian_filter(luminance, 19)
+        grain = ndimage.gaussian_filter(luminance - low, .72)
+        nap = ndimage.gaussian_filter(luminance, .55) - ndimage.gaussian_filter(luminance, 5.5)
+        self.layers = [self.Tile(signal) for signal in (grain, nap)]
+
+    @staticmethod
+    def Tile(values):
+        # Feather the opposite edges before cyclic sampling in 3-D.
+        copy = values.copy()
+        for axis in range(2):
+            work = np.moveaxis(copy, axis, 0)
+            for offset in range(31):
+                amount = .50 * (1 - offset / 31) ** 2
+                low, high = work[offset].copy(), work[-1 - offset].copy()
+                work[offset] = low + (high - low) * amount
+                work[-1 - offset] = high + (low - high) * amount
+        return copy / max(.012, float(np.percentile(np.abs(copy), 93)))
+
+    def Sample(self, points, normal, region):
+        weight = np.abs(normal) ** 5
+        weight /= np.maximum(weight.sum(axis=1, keepdims=True), 1e-5)
+        yarn, lint = [np.zeros(len(points), dtype=np.float32) for _ in self.layers]
+        size = .192 if region == CAP else .260 if region == FOOT else .232
+        texelsPerMeter = 1024 / size
+        for axis, (a, b) in enumerate(((1, 2), (0, 2), (0, 1))):
+            x, y = points[:, a], points[:, b]
+            skew = -.11 + .16 * np.sin(points[:, 2] * 4.3 + axis)
+            u = (x + y * skew + .0012 * np.sin(y * 73 - x * 29)) * texelsPerMeter + axis * 329
+            v = (.91 * y - x * skew * .56 + .0011 * np.sin(x * 103 + y * 38)) * texelsPerMeter + axis * 201
+            yarn += weight[:, axis] * ndimage.map_coordinates(self.layers[0], (v, u), order=1,
+                                        mode="grid-wrap", prefilter=False)
+            lint += weight[:, axis] * ndimage.map_coordinates(self.layers[1], (v, u), order=1,
+                                        mode="grid-wrap", prefilter=False)
+        return np.clip(yarn, -1.65, 1.65), np.clip(lint, -1.50, 1.50)
+
 
 
 def Stitch(x, z, lines, pitch=.00425, width=.0010):
@@ -158,22 +171,31 @@ def SurfaceRaster(surface):
 
 
 class HeadBald:
-    def __init__(self, path):
+    def __init__(self, path, correction):
+        with Image.open(correction) as image:
+            self.logGain=(np.array(image.convert("RGB"),np.float32)/255-.5)/.74
         with Image.open(path) as image:
             self.image = np.array(image.convert("RGB"), dtype=np.float32) / 255
-        marks, target = np.array(FACE_MARKS, dtype=np.float64).transpose(1, 0, 2)
-        self.registration = RBFInterpolator(marks / 400, target, smoothing=.00042)
+    def Pixel(self, samples):
+        pixel = samples * (self.image.shape[0] / 650)
+        return np.stack([ndimage.map_coordinates(self.image[:, :, channel],
+                         (pixel[:, 1], pixel[:, 0]), order=1, mode="nearest", prefilter=False)
+                         for channel in range(3)], axis=1)
 
-    def Sample(self, points):
-        x, y, z = points.T
-        scale = 360 / (np.tan(np.deg2rad(6)) * (y + 1.331))
-        camera = np.column_stack((640 + x * scale, 360 - (z - 1.655) * scale))
-        p = self.registration(camera / 400)
-        pixel = p * (self.image.shape[0] / 650)
-        color = np.stack([ndimage.map_coordinates(self.image[:, :, channel],
-                          (pixel[:, 1], pixel[:, 0]), order=1, mode="nearest", prefilter=False)
-                          for channel in range(3)], axis=1)
-        return camera, color, p
+    def Pigment(self, samples):
+        pigment = self.Pixel(samples)
+        gain = np.stack([
+            ndimage.map_coordinates(self.logGain[:, :, channel], (samples[:, 1], samples[:, 0]),
+                                    order=1, mode="nearest", prefilter=False)
+            for channel in range(3)
+        ], axis=1)
+        # Fit the broad illumination response and retain the full-resolution
+        # pigment. Compression toward the gamut boundary scales all channels
+        # together, preserving the hue of the source vermilion and tear line.
+        corrected = (pigment + .012) * np.exp(gain) - .012
+        peak = np.maximum(.02, corrected.max(axis=1))
+        return np.clip(corrected * np.minimum(1, .981 / peak)[:, None], 0, 1)
+
 
 
 def Skin(points, normal, source, rough, face, reference):
@@ -188,69 +210,43 @@ def Skin(points, normal, source, rough, face, reference):
     skin += (.014 * (pores - .54) + .015 * (dispersed - .5))[:, None]
     height = -.000070 * Smooth(.45, .89, 1 - pores) + .000043 * (dispersed - .5)
     roughness = .72 + .115 * soot + .10 * dispersed + .12 * (rough - .5)
-    strength = np.full(len(points), .77, dtype=np.float32)
+    strength = np.full(len(points), .67, dtype=np.float32)
 
     if face:
-        camera, portrait, samples = reference.Sample(points)
-        # Fade the plate into the original side and back surfaces. Ears stay in
-        # their own atlas islands, so the plate cannot double their outlines.
-        central = 1 - Smooth(.051, .069, np.abs(x))
-        front = (1 - Smooth(-.067, -.026, y)) * central * (1 - Smooth(-.14, -.02, normal[:, 1]))
-        luminance = portrait @ LUMA
-        front *= 1 - Smooth(.86, .95, luminance)
-        eyeX = np.where(camera[:, 0] < 640, 552, 721)
-        eye = Bell(camera[:, 0], eyeX, 42) * Bell(camera[:, 1], 245, 14.5)
-        brow = Bell(camera[:, 0], eyeX, 47) * Bell(camera[:, 1], 200, 15)
-        mouth = Bell(camera[:, 0], 639, 68) * Bell(camera[:, 1], 448, 33)
-        amount = front * np.clip(.73 + .25 * eye + .11 * brow + .09 * mouth, 0, .96)
-        pigment = portrait * FACE_LIGHT
-        pigment += .011 * (pores - .55)[:, None]
-        skin += (pigment - skin) * amount[:, None]
-        strength *= 1 - .70 * eye * front
-        roughness -= front * (.185 * eye + .06 * mouth)
-        # These folds register to the depth of the lids, not to painted glare.
-        dx = (camera[:, 0] - eyeX) / 45
-        span = np.maximum(0, 1 - dx * dx)
-        lid = span * Bell(camera[:, 1], 246 + 11 * span, 4.5)
-        upper = span * Bell(camera[:, 1], 246 - 14 * span, 5)
-        height += front * (.00022 * lid + .00013 * upper - .00007 * eye)
-        cheekScar = Bell(samples[:, 0], 419, 8) * Bell(samples[:, 1], 296, 6)
-        cheekScar += .63 * Bell(samples[:, 0], 225, 8) * Bell(samples[:, 1], 286, 7)
-        mark = cheekScar * Smooth(.38, .69, 1 - luminance)
-        height += front * (-.00028 * mark + .000055 * cheekScar)
-        roughness += front * .07 * mark
-
-
-        # Keep pupils legible and sclera matte beneath the cap shadow, with
-        # the shallow almond-shaped aperture measured in the bind view.
-        lidY = camera[:, 1] - 245 - .018 * (camera[:, 0] - eyeX) * np.sign(x)
-        aperture = (1 - Smooth(.83, 1.04, np.abs(dx))) * Smooth(-10 * span - 1.8, -10 * span + 1.3, lidY)
-        aperture *= 1 - Smooth(9 * span - .8, 9 * span + 2.1, lidY)
-        irisX = eyeX - np.where(x < 0, -1.0, 1.0)
-        distance = np.hypot(camera[:, 0] - irisX, lidY * 1.06)
-        iris = 1 - Smooth(13.5, 18.5, distance)
-        pupil = 1 - Smooth(9.0, 10.8, distance)
-        eyeColor = (np.array([.530, .478, .421]) + (.038 * (luminance - .5))[:, None])
-        eyeColor += (np.array([.185, .143, .105]) - eyeColor) * iris[:, None]
-        eyeColor += (np.array([.102, .088, .072]) - eyeColor) * pupil[:, None]
-        sparkle = .23 * Bell(camera[:, 0] - irisX, -6.7, 2.3) * Bell(lidY, -4.5, 1.7)
-        eyeColor += sparkle[:, None]
-        skin += (eyeColor - skin) * (aperture * front * .94)[:, None]
-        crease = Bell(camera[:, 1], 449 + 4 * ((camera[:, 0] - 638) / 71) ** 2, 4.0)
-        crease *= Bell(camera[:, 0], 638, 71) * front
-        skin += (np.maximum(skin, [.283, .203, .164]) - skin) * (.67 * crease)[:, None]
+        samples = portrait.Project(points)
+        px, py = samples.T
+        ref = reference.Pixel(samples)
+        side = (1 - Smooth(.055, .073, np.abs(x))) * (1 - Smooth(-.052, -.015, y))
+        edge = 1 - Smooth(.84, .97, ref @ LUMA)
+        mask = side * edge * Smooth(136, 159, py) * (1 - Smooth(444, 510, py))
+        # One portrait frame covers lids, globes and lips. Preserve its subtle
+        # pigmentation where the shape and the measured image align.
+        color = reference.Pigment(samples)
+        skin += (color - skin) * mask[:, None]
+        strength *= 1 - .78 * mask
+        height *= 1 - .80 * mask
+        wet = np.zeros(len(x), dtype=np.float32)
+        for outline in (portrait.LEFT_EYE, portrait.RIGHT_EYE):
+            _, _, distance = portrait.EyeDistances(px, py, outline)
+            wet = np.maximum(wet, Smooth(-1.1, 2.0, distance))
+        lipTop, lipBase = [portrait.Curve(px, portrait.LIP_X, curve)
+                           for curve in (portrait.LIP_TOP, portrait.LIP_BOTTOM)]
+        vermilion = (Smooth(276, 289, px) * (1 - Smooth(360, 377, px))
+                     * Smooth(-1, 3, py - lipTop) * Smooth(-1, 3, lipBase - py))
+        roughness += mask * (.77 - roughness) - .27 * mask * wet - .10 * mask * vermilion
+        strength *= 1 - .83 * wet * mask
 
     return skin, roughness, height, strength
 
 
-def Fabric(points, normal, source, rough, region):
+def Fabric(points, normal, source, rough, region, cotton):
     x, y, z = points.T
     cap = region == CAP
     foot = region == FOOT
     large = Noise(points, 7, 18)
     mid = Noise(points, 42, 39)
     fine = Noise(points, 207, 42)
-    yarn = Weave(points, normal, .0026 if cap else .0030)
+    yarn, fuzz = cotton.Sample(points, normal, region)
     nap = Noise(points, 720, 94)
 
     luma = source @ LUMA
@@ -268,10 +264,10 @@ def Fabric(points, normal, source, rough, region):
     if cap:
         dust = np.clip(dust + .10 * above, 0, .65)
     color += (DUST - color) * dust[:, None]
-    color += (.022 * yarn + .017 * (nap - .55))[:, None] * (1 - .54 * dust)[:, None]
-    roughness = .80 + .10 * dust + .058 * yarn + .14 * (rough - .5)
-    height = (.000090 if cap else .000076) * yarn + .000046 * (nap - .45)
-    strength = np.full(len(points), .87 if cap else .91, dtype=np.float32)
+    color += (.036 * yarn + .016 * fuzz + .022 * (nap - .55))[:, None] * (1 - .54 * dust)[:, None]
+    roughness = .80 + .10 * dust + .043 * yarn + .059 * fuzz + .091 * (rough - .5)
+    height = (.000112 if cap else .000137) * yarn + .000041 * fuzz + .000049 * (nap - .45)
+    strength = np.full(len(points), .67 if cap else .72, dtype=np.float32)
 
     if region == CLOTH:
         frontMask = (1 - Smooth(-.055, -.025, y)) * (1 - Smooth(-.20, -.025, normal[:, 1]))
@@ -279,8 +275,8 @@ def Fabric(points, normal, source, rough, region):
         frontMask *= pocketMask
         seam, thread = Stitch(x, z, POCKETS)
         rip, ripThread = Stitch(x, z, [RIP], pitch=.003, width=.0011)
-        color += (-.030 * seam * (1 - thread) + .085 * thread + .091 * ripThread)[:, None] * frontMask[:, None]
-        height += frontMask * (.00020 * seam + .00030 * thread + .00075 * rip * (fine - .25))
+        color += (-.030 * seam * (1 - thread) + .109 * thread + .105 * ripThread)[:, None] * frontMask[:, None]
+        height += frontMask * (.00020 * seam + .00041 * thread + .00083 * rip * (fine - .25))
         # Keep the worn label in the existing cloth, with a muted flax dye.
         patch = Smooth(.074, .082, x) * (1 - Smooth(.145, .153, x))
         patch *= Smooth(1.395, 1.406, z) * (1 - Smooth(1.423, 1.435, z)) * frontMask
@@ -309,12 +305,168 @@ def Format(color):
     return np.round(np.clip(color, 0, 1) * 255).astype(np.uint8)
 
 
+def CalibratePortrait(referenceFile, captureFile, outputFile):
+    """Remove the studio illumination visible in the photographic albedo."""
+    original = np.asarray(Image.open(referenceFile).convert("RGB"),np.float32)/255
+    captured = np.asarray(Image.open(captureFile).convert("RGB"),np.float32)/255
+    if captured.shape[:2] != (720,1280):
+        raise ValueError("Expected the registered 1280 by 720 frontal bind view")
+    y,x = np.mgrid[:650,:650].astype(np.float32)
+    ex = (x-324.1)*portrait.BIND_IPD/portrait.PORTRAIT_IPD+637.8
+    ey = (y-227.4)*portrait.BIND_IPD/portrait.PORTRAIT_IPD+243.5
+    border = (Smooth(191,235,x)*(1-Smooth(414,456,x))
+              * Smooth(158,190,y)*(1-Smooth(403,439,y)))
+    target=np.asarray(Image.fromarray(Format(original)).resize((650,650),Image.Resampling.LANCZOS),np.float32)/255
+    gain=[]
+    for channel in range(3):
+        signal=ndimage.map_coordinates(captured[:,:,channel],(ey,ex),order=1,mode="nearest",prefilter=False)
+        # Work on locally averaged irradiance. High-frequency edges, limbus,
+        # pores and lip lines come only from the registered original.
+        ref=ndimage.gaussian_filter(target[:,:,channel],1.7)
+        observed=ndimage.gaussian_filter(signal,1.7)
+        value=np.log((ref+.035)/(observed+.035))
+        value=ndimage.gaussian_filter(value,1.8)
+        gain.append(np.clip(value,-.24,.53)*border)
+    Image.fromarray(Format(.5+.74*np.stack(gain,axis=2))).save(outputFile)
+
+
+
+def DiffuseSurfaceNormals(job):
+    """Estimate the broad skin normal around each fold in model space."""
+    with Image.open(job["depthGuide"]) as image:
+        guide = np.asarray(image.convert("L"), dtype=np.float32)
+    with Image.open(job["threeViews"]) as image:
+        views = np.asarray(image.convert("L"), dtype=np.float32)
+    depth, _, _ = portrait.PortraitTargets(guide, views)
+    y, x = np.indices(depth.shape)
+    sx = portrait.FIELD_ORIGIN[0] + x*portrait.FIELD_STEP
+    sy = portrait.FIELD_ORIGIN[1] + y*portrait.FIELD_STEP
+
+    def Frame(z):
+        dv, du = np.gradient(portrait.Unproject(sx, sy, z), axis=(0, 1))
+        normal = np.cross(dv, du)
+        normal /= np.maximum(1e-12, np.linalg.norm(normal, axis=2, keepdims=True))
+        tangent = du / np.maximum(1e-12, np.linalg.norm(du, axis=2, keepdims=True))
+        return normal, tangent
+
+    surfaceNormal, tangent = Frame(ndimage.gaussian_filter(depth, 1.4))
+    smoothNormal, _ = Frame(ndimage.gaussian_filter(depth, 11.5))
+    # The measured mesh provides silhouette, occlusion and specular form.
+    # Preserve the broad roll and moderate abrupt normal changes on the thin
+    # lids and vermilion, where the color photograph already carries creases.
+    final = .20*surfaceNormal + .80*smoothNormal
+    final /= np.maximum(1e-12, np.linalg.norm(final, axis=2, keepdims=True))
+    bitangent = np.cross(surfaceNormal, tangent)
+    local = np.stack([(final*axis).sum(2) for axis in (tangent,bitangent,surfaceNormal)],axis=2)
+    local[:,:,:2] = np.clip(local[:,:,:2],-.59,.59)
+    local[:,:,2] = np.sqrt(np.maximum(.10,1-(local[:,:,:2]**2).sum(2)))
+    return local
+
+
+
+
+
+def BakePortraitCharts(base, material, normals, photo, skinFrame):
+    """Reserve native texel density for the eyelids, eyeballs and lip margins."""
+    bodyHeight = portrait.ORIGINAL_HEIGHT
+    edge = SIZE
+    for image in (base, material, normals):
+        compressed = Image.fromarray(image).resize((edge, bodyHeight), Image.Resampling.LANCZOS)
+        image[:bodyHeight] = np.asarray(compressed)
+        image[bodyHeight:] = image[bodyHeight-1]
+    common = [(center,np.asarray(half)+10,tile,False) for center,half,tile in portrait.PATCHES]
+    common += [(globe[:2],(31,26),tile,True) for globe,tile in zip(portrait.GLOBES,portrait.CORNEA_CHARTS)]
+    for center, half, tile, ocular in common:
+        x0,y0,x1,y1=tile
+        # The 8-pixel gutter on each edge protects these charts at lower mips.
+        y,x=np.mgrid[y0-8:y1+8, x0-8:x1+8]
+        px=center[0]+(((x+.5-x0)/(x1-x0))-.5)*2*half[0]
+        py=center[1]+(((y+.5-y0)/(y1-y0))-.5)*2*half[1]
+        sx,sy=px.ravel(),py.ravel()
+        rgb=photo.Pigment(np.column_stack((sx,sy))).reshape((*x.shape,3))
+        base[y+bodyHeight,x]=Format(rgb)
+        upper,lower=[portrait.Curve(px,portrait.LIP_X,v) for v in (portrait.LIP_TOP,portrait.LIP_BOTTOM)]
+        lip=Smooth(278,289,px)*(1-Smooth(360,374,px))*Smooth(-1,3,py-upper)*Smooth(-1,3,lower-py)
+        roughness=np.full(x.shape, .54 if ocular else .77)-.105*lip
+        material[y+bodyHeight,x]=np.stack((255*np.ones(x.shape),255*roughness,np.zeros(x.shape)),axis=2).astype(np.uint8)
+        if ocular:
+            normals[y+bodyHeight,x]=[128,128,255]
+        else:
+            local=np.stack([portrait.Lookup(skinFrame[:,:,i],px,py,*portrait.FIELD_ORIGIN,portrait.FIELD_STEP)
+                            for i in range(3)],axis=2)
+            # Fade to the original island normal at the coarse outer patch edge.
+            falloff=(1-Smooth(.71,.94,np.hypot((px-center[0])/half[0],(py-center[1])/half[1])))
+            local[:,:,:2] *= falloff[:,:,None]
+            local[:,:,2] = np.sqrt(np.maximum(.12,1-(local[:,:,:2]**2).sum(2)))
+            normals[y+bodyHeight,x]=Format(.5+.5*local)
+
+
+
+
+
+def FeatherFaceIslands(directory, base, material, normal):
+    """Match the new facial charts to the neighboring skin at their actual shared edges."""
+    points = np.fromfile(directory / "Position.bin", "<f4").reshape(-1, 3)
+    uv = np.fromfile(directory / "Texcoord.bin", "<f4").reshape(-1, 2) * SIZE - .5
+    triangles = np.fromfile(directory / "Indices.bin", "<u4").reshape(-1, 3)
+    _, weld = np.unique(np.rint(points * 10000).astype(np.int32), axis=0, return_inverse=True)
+    edgeList = np.vstack([triangles[:, [i, (i + 1) % 3]] for i in range(3)])
+    original = {}
+    patches = {}
+    for a, b in edgeList:
+        if weld[a] > weld[b]:
+            a, b = b, a
+        key = (weld[a], weld[b])
+        bucket = original if uv[a, 1] < portrait.ORIGINAL_HEIGHT else patches
+        bucket.setdefault(key, (a, b))
+    commonEdges = original.keys() & patches.keys()
+    if not commonEdges:
+        raise ValueError("Facial charts have no common edge with the surrounding head")
+    for _, _, (x0, top, x1, bottom) in portrait.PATCHES:
+        y0, y1 = top + portrait.ORIGINAL_HEIGHT, bottom + portrait.ORIGINAL_HEIGHT
+        donors, receivers = [], []
+        for key in commonEdges:
+            ends = uv[list(patches[key])]
+            if not (x0 <= ends[0, 0] < x1 and y0 <= ends[0, 1] < y1):
+                continue
+            n = max(3, int(np.ceil(np.linalg.norm(ends[1] - ends[0]) * 1.5)))
+            donors.append(np.linspace(*uv[list(original[key])], n))
+            receivers.append(np.linspace(*ends, n))
+        if not receivers:
+            raise ValueError("Missing face panel rim")
+        donor, sample = np.vstack(donors), np.vstack(receivers)
+        xx = np.clip(np.rint(sample[:, 0]).astype(int) - x0, 0, x1 - x0 - 1)
+        yy = np.clip(np.rint(sample[:, 1]).astype(int) - y0, 0, y1 - y0 - 1)
+        counts = np.zeros((y1-y0,x1-x0), np.int32)
+        np.add.at(counts,(yy,xx),1)
+        distance, indices = ndimage.distance_transform_edt(counts==0,return_indices=True)
+        alpha = (1-Smooth(1.,21.,distance))[:, :, None]
+        for image in (base,material):
+            delta = np.zeros((y1-y0,x1-x0,3),np.float32)
+            for channel in range(3):
+                plane = image[:, :, channel]
+                a = ndimage.map_coordinates(plane, (donor[:,1],donor[:,0]), order=1, mode="nearest")
+                b = ndimage.map_coordinates(plane, (sample[:,1],sample[:,0]), order=1, mode="nearest")
+                np.add.at(delta[:,:,channel],(yy,xx),a.astype(np.float32)-b)
+            delta /= np.maximum(1,counts)[:, :, None]
+            delta = ndimage.gaussian_filter(delta[tuple(indices)],(1.4,1.4,0))
+            area = image[y0:y1,x0:x1]
+            area[:] = np.clip(np.rint(area.astype(np.float32)+alpha*delta),0,255).astype(np.uint8)
+        # Tangent frames differ across a UV seam; fade the added fold normal
+        # toward a neutral normal at that seam rather than copying tangent RGB.
+        area=normal[y0:y1,x0:x1]
+        area[:]=np.rint(area*(1-alpha)+np.array([128,128,255])*alpha).astype(np.uint8)
+
+
+
 def Run(jobFile):
     job = json.loads(Path(jobFile).read_text(encoding="utf-8-sig"))
     directory = Path(job["scratch"])
     baseline = Path(job["bind"])
     base, material, normals = OriginalMaps(baseline)
-    face = HeadBald(Path(job["headReference"]))
+    face = HeadBald(Path(job["headReference"]),Path(job["albedoCorrection"]))
+    cotton = Cotton(Path(job["fabricSample"]))
+    fit = json.loads((directory / "Fit.json").read_text(encoding="utf-8"))
     with np.load(directory / "Surface.npz") as src:
         surface = {key: src[key] for key in src.files}
     owner, w1, w2, metrics = SurfaceRaster(surface)
@@ -344,7 +496,7 @@ def Run(jobFile):
             if region in (FACE, HAND):
                 rgb, roughness, depth, blend = Skin(*arguments, region == FACE, face)
             else:
-                rgb, roughness, depth, blend = Fabric(*arguments, region)
+                rgb, roughness, depth, blend = Fabric(*arguments, region, cotton)
             base[y, x] = Format(rgb)
             material[y, x] = 0
             material[y, x, 0] = 255
@@ -390,7 +542,6 @@ def Run(jobFile):
         for image in (base, material, normals):
             image[y + lo, x] = image[sy + lo, sx]
 
-    fit = json.loads((directory / "Fit.json").read_text(encoding="utf-8"))
     for area, (x0, y0, x1, y1) in fit["tiles"].items():
         if np.any(owner[y0:y1, x0:x1] >= 0):
             raise ValueError("The " + area + " repair swatch overlaps an existing UV island")
@@ -405,7 +556,7 @@ def Run(jobFile):
         elif area == "label":
             edge = np.minimum.reduce([x - 8.8, w - 10 - x, y - 8.8, h - 10 - y])
             seam = Bell(edge, 4.7, 1.0) * Smooth(-.4, .35, np.cos((x + y) * .83))
-            color = np.array([.561, .506, .408]) + (.026 * coarse + .016 * wave
+            color = np.array([.600, .553, .474]) + (.026 * coarse + .016 * wave
                        + .078 * seam - .069 * (1 - Smooth(0, 4, edge)))[:, :, None]
             sway = .025 * wave
         else:
@@ -415,9 +566,14 @@ def Run(jobFile):
         base[y0:y1, x0:x1] = Format(color)
         material[y0:y1, x0:x1] = [255, 218, 0]
         normals[y0:y1, x0:x1] = Format(np.stack((.5 + sway, .5 - sway, np.ones_like(sway)), axis=2))
+    BakePortraitCharts(base, material, normals, face, DiffuseSurfaceNormals(job))
+    FeatherFaceIslands(directory,base,material,normals)
     for name, array in (("BaseColor", base), ("MetallicRoughness", material), ("Normal", normals)):
         Image.fromarray(array).save(directory / (name + ".png"), compress_level=3)
 
 
 if __name__ == "__main__":
-    Run(sys.argv[1])
+    if sys.argv[1:2] == ["--calibrate"]:
+        CalibratePortrait(*sys.argv[2:])
+    else:
+        Run(sys.argv[1])

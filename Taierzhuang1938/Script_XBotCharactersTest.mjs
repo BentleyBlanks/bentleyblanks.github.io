@@ -235,6 +235,58 @@ for (const [key, def] of Object.entries(XBOT_CHARACTERS)) {
       checkedFaceVertices++;
     }
     assert.ok(checkedFaceVertices > 1000);
+    const ocular = report.referenceFit?.faceDetail;
+    assert.ok(ocular?.refinedSkinVertices > 500, "刘文财五官区域具备局部加密的面部拓扑");
+    assert.equal(ocular.ocularVertices.length, 2, "两眼各有独立眼球曲面");
+    assert.ok(ocular.ocularVertices.every(count => count >= 100));
+    const end = ocular.ocularStartVertex + ocular.ocularVertices.reduce((sum, count) => sum + count, 0);
+    assert.equal(end, positions.length / 3);
+    // A painted patch can have many rigid vertices and still be an open sheet.
+    // Assert a closed sphere topology and an actual three-dimensional extent.
+    const indexAccessor = doc.accessors[prim.indices];
+    const indexView = doc.bufferViews[indexAccessor.bufferView];
+    assert.equal(indexAccessor.componentType, 5125);
+    const indexData = new DataView(glb.bin.buffer, glb.bin.byteOffset +
+      (indexView.byteOffset || 0) + (indexAccessor.byteOffset || 0), indexAccessor.count * 4);
+    let eyeStart = ocular.ocularStartVertex;
+    for (const count of ocular.ocularVertices) {
+      const eyeEnd = eyeStart + count;
+      const edges = new Map();
+      const bounds = new THREE.Box3();
+      let faces = 0;
+      for (let i = eyeStart; i < eyeEnd; i++) {
+        bounds.expandByPoint(point.fromArray(positions, 3 * i).applyMatrix4(M));
+      }
+      for (let i = 0; i < indexAccessor.count; i += 3) {
+        const a = indexData.getUint32(4 * i, true);
+        if (a < eyeStart || a >= eyeEnd) continue;
+        const b = indexData.getUint32(4 * (i + 1), true);
+        const c = indexData.getUint32(4 * (i + 2), true);
+        assert.ok(b >= eyeStart && b < eyeEnd && c >= eyeStart && c < eyeEnd);
+        for (const [first, second] of [[a, b], [b, c], [c, a]]) {
+          const edge = Math.min(first, second) * count + Math.max(first, second);
+          edges.set(edge, (edges.get(edge) || 0) + 1);
+        }
+        faces++;
+      }
+      assert.ok([...edges.values()].every(uses => uses === 2), "眼球没有开放边");
+      assert.equal(count - edges.size + faces, 2, "每只眼球是完整闭合的球面");
+      const size = bounds.getSize(new THREE.Vector3());
+      assert.ok([size.x, size.y, size.z].every(length => length > .020 && length < .034));
+      eyeStart = eyeEnd;
+    }
+
+
+    for (let vertex = ocular.ocularStartVertex; vertex < end; vertex++) {
+      let headWeight = 0;
+      for (let slot = 0; slot < 4; slot++) {
+        const offset = jointOffset + (vertex * 4 + slot) * jointBytes;
+        const joint = jointBytes === 1 ? glb.bin[offset] : glb.bin.readUInt16LE(offset);
+        if (joint === headIndex) headWeight += W4[vertex * 4 + slot];
+      }
+      assert.ok(headWeight > .99999, "眼球完全随 Head");
+    }
+
   }
   if (key === "tianSao") {
     const uv = Float(glb, prim.attributes.TEXCOORD_0);

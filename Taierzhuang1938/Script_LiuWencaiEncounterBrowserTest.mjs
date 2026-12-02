@@ -137,8 +137,9 @@ try {
   const compressed = Boolean(stagedModel || custom?.includes("github.io"));
   if (!custom || compressed) {
     for (const map of result.maps) {
-      assert.equal(map.width, 2048);
-      assert.equal(map.height, 2048);
+      const edge = compressed && map.key !== "roughnessMap" ? 4096 : 2048;
+      assert.equal(map.width, edge, map.key);
+      assert.equal(map.height, edge, map.key);
       if (compressed) assert.equal(map.compressed, true, map.key);
     }
   }

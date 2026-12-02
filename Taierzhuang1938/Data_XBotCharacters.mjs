@@ -6,7 +6,7 @@
 // 所以 Script_XBotCharacters.mjs 的 ClipForCharacter 去掉 Hips 以外的位移轨、Hips 位移整条乘 hipsScale（胯高之比，转换脚本写在 Data_<名>.json）。
 // groom：头发胡子（docs/Data_HairSystem.md §7），_import/Script_HairGroomBuild.mjs 按这个模型出、挂在 Head 骨下（帽子罩住的发根已剔掉）。
 
-const LIU_WENCAI_REVISION = "battleworn-20261201";
+const LIU_WENCAI_REVISION = "portrait-20261202";
 const OLD_GENG_REVISION = "weathered-face-verified-20261202";
 
 export const XBOT_CHARACTERS = Object.freeze({

@@ -865,11 +865,11 @@
    "label": "刘文财（游戏挂接）",
    "model": "Model/Character/Model_LiuWencai.glb",
    "file": "Grooms/Groom_Game_LiuWencai.bin",
-   "bytes": 569841,
+   "bytes": 567746,
    "strands": 46000,
-   "guides": 673,
-   "cardTriangles": 4610,
-   "shellTriangles": 742
+   "guides": 675,
+   "cardTriangles": 4510,
+   "shellTriangles": 730
   },
   {
    "id": "Game_OldGeng",

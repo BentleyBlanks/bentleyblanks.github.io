@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "built": "2026-12-01",
+  "built": "2026-12-02",
   "script": "_import/Script_BuildLiuWencaiReference.mjs",
   "source": {
     "file": "Model_LiuWencaiDirty_Merged_V1_Bones.glb",
@@ -10,13 +10,13 @@
   },
   "output": {
     "file": "Model/Character/Model_LiuWencai.glb",
-    "bytes": 14077392,
-    "sha256": "ef7dd3e6164ec842d94930cb689cbc086acd74735bb3ea5aa7a55c293d088717"
+    "bytes": 15269440,
+    "sha256": "5294261f50884080d33a49c922a8cfe77e76791445d2304e0c13950708b4c8ee"
   },
   "scale": 1.83,
   "crownM": 1.83,
-  "triangles": 55698,
-  "vertices": 47589,
+  "triangles": 74568,
+  "vertices": 57542,
   "sourceVertices": 45692,
   "bones": 65,
   "addedEndBones": [
@@ -50,24 +50,24 @@
       "role": "baseColor",
       "width": 4096,
       "height": 4096,
-      "sourceBytes": 17959481,
-      "bytes": 3537596
+      "sourceBytes": 20066501,
+      "bytes": 3613080
     },
     {
       "index": 1,
       "role": "metallicRoughness",
       "width": 4096,
       "height": 4096,
-      "sourceBytes": 8813992,
-      "bytes": 3016688
+      "sourceBytes": 10104879,
+      "bytes": 3248240
     },
     {
       "index": 2,
       "role": "normal",
       "width": 4096,
       "height": 4096,
-      "sourceBytes": 15705215,
-      "bytes": 4355236
+      "sourceBytes": 17125397,
+      "bytes": 4496252
     }
   ],
   "headSkinRepair": {
@@ -138,6 +138,27 @@
       }
     ],
     "geometry": "_blender/Script_PrepareLiuWencai.py",
+    "portraitSurface": "_import/Script_LiuWencaiPortrait.py",
+    "albedoCorrection": {
+      "file": "Texture_LiuWencaiPortraitGain.png",
+      "sha256": "848d6f6b065592d2a154073437389ad787b03142ae2ccfe9b6dd7547a4aed929"
+    },
+    "threeAngleGuide": {
+      "file": "Depth_LiuWencaiThreeAngles_Imagegen.png",
+      "sha256": "ef88d80de784b47c99778993a818b1df94684d92cbc3fc6df795e66331699541",
+      "views": [
+        "front",
+        "oblique",
+        "profile"
+      ],
+      "provider": "OpenAI built-in imagegen"
+    },
+    "auxiliaryDepth": {
+      "file": "Depth_LiuWencaiHeadBaldV2_Imagegen.png",
+      "sha256": "5c94919d30150a981586516e092e390fed4964cef7825411a4e6bfaa3b484036",
+      "provider": "OpenAI built-in imagegen",
+      "use": "relative local relief"
+    },
     "atlas": "_import/Script_BakeLiuWencaiAtlas.py",
     "skin": {
       "waistVertices": 5383,
@@ -146,7 +167,7 @@
     },
     "sculptMaxM": {
       "x": 0.0059894245028209725,
-      "depth": 0.003779333224456699,
+      "depth": 0.010741778067128574,
       "height": 0.0029511722924293604
     },
     "threads": {
@@ -162,6 +183,56 @@
       "collarBoundary": 6,
       "shoulderBoundary": 9,
       "clothLabel": 56
+    },
+    "faceDetail": {
+      "refinedSkinVertices": 2044,
+      "ocularStartVertex": 53218,
+      "ocularVertices": [
+        2162,
+        2162
+      ],
+      "ocularTriangles": 8640,
+      "referencePupilDistancePx": 110.8,
+      "upperLowerLipPairs": 72,
+      "cornealRiseM": 0.00065,
+      "lidMarginEdges": [
+        110,
+        110
+      ],
+      "tearBedTriangleRanges": [
+        [
+          62011,
+          322
+        ],
+        [
+          62553,
+          320
+        ]
+      ],
+      "contourPatches": [
+        {
+          "outerBoundaryVertices": 49,
+          "surfaceTriangles": 1979
+        },
+        {
+          "outerBoundaryVertices": 41,
+          "surfaceTriangles": 1971
+        },
+        {
+          "outerBoundaryVertices": 77,
+          "surfaceTriangles": 3533
+        }
+      ],
+      "globeRadiiM": [
+        0.0137,
+        0.01215,
+        0.01215
+      ]
+    },
+    "fabricSample": {
+      "file": "Texture_LiuWencaiCottonDrill_Imagegen.png",
+      "sha256": "5dc5beebe8043e811d74a7710eb8d607405acdcb764aee024ea28a6455a02626",
+      "provider": "OpenAI built-in imagegen"
     }
   }
 }

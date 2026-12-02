@@ -1,5 +1,6 @@
 """Fit Liu Wencai's Battleworn reference on the original 65-bone bind rig."""
 
+import importlib.util
 import json
 import struct
 import sys
@@ -9,6 +10,13 @@ import bpy
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+
+# A dedicated BlenderMCP instance can remain open across sculpt iterations.
+# Import this worktree's current contour definition each time it is executed.
+portraitFile = Path(__file__).resolve().parents[1] / "_import/Script_LiuWencaiPortrait.py"
+spec = importlib.util.spec_from_file_location("liu_wencai_portrait", portraitFile)
+portrait = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(portrait)
 
 
 # Blender metres are X right, Y back, Z up. The existing glTF mesh is in
@@ -92,6 +100,57 @@ def Regions(points, triangles):
     return result
 
 
+
+def RefineFeatures(points, normals, uv, triangles, region, dense):
+    starts = len(points)
+    for threshold in (.0031, .00155):
+        # Mark an edge in welded space. Matching UV corners are split on both
+        # sides, so the new fine topology cannot open a seam when it turns.
+        _, weld = np.unique(np.rint(points * 100000).astype(np.int32), axis=0, return_inverse=True)
+        edges = np.concatenate((triangles[:, [0, 1]], triangles[:, [1, 2]], triangles[:, [2, 0]]))
+        unique = np.unique(np.sort(edges, axis=1), axis=0)
+        first, second = unique.T
+        mid = (points[first] + points[second]) * .5
+        x, y, z = mid.T
+        nostrils = (np.abs(x) < .025) & (z > 1.641) & (z < 1.661)
+        shortlist = ((region[first] == FACE) & (region[second] == FACE) & (y < -.066)
+                     & nostrils & (np.linalg.norm(points[first] - points[second], axis=1) > threshold))
+        picked = {tuple(sorted(weld[edge])) for edge in unique[shortlist]}
+        split = np.array([edge for edge in unique if tuple(sorted(weld[edge])) in picked], dtype=np.int32)
+        if not len(split):
+            continue
+        midpoint = {tuple(edge): len(points) + i for i, edge in enumerate(split)}
+        newTriangles = []
+        for a, b, c in triangles:
+            ab, bc, ca = [midpoint.get(tuple(sorted(edge))) for edge in ((a, b), (b, c), (c, a))]
+            count = sum(value is not None for value in (ab, bc, ca))
+            if count == 0:
+                newTriangles.append((a, b, c))
+            elif count == 3:
+                newTriangles.extend(((a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca)))
+            elif count == 1:
+                if bc is not None:
+                    a, b, c, ab = b, c, a, bc
+                elif ca is not None:
+                    a, b, c, ab = c, a, b, ca
+                newTriangles.extend(((a, ab, c), (ab, b, c)))
+            else:
+                if ab is None:
+                    a, b, c, ab, bc = b, c, a, bc, ca
+                elif bc is None:
+                    a, b, c, ab, bc = c, a, b, ca, ab
+                newTriangles.extend(((a, ab, c), (ab, bc, c), (ab, b, bc)))
+        midNormals = normals[split].mean(axis=1)
+        midNormals /= np.linalg.norm(midNormals, axis=1, keepdims=True)
+        points = np.vstack((points, points[split].mean(axis=1)))
+        normals = np.vstack((normals, midNormals))
+        uv = np.vstack((uv, uv[split].mean(axis=1)))
+        dense = np.vstack((dense, dense[split].mean(axis=1)))
+        region = np.r_[region, np.full(len(split), FACE, dtype=np.uint8)]
+        triangles = np.array(newTriangles, dtype=np.uint32)
+    return points, normals, uv, triangles, region, dense, len(points) - starts
+
+
 def FitShape(points, region):
     x, y, z = points.T
     absX = np.abs(x)
@@ -111,13 +170,6 @@ def FitShape(points, region):
     nose = Bell(x, -.002, .013) * Bell(z, 1.659, .013)
     shaped[:, 1] += front * (.0024 * chin - .0018 * lip + .0011 * nose)
 
-    eyeDelta = x - np.where(x < 0, -.0319, .0294)
-    eyeU = eyeDelta / .016
-    eyeSpan = np.maximum(0, 1 - eyeU ** 2)
-    eyeMid = 1.6965 - .0008 * eyeU * np.sign(x)
-    top = Bell(z, eyeMid + .0044 * eyeSpan, .0017)
-    bottom = Bell(z, eyeMid - .0034 * eyeSpan, .00165)
-    shaped[:, 1] -= front * eyeSpan * (.0011 * top + .00185 * bottom)
 
     # Keep ground contact and the hat-top height as fixed anchors.
     waist = Bell(z, 1.167, .094) * Bell(absX, .158, .079)
@@ -142,7 +194,8 @@ def SculptNormals(points, shaped, normals, region):
         columns.append((FitShape(points + axis * epsilon, region) - shaped) / epsilon)
     jacobian = np.stack(columns, axis=2)
     corrected = np.linalg.solve(jacobian.transpose(0, 2, 1), normals[..., None]).squeeze(-1)
-    return corrected / np.linalg.norm(corrected, axis=1, keepdims=True)
+    corrected /= np.linalg.norm(corrected, axis=1, keepdims=True)
+    return corrected
 
 
 def FitSkin(points, triangles, region, joints, weights, bones):
@@ -467,25 +520,97 @@ def Run(jobFile, passName):
     bind = Path(job["bind"])
     points, normals, uv, triangles, joints, weights, bones = BindMesh(bind)
     region = Regions(points, triangles)
-    shaped = FitShape(points, region)
-    adjustedNormals = SculptNormals(points, shaped, normals, region)
     dense, picked, skinReport = FitSkin(points, triangles, region, joints, weights, bones)
     joints[picked], weights[picked] = TopWeights(dense[picked])
+    bindVertices = len(points)
+    points, normals, uv, triangles, region, dense, refinedHead = RefineFeatures(
+        points, normals, uv, triangles, region, dense)
+    shapedBase = FitShape(points, region)
+    normalBase = SculptNormals(points, shapedBase, normals, region)
+    shapedBase, normalBase, uv, triangles, region, dense, eyeMasks, contourReport, lipData = portrait.HeadContourPatch(
+        shapedBase, normalBase, uv, triangles, region, dense, FACE)
+    refinedJoints, refinedSkin = TopWeights(dense[bindVertices:])
+    joints = np.vstack((joints, refinedJoints))
+    weights = np.vstack((weights, refinedSkin))
+
+    # Read linear data values rather than Blender's sRGB display transform.
+    def ReadGuide(file):
+        image = bpy.data.images.load(file, check_existing=False)
+        try:
+            image.colorspace_settings.name = "Non-Color"
+            pixels = np.empty(len(image.pixels), dtype=np.float32)
+            image.pixels.foreach_get(pixels)
+            return pixels.reshape(image.size[1],image.size[0],4)[::-1,:,0]*255
+        finally:
+            bpy.data.images.remove(image)
+
+    shaped, adjustedNormals = portrait.FitPortrait(
+        shapedBase, triangles, region, normalBase, FACE, ReadGuide(job["depthGuide"]), ReadGuide(job["threeViews"]))
     (fiberPoints, fiberNormals, fiberUv, fiberTris, fiberWeights), threads = AddFray(
         shaped, adjustedNormals, triangles, region, dense)
     fiberJoints, fiberSkin = TopWeights(fiberWeights)
     (panelPoints, panelNormals, panelUv, panelTris, panelWeights), repairs = RepairCloth(
         shaped, adjustedNormals, triangles, region, dense)
     panelJoints, panelSkin = TopWeights(panelWeights)
-    finalPoints = np.vstack((shaped, panelPoints, fiberPoints))
-    finalNormals = np.vstack((adjustedNormals, panelNormals, fiberNormals))
-    finalUv = np.vstack((uv, panelUv, fiberUv))
-    finalTris = np.vstack((triangles, panelTris, fiberTris + len(panelPoints)))
-    finalJoints = np.vstack((joints, panelJoints, fiberJoints))
-    finalWeights = np.vstack((weights, panelSkin, fiberSkin))
+    # Anatomically separate upper and lower lip margins. The shallow
+    # connecting strip closes the contact line all the way to both corners.
+    seam, lowerFaces = lipData
+    lipPairs = len(seam)
+    if lipPairs < 40:
+        raise ValueError("The superior and inferior lip margins require a continuous traced contact")
+    copies = np.arange(len(shaped),len(shaped)+lipPairs)
+    lowerLip = shaped[seam].copy()
+    ease = np.sin(np.linspace(0,np.pi,lipPairs))**.7
+    lowerLip[:,2] -= .00024*ease
+    lowerLip[:,1] += .00041*ease
+    remap = np.arange(len(shaped));remap[seam]=copies
+    triangles[lowerFaces] = remap[triangles[lowerFaces]]
+    joinFaces = np.vstack((np.stack((seam[:-1],copies[:-1],copies[1:]),axis=1),
+                            np.stack((seam[:-1],copies[1:],seam[1:]),axis=1)))
+    # The two end vertices already meet at the commissures.
+    joinFaces = np.delete(joinFaces,[0,len(joinFaces)-1],axis=0)
+    triangles=np.vstack((triangles,joinFaces))
+    eyeMasks=[np.r_[mask,np.zeros(len(joinFaces),dtype=bool)] for mask in eyeMasks]
+    shaped=np.vstack((shaped,lowerLip))
+    adjustedNormals=np.vstack((adjustedNormals,adjustedNormals[seam]))
+    uv=np.vstack((uv,uv[seam]));region=np.r_[region,region[seam]]
+    joints=np.vstack((joints,joints[seam]));weights=np.vstack((weights,weights[seam]))
+    (headAndBody, skinNormals, skinUv, skinTris, skinJoints, skinWeights), rimCounts, bedRanges = portrait.SeatEyes(
+        shaped, adjustedNormals, triangles, uv, joints, weights, eyeMasks)
+    inserted = len(headAndBody) - len(shaped) + lipPairs
+    finalPoints = np.vstack((headAndBody, panelPoints, fiberPoints))
+    finalNormals = np.vstack((skinNormals, panelNormals, fiberNormals))
+    finalUv = np.vstack((skinUv, panelUv, fiberUv))
+    finalTris = np.vstack((skinTris, panelTris + inserted, fiberTris + inserted + len(panelPoints)))
+    finalJoints = np.vstack((skinJoints, panelJoints, fiberJoints))
+    finalWeights = np.vstack((skinWeights, panelSkin, fiberSkin))
+    firstEye = len(finalPoints)
+    globes, globeNormals, globeUv, globeTris, eyeCounts = portrait.Globes()
+    ocularJoints = np.zeros((len(globes), 4), dtype=np.uint8)
+    ocularJoints[:, 0] = bones.index("Head")
+    ocularWeights = np.zeros_like(ocularJoints, dtype=np.float32)
+    ocularWeights[:, 0] = 1
+    finalTris = np.vstack((finalTris, globeTris + firstEye))
+    finalPoints = np.vstack((finalPoints, globes))
+    finalNormals = np.vstack((finalNormals, globeNormals))
+    finalUv = np.vstack((finalUv, globeUv))
+    finalJoints = np.vstack((finalJoints, ocularJoints))
+    finalWeights = np.vstack((finalWeights, ocularWeights))
+
+    used, remapped = np.unique(finalTris,return_inverse=True)
+    finalTris = remapped.reshape(-1,3)
+    firstEye = int(np.searchsorted(used, firstEye))
+    finalPoints, finalNormals, finalUv, finalJoints, finalWeights = (
+        data[used] for data in (finalPoints, finalNormals, finalUv, finalJoints, finalWeights))
+
+    # The new socket, lip and cornea charts occupy the reserved bottom strip.
+    originalChart = finalUv[:,1] <= 1
+    finalUv[originalChart,1] *= portrait.ORIGINAL_HEIGHT / ATLAS_SIZE
+    finalUv[~originalChart,1] -= 1 - portrait.ORIGINAL_HEIGHT / ATLAS_SIZE
     if passName == "fit":
-        np.savez_compressed(scratch / "Surface.npz", points=points.astype(np.float32),
-                            normals=normals.astype(np.float32), triangles=triangles,
+        np.savez_compressed(scratch / "LipEdges.npz", upper=np.searchsorted(used,seam), lower=np.searchsorted(used,copies))
+        np.savez_compressed(scratch / "Surface.npz", points=shaped.astype(np.float32),
+                            normals=adjustedNormals.astype(np.float32), triangles=triangles,
                             uv=uv, region=region)
         (finalPoints / TO_METRES).astype("<f4").tofile(scratch / "Position.bin")
         (finalNormals * np.sign(TO_METRES)).astype("<f4").tofile(scratch / "Normal.bin")
@@ -493,9 +618,12 @@ def Run(jobFile, passName):
         finalTris.astype("<u4").tofile(scratch / "Indices.bin")
         finalJoints.astype("u1").tofile(scratch / "Joints.bin")
         finalWeights.astype("<f4").tofile(scratch / "Weights.bin")
-        report = {"vertices": len(finalPoints), "triangles": len(finalTris), "bindVertices": len(points),
-                  "sculptMaxM": dict(zip(("x", "depth", "height"), np.max(np.abs(shaped - points), axis=0))),
+        report = {"vertices": len(finalPoints), "triangles": len(finalTris), "bindVertices": bindVertices,
+                  "sculptMaxM": dict(zip(("x", "depth", "height"), np.max(np.abs(shaped[:len(points)] - points), axis=0))),
                   "skin": skinReport, "threads": threads, "repairs": repairs,
+                  "faceDetail": {"refinedSkinVertices": refinedHead, "ocularStartVertex": firstEye,
+                                 "ocularVertices": eyeCounts, "ocularTriangles": len(globeTris),
+                                 "referencePupilDistancePx": portrait.PORTRAIT_IPD, "upperLowerLipPairs": lipPairs, "cornealRiseM": .00065, "lidMarginEdges": rimCounts, "tearBedTriangleRanges": bedRanges, "contourPatches": contourReport, "globeRadiiM": portrait.RADII.tolist()},
                   "tiles": {"fiber": FIBER_TILE, "label": LABEL_TILE, "collar": COLLAR_TILE, "shoulder": SHOULDER_TILE}}
         (scratch / "Fit.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
         print(json.dumps(report))

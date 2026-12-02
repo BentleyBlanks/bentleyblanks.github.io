@@ -17,8 +17,13 @@ if (process.argv.length > 2 + Number(interactive)) {
 }
 const bind = path.join(authoring, "Baseline/Model_LiuWencaiBind.glb");
 const bindReportPath = path.join(authoring, "Baseline/Data_LiuWencaiBind.json");
-const scene = path.join(authoring, "Scene_LiuWencaiBattleworn.blend");
+const scene = path.join(authoring, "Scene_LiuWencaiBattlewornDetail.blend");
 const inputs = path.join(authoring, "Inputs");
+const fabricSource = JSON.parse(fs.readFileSync(path.join(inputs, "Data_LiuWencaiFabricSource.json"), "utf8"));
+const fabricSample = path.join(inputs, fabricSource.file);
+const albedoCorrection = path.join(inputs, "Texture_LiuWencaiPortraitGain.png");
+const threeViews = path.join(inputs, "Depth_LiuWencaiThreeAngles_Imagegen.png");
+const depthGuide = path.join(inputs, "Depth_LiuWencaiHeadBaldV2_Imagegen.png");
 const headReference = path.join(inputs, "Ref_LiuWencai_HeadBald_Battleworn_2K_V2.png");
 const bodyReferences = ["Front", "Side", "Back"].map(view =>
   path.join(inputs, "Character_LiuWencai_Battleworn" + view + "_2K_V1.png"));
@@ -29,7 +34,7 @@ const describe = file => ({ file: path.basename(file), sha256: hash(fs.readFileS
 const bindReport = JSON.parse(fs.readFileSync(bindReportPath, "utf8"));
 const glb = LoadGlb(bind);
 assert.equal(hash(glb.buffer), bindReport.output.sha256, "Use the original Liu Wencai bind model");
-for (const asset of [headReference, ...bodyReferences, ...partReferences]) fs.accessSync(asset, fs.constants.R_OK);
+for (const asset of [headReference, depthGuide, threeViews, albedoCorrection, fabricSample, ...bodyReferences, ...partReferences]) fs.accessSync(asset, fs.constants.R_OK);
 
 function Run(program, args) {
   const child = spawnSync(program, args, { cwd: repository, stdio: "inherit", windowsHide: true });
@@ -40,7 +45,7 @@ function Run(program, args) {
 fs.mkdirSync(path.join(repository, "tmp"), { recursive: true });
 const scratch = fs.mkdtempSync(path.join(repository, "tmp/LiuWencaiReferenceBuild-"));
 const jobFile = path.join(scratch, "Data_BakeJob.json");
-fs.writeFileSync(jobFile, JSON.stringify({ bind, scratch, scene, headReference }));
+fs.writeFileSync(jobFile, JSON.stringify({ bind, scratch, scene, headReference, depthGuide, threeViews, albedoCorrection, fabricSample }));
 const bridge = path.join(repository, "scripts/Script_BlenderMcp.mjs");
 const sculpt = path.join(project, "_blender/Script_PrepareLiuWencai.py");
 const atlas = path.join(import.meta.dirname, "Script_BakeLiuWencaiAtlas.py");
@@ -131,7 +136,7 @@ const outputFile = path.join(project, bindReport.output.file);
 const reportFile = path.join(project, "Model/Character/Data_LiuWencai.json");
 const report = {
   ...bindReport,
-  built: "2026-12-01",
+  built: "2026-12-02",
   script: "_import/Script_BuildLiuWencaiReference.mjs",
   output: { ...bindReport.output, bytes: bytes.length, sha256: hash(bytes) },
   triangles: fit.triangles, vertices: fit.vertices, images,
@@ -142,11 +147,17 @@ const report = {
     head: describe(headReference),
     parts: partReferences.map(describe),
     geometry: "_blender/Script_PrepareLiuWencai.py",
+    portraitSurface: "_import/Script_LiuWencaiPortrait.py",
+    albedoCorrection: describe(albedoCorrection),
+    threeAngleGuide: { ...describe(threeViews), views: ["front", "oblique", "profile"], provider: "OpenAI built-in imagegen" },
+    auxiliaryDepth: { ...describe(depthGuide), provider: "OpenAI built-in imagegen", use: "relative local relief" },
     atlas: "_import/Script_BakeLiuWencaiAtlas.py",
     skin: fit.skin,
     sculptMaxM: fit.sculptMaxM,
     threads: fit.threads,
     repairs: fit.repairs,
+    faceDetail: fit.faceDetail,
+    fabricSample: { ...describe(fabricSample), provider: fabricSource.provider },
   },
 };
 
