@@ -1,0 +1,283 @@
+{
+  "schema": "tengxian-timeline/2",
+  "id": "FirstLevelDongguaDragIntro",
+  "title": "03a 拖冬瓜前·班长炮火中急令（第一人称摇晃过场）",
+  "mode": "cinematic",
+  "inputLock": "all",
+  "allowSkip": true,
+  "skipLabel": "Space · 跳过",
+  "hideViewmodel": true,
+  "hideHud": true,
+  "keepPointerLock": true,
+  "blendInS": 0.42,
+  "cameraMode": "move",
+  "durationS": 6.0,
+  "note": "参考《使命召唤14》登陆日海滩迫击炮轰炸中战友急令交互：进入 03a 拖冬瓜提示前，先切入 6 秒无缝第一人称摇晃过场，近/中/远掷弹筒炮火连绵炸响并触发共享近爆反馈（震屏、冲击波、镜面扬尘、落土），罗班长在沟内近身急令顺子揪起被角把冬瓜拖往西侧箱垛，播完原地无缝交还操作并立刻亮出长按 F 拖行提示。",
+  "segments": [
+    {
+      "id": "03a-intro",
+      "title": "炮火中班长急令拖走冬瓜",
+      "start": 0,
+      "end": 6.0,
+      "durationS": 6.0,
+      "signals": ["DugoutCollapsed"]
+    }
+  ],
+  "bindings": [
+    { "slot": "mainCamera", "type": "camera", "onMissing": "error" },
+    {
+      "slot": "luo",
+      "type": "actor",
+      "match": { "id": "luo", "castId": "luo" },
+      "fallbackPrefab": "Cast/luo",
+      "onMissing": "spawnFallback",
+      "init": { "x": 59.2, "z": 64.75, "yawDeg": -105, "side": "nra", "kind": "soldier", "castId": "luo", "weapon": "HanYang" }
+    },
+    {
+      "slot": "he",
+      "type": "actor",
+      "match": { "id": "he", "castId": "heyoutian" },
+      "fallbackPrefab": "Cast/heyoutian",
+      "onMissing": "spawnFallback",
+      "init": { "x": 57.9, "z": 64.25, "yawDeg": 45, "side": "nra", "kind": "soldier", "castId": "heyoutian", "weapon": "HanYang", "stance": "crouch" }
+    },
+    {
+      "slot": "liu",
+      "type": "actor",
+      "match": { "id": "liu", "castId": "liuwencai" },
+      "fallbackPrefab": "Cast/liuwencai",
+      "onMissing": "spawnFallback",
+      "init": { "x": 55.2, "z": 65.05, "yawDeg": 86, "side": "nra", "kind": "soldier", "castId": "liuwencai", "weapon": "HanYang", "stance": "crouch" }
+    },
+    {
+      "slot": "winter",
+      "type": "puppet",
+      "match": { "id": "winter", "castId": "comrade" },
+      "fallbackPrefab": "Cast/comrade",
+      "onMissing": "spawnFallback",
+      "init": { "x": 61.6, "z": 64.6, "yawDeg": 270, "side": "nra", "kind": "soldier", "castId": "comrade", "state": "down", "stance": "prone", "lie": "along", "weapon": null }
+    },
+    {
+      "slot": "winterBlanket",
+      "type": "puppet",
+      "match": { "id": "winterBlanket" },
+      "fallbackPrefab": "Litter/Blanket",
+      "onMissing": "spawnFallback",
+      "init": { "x": 61.6, "z": 64.6, "yawDeg": 90, "side": "nra", "kind": "litter", "bearers": 0 }
+    }
+  ],
+  "spawns": [],
+  "tracks": [
+    {
+      "id": "DragIntroCamera",
+      "type": "camera",
+      "clips": [
+        {
+          "id": "03a_intro_whip",
+          "t": 0,
+          "dur": 1.05,
+          "ease": "inOut",
+          "keepMove": true,
+          "fov": 58,
+          "shake": 0.32,
+          "blastShake": true,
+          "handheld": { "sway": 0.95, "rollDeg": 3.1, "bobM": 0.028, "breathHz": 1.35 },
+          "eye": {
+            "x": 60.7,
+            "z": 65.15,
+            "h": 0.96,
+            "toX": 60.7,
+            "toZ": 65.15,
+            "toH": 1.08,
+            "stance": "crouch",
+            "look": { "x": 61.15, "z": 64.6, "h": 0.48 },
+            "toLook": { "actor": "luo", "offset": [0, 1.38, 0] }
+          }
+        },
+        {
+          "id": "03a_intro_luo_order",
+          "t": 1.05,
+          "dur": 3.35,
+          "ease": "inOut",
+          "keepMove": true,
+          "fov": 55,
+          "shake": 0.14,
+          "blastShake": true,
+          "handheld": { "sway": 0.82, "rollDeg": 2.5, "bobM": 0.024, "breathHz": 1.24 },
+          "eye": {
+            "x": 60.7,
+            "z": 65.15,
+            "h": 1.08,
+            "toX": 60.58,
+            "toZ": 65.12,
+            "toH": 1.12,
+            "stance": "crouch",
+            "look": { "actor": "luo", "offset": [0, 1.38, 0] },
+            "toLook": { "actor": "luo", "offset": [0, 1.42, 0] }
+          }
+        },
+        {
+          "id": "03a_intro_handoff",
+          "t": 4.4,
+          "dur": 1.6,
+          "ease": "inOut",
+          "keepMove": true,
+          "fov": 58,
+          "shake": 0.1,
+          "blastShake": true,
+          "handheld": { "sway": 0.52, "rollDeg": 1.5, "bobM": 0.015, "breathHz": 1.1 },
+          "eye": {
+            "x": 60.58,
+            "z": 65.12,
+            "h": 1.12,
+            "toX": 60.7,
+            "toZ": 65.15,
+            "toH": 1.05,
+            "stance": "crouch",
+            "look": { "actor": "luo", "offset": [0, 1.42, 0] },
+            "toLook": { "x": 59.8, "z": 64.62, "h": 0.68 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "Anim_luo",
+      "type": "animation",
+      "target": "luo",
+      "keys": [
+        { "t": 0, "x": 59.2, "z": 64.75, "move": "cut", "yawDeg": -105, "stance": "crouch", "aim": false, "weapon": "HanYang", "clip": "DuckBlast" },
+        { "t": 0.85, "x": 59.2, "z": 64.75, "yawDeg": -105, "stance": "stand", "aim": false, "talking": true, "clip": "OpeningLuoCommandRetreat" },
+        { "t": 2.95, "x": 59.05, "z": 64.78, "move": "walk", "yawDeg": -102, "stance": "stand", "aim": false, "talking": true, "clip": "OpeningLuoShoveBeckon" },
+        { "t": 4.55, "x": 58.35, "z": 64.8, "move": "walk", "yawDeg": 86, "stance": "crouch", "aim": true, "talking": false, "clip": null },
+        { "t": 6.0, "x": 57.95, "z": 64.82, "move": "walk", "yawDeg": 86, "stance": "crouch", "aim": true, "talking": false, "clip": null }
+      ]
+    },
+    {
+      "id": "Anim_he",
+      "type": "animation",
+      "target": "he",
+      "keys": [
+        { "t": 0, "x": 57.9, "z": 64.25, "move": "cut", "yawDeg": 42, "stance": "crouch", "aim": false, "weapon": "HanYang", "clip": "DuckBlast" },
+        { "t": 0.95, "x": 57.9, "z": 64.25, "yawDeg": 42, "stance": "crouch", "aim": true, "clip": null },
+        { "t": 3.5, "x": 57.9, "z": 64.25, "yawDeg": 42, "stance": "crouch", "aim": false, "clip": "DuckBlast" },
+        { "t": 4.25, "x": 57.9, "z": 64.25, "yawDeg": 55, "stance": "crouch", "aim": true, "clip": null }
+      ]
+    },
+    {
+      "id": "Anim_liu",
+      "type": "animation",
+      "target": "liu",
+      "keys": [
+        { "t": 0, "x": 55.2, "z": 65.05, "move": "cut", "yawDeg": 86, "stance": "crouch", "aim": true, "weapon": "HanYang", "clip": null },
+        { "t": 6.0, "x": 54.6, "z": 65.1, "move": "walk", "yawDeg": 86, "stance": "crouch", "aim": true, "clip": null }
+      ]
+    },
+    {
+      "id": "DragIntroDialogue",
+      "type": "dialogue",
+      "clips": [
+        { "t": 0.9, "dur": 2.0, "actor": "luo", "speaker": "罗班长", "text": "日他妈，鬼子掷弹筒摸上来了！" },
+        { "t": 3.0, "dur": 2.55, "actor": "luo", "speaker": "罗班长", "text": "顺儿！别愣起！揪起被角把冬瓜往西边箱垛后头拖——老子替你压住！" }
+      ]
+    },
+    {
+      "id": "DragIntroVfx",
+      "type": "vfx",
+      "clips": [
+        { "t": 0.12, "type": "explosion", "x": 51.5, "z": 59.8, "h": 0.2, "radius": 6.2, "kind": "launcher" },
+        { "t": 0.16, "type": "fallingSoil", "preset": "SoilCeilingShake", "x": 59.2, "z": 63.65, "h": 1.75, "dur": 2.1 },
+        { "t": 0.25, "type": "smoke", "smokeKind": "SmokeDust", "x": 51.5, "z": 59.8, "dur": 5.4, "scale": 1.1, "prewarm": true },
+        { "t": 1.25, "type": "explosion", "x": 24.0, "z": 44.0, "h": 0.25, "radius": 7.0, "kind": "launcher" },
+        { "t": 2.05, "type": "muzzle", "actor": "he", "count": 1 },
+        { "t": 2.25, "type": "explosion", "x": 40.5, "z": 56.2, "h": 0.2, "radius": 6.4, "kind": "launcher" },
+        { "t": 2.35, "type": "smoke", "smokeKind": "SmokeDust", "x": 40.5, "z": 56.2, "dur": 3.6, "scale": 1.0, "prewarm": true },
+        { "t": 2.95, "type": "muzzle", "actor": "liu", "count": 1 },
+        { "t": 3.55, "type": "explosion", "x": 47.5, "z": 61.0, "h": 0.2, "radius": 6.2, "kind": "launcher" },
+        { "t": 3.6, "type": "fallingSoil", "preset": "SoilCeilingShake", "x": 58.6, "z": 63.7, "h": 1.75, "dur": 2.0 },
+        { "t": 3.65, "type": "smoke", "smokeKind": "SmokeDust", "x": 47.5, "z": 61.0, "dur": 2.3, "scale": 1.05, "prewarm": true },
+        { "t": 4.25, "type": "explosion", "x": 33.0, "z": 36.0, "h": 0.25, "radius": 7.2, "kind": "launcher" },
+        { "t": 4.95, "type": "explosion", "x": 46.5, "z": 73.5, "h": 0.2, "radius": 6.2, "kind": "launcher" },
+        { "t": 5.15, "type": "muzzle", "actor": "luo", "count": 1 },
+        { "t": 5.65, "type": "explosion", "x": 19.0, "z": 61.5, "h": 0.25, "radius": 7.0, "kind": "launcher" }
+      ]
+    },
+    {
+      "id": "DragIntroAudio",
+      "type": "audio",
+      "clips": [
+        { "t": 0.0, "name": "mortarPop", "x": 52.0, "z": 36.0, "volume": 0.8 },
+        { "t": 0.12, "name": "artilleryNear", "x": 51.5, "z": 59.8, "volume": 0.92 },
+        { "t": 0.28, "name": "dirtFall", "x": 59.2, "z": 63.7, "volume": 0.85 },
+        { "t": 0.75, "name": "mortarPop", "x": 38.0, "z": 24.0, "volume": 0.65 },
+        { "t": 1.25, "name": "artilleryFar", "x": 24.0, "z": 44.0, "volume": 0.55 },
+        { "t": 2.05, "name": "rifleShot", "x": 57.9, "z": 64.25, "volume": 0.8 },
+        { "t": 2.1, "name": "mortarPop", "x": 46.0, "z": 28.0, "volume": 0.72 },
+        { "t": 2.25, "name": "mortarImpact", "x": 40.5, "z": 56.2, "volume": 0.82 },
+        { "t": 2.95, "name": "rifleShot", "x": 55.2, "z": 65.05, "volume": 0.72 },
+        { "t": 3.2, "name": "mgBurstFar", "x": 32.0, "z": 48.0, "volume": 0.45 },
+        { "t": 3.4, "name": "mortarPop", "x": 48.0, "z": 34.0, "volume": 0.78 },
+        { "t": 3.55, "name": "artilleryNear", "x": 47.5, "z": 61.0, "volume": 0.9 },
+        { "t": 3.7, "name": "dirtFall", "x": 58.6, "z": 63.7, "volume": 0.8 },
+        { "t": 4.25, "name": "artilleryFar", "x": 33.0, "z": 36.0, "volume": 0.52 },
+        { "t": 4.95, "name": "mortarImpact", "x": 46.5, "z": 73.5, "volume": 0.78 },
+        { "t": 5.15, "name": "rifleShot", "x": 58.35, "z": 64.8, "volume": 0.85 },
+        { "t": 5.65, "name": "artilleryFar", "x": 19.0, "z": 61.5, "volume": 0.5 }
+      ]
+    },
+    {
+      "id": "DragIntroOverlay",
+      "type": "overlay",
+      "clips": [
+        { "t": 0.12, "dur": 0.22, "kind": "flash", "strength": 0.18 },
+        { "t": 0.12, "dur": 0.95, "kind": "shake", "strength": 0.72 },
+        { "t": 2.25, "dur": 0.55, "kind": "shake", "strength": 0.34 },
+        { "t": 3.55, "dur": 0.18, "kind": "flash", "strength": 0.14 },
+        { "t": 3.55, "dur": 0.85, "kind": "shake", "strength": 0.64 },
+        { "t": 4.95, "dur": 0.5, "kind": "shake", "strength": 0.32 }
+      ]
+    },
+    {
+      "id": "DragIntroSignals",
+      "type": "signal",
+      "markers": [
+        { "t": 0, "action": "world.setSignal", "params": { "id": "DugoutCollapsed", "on": true }, "onSkip": "apply" },
+        {
+          "t": 0.12,
+          "action": "combat.blastFeedback",
+          "params": { "x": 51.5, "z": 59.8, "h": 0.3, "radius": 6.2, "explosiveId": "Launcher50" },
+          "onSkip": "ignore"
+        },
+        {
+          "t": 0.12,
+          "action": "camera.shake",
+          "params": { "strength": 0.75, "dur": 0.7 },
+          "onSkip": "ignore"
+        },
+        {
+          "t": 2.25,
+          "action": "combat.blastFeedback",
+          "params": { "x": 40.5, "z": 56.2, "h": 0.3, "radius": 6.4, "explosiveId": "Launcher50" },
+          "onSkip": "ignore"
+        },
+        {
+          "t": 3.55,
+          "action": "combat.blastFeedback",
+          "params": { "x": 47.5, "z": 61.0, "h": 0.3, "radius": 6.2, "explosiveId": "Launcher50" },
+          "onSkip": "ignore"
+        },
+        {
+          "t": 3.55,
+          "action": "camera.shake",
+          "params": { "strength": 0.65, "dur": 0.65 },
+          "onSkip": "ignore"
+        },
+        {
+          "t": 4.95,
+          "action": "combat.blastFeedback",
+          "params": { "x": 46.5, "z": 73.5, "h": 0.3, "radius": 6.2, "explosiveId": "Launcher50" },
+          "onSkip": "ignore"
+        }
+      ]
+    }
+  ]
+}

@@ -159,6 +159,7 @@ export class TimelineDirector {
     this.lastEval = null;
     this.lastCamera = null;
     this.lastShotId = null;
+    this.entryCamera = null;
     this._lastEnvHour = null;
     this.runtimeSignals = new Map();
     this.lastSignalKey = "";
@@ -421,7 +422,7 @@ export class TimelineDirector {
     return true;
   }
 
-  Play(startTime = 0, { paused = false, forceFallback = false } = {}) {
+  Play(startTime = 0, { paused = false, forceFallback = false, blendFromCamera = null } = {}) {
     if (!this.doc || this.disposed) return false;
     if (this.active) this.Stop({ restore: false, finished: false });
 
@@ -446,6 +447,20 @@ export class TimelineDirector {
     this.baseHour = this.env?.clock?.hour ?? 12;
     this.lastShotId = null;
     this.lastCamera = null;
+    const entryPos = blendFromCamera?.position;
+    const entryX = Array.isArray(entryPos) ? entryPos[0] : entryPos?.x;
+    const entryY = Array.isArray(entryPos) ? entryPos[1] : entryPos?.y;
+    const entryZ = Array.isArray(entryPos) ? entryPos[2] : entryPos?.z;
+    this.entryCamera = !this.paused && this.t <= 0.05 && this.doc.blendInS > 0 && blendFromCamera
+      && Number.isFinite(entryX) && Number.isFinite(entryY) && Number.isFinite(entryZ)
+      ? {
+          position: { x: entryX, y: entryY, z: entryZ },
+          yawDeg: Number.isFinite(blendFromCamera.yawDeg) ? blendFromCamera.yawDeg : 0,
+          pitchDeg: Number.isFinite(blendFromCamera.pitchDeg) ? blendFromCamera.pitchDeg : 0,
+          rollDeg: Number.isFinite(blendFromCamera.rollDeg) ? blendFromCamera.rollDeg : 0,
+          fov: Number.isFinite(blendFromCamera.fov) ? blendFromCamera.fov : 60,
+        }
+      : null;
     this.runtimeSignals.clear();
     this.lastSignalKey = "";
     this.ResetFreeLook();
@@ -463,10 +478,14 @@ export class TimelineDirector {
 
     if (this.root) {
       this.root.hidden = false;
-      if (this.skipButton) this.skipButton.hidden = !this.doc.allowSkip;
+      if (this.skipButton) {
+        this.skipButton.textContent = this.doc.skipLabel
+          || (this.doc.id === "FirstLevelOpeningCampaign" ? T("hud.opening.skip") : "Space · 跳过");
+        this.skipButton.hidden = !this.doc.allowSkip;
+      }
     }
     if (this.doc.mode === "cinematic") {
-      this.host.ctx?.ReleasePointerLock?.();
+      if (!this.doc.keepPointerLock) this.host.ctx?.ReleasePointerLock?.();
       if (this.host.viewmodel && this.doc.hideViewmodel) this.host.viewmodel.root.visible = false;
     } else if (this.doc.mode === "interactive") {
       if (this.host.viewmodel && this.doc.hideViewmodel) this.host.viewmodel.root.visible = false;
@@ -577,10 +596,14 @@ export class TimelineDirector {
       ? {
           ...this.lastCamera,
           position: { ...this.lastCamera.position },
+          basePosition: this.lastCamera.basePosition ? { ...this.lastCamera.basePosition } : { ...this.lastCamera.position },
           yawDeg: this.freeLook.active ? this.freeLook.yawDeg : this.lastCamera.yawDeg,
           pitchDeg: this.freeLook.active ? this.freeLook.pitchDeg : this.lastCamera.pitchDeg,
+          baseYawDeg: this.freeLook.active ? this.freeLook.yawDeg : (Number.isFinite(this.lastCamera.baseYawDeg) ? this.lastCamera.baseYawDeg : this.lastCamera.yawDeg),
+          basePitchDeg: this.freeLook.active ? this.freeLook.pitchDeg : (Number.isFinite(this.lastCamera.basePitchDeg) ? this.lastCamera.basePitchDeg : this.lastCamera.pitchDeg),
         }
       : null;
+    this.entryCamera = null;
     this.active = false;
     this.paused = false;
     this.waitingGate = null;
@@ -1217,23 +1240,48 @@ export class TimelineDirector {
       pose.position.z += (c.z - pose.position.z) * smooth;
     }
 
-    // Pinned-under-beam WASD physical struggle heave (roll + pitch + micro-vibration)
-    let rollDeg = 0;
+    // Handheld roll + live battlefield blast recoil + pinned-under-beam struggle heave
+    let rollDeg = Number.isFinite(pose.rollDeg) ? pose.rollDeg : 0;
+    if (pose.blastShake && this.host.player?.shake) {
+      const sh = this.host.player.shake;
+      pose.pitchDeg += (sh.pitch || 0) / DEG;
+      pose.yawDeg += (sh.yaw || 0) / DEG;
+      rollDeg += (sh.roll || 0) / DEG;
+      pose.position.y += sh.rise || 0;
+    }
     if (this.struggle.timer > 0) {
       const p = 1 - this.struggle.timer / this.struggle.dur;
       const env = Math.sin(p * Math.PI) * Math.exp(-p * 1.4);
       const vib = Math.sin(p * 34) * (1 - p);
-      rollDeg = (this.struggle.dirX * 4.8 + vib * 1.1) * env;
+      rollDeg += (this.struggle.dirX * 4.8 + vib * 1.1) * env;
       pose.pitchDeg += (2.6 + this.struggle.dirZ * 1.4 + vib * 0.65) * env;
       pose.position.y += 0.032 * env;
       pose.position.x += this.struggle.dirX * 0.03 * env;
     }
 
     // Subtle claustrophobic FOV tightening when squinting through the eyelid slit
-    const effectiveFov = pose.fov - (this.eyelid.close > 0.01 ? this.eyelid.close * 4.0 : 0);
+    let effectiveFov = pose.fov - (this.eyelid.close > 0.01 ? this.eyelid.close * 4.0 : 0);
+
+    // Optional seamless smoothstep blend-in from live gameplay camera (zero cut on entry)
+    let blendingIn = false;
+    if (this.entryCamera && this.doc?.blendInS > 0 && this.wallT < this.doc.blendInS) {
+      blendingIn = true;
+      const u = Math.max(0, Math.min(1, this.wallT / this.doc.blendInS));
+      const s = u * u * (3 - 2 * u);
+      const e = this.entryCamera;
+      pose.position.x = e.position.x + (pose.position.x - e.position.x) * s;
+      pose.position.y = e.position.y + (pose.position.y - e.position.y) * s;
+      pose.position.z = e.position.z + (pose.position.z - e.position.z) * s;
+      pose.yawDeg = WrapDeg(e.yawDeg + WrapDeg(pose.yawDeg - e.yawDeg) * s);
+      pose.pitchDeg = e.pitchDeg + (pose.pitchDeg - e.pitchDeg) * s;
+      rollDeg = e.rollDeg + (rollDeg - e.rollDeg) * s;
+      effectiveFov = e.fov + (effectiveFov - e.fov) * s;
+    } else if (this.entryCamera) {
+      this.entryCamera = null;
+    }
 
     // Notify post pipeline only on actual camera cuts (non-free cinematic switches or discontinuous jumps)
-    if (this.lastCamera && this.lastShotId !== null && this.lastShotId !== pose.shotId) {
+    if (!blendingIn && this.lastCamera && this.lastShotId !== null && this.lastShotId !== pose.shotId) {
       const posJump = Math.hypot(
         pose.position.x - this.lastCamera.position.x,
         pose.position.y - this.lastCamera.position.y,
@@ -1902,7 +1950,7 @@ export class TimelineManager {
     });
   }
 
-  async Play(docOrUrl, { startTime = 0, paused = false, forceFallback = false, onComplete = null, onGatePaused = null, key = null } = {}) {
+  async Play(docOrUrl, { startTime = 0, paused = false, forceFallback = false, blendFromCamera = null, onComplete = null, onGatePaused = null, key = null } = {}) {
     if (this.disposed) return null;
     const cached = typeof docOrUrl === "string" ? this.preloaded.get(docOrUrl)?.doc : null;
     const director = this.CreateDirector({
@@ -1923,7 +1971,7 @@ export class TimelineManager {
       prev.Dispose();
     }
     this.directors.set(slotKey, director);
-    director.Play(startTime, { paused, forceFallback });
+    director.Play(startTime, { paused, forceFallback, blendFromCamera });
     this._NotifyStateChange();
     return director;
   }
@@ -1955,6 +2003,10 @@ export class TimelineManager {
 
   HidesHud() {
     return this.ActiveDirectors().some((d) => d.doc?.hideHud);
+  }
+
+  WantsPointerLock() {
+    return this.ActiveDirectors().some((d) => !!d.doc?.keepPointerLock);
   }
 
   Update(dt) {

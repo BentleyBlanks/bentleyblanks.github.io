@@ -364,8 +364,9 @@ export class CombatSystem {
         // Scripted collapse owns its geometry. A cinematic shell keeps impact audio,
         // particles and shared concussion, without constructing a second terrain crater
         // or running zero-damage injury/destruction queries on the impact frame.
+        const vfxKind = shell.kind === "Launcher50" ? "launcher" : "shell";
         this.host.onBlast?.({position:impact.clone(),radius:shell.radius,damage:0,kind:"shell",hurtSide:null,byPlayer:false,explosiveId:shell.kind,ownerId:null});
-        this.host.vfx?.Explosion(impact,{radius:shell.radius,kind:"shell"});
+        this.host.vfx?.Explosion(impact,{radius:shell.radius,kind:vfxKind,explosiveId:shell.kind,incoming:shell.velocity.clone()});
         this.BlastFeedback(impact,shell.radius,shell.kind);
       }else this.Blast(impact, shell.radius, shell.damage, "shell", null, shell.byPlayer, null, shell.kind, null,
         // 来向给落地扬尘：斜着砸进去的弹，下游一侧抛得多（Vfx.GroundImpact）。

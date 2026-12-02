@@ -119,8 +119,11 @@ export function NormalizeTimelineAsset(raw) {
   doc.mode = TIMELINE_MODES.includes(doc.mode) ? doc.mode : "cinematic";
   doc.inputLock = TIMELINE_INPUT_LOCKS.includes(doc.inputLock) ? doc.inputLock : DefaultInputLockForMode(doc.mode);
   doc.allowSkip = doc.allowSkip !== undefined ? !!doc.allowSkip : doc.mode === "cinematic";
+  doc.skipLabel = typeof doc.skipLabel === "string" && doc.skipLabel.trim() ? doc.skipLabel.trim() : null;
   doc.hideViewmodel = doc.hideViewmodel !== undefined ? !!doc.hideViewmodel : doc.mode === "cinematic";
   doc.hideHud = doc.hideHud !== undefined ? !!doc.hideHud : doc.mode === "cinematic";
+  doc.keepPointerLock = doc.keepPointerLock === true;
+  doc.blendInS = Finite(doc.blendInS) && doc.blendInS > 0 ? doc.blendInS : 0;
   doc.cameraMode = doc.cameraMode === "cut" ? "cut" : "move";
   doc.bindings = Array.isArray(doc.bindings) ? doc.bindings.map((b) => ({
     ...b,
@@ -188,6 +191,12 @@ export function ValidateTimelineAsset(doc, { voice = null, knownActions = null, 
   }
   if (doc.durationS !== undefined && !(Finite(doc.durationS) && doc.durationS > 0)) {
     errors.push("durationS 要是正数");
+  }
+  if (doc.blendInS !== undefined && !(Finite(doc.blendInS) && doc.blendInS >= 0)) {
+    errors.push("blendInS 要是非负数");
+  }
+  if (doc.keepPointerLock !== undefined && typeof doc.keepPointerLock !== "boolean") {
+    errors.push("keepPointerLock 要是布尔值");
   }
 
   const slots = new Map(); // slot -> { source, type, prefab }
@@ -519,6 +528,34 @@ export function EvaluateWallTime(doc, t) {
   return PrevizWallTime({ slowmo: slowmoClips }, t);
 }
 
+/**
+ * Deterministic multi-octave handheld battlefield camera sway/roll/breathing (`func(t)`).
+ * Gives first-person in-engine cutscenes an organic shaky combat feel without breaking Seek determinism.
+ */
+export function EvaluateHandheldOffset(handheld, t) {
+  if (!handheld) return { x: 0, y: 0, z: 0, yawDeg: 0, pitchDeg: 0, rollDeg: 0 };
+  const sway = typeof handheld === "number"
+    ? Math.max(0, Math.min(2, handheld))
+    : (Finite(handheld.sway) ? Math.max(0, Math.min(2, handheld.sway)) : 0.7);
+  if (!(sway > 0)) return { x: 0, y: 0, z: 0, yawDeg: 0, pitchDeg: 0, rollDeg: 0 };
+  const hz = IsObject(handheld) && Finite(handheld.breathHz) ? Math.max(0.3, handheld.breathHz) : 1.15;
+  const rollAmp = IsObject(handheld) && Finite(handheld.rollDeg) ? handheld.rollDeg : 2.2 * sway;
+  const bobAmp = IsObject(handheld) && Finite(handheld.bobM) ? handheld.bobM : 0.024 * sway;
+  const yawAmp = IsObject(handheld) && Finite(handheld.yawDeg) ? handheld.yawDeg : 1.55 * sway;
+  const pitchAmp = IsObject(handheld) && Finite(handheld.pitchDeg) ? handheld.pitchDeg : 1.25 * sway;
+  const w = t * hz * Math.PI * 2;
+  const wave = (a, b, c, p1, p2) =>
+    Math.sin(w * a + p1) * 0.56 + Math.sin(w * b + p2) * 0.29 + Math.sin(w * c + p1 * 1.7) * 0.15;
+  return {
+    x: wave(0.73, 1.81, 3.47, 0.4, 2.1) * bobAmp * 0.85,
+    y: wave(1.00, 2.13, 4.19, 1.1, 0.5) * bobAmp,
+    z: wave(0.61, 1.57, 3.11, 2.4, 1.3) * bobAmp * 0.55,
+    yawDeg: wave(0.67, 1.73, 3.83, 0.8, 2.7) * yawAmp,
+    pitchDeg: wave(0.91, 2.27, 4.57, 1.9, 0.3) * pitchAmp,
+    rollDeg: wave(0.53, 1.49, 2.93, 0.2, 1.8) * rollAmp,
+  };
+}
+
 export function EvaluateTimelineAt(doc, t, {
   resolveAnchor = null,
   resolveActor = null,
@@ -701,20 +738,32 @@ export function EvaluateTimelineAt(doc, t, {
       const shakeAmt = Math.max(shot.shake || 0, overlays.shake || 0);
       const o = PrevizShakeOffset(shakeAmt, clamped);
       const srcClip = cameraClips[shot.index] || null;
+      const hh = EvaluateHandheldOffset(srcClip?.handheld || null, clamped);
+      const baseRollDeg = Finite(srcClip?.rollDeg) ? srcClip.rollDeg : 0;
       camera = {
-        position: { x: shot.position.x + o.x, y: shot.position.y + o.y, z: shot.position.z + o.z },
-        yawDeg: shot.yawDeg + o.yawDeg,
-        pitchDeg: shot.pitchDeg + o.pitchDeg,
+        position: {
+          x: shot.position.x + o.x + hh.x,
+          y: shot.position.y + o.y + hh.y,
+          z: shot.position.z + o.z + hh.z,
+        },
+        basePosition: { x: shot.position.x, y: shot.position.y, z: shot.position.z },
+        baseYawDeg: shot.yawDeg,
+        basePitchDeg: shot.pitchDeg,
+        yawDeg: shot.yawDeg + o.yawDeg + hh.yawDeg,
+        pitchDeg: shot.pitchDeg + o.pitchDeg + hh.pitchDeg,
+        rollDeg: baseRollDeg + hh.rollDeg,
         fov: shot.fov,
         index: shot.index,
         shotId: srcClip?.id || `${srcClip?._trackId || "cam"}:${shot.index}`,
         eye: shot.eye,
         free: shot.free === true,
+        blastShake: srcClip?.blastShake === true,
         yawLimitDeg: Finite(srcClip?.eye?.yawLimitDeg) ? srcClip.eye.yawLimitDeg : null,
         yawCenterDeg: Finite(srcClip?.eye?.yawCenterDeg) ? srcClip.eye.yawCenterDeg : null,
         pinned: srcClip?.pinned === true,
         allowEyelidPeek: srcClip?.allowEyelidPeek === true,
         shake: o,
+        handheld: hh,
       };
     }
   }

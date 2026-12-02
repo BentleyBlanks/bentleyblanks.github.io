@@ -177,20 +177,25 @@ export function CreateLiveSoldierHandle({ slot, soldier, ai, groundAt, openingLi
   const prevFacialSource = facial ? facial.source ?? null : null;
   let released = false;
   let lastT = 0;
+  let hasAnimTrack = false;
+  let lastPose = {
+    x: soldier.position?.x ?? 0,
+    y: undefined,
+    z: soldier.position?.z ?? 0,
+    yawDeg: (soldier.yaw || 0) / DEG,
+    visible: true,
+    moving: false,
+    speed: 0,
+  };
 
   // Possess immediately
   soldier.SetTag?.("timelineControlled", true);
   soldier.SetTag?.("untargetable", true);
   if (soldier.velocity) soldier.velocity.set(0, 0, 0);
 
-  const ApplyPose = (x, y, z, yawDeg, stance, state, visible, clip, clipT, weapon, moving, speed, aim, dt) => {
+  const ApplyTransformOnly = (x, y, z, yawDeg, stanceCode, crouchBlend, proneBlend, moveSpeed, aimBlend, visible) => {
     const gy = Number.isFinite(y) ? y : (groundAt ? groundAt(x, z) : soldier.position.y);
     const yawRad = (yawDeg || 0) * DEG;
-    const stanceCode = stance === "prone" ? 2 : stance === "crouch" ? 1 : 0;
-    const crouchBlend = stance === "crouch" ? 1 : 0;
-    const proneBlend = stance === "prone" ? 1 : 0;
-    const moveSpeed = moving ? (speed || 1.4) : 0;
-    const aimBlend = aim ? 1 : 0;
     if (typeof soldier.ApplyTimelinePose === "function") {
       soldier.ApplyTimelinePose({
         x, y: gy, z, yaw: yawRad,
@@ -198,13 +203,9 @@ export function CreateLiveSoldierHandle({ slot, soldier, ai, groundAt, openingLi
       });
     } else {
       soldier.position?.set?.(x, gy, z);
+      soldier.yaw = yawRad;
       soldier.body?.Teleport?.(x, gy, z);
     }
-
-    if (weapon !== undefined && weapon !== soldier.actor?.weaponId) {
-      soldier.actor?.SetWeapon?.(weapon);
-    }
-
     const skin = ai?.view?.skins?.get?.(soldier) || null;
     if (soldier.actor?.root) {
       soldier.actor.root.visible = visible !== false;
@@ -212,6 +213,20 @@ export function CreateLiveSoldierHandle({ slot, soldier, ai, groundAt, openingLi
       soldier.actor.root.rotation.y = yawRad;
     }
     if (skin?.root) skin.root.visible = visible !== false;
+    if (ai?.view) ai.view.Place(soldier);
+  };
+
+  const ApplyPose = (x, y, z, yawDeg, stance, state, visible, clip, clipT, clipHold, talking, weapon, moving, speed, aim, dt) => {
+    const stanceCode = stance === "prone" ? 2 : stance === "crouch" ? 1 : 0;
+    const crouchBlend = stance === "crouch" ? 1 : 0;
+    const proneBlend = stance === "prone" ? 1 : 0;
+    const moveSpeed = moving ? (speed || 1.4) : 0;
+    const aimBlend = aim ? 1 : 0;
+    ApplyTransformOnly(x, y, z, yawDeg, stanceCode, crouchBlend, proneBlend, moveSpeed, aimBlend, visible);
+
+    if (weapon !== undefined && weapon !== soldier.actor?.weaponId) {
+      soldier.actor?.SetWeapon?.(weapon);
+    }
 
     const animState = {
       moveSpeed,
@@ -224,12 +239,12 @@ export function CreateLiveSoldierHandle({ slot, soldier, ai, groundAt, openingLi
       elapsed: ai?.time ?? lastT,
       lookYaw: 0,
       lookPitch: 0,
-      ...(clip ? { clip, clipTime: clipT ?? 0 } : {}),
+      ...(clip ? { clip, clipTime: clipT ?? 0, clipHold: !!clipHold } : {}),
+      ...(talking ? { talking: true } : {}),
     };
     const stepDt = Math.max(0, Math.min(0.1, dt || 1 / 60));
     lastT += stepDt;
     if (ai?.view) {
-      ai.view.Place(soldier);
       ai.view.Animate(soldier, stepDt, animState);
     } else if (soldier.actor) {
       soldier.actor.Update(stepDt, animState);
@@ -244,29 +259,44 @@ export function CreateLiveSoldierHandle({ slot, soldier, ai, groundAt, openingLi
     soldier,
     soldierId: soldier.id,
     SetTransform(pose, dt) {
+      lastPose = {
+        x: pose.x ?? soldier.position.x,
+        y: pose.y,
+        z: pose.z ?? soldier.position.z,
+        yawDeg: pose.yawDeg ?? (soldier.yaw / DEG),
+        visible: pose.visible !== false,
+        moving: !!pose.moving,
+        speed: pose.speed || 0,
+      };
+      if (hasAnimTrack) {
+        ApplyTransformOnly(lastPose.x, lastPose.y, lastPose.z, lastPose.yawDeg, 0, 0, 0, lastPose.moving ? (lastPose.speed || 1.4) : 0, 0, lastPose.visible);
+        return;
+      }
       ApplyPose(
-        pose.x ?? soldier.position.x,
-        pose.y,
-        pose.z ?? soldier.position.z,
-        pose.yawDeg ?? (soldier.yaw / DEG),
-        "stand", "alive", pose.visible !== false,
-        null, 0, undefined, !!pose.moving, pose.speed || 0, false, dt,
+        lastPose.x, lastPose.y, lastPose.z, lastPose.yawDeg,
+        "stand", "alive", lastPose.visible,
+        null, 0, false, false, undefined, lastPose.moving, lastPose.speed, false, dt,
       );
     },
     SetAnimation(state, dt) {
+      hasAnimTrack = true;
+      const moving = state.moving !== undefined ? !!state.moving : lastPose.moving;
+      const speed = Number.isFinite(state.speed) && state.speed > 0 ? state.speed : (moving ? lastPose.speed : 0);
       ApplyPose(
-        state.x ?? soldier.position.x,
-        state.y,
-        state.z ?? soldier.position.z,
-        state.yawDeg ?? (soldier.yaw / DEG),
+        state.x ?? lastPose.x ?? soldier.position.x,
+        state.y ?? lastPose.y,
+        state.z ?? lastPose.z ?? soldier.position.z,
+        state.yawDeg ?? lastPose.yawDeg ?? (soldier.yaw / DEG),
         state.stance || "stand",
         state.state || "alive",
-        state.visible !== false,
+        state.visible !== undefined ? state.visible !== false : lastPose.visible,
         state.clip || null,
         state.clipSeconds ?? state.clipT ?? 0,
+        !!state.clipHold,
+        !!state.talking,
         state.weapon,
-        !!state.moving,
-        state.speed || 0,
+        moving,
+        speed,
         !!state.aim,
         dt,
       );

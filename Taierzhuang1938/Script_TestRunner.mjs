@@ -1139,7 +1139,7 @@ export const domains = {
 };
 
 const changedDomainRules = [
-  { domain: "levelFlow", pattern: /LevelFlow|EncounterCodex|EncounterPlay|EncounterTank|EncounterArtillery|EncounterVariants|EncounterFarmland|BeishaheDem|BeishaheGeography|SceneInherit|VillageStealthPlay|FirstLevelEncounter|FirstLevelMerged|FirstLevelCampaign|FirstLevelOpeningTimeline|TimelineAsset|TimelineActions|TimelineBindings|TimelineDirector|FirstLevelBridgeDemolition|FirstLevelEndingNightMarch|FirstLevelOpeningCampaign|FirstLevelSquadSpline|ArchivedP012Split|SceneSurface/ },
+  { domain: "levelFlow", pattern: /LevelFlow|EncounterCodex|EncounterPlay|EncounterTank|EncounterArtillery|EncounterVariants|EncounterFarmland|BeishaheDem|BeishaheGeography|SceneInherit|VillageStealthPlay|FirstLevelEncounter|FirstLevelMerged|FirstLevelCampaign|FirstLevelOpeningTimeline|TimelineAsset|TimelineActions|TimelineBindings|TimelineDirector|FirstLevelDongguaDragIntro|FirstLevelBridgeDemolition|FirstLevelEndingNightMarch|FirstLevelOpeningCampaign|FirstLevelSquadSpline|ArchivedP012Split|SceneSurface/ },
   { domain: "advancedTools", pattern: /AssetStandards|AssetPipeline|AdvancedTools|DevToolsSplit|Tool_Studio|ToolStudio|ControlCenter|Script_PublishPrune|Script_PublishScope|Script_StampImportMaps|Script_BuildBrowserBundle/ },  {domain:'oldGengCharacter',pattern:/OldGeng/i},
   {domain:'yaowaCharacter',pattern:/Yaowa/i},
   {domain:'liuWencaiCharacter',pattern:/LiuWencai/i},

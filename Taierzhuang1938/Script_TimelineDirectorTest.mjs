@@ -19,7 +19,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   TIMELINE_V2_SCHEMA, ValidateTimelineAsset, NormalizeTimelineAsset, TimelineAssetDuration,
-  CollectTimelineDependencies, EvaluateTimelineAt, CollectFiredMarkers, CollectSkipActions,
+  CollectTimelineDependencies, EvaluateTimelineAt, EvaluateHandheldOffset, CollectFiredMarkers, CollectSkipActions,
   TimelineAssetOverview, CompileLegacyTimelineToV2, BuildVoiceLineMap,
 } from "./Script_TimelineAsset.mjs";
 import { TIMELINE_V2_CATALOG } from "./Script_TimelinePlan.mjs";
@@ -604,6 +604,94 @@ for (const entry of TIMELINE_V2_CATALOG) {
   Check(soilEntries.size === 1, "反向回跳进区间自动重建并 Seek 落土发射器");
   mgr.Dispose();
   Check(soilEntries.size === 0, "Dispose 彻底回收全部 FallingSoil 发射器无泄漏");
+}
+
+// ---------------------------------------------------------------------------
+// 9. First-Person Handheld Camera, blendInS, keepPointerLock & FirstLevelDongguaDragIntro
+{
+  const introPath = path.join(HERE, "Timeline", "FirstLevelDongguaDragIntro.timeline.json");
+  const rawIntro = JSON.parse(fs.readFileSync(introPath, "utf8"));
+  const normIntro = NormalizeTimelineAsset(rawIntro);
+  const valIntro = ValidateTimelineAsset(normIntro, { knownPrefabs: IsKnownBuiltinPrefab });
+  Check(valIntro.ok, `FirstLevelDongguaDragIntro 校验通过（${valIntro.errors.join("; ")}）`);
+  Check(normIntro.keepPointerLock === true, "FirstLevelDongguaDragIntro 开启 keepPointerLock 无缝不解锁指针");
+  Check(normIntro.blendInS > 0 && normIntro.blendInS <= 1.0, "FirstLevelDongguaDragIntro 配置平滑入镜 blendInS");
+
+  const hhA = EvaluateHandheldOffset({ sway: 0.9, rollDeg: 2.8, bobM: 0.025, breathHz: 1.3 }, 2.35);
+  const hhB = EvaluateHandheldOffset({ sway: 0.9, rollDeg: 2.8, bobM: 0.025, breathHz: 1.3 }, 2.35);
+  Check(JSON.stringify(hhA) === JSON.stringify(hhB), "EvaluateHandheldOffset 同一时刻严格确定");
+  Check(Math.abs(hhA.rollDeg) > 0 || Math.abs(hhA.yawDeg) > 0 || Math.abs(hhA.dy) > 0, "EvaluateHandheldOffset 产生非零第一人称呼吸/摇晃偏移");
+
+  const testAnchor = (a) => (a && Number.isFinite(a.x) && Number.isFinite(a.z)
+    ? { x: a.x, y: -1.78 + (a.h || 0), z: a.z }
+    : { x: 60.7, y: -1.78 + 1.05, z: 65.15 });
+  const evalA = EvaluateTimelineAt(normIntro, 2.2, { groundAt: () => -1.78, resolveAnchor: testAnchor });
+  const evalB = EvaluateTimelineAt(normIntro, 2.2, { groundAt: () => -1.78, resolveAnchor: testAnchor });
+  Check(JSON.stringify(evalA.camera) === JSON.stringify(evalB.camera), "FirstLevelDongguaDragIntro 任意时刻 Seek 相机输出完全确定");
+  Check(evalA.camera?.blastShake === true && Number.isFinite(evalA.camera?.rollDeg) && Number.isFinite(evalA.camera?.baseYawDeg),
+    "FirstLevelDongguaDragIntro 相机同时输出 blastShake、rollDeg 与干净 baseYawDeg/basePitchDeg");
+
+  let releasePointerCalled = 0;
+  let camCutCount = 0;
+  let completionInfo = null;
+  const mockCam = {
+    position: { x: 61.2, y: -0.7, z: 65.0, set(x, y, z) { this.x = x; this.y = y; this.z = z; } },
+    rotation: { order: "YXZ", x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; } },
+    fov: 68,
+    updateProjectionMatrix() {},
+    updateMatrixWorld() {},
+    getWorldPosition(out) { out.set(this.position.x, this.position.y, this.position.z); return out; },
+  };
+  const mockPlayer = {
+    shake: { pitch: 0.08, yaw: -0.05, roll: 0.06, rise: 0.02 },
+  };
+  const spawnedPuppets = new Map();
+  const mockPuppets = {
+    puppets: spawnedPuppets,
+    groundAt: () => -1.78,
+    Spawn: (unit) => { spawnedPuppets.set(unit.id, { ...unit, humans: [] }); },
+    Get: (id) => spawnedPuppets.get(id) || null,
+    Drive: (id, state) => { spawnedPuppets.set(id, { ...(spawnedPuppets.get(id) || { id }), ...state }); },
+    ReleaseDriveFor: (id) => { spawnedPuppets.delete(id); },
+    Update() {},
+  };
+  const mgr = new TimelineManager({
+    host: {
+      camera: mockCam,
+      player: mockPlayer,
+      post: { NotifyCameraCut() { camCutCount += 1; } },
+      ctx: { ReleasePointerLock() { releasePointerCalled += 1; } },
+      combat: { BlastFeedback() {} },
+      vfx: { Explosion() {}, SmokeSource() { return 1; }, RemoveSmokeSource() {} },
+    },
+    resolver: { puppets: mockPuppets, groundAt: () => -1.78, getCamera: () => mockCam },
+    groundAt: () => -1.78,
+  });
+
+  const dir = await mgr.Play(normIntro, {
+    blendFromCamera: { position: [61.2, -0.7, 65.0], yawDeg: 45, pitchDeg: -10, rollDeg: 0, fov: 68 },
+    onComplete: (info) => { completionInfo = info; },
+  });
+  Check(releasePointerCalled === 0, "keepPointerLock=true 的过场不释放指针锁");
+  Check(mgr.WantsPointerLock() === true, "TimelineManager.WantsPointerLock() 在 keepPointerLock 过场期间返回 true");
+  mgr.ApplyCamera(mockCam);
+  // At t=0 during blendInS, camera must stay at entryCamera position (61.2, -0.7, 65.0) with zero cut!
+  Check(Math.abs(mockCam.position.x - 61.2) < 0.05 && camCutCount === 0, "入镜混合起点紧贴实玩相机且不发 NotifyCameraCut");
+  mgr.Update(0.21); // half of blendInS=0.42
+  mgr.ApplyCamera(mockCam);
+  Check(mockCam.position.x < 61.1 && mockCam.position.x > 60.72, "blendInS 半程平滑插值到过场机位");
+  Check(Math.abs(mockCam.rotation.z) > 1e-3, "handheld + live player.shake 共同驱动相机滚转摇晃");
+
+  // Advance to natural finish (6.0s)
+  for (let i = 0; i < 65; i++) {
+    mgr.Update(0.1);
+    mgr.ApplyCamera(mockCam);
+  }
+  Check(completionInfo && completionInfo.finished === true && completionInfo.skipped === false, "FirstLevelDongguaDragIntro 自然播完触发 onComplete");
+  Check(Number.isFinite(completionInfo.finalCamera?.baseYawDeg) && Number.isFinite(completionInfo.finalCamera?.basePitchDeg),
+    "onComplete 回传未叠加晃动的干净 baseYawDeg / basePitchDeg 供实玩无缝衔接");
+  Check(!dir.active && mgr.WantsPointerLock() === false, "播完后释放过场并恢复常规指针锁状态");
+  mgr.Dispose();
 }
 
 console.log(`TimelineDirectorTest: ${checks} 条全过`);

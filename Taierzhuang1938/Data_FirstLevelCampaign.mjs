@@ -5,6 +5,7 @@ export const FIRST_LEVEL_P012_WHITEBOX_LEVEL_ID = "FirstLevelP012Whitebox";
 export const FIRST_LEVEL_CAMPAIGN_VARIANT_ID = "L1_BeishaheMerged";
 export const FIRST_LEVEL_OPENING_REVISION = "20261201a";
 export const FIRST_LEVEL_OPENING_TIMELINE_URL = `./Timeline/FirstLevelOpeningCampaign.timeline.json?v=${FIRST_LEVEL_OPENING_REVISION}`;
+export const FIRST_LEVEL_DONGGUA_DRAG_INTRO_TIMELINE_URL = "./Timeline/FirstLevelDongguaDragIntro.timeline.json";
 export const FIRST_LEVEL_BRIDGE_DEMO_TIMELINE_URL = "./Timeline/FirstLevelBridgeDemolition.timeline.json";
 export const FIRST_LEVEL_ENDING_TIMELINE_URL = "./Timeline/FirstLevelEndingNightMarch.timeline.json";
 export const FIRST_LEVEL_OPENING_SEQUENCES = Object.freeze([

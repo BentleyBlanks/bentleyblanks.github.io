@@ -53,6 +53,13 @@ export const TIMELINE_V2_CATALOG = Object.freeze([
     file: "Timeline/FirstLevelOpeningCampaign.timeline.json",
   }),
   Object.freeze({
+    id: "FirstLevelDongguaDragIntro",
+    title: "03a 拖冬瓜前·班长炮火中急令",
+    level: "FirstLevelMerged",
+    mode: "cinematic",
+    file: "Timeline/FirstLevelDongguaDragIntro.timeline.json",
+  }),
+  Object.freeze({
     id: "FirstLevelBridgeDemolition",
     title: "北沙河铁路桥爆破（13d 并发演出）",
     level: "FirstLevelMerged",

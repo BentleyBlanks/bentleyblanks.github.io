@@ -8,6 +8,15 @@ export const ENCOUNTER_PLAY = {
   // 编排里没写 heading 的木偶（老耿、妮儿等平民）按实际位移转向：慢于 minSpeedMps 保持原朝向，单帧跳变超过 teleportM 视为瞬移不转，转身角速度上限 turnRateRadS。
   puppetFacing:{minSpeedMps:0.3, teleportM:4, turnRateRadS:9},
   reachByBeat:{"09a":0.65,"09b":0.8},
+  beatTimelines:{
+    "03a":{
+      id:"FirstLevelDongguaDragIntro",
+      url:"./Timeline/FirstLevelDongguaDragIntro.timeline.json",
+      handoffPosition:[60.7,65.15],
+      handoffStance:"crouch",
+      blendIn:true,
+    },
+  },
   // Text-only Play directions. Keep the current order until its gameplay gate is
   // satisfied; these lines introduce no new story events or voice recordings.
   dialogue:{occlusionSlackM:0.12},
@@ -16,7 +25,7 @@ export const ENCOUNTER_PLAY = {
     "02g":{actor:"he",text:"顺儿！抄大刀劈死扑来的日军军官，再拿汉阳造打掉岔口那个丙！"},
     "02h":{actor:"luo",text:"莫追那几个龟儿子！快去冬瓜边上按 [F] 看他伤得咋样！"},
     "02i":{actor:"luo",text:"按 [F] 把冬瓜伤口勒住！何有田已经铺好单被了，勒完马上拖！"},
-    "03a":{actor:"he",text:"顺儿，长按 F 拖冬瓜去箱垛后头！东口追兵摸过来了，松手就能举枪！"},
+    "03a":{actor:"luo",text:"顺儿！长按 F 揪被角把冬瓜拖到箱垛后头！留神掷弹筒，松手就能举枪！"},
     "03b":{actor:"luo",text:"箱垛后头停！松开被角，回身打北侧门口来的鬼子！"},
     "03c":{actor:"he",text:"长按 F 把冬瓜拖到下一处拐角，我们掩护你！"},
     "03d":{actor:"he",text:"日你妈，脚边有雷！按 F 捡起来往拐角甩！",afterAction:"甩出去了！缩回掩体，等它炸！"},

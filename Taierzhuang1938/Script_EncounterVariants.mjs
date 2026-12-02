@@ -16,7 +16,7 @@ import {
   FLOW_TIMELINE, STAGE_TIMELINE, FLOW_DURATION, DEFAULT_ENCOUNTER_DOCUMENT, FLOW_FRONT_ARTILLERY_SCHEDULE,
   EvaluateFlow, FormatFlowTime, SharedFrontActors, SharedFrontOpeningActors, SharedFrontEffects,
 } from "./Scenes/FirstLevelEncounter/Script_LevelFlowModel.mjs";
-import { FLOW_FRONT_ARTILLERY } from "./Scenes/FirstLevelEncounter/Data_LevelFlowArtillery.mjs";
+import { FLOW_FRONT_ARTILLERY, FLOW_MORTAR_BARRAGES } from "./Scenes/FirstLevelEncounter/Data_LevelFlowArtillery.mjs";
 import {
   CompileArtillerySchedule, SampleArtilleryEffects, ApplyArtilleryEvasion,
 } from "./Scenes/FirstLevelEncounter/Script_LevelFlowArtillery.mjs";
@@ -118,6 +118,7 @@ function CompileMergedVariant(spec) {
     ...BASE_PLAY_CONFIG,
     scene: spec.scene,
     reachByBeat: FilterFrontRecord(BASE_PLAY_CONFIG.reachByBeat),
+    beatTimelines: FilterFrontRecord(BASE_PLAY_CONFIG.beatTimelines),
     environment: { ...BASE_PLAY_CONFIG.environment, duskBeat: "11c" },
     guidance: {
       ...FilterFrontRecord(BASE_PLAY_CONFIG.guidance),
@@ -251,6 +252,7 @@ function CompileMergedVariant(spec) {
     sourceInfo: MERGED_SOURCE,
     sourceExcerpts,
     artillery,
+    mortarBarrages: FLOW_MORTAR_BARRAGES,
     stealthPlan: null,
     surfaceAt: MergedSurfaceAt,
     evaluate: Evaluate,
@@ -282,6 +284,7 @@ function CompileOriginalVariant(spec) {
     sourceInfo: FLOW_SOURCE,
     sourceExcerpts: FLOW_SOURCE_EXCERPTS,
     artillery: FLOW_FRONT_ARTILLERY_SCHEDULE,
+    mortarBarrages: FLOW_MORTAR_BARRAGES,
     stealthPlan: FLOW_VILLAGE_STEALTH,
     surfaceAt: BeishaheSurfaceAt,
     evaluate: (time, doc = defaultDocument) => EvaluateFlow(time, doc),

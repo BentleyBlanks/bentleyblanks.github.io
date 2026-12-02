@@ -204,3 +204,81 @@ export const FLOW_FRONT_ARTILLERY = [
     playTrigger: { minBeatS: 7.0, nearM: 48, maxBehindZ: 18 },
   },
 ];
+
+// 第一关冬瓜拖行前后（02g 冲出防炮洞 → 03a–03h 拖冬瓜沿沟撤离 → 04a 抵干沟）：
+// 日军八九式 50mm 掷弹筒近 / 中 / 远三层连续密集弹幕（纯 JSON 数据，零函数）。
+// 与上方远距 75mm 校射炮击（FLOW_FRONT_ARTILLERY）解耦，走 feedbackOnly 真实弹道落点，
+// 保留发射闷响（launcherPop）、定向抛土（launcher / GroundImpact）与共享震屏/冲击波/耳压反馈，
+// 同时严守玩家/友军安全净距与防炮洞口禁落区，营造奥马哈登陆式压迫感而不随机秒杀拖人玩家。
+export const FLOW_MORTAR_BARRAGES = [
+  {
+    id: "MortarBarrage_DongguaDrag",
+    label: "冬瓜拖行前后日军掷弹筒密集压制弹幕",
+    caliber: "50mm",
+    beats: ["02g", "02h", "02i", "03a", "03b", "03c", "03d", "03e", "03f", "03g", "03h", "04a"],
+    originNorthOffsetZ: 76,
+    originLateralSpreadM: 22,
+    arcApexHeightM: 28,
+    flightS: [1.35, 1.95],
+    maxInFlight: 5,
+    minGlobalGapS: 0.42,
+    minPlayerClearanceM: 7.5,
+    minAllyClearanceM: 5.0,
+    rimMinHeightAbovePlayerM: 0.65,
+    excludeBoxes: [
+      { minX: 62.5, maxX: 69.5, minZ: 62.0, maxZ: 67.0 },
+    ],
+    beatDensity: {
+      "02g": 0.78,
+      "02h": 0.92,
+      "02i": 1.05,
+      "03a": 1.28,
+      "03b": 1.18,
+      "03c": 1.22,
+      "03d": 0.88,
+      "03e": 1.14,
+      "03f": 1.16,
+      "03g": 1.12,
+      "03h": 1.22,
+      "04a": 0.76,
+    },
+    bands: [
+      {
+        id: "near",
+        label: "近距沟沿掷弹筒",
+        intervalS: [2.2, 3.8],
+        initialDelayS: [0.45, 1.0],
+        distM: [8.5, 15.5],
+        radiusM: 5.2,
+        preferRim: true,
+        forwardBias: 0.78,
+        northBias: 0.68,
+        popVolume: 0.72,
+      },
+      {
+        id: "mid",
+        label: "中距侧翼掷弹筒",
+        intervalS: [1.7, 3.0],
+        initialDelayS: [0.3, 0.85],
+        distM: [17.0, 32.0],
+        radiusM: 5.8,
+        preferRim: false,
+        forwardBias: 0.66,
+        northBias: 0.62,
+        popVolume: 0.52,
+      },
+      {
+        id: "far",
+        label: "远距纵深掷弹筒",
+        intervalS: [1.45, 2.55],
+        initialDelayS: [0.2, 0.65],
+        distM: [35.0, 68.0],
+        radiusM: 6.8,
+        preferRim: false,
+        forwardBias: 0.52,
+        northBias: 0.58,
+        popVolume: 0.34,
+      },
+    ],
+  },
+];

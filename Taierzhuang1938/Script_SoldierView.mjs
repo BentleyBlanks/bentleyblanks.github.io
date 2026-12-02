@@ -48,6 +48,8 @@ export class SoldierView {
       firing:!!state.firing,
       fireSequence:Number.isFinite(state.fireSequence)?state.fireSequence:null,
       throwSeconds:s.actor.characterRig?.currentId==="GrenadeThrow"?s.actor.characterRig.currentAction?.time:null,
+      ...(state.clip ? { clip: state.clip, clipSeconds: state.clipTime ?? state.clipSeconds ?? 0, clipHold: !!state.clipHold } : {}),
+      ...(state.talking ? { talking: true } : {}),
     },dt);
   }
 

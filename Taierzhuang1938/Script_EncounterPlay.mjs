@@ -4,7 +4,7 @@ export { ResolveEncounterStageStart };
 import { MissionAreaGuard } from "./Script_MissionAreaGuard.mjs";
 import { MISSION_AREA_GUARD, ENCOUNTER_MISSION_AREA } from "./Data_Tuning_MissionArea.mjs";
 import { CompileEncounterVariant } from "./Script_EncounterVariants.mjs";
-import { FIRST_LEVEL_CAMPAIGN_VARIANT_ID, FIRST_LEVEL_BRIDGE_DEMO_TIMELINE_URL, FIRST_LEVEL_ENDING_TIMELINE_URL } from "./Data_FirstLevelCampaign.mjs";
+import { FIRST_LEVEL_CAMPAIGN_VARIANT_ID, FIRST_LEVEL_BRIDGE_DEMO_TIMELINE_URL, FIRST_LEVEL_DONGGUA_DRAG_INTRO_TIMELINE_URL, FIRST_LEVEL_ENDING_TIMELINE_URL } from "./Data_FirstLevelCampaign.mjs";
 import { FirstLevelOpeningTimeline } from "./Script_FirstLevelOpeningTimeline.mjs";
 import { TimelineManager } from "./Script_TimelineDirector.mjs";
 import { VillageStealthRules, VillageStealthAt, StageVillageCompanions } from "./Scenes/FirstLevelEncounter/Script_LevelFlowVillage.mjs";
@@ -147,6 +147,10 @@ export class EncounterPlay {
     this.officerDuel=null;
     this.endingPlaying=false;
     this.timelineSignals=new Map();
+    this.playedBeatTimelines=new Set();
+    this.pendingBeatTimeline=null;
+    this.pendingBeatTimelineSkip=false;
+    this.activeBeatTimelineId=null;
     this.combatStarted=!this.pendingOpening;
     this.plan=new EncounterPlayPlan(this.isCampaign?this.variant.defaultDocument:(payload?.document||this.variant.defaultDocument),startPlan.time,this.variant);
     this.stealth=this.variant.stealthPlan?new VillageStealthPlay(host,new VillageStealthRules(this.variant.timeline)):null;
@@ -226,16 +230,111 @@ export class EncounterPlay {
       Pause:on=>this.Pause(on),Suspend:()=>this.Suspend(),Stop:()=>this.RequestStop(),Dispose:()=>this.Dispose(),Ready:()=>this.readyPromise};
     this.readyPromise=this.Load().catch(error=>{this.error=String(error.stack||error);console.error(error);this.Send("error",{message:String(error.message||error)});});
   }
-  get openingActive(){return this._openingActive||!!this.timelines?.IsBlockingInput();}
+  get openingActive(){return this._openingActive||!!this.pendingBeatTimeline||!!this.timelines?.IsBlockingInput();}
   set openingActive(value){this._openingActive=!!value;}
   get openingWantsPointerLock(){
-    if(!this._openingActive||this.paused)return false;
+    if(this.paused)return false;
     if(this.view?.count===2&&this.view?.focused)return false;
-    return this.opening?.director?.doc?.mode==="interactive";
+    if(this._openingActive)return this.opening?.director?.doc?.mode==="interactive";
+    if(this.pendingBeatTimeline)return true;
+    return !!this.timelines?.WantsPointerLock?.();
   }
   OnOpeningLook(dx,dy){
     if(!this.openingWantsPointerLock)return false;
-    return !!this.opening?.Look?.(dx,dy);
+    if(this._openingActive)return !!this.opening?.Look?.(dx,dy);
+    return true;
+  }
+  CaptureLiveCameraPose() {
+    const cam=this.host.camera,player=this.host.player;
+    if(!cam)return null;
+    const euler=new THREE.Euler().setFromQuaternion(cam.quaternion,"YXZ");
+    const pos=cam.position;
+    return {
+      position:[pos.x,pos.y,pos.z],
+      yawDeg:Number.isFinite(euler.y)?euler.y*180/Math.PI:((player?.yaw||0)*180/Math.PI),
+      pitchDeg:Number.isFinite(euler.x)?euler.x*180/Math.PI:((player?.pitch||0)*180/Math.PI),
+      rollDeg:Number.isFinite(euler.z)?euler.z*180/Math.PI:0,
+      fov:cam.fov||68,
+    };
+  }
+  MaybeStartBeatTimeline(beatId,{blendFromLive=false}={}) {
+    if(this.disposed||!this.active||!this.ready||this._openingActive||this.pendingOpening||this.endingPlaying)return false;
+    const spec=this.plan?.config?.beatTimelines?.[beatId];
+    if(!spec||!spec.id||!spec.url)return false;
+    if(this.playedBeatTimelines.has(beatId)||this.pendingBeatTimeline===spec.id||this.timelines?.Get(spec.id)?.active)return false;
+    this.playedBeatTimelines.add(beatId);
+    this.pendingBeatTimeline=spec.id;
+    this.pendingBeatTimelineSkip=false;
+    this.activeBeatTimelineId=spec.id;
+    this.winterDrag?.Release?.();
+    this.speech?.Clear?.();
+    if(this.dragWorldTagEl)this.dragWorldTagEl.hidden=true;
+    if(this.isCampaign&&this.host.ctx.hudRoot)this.host.ctx.hudRoot.style.display="none";
+    if(this.host.viewmodel)this.host.viewmodel.root.visible=false;
+    this.host.post?.NotifyCameraCut?.();
+    const blendFromCamera=blendFromLive&&spec.blendIn!==false?this.CaptureLiveCameraPose():null;
+    const token=this.token;
+    this.timelines.Play(spec.url,{
+      key:spec.id,
+      blendFromCamera,
+      onComplete:(info)=>this.OnBeatTimelineComplete(spec,info,token),
+    }).then(director=>{
+      const wantSkip=this.pendingBeatTimelineSkip;
+      if(this.pendingBeatTimeline===spec.id)this.pendingBeatTimeline=null;
+      this.pendingBeatTimelineSkip=false;
+      if(this.disposed||!this.active||this.token!==token||wantSkip){
+        if(director?.active)director.Skip();
+        else director?.Stop?.();
+        return;
+      }
+      this.Send("state",{state:this.State()});
+    }).catch(error=>{
+      console.warn(`[EncounterPlay] Beat timeline ${spec.id} unavailable; continuing gameplay:`,error);
+      if(this.pendingBeatTimeline===spec.id)this.pendingBeatTimeline=null;
+      this.pendingBeatTimelineSkip=false;
+      if(this.activeBeatTimelineId===spec.id)this.activeBeatTimelineId=null;
+      this.OnBeatTimelineComplete(spec,{id:spec.id,skipped:true,finished:false,finalCamera:null},token);
+    });
+    return true;
+  }
+  OnBeatTimelineComplete(spec,info,token) {
+    if(this.disposed||!this.active||(token!==undefined&&this.token!==token))return;
+    if(this.pendingBeatTimeline===spec.id)this.pendingBeatTimeline=null;
+    this.pendingBeatTimelineSkip=false;
+    if(this.activeBeatTimelineId===spec.id)this.activeBeatTimelineId=null;
+    const cam=!info?.skipped&&info?.finalCamera?info.finalCamera:null;
+    if(cam){
+      const player=this.host.player;
+      const yawDeg=Number.isFinite(cam.baseYawDeg)?cam.baseYawDeg:cam.yawDeg;
+      const pitchDeg=Number.isFinite(cam.basePitchDeg)?cam.basePitchDeg:cam.pitchDeg;
+      if(Array.isArray(spec.handoffPosition)&&spec.handoffPosition.length>=2){
+        const hx=spec.handoffPosition[0],hz=spec.handoffPosition[1];
+        const hy=this.groundAt(hx,hz);
+        player.position.set(hx,hy,hz);
+        player.body?.Teleport?.(hx,hy,hz);
+        player.velocity?.set?.(0,0,0);
+      }
+      if(Number.isFinite(yawDeg))player.yaw=yawDeg*Math.PI/180;
+      if(Number.isFinite(pitchDeg))player.pitch=Math.max(-1.45,Math.min(1.45,pitchDeg*Math.PI/180));
+      player.aimYaw=0;player.aimPitch=0;
+      if(spec.handoffStance){
+        player.SetStance?.(spec.handoffStance);
+        if(player.stanceBlend){
+          player.stanceBlend.crouch=spec.handoffStance==="crouch"?1:0;
+          player.stanceBlend.prone=spec.handoffStance==="prone"?1:0;
+        }
+      }
+    }
+    if(this.isCampaign&&this.host.ctx.hudRoot&&!this.host.state.menu&&!this.timelines?.HidesHud?.()){
+      this.host.ctx.hudRoot.style.display="";
+    }
+    if(this.host.viewmodel&&!this._openingActive&&this.combatStarted&&!this.timelines?.HidesViewmodel?.()&&!this.winterDrag?.dragging){
+      this.host.viewmodel.root.visible=true;
+    }
+    this.hudKey=null;
+    this.RenderHud();
+    if(this.host.state.running&&!this.host.state.menu&&!this.paused)this.host.ctx.RequestPointerLock?.();
+    this.Send("state",{state:this.State()});
   }
   SyncTimelineScenarioSignals() {
     const active=new Set(this.sceneSignals||[]);
@@ -647,7 +746,8 @@ export class EncounterPlay {
     const openingLoad=this.opening&&this.pendingOpening
       ?this.opening.Load().catch(error=>{console.warn("[EncounterPlay] Opening timeline unavailable, falling back to 02g",error);this.pendingOpening=false;this.combatStarted=true;})
       :null;
-    const timelinePreload=this.timelines.PreloadDependencies([FIRST_LEVEL_BRIDGE_DEMO_TIMELINE_URL,FIRST_LEVEL_ENDING_TIMELINE_URL]);
+    const beatTimelineUrls=Object.values(this.plan.config.beatTimelines||{}).map(b=>b?.url).filter(Boolean);
+    const timelinePreload=this.timelines.PreloadDependencies([...new Set([FIRST_LEVEL_BRIDGE_DEMO_TIMELINE_URL,FIRST_LEVEL_DONGGUA_DRAG_INTRO_TIMELINE_URL,FIRST_LEVEL_ENDING_TIMELINE_URL,...beatTimelineUrls])]);
     await Promise.all([this.puppets.xbot.Load({preloadClips:combatClipFiles}),PreloadDeathLibrary(),sfxWarm,openingLoad,timelinePreload,this.puppets.LoadTankette(),this.puppets.LoadBlanket(),this.puppets.LoadStretcher()]);
     if(this.disposed)return;
     if(!this.puppets.xbot.ready)throw new Error("Character library could not load");
@@ -725,6 +825,10 @@ export class EncounterPlay {
       this.openingStateSentAt=0;
       this.opening.Start(this.openingStartSegment||"01-1");
       this.Send("state",{state:this.State()});
+      return;
+    }
+    if(this.combatStarted&&this.MaybeStartBeatTimeline(this.plan.beat.id,{blendFromLive:false})){
+      this.Send("state",{state:this.State()});
     }
   }
   OnOpeningComplete(info=null) {
@@ -801,6 +905,10 @@ export class EncounterPlay {
     this.openingStartSegment=payload.openingSegment||"01-1";
     this.openingStateSentAt=0;
     this.openingActive=false;
+    this.playedBeatTimelines.clear();
+    this.pendingBeatTimeline=null;
+    this.pendingBeatTimelineSkip=false;
+    this.activeBeatTimelineId=null;
     this.combatStarted=!this.pendingOpening;
     this.completedHandled=false;
     this.plan=new EncounterPlayPlan(this.isCampaign?this.variant.defaultDocument:payload.document,payload.time,this.variant);
@@ -818,6 +926,7 @@ export class EncounterPlay {
     this.starting=false;this.host.ctx.menu?.Close();this.host.state.menu=false;this.host.state.running=true;
     this.host.audio.SetPaused(false);this.host.audio.ctx?.resume().catch(()=>{});
     if(this.pendingOpening)this.OnStartRun();
+    else if(!payload.skipBeatIntro)this.MaybeStartBeatTimeline(this.plan.beat.id,{blendFromLive:false});
     this.host.ctx.RenderScene(0);this.Send("state",{state:this.State()});return true;
   }
   async JumpToStage(stageOrBeat) {
@@ -849,6 +958,10 @@ export class EncounterPlay {
     this.opening?.Stop();
     this.timelines?.Stop();
     this.timelineSignals.clear();
+    this.playedBeatTimelines.clear();
+    this.pendingBeatTimeline=null;
+    this.pendingBeatTimelineSkip=false;
+    this.activeBeatTimelineId=null;
     this.endingPlaying=false;
     this.tanks?.Reset();
     this.artillery?.Reset();
@@ -1562,7 +1675,7 @@ export class EncounterPlay {
       return;
     }
     this.timelines?.Update(dt);
-    if(this.timelines?.IsBlockingInput())return;
+    if(this.timelines?.IsBlockingInput()||this.pendingBeatTimeline)return;
     if(!this.combatStarted)return;
     if(this.failed){this.RenderHud();return;}
     const {player,state}=this.host,cfg=this.plan.config;
@@ -1683,9 +1796,22 @@ export class EncounterPlay {
     if(this.orderClock<=0){for(const entry of this.entries.values())this.Order(entry,frame);this.orderClock=cfg.orderEveryS;}
     this.UpdateOfficerDuel(dt);
     const tankOverrides=this.tanks.Update(frame,dt,this.entries);
-    this.artillery?.Update(dt,frame,{playerPos:player.position,stealthActive:!!(stealth.active||frame.stealth?.active)});
+    const liveAllies=[];
+    for(const entry of this.entries.values()){
+      if(entry.actor?.side==="friend"&&entry.soldier?.alive&&entry.soldier.position)liveAllies.push(entry.soldier.position);
+    }
+    this.artillery?.Update(dt,frame,{playerPos:player.position,playerYaw:player.yaw,allies:liveAllies,stealthActive:!!(stealth.active||frame.stealth?.active)});
     const frameCarriers=frame.actors.filter(a=>a.id==="carrier1"||a.id==="carrier2");
     const frameWinter=frame.actors.find(a=>a.id==="winter")||null;
+    if(previousBeat!==frame.beat.id&&frame.beat?.winter==="drag"&&!this.winterDrag.initialized){
+      this.winterDrag.Step(0,{
+        beat:frame.beat,gate:this.plan.gate,winterActor:frameWinter,hasCarriers:frameCarriers.length>0,
+        playerPos:[player.position.x,player.position.z],goal:this.plan.Area()?.center||null,canStand:canDragStand,
+      });
+      if(this.winterDrag.blanketVisible){
+        this.lastDragDropPos=[this.winterDrag.position[0],this.winterDrag.position[1]];
+      }
+    }
     const onStretcher=frameCarriers.length>0&&!!frameWinter&&!frameWinter.parentId&&!this.winterDrag.blanketVisible;
     let stretcherUnit=null;
     if(onStretcher){
@@ -1806,6 +1932,11 @@ export class EncounterPlay {
     if(cue!==this.music){this.music=cue;this.host.audio.Music(cue,{fadeOut:1.6,levelScale:0.7});}
     const ambience=this.failed||this.plan.completed?null:(cfg.ambience?.[this.plan.beat.stage]??null);
     if(ambience!==this.ambience){this.ambience=ambience;this.SyncAmbience(ambience,ambience?2.5:6);}
+    if(!this.preparingPuppets&&previousBeat!==frame.beat.id&&this.MaybeStartBeatTimeline(frame.beat.id,{blendFromLive:true})){
+      this.lastBeat=this.plan.beat.id;
+      this.Send("state",{state:this.State()});
+      return;
+    }
     this.RenderHud(frame);
     if(this.plan.elapsed-this.lastStateSent>0.2||this.lastBeat!==this.plan.beat.id){
       this.lastStateSent=this.plan.elapsed;this.lastBeat=this.plan.beat.id;this.Send("state",{state:this.State()});
@@ -1868,6 +1999,22 @@ export class EncounterPlay {
       if(detail.code==="Escape")return undefined;
       if(this.opening?.OnKey?.(detail))return true;
       if(detail.code==="Space"&&detail.down&&!detail.repeat){if(this.opening?.AllowSkip?.())this.SkipOpening();return true;}
+      return true;
+    }
+    if(this.pendingBeatTimeline){
+      if(detail.code==="Escape")return undefined;
+      if(detail.code==="Space"&&detail.down&&!detail.repeat){
+        const skippedId=this.pendingBeatTimeline;
+        this.pendingBeatTimelineSkip=true;
+        this.pendingBeatTimeline=null;
+        if(this.activeBeatTimelineId===skippedId)this.activeBeatTimelineId=null;
+        if(this.isCampaign&&this.host.ctx.hudRoot&&!this.host.state.menu)this.host.ctx.hudRoot.style.display="";
+        if(this.host.viewmodel&&!this._openingActive&&this.combatStarted&&!this.winterDrag?.dragging)this.host.viewmodel.root.visible=true;
+        this.hudKey=null;
+        this.RenderHud();
+        this.Send("state",{state:this.State()});
+        return true;
+      }
       return true;
     }
     const tlHandled=this.timelines?.OnKey(detail);
@@ -1977,7 +2124,8 @@ export class EncounterPlay {
     return rows;
   }
   Stages(){
-    const currentStageId=this.openingActive||this.pendingOpening?this.variant.stages[0]?.id:this.plan.beat.stage;
+    const openingCampaign=this._openingActive||this.pendingOpening;
+    const currentStageId=openingCampaign?this.variant.stages[0]?.id:this.plan.beat.stage;
     return this.variant.stages.map((stage,index)=>({
       number:index+1,id:stage.id,title:stage.title,
       entryBeat:(index===0?EncounterFirstPlayable(this.variant):stage.beats.find(b=>EncounterCanPlay(b.start,this.variant))||stage.beats[0])?.id||null,
@@ -1985,18 +2133,21 @@ export class EncounterPlay {
     }));
   }
   MissionState(){
-    const stageId=this.openingActive||this.pendingOpening?this.variant.stages[0]?.id:this.plan.beat.stage;
+    const openingCampaign=this._openingActive||this.pendingOpening;
+    const stageId=openingCampaign?this.variant.stages[0]?.id:this.plan.beat.stage;
     const stageIndex=Math.max(0,this.variant.stages.findIndex(s=>s.id===stageId));
     const stageObj=this.variant.stages[stageIndex]||this.variant.stages[0];
     return {
       mode:this.mode,variant:this.variant.id,scene:this.plan.config.scene,
       stage:stageObj?.id||stageId,stageNumber:stageIndex+1,stageTitle:stageObj?.title||"",
-      beat:this.openingActive||this.pendingOpening?(this.opening?.State().keyframe||"01-1"):this.plan.beat.id,
+      beat:openingCampaign?(this.opening?.State().keyframe||"01-1"):this.plan.beat.id,
       opening:this.openingActive,pendingOpening:this.pendingOpening,openingState:this.opening?.State()||null,
+      beatTimeline:this.activeBeatTimelineId||this.pendingBeatTimeline||null,
       timelines:this.timelines?.State()||null,
-      time:this.openingActive?(this.opening?.State().t||0):this.plan.time,
+      time:this._openingActive?(this.opening?.State().t||0):this.plan.time,
       elapsed:this.plan.elapsed,waiting:this.plan.waiting,completed:this.plan.completed,failed:this.failed,
       objective:this.ObjectiveText(),alive:this.AliveIds().size,actors:this.Actors(),tanks:this.tanks?.State()||[],artillery:this.artillery?.State()||[],
+      artilleryBarrage:this.artillery?.BarrageStats?.()||null,
       dead:[...this.plan.dead],triggers:[...this.plan.triggers.keys()],signals:this.sceneSignals||[],
       missionArea:this.areaGuard?.State()??null,
       drag:this.winterDrag?.State()??null,
@@ -2006,20 +2157,20 @@ export class EncounterPlay {
   }
   State(){
     const openingState=this.opening?.State()||null;
-    const hints=this.openingActive
+    const hints=this._openingActive
       ?{
         title:"过场预览 · "+(openingState?.keyframe||this.openingStartSegment||"01-1"),
         task:openingState?.title||"第一关开场与审问过场",
         hint:openingState?.waitingGate?.promptText||(this.opening?.AllowSkip?.()?"空格跳过进入 02g · 鼠标环顾四周":"鼠标环顾四周"),
       }
       :(this.hudInfo||{});
-    const dialogue=this.openingActive
+    const dialogue=this._openingActive
       ?{
         lines:(openingState?.activeDialogue||[]).map(line=>({id:line.id,actorId:line.actorId,name:line.name,text:line.text,order:false})),
         bubbles:[],
       }
       :this.speech.State();
-    return {...this.plan.State(),mode:this.mode,hostId:this.hostId,active:this.active,paused:this.paused,starting:this.starting,initialized:this.initialized,ready:this.ready&&!this.starting,opening:this.openingActive,pendingOpening:this.pendingOpening,openingState,timelines:this.timelines?.State()||null,hints,dialogue,error:this.error||null,missingCharacters:[...(this.missingCharacters||[])],failed:this.failed,stealth:this.stealth?this.stealth.state:(this.plan.Frame().stealth||null),missionArea:this.areaGuard?.State()??null,drag:this.winterDrag?.State()??null,blanket:this.puppets?.Probe?.("winterBlanket")?.blanketCloth??null,stretcher:this.stretcherHandoff?{active:true,liftY:+this.stretcherLiftY.toFixed(3),elapsed:+this.stretcherHandoff.elapsed.toFixed(2),model:this.puppets?.Probe?.("winterStretcher")?.model??null}:null,layout:this.view.count,view:this.view.State(),music:this.music,alive:this.AliveIds().size,actors:this.Actors(),tanks:this.tanks?.State()||[],artillery:this.artillery?.State()||[],signals:this.sceneSignals||[]};
+    return {...this.plan.State(),mode:this.mode,hostId:this.hostId,active:this.active,paused:this.paused,starting:this.starting,initialized:this.initialized,ready:this.ready&&!this.starting,opening:this.openingActive,pendingOpening:this.pendingOpening,openingState,beatTimeline:this.activeBeatTimelineId||this.pendingBeatTimeline||null,timelines:this.timelines?.State()||null,hints,dialogue,error:this.error||null,missingCharacters:[...(this.missingCharacters||[])],failed:this.failed,stealth:this.stealth?this.stealth.state:(this.plan.Frame().stealth||null),missionArea:this.areaGuard?.State()??null,drag:this.winterDrag?.State()??null,blanket:this.puppets?.Probe?.("winterBlanket")?.blanketCloth??null,stretcher:this.stretcherHandoff?{active:true,liftY:+this.stretcherLiftY.toFixed(3),elapsed:+this.stretcherHandoff.elapsed.toFixed(2),model:this.puppets?.Probe?.("winterStretcher")?.model??null}:null,layout:this.view.count,view:this.view.State(),music:this.music,alive:this.AliveIds().size,actors:this.Actors(),tanks:this.tanks?.State()||[],artillery:this.artillery?.State()||[],artilleryBarrage:this.artillery?.BarrageStats?.()||null,signals:this.sceneSignals||[]};
   }
   CapturesInput() {
     return !this.active || this.paused || this.starting || !this.ready || this.openingActive || !this.combatStarted || this.failed || !!this.stealth?.CapturesInput()
@@ -2080,7 +2231,9 @@ export class EncounterPlay {
     this.ClearOfficerDuel();
     if(this._openingActive){this.opening.Stop();this._openingActive=false;this.pendingOpening=false;}
     this.timelines?.Stop();this.timelineSignals.clear();this.endingPlaying=false;
+    this.pendingBeatTimeline=null;this.pendingBeatTimelineSkip=false;this.activeBeatTimelineId=null;
     const plan=new EncounterPlayPlan(this.plan.document,this.checkpointTime??this.plan.beat.start,this.variant);
+    this.playedBeatTimelines=new Set([plan.beat.id]);
     const {player,state,combat,battlefield,vfx,ctx}=this.host;
     this.host.audio.ResetSession();
     ctx.gore?.ReleaseAll();ctx.meleeCombat?.Reset();

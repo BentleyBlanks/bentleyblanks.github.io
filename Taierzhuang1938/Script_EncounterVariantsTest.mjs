@@ -1084,6 +1084,77 @@ for (const spec of ENCOUNTER_VARIANTS) {
   assert.equal(threats[0].kind, "ArtilleryShell");
   assert.equal(threats[0].returnable, false);
   combat.Dispose();
+
+  // 冬瓜拖行前后（02g–04a）近/中/远三层 50mm 掷弹筒密集弹幕：
+  // 1) 原版与合并版共享，且含 beatTimelines["03a"]；
+  // 2) 在 02i / 03a 均密集发射近/中/远三档 Launcher50（feedbackOnly, damage=0, launcherPop）；
+  // 3) 严守玩家/友军安全净距与防炮洞口禁落区，近距弹优先落沟沿高处；
+  // 4) 08a 与潜行态保持静默，Reset 后彻底归零。
+  assert.ok(Array.isArray(original.mortarBarrages) && original.mortarBarrages.length >= 1, "原版变体挂载掷弹筒密集弹幕表");
+  assert.ok(Array.isArray(merged.mortarBarrages) && merged.mortarBarrages.length >= 1, "合并版变体挂载掷弹筒密集弹幕表");
+  assert.equal(original.playConfig.beatTimelines?.["03a"]?.id, "FirstLevelDongguaDragIntro", "原版 03a 配置班长过场时间线");
+  assert.equal(merged.playConfig.beatTimelines?.["03a"]?.id, "FirstLevelDongguaDragIntro", "合并版 03a 配置班长过场时间线");
+
+  const bShells = [], bAudio = [];
+  const trenchGround = (x, z) => (Math.abs(z - 64.8) < 2.2 && x >= 22 && x <= 68 ? -1.78 : 0.0);
+  const bHost = {
+    battlefield: { GroundHeight: trenchGround, Raycast: () => null },
+    combat: {
+      PredictShellImpact: (_from, target) => target.clone(),
+      FireShell: (from, target, opts) => { bShells.push({ from, target, opts }); return {}; },
+    },
+    vfx: { IncomingMarker: () => {} },
+    audio: { Play: (cue, opts) => { bAudio.push({ cue, opts }); } },
+  };
+  const bRt = new EncounterArtilleryRuntime(bHost, merged, { groundAt: trenchGround });
+  const playerAt02i = { x: 61.0, y: -1.78, z: 64.8 };
+  const alliesAt02i = [{ x: 59.2, z: 64.75 }, { x: 57.9, z: 64.25 }];
+
+  // 02i（拖行前）：持续推进 12s 应打出多发近/中/远掷弹筒
+  const frame02i = merged.evaluate(merged.BeatById("02i").start + 1);
+  for (let i = 0; i < 60; i++) {
+    bRt.Update(0.2, frame02i, { playerPos: playerAt02i, playerYaw: Math.PI / 2, allies: alliesAt02i, stealthActive: false });
+  }
+  const stats02i = bRt.BarrageStats();
+  assert.ok(stats02i.total >= 6, `02i 拖行前应有密集掷弹筒发射（实测 ${stats02i.total}）`);
+  assert.ok(stats02i.byBand.near >= 1 && stats02i.byBand.mid >= 1 && stats02i.byBand.far >= 1,
+    `02i 须覆盖近/中/远三层（${JSON.stringify(stats02i.byBand)}）`);
+
+  // 03a（拖行中）：推进 12s 继续高频输出，且全部满足安全净距、防炮洞禁区与 Launcher50 契约
+  const playerAt03a = { x: 54.0, y: -1.78, z: 65.1 };
+  const alliesAt03a = [{ x: 52.0, z: 65.0 }, { x: 56.5, z: 64.8 }];
+  const frame03a = merged.evaluate(merged.BeatById("03a").start + 1);
+  for (let i = 0; i < 60; i++) {
+    bRt.Update(0.2, frame03a, { playerPos: playerAt03a, playerYaw: Math.PI / 2, allies: alliesAt03a, stealthActive: false });
+  }
+  const stats03a = bRt.BarrageStats();
+  assert.ok(stats03a.total > stats02i.total + 6, `03a 拖行期间弹幕应继续密集（累计 ${stats03a.total}）`);
+  const barrageShells = bShells.filter((s) => s.opts.kind === "Launcher50" && s.opts.feedbackOnly === true);
+  assert.equal(barrageShells.length, stats03a.total, "全部弹幕炮弹均为 feedbackOnly Launcher50");
+  assert.ok(bAudio.filter((a) => a.cue === "launcherPop").length === stats03a.total, "每发掷弹筒伴随 launcherPop 发射闷响");
+  let nearHighRimHits = 0;
+  for (const s of barrageShells) {
+    assert.equal(s.opts.damage, 0, "密集弹幕零随机秒伤");
+    assert.equal(s.opts.warn, false, "密集弹幕不刷满屏手雷/迫近警告图标");
+    const insideDugout = s.target.x >= 62.5 && s.target.x <= 69.5 && s.target.z >= 62.0 && s.target.z <= 67.0;
+    assert.ok(!insideDugout, `掷弹筒落点不得砸进防炮洞禁落区 (${s.target.x.toFixed(1)}, ${s.target.z.toFixed(1)})`);
+    if (s.target.y >= -0.5) nearHighRimHits += 1;
+  }
+  assert.ok(nearHighRimHits > 0, "近距掷弹筒优先命中战壕外沿高坡而非沟底");
+
+  // 08a（不在弹幕节拍表内）与潜行态均不发射弹幕
+  const totalBefore08a = bRt.BarrageStats().total;
+  for (let i = 0; i < 20; i++) {
+    bRt.Update(0.5, frame08a, { playerPos: { x: 105, y: 0, z: 412 }, stealthActive: false });
+  }
+  assert.equal(bRt.BarrageStats().total, totalBefore08a, "08a 不在冬瓜拖行弹幕表内，不误发弹幕");
+  for (let i = 0; i < 20; i++) {
+    bRt.Update(0.5, frame03a, { playerPos: playerAt03a, stealthActive: true });
+  }
+  assert.equal(bRt.BarrageStats().total, totalBefore08a, "潜行态禁止发射掷弹筒弹幕");
+
+  bRt.Reset();
+  assert.equal(bRt.BarrageStats().total, 0, "Reset 后弹幕统计与计时彻底清零");
 }
 
 console.log("[EncounterVariantsTest] PASS: registry, 01-07 shared parity, z<355 scene inheritance, overrides, isolated storage, 08-13 playable gates, enemy occlusion, artillery bombardment & full zero-clip/zero-LOS/fire-line audit");
