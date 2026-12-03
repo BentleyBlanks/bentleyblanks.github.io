@@ -49,23 +49,28 @@ try {
   await page.waitForFunction(() => window.__preview?.action && document.querySelector("#who")?.value === "nier", null, { timeout: 180000 });
   const info = await page.evaluate(async () => {
     const P = window.__preview, THREE = await import("three");
-    const mesh = P.character.getObjectByProperty("isSkinnedMesh", true);
+    const parts = P.character.getObjectsByProperty("isSkinnedMesh", true);
+    const body = parts.find(part => part.material.name === "M_Nier");
+    const mesh = parts.find(part => part.material.name === "M_NierTripoHead");
+    if (!body || !mesh) throw new Error("Nier's body and head must both load");
     const head = mesh.skeleton.getBoneByName("Head");
     P.character.updateMatrixWorld(true);
     const face = [], vertex = new THREE.Vector3(), bounds = new THREE.Box3();
-    for (let index = 0; index < mesh.geometry.attributes.position.count; index++) {
-      vertex.fromBufferAttribute(mesh.geometry.attributes.position, index).applyMatrix4(mesh.matrixWorld);
+    for (const part of parts) for (let index = 0; index < part.geometry.attributes.position.count; index++) {
+      vertex.fromBufferAttribute(part.geometry.attributes.position, index).applyMatrix4(part.matrixWorld);
       bounds.expandByPoint(vertex);
-      if (vertex.y > 1.11 || (vertex.y > 1.08 && vertex.z > .06 && Math.abs(vertex.x) < .06)) face.push(index);
+      if (part === mesh && vertex.y > 1.11) face.push(index);
     }
-    window.__nierReview = { mesh, head, face, THREE };
+    window.__nierReview = { mesh, head, face, parts, THREE };
     document.querySelector("#edRoot").style.display = "none";
     document.querySelector("#follow").checked = false;
-    return { material: mesh.material.name, bones: mesh.skeleton.bones.length, faceVertices: face.length,
-      physicalMaterial: mesh.material.isMeshPhysicalMaterial, specularIntensity: mesh.material.specularIntensity,
-      roughness: mesh.material.roughness, metalness: mesh.material.metalness,
-      roughnessMap: !!mesh.material.roughnessMap, normalMap: !!mesh.material.normalMap,
-      facialSpecularMap: mesh.material.specularIntensityMap?.source === mesh.material.roughnessMap?.source,
+    return { material: body.material.name, bones: mesh.skeleton.bones.length, faceVertices: face.length,
+      physicalMaterial: body.material.isMeshPhysicalMaterial, specularIntensity: body.material.specularIntensity,
+      roughness: body.material.roughness, metalness: body.material.metalness,
+      roughnessMap: !!body.material.roughnessMap, normalMap: !!body.material.normalMap,
+      bodySpecularMap: body.material.specularIntensityMap?.source === body.material.roughnessMap?.source,
+      headMaps: !!(mesh.material.map && mesh.material.roughnessMap && mesh.material.normalMap),
+      sharedRig: head === body.skeleton.getBoneByName("Head"),
       restHeightM: bounds.max.y - bounds.min.y, bounds: { min: bounds.min.toArray(), max: bounds.max.toArray() } };
   });
   assert.match(info.material, /Nier/);
@@ -75,12 +80,13 @@ try {
   assert.equal(info.roughness, 1);
   assert.equal(info.metalness, 0);
   assert.ok(info.roughnessMap && info.normalMap, "V4 roughness and micro-normal maps are loaded");
-  assert.ok(info.facialSpecularMap, "Nier uses the roughness atlas alpha for local eye and lip highlights");
+  assert.ok(info.bodySpecularMap, "Nier's original body specular map is preserved");
+  assert.ok(info.headMaps && info.sharedRig, "the Tripo head uses its own maps and the original skeleton");
   assert.ok(info.faceVertices > 3000);
   assert.ok(Math.abs(info.restHeightM - XBOT_CHARACTERS.nier.heightM) < .0002);
   for (const file of clips) {
     const result = await page.evaluate(async file => {
-      const P = window.__preview, { mesh, head, face, THREE } = window.__nierReview;
+      const P = window.__preview, { mesh, head, face, parts, THREE } = window.__nierReview;
       await P.SelectFile(file);
       const action = P.action, mixer = action.getMixer(), duration = action.getClip().duration;
       const Pose = time => { action.paused = false; mixer.setTime(time); action.paused = true; P.Place(); mesh.skeleton.update(); };
@@ -93,8 +99,8 @@ try {
         Pose(Math.min(duration - .00001, duration * frame / 32));
         for (const [index, rest] of samples) maxFaceErrorM = Math.max(maxFaceErrorM, Point(index).distanceTo(rest.clone().applyMatrix4(head.matrixWorld)));
         const hips = P.character.getObjectByName("Hips").getWorldPosition(new THREE.Vector3());
-        for (let index = 0; index < mesh.geometry.attributes.position.count; index += frame % 16 === 0 ? 1 : 32) {
-          const point = Point(index);
+        for (const part of parts) for (let index = 0; index < part.geometry.attributes.position.count; index += frame % 16 === 0 ? 1 : 32) {
+          const point = part.getVertexPosition(index, new THREE.Vector3()).applyMatrix4(part.matrixWorld);
           if (![point.x, point.y, point.z].every(Number.isFinite)) throw Error(`${file}: nonfinite skin`);
           maxRadiusM = Math.max(maxRadiusM, point.distanceTo(hips));
           minY = Math.min(minY, point.y);

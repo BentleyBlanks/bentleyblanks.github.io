@@ -1,6 +1,23 @@
 # 妮儿游戏模型
 
-## 2026-12-02 风尘与战损对标
+## 2026-12-03 原身体与 Tripo 换头
+
+新头采用用户提供的 `tripo_convert_0f570e0f-6012-4087-93c2-4a48dd13220b.glb`。身体取自换头前线上 `Model_Nier_Publish369a577d77b2ef4ca751c1be.glb` 对应的 Git 源模型，提交 `5a3658740`。身体顶点、法线、UV、三角面、蒙皮和原三张图完整保留。衣身、补丁裤、鞋、手和领口沿用该版，1.288729 米身高及 65 骨绑定沿用原角色。
+
+头部单独使用 Tripo 原有拓扑、UV 和材质文件，通过整体缩放和平移定位。只在 1.102 米以下适配颈根与原领口，再把新头蒙皮到原 Head／Neck 骨。GLB 中两个图元共用原骨架，分开使用两套贴图。发布版将头部颜色、法线编码为 4096² BC7 KTX2，金属度和粗糙度图为 2048²。毛发用新头皮重新贴合，贴地专用动作沿用原身体重新核验。源文件和保留数据的哈希见 [Data_Nier.json](../Model/Character/Data_Nier.json)。
+
+Blender 源工程在 `C:/Users/Bentl/OneDrive/AI/Models/Blender/Taierzhuang1938/Nier/TripoHeadOriginalBody_20261203/Scene_NierTripoHead.blend`，材质打包在工程内。同机位对照、压缩模型及验收记录位于同目录的 `QA/`。
+
+~~~powershell
+$source = 'C:/Users/Bentl/OneDrive/AI/Models/Blender/Taierzhuang1938/Nier/TripoHeadOriginalBody_20261203'
+$head = "$source/Inputs/tripo_convert_0f570e0f-6012-4087-93c2-4a48dd13220b.glb"
+python Taierzhuang1938/_import/Script_BuildNierTripoHead.py "$source/Baseline/Model_Nier.glb" $head
+node Taierzhuang1938/_import/Script_BakeNierContacts.mjs
+node Taierzhuang1938/_import/Script_HairGroomBuild.mjs Game_Nier
+node Taierzhuang1938/Script_TestRunner.mjs --only=XBotCharactersTest,NierCharacterBrowserTest,NierBraidBrowserTest,NierEncounterBrowserTest,HairGroomTest
+~~~
+
+## 历史版本 2026-12-02 风尘与战损对标
 
 对照使用妮儿本人的 Weathered V7 正、侧、背三视图和 Weathered V2 头、手、脚、衣身拆件。改前运行时基线为 Pages 提交 `6e0ff44db` 实际加载的 `Model_Nier_Publishc97ac02cdab6bc4f98ce7e8a.glb`，发型同服取得。基线发布版与该提交的 Git 源版网格、骨架及蒙皮一致。
 
@@ -12,7 +29,7 @@
 
 侧脸沿 V7 全身三视图的原始像素坐标配准，采用拼接工程的 0.92 毫米／像素比例和第 1744 行地面基准。根据可见眉骨、鼻梁、鼻底、唇缘和颏点拟合深度，沿下颌底部另取截面校正颏颈转折。冠顶、颈根和身体保留原尺寸。V2 的眼口纹理随重建表面移动，V7 的可见面颊、耳部颜色平滑接入。前额被碎发遮住的部分采用平滑过渡。
 
-### 重建现行资产
+### 重建 2026-12-02 原身体基线
 
 从提交 `6e0ff44db` 取出 `Taierzhuang1938/Model/Character/Model_Nier.glb` 作为基线。项目的尺寸、绑定、参考图和棉布样片 SHA-256 记录于 [Data_Nier.json](../Model/Character/Data_Nier.json)。Blender 源工程为 `C:/Users/Bentl/OneDrive/AI/Models/Blender/Taierzhuang1938/Nier/ReferenceMatch20261201/Scene_NierWeathered.blend`，棉布样片及提示词在同目录的 `Inputs/`。需要 Blender、Node.js，以及 Python 的 NumPy、SciPy、Pillow、OpenCV。
 

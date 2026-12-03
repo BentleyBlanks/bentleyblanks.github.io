@@ -41,7 +41,10 @@ try {
     let skin;
     T.scene.traverse(object => { if (object.userData?.xbotSkin?.kit.key === "nier") skin = object.userData.xbotSkin; });
     if (!skin) throw new Error("Normal encounter Play has no Nier skin");
-    const mesh = skin.model.getObjectByProperty("isSkinnedMesh", true);
+    const parts = skin.model.getObjectsByProperty("isSkinnedMesh", true);
+    const mesh = parts.find(part => part.material.name === "M_Nier");
+    const head = parts.find(part => part.material.name === "M_NierTripoHead");
+    if (!mesh || !head) throw new Error("Nier's original body and replacement head must both load");
     const V = T.camera.position.constructor;
     T.StepFrames(8, 1 / 60, true);
     const gl = T.renderer.getContext();
@@ -49,7 +52,11 @@ try {
     const linked = T.renderer.info.programs.every(program => gl.getProgramParameter(program.program, gl.LINK_STATUS));
     return { state: T.Debug.EncounterPlay.State().beat,
       presentation: T.Debug.EncounterPlay.Presentation().find(actor => actor.id === "nier"),
-      vertices: mesh.geometry.attributes.position.count, triangles: mesh.geometry.index.count / 3,
+      vertices: parts.reduce((sum, part) => sum + part.geometry.attributes.position.count, 0),
+      triangles: parts.reduce((sum, part) => sum + part.geometry.index.count / 3, 0),
+      headVertices: head.geometry.attributes.position.count,
+      headMaps: !!(head.material.map && head.material.roughnessMap && head.material.normalMap),
+      sharedRig: head.skeleton.getBoneByName("Head") === mesh.skeleton.getBoneByName("Head"),
       bones: mesh.skeleton.bones.length, actorHeightM: skin.actor.height,
       worldScale: skin.container.getWorldScale(new V()).toArray(), material: mesh.material.name,
       physicalMaterial: mesh.material.isMeshPhysicalMaterial, specularIntensity: mesh.material.specularIntensity,
@@ -60,6 +67,8 @@ try {
   assert.ok(result.presentation?.humans.includes("nier"));
   assert.equal(result.vertices, expected.vertices);
   assert.equal(result.triangles, expected.triangles);
+  assert.equal(result.headVertices, expected.headAttachment.head.vertices);
+  assert.ok(result.headMaps && result.sharedRig);
   assert.equal(result.bones, 65);
   assert.ok(Math.abs(result.actorHeightM - expected.crownM) < 1e-5);
   assert.ok(result.worldScale.every(value => Math.abs(value - 1) < 1e-4));

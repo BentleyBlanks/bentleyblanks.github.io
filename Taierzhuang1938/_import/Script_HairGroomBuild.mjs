@@ -1397,7 +1397,8 @@ async function ReadSkinnedGlb(file, decodeColor = false) {
     if (a.normalized && Ctor !== Float32Array) { const f = new Float32Array(out.length), m = Ctor === Uint8Array ? 255 : 65535; for (let k = 0; k < out.length; k++) f[k] = out[k] / m; return f; }
     return out;
   };
-  const prim = j.meshes[0].primitives[0], skin = j.skins[0];
+  const [prim, ...extraParts] = j.meshes[0].primitives, skin = j.skins[0];
+  const parts = [prim, ...extraParts.filter(part => part.extras?.part === 'head')];
   const jointNames = skin.joints.map((n) => j.nodes[n].name);
   let ColorAt = null;
   if (decodeColor) {
@@ -1414,8 +1415,31 @@ async function ReadSkinnedGlb(file, decodeColor = false) {
       return [pixels[offset], pixels[offset + 1], pixels[offset + 2]];
     };
   }
-  return { pos: Acc(prim.attributes.POSITION), nrm: Acc(prim.attributes.NORMAL), joints: Acc(prim.attributes.JOINTS_0),
-    weights: Acc(prim.attributes.WEIGHTS_0), idx: Acc(prim.indices), ibm: Acc(skin.inverseBindMatrices), jointNames, ColorAt,
+  const arrays = parts.map(part => ({
+    pos: Acc(part.attributes.POSITION), nrm: Acc(part.attributes.NORMAL), joints: Acc(part.attributes.JOINTS_0),
+    weights: Acc(part.attributes.WEIGHTS_0), idx: Acc(part.indices),
+  }));
+  let geometry = arrays[0];
+  if (parts.length > 1) {
+    if (decodeColor) throw new Error(`${file}: color fitting requires a single material`);
+    // Reunite the render primitives in bind space for scalp fitting and coat clearance.
+    geometry = {};
+    for (const key of Object.keys(arrays[0])) {
+      const values = arrays.map(part => part[key]);
+      const Type = key === 'idx' ? Uint32Array : values[0].constructor;
+      const merged = new Type(values.reduce((sum, value) => sum + value.length, 0));
+      let offset = 0, vertexOffset = 0;
+      for (const [index, value] of values.entries()) {
+        if (key === 'idx') {
+          for (let i = 0; i < value.length; i++) merged[offset + i] = value[i] + vertexOffset;
+          vertexOffset += arrays[index].pos.length / 3;
+        } else merged.set(value, offset);
+        offset += value.length;
+      }
+      geometry[key] = merged;
+    }
+  }
+  return { ...geometry, ibm: Acc(skin.inverseBindMatrices), jointNames, ColorAt,
     root: j.nodes[j.scenes[0].nodes[0]] };
 }
 // 4×4 列主序

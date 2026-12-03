@@ -1203,7 +1203,7 @@
     "drapeOverEar": true,
     "color": { "melanin": 0.84, "redness": 0.13 },
     "braid": {
-     "startBelowEar": 0.011, "backOffset": 0.020, "rootSeat": 0.012,
+     "startBelowEar": 0.011, "backOffset": 0.010, "rootSeat": 0.012,
      "length": 0.304, "backTravel": 0.048, "sway": 0.008,
      "orbit": 0.0080, "radius": 0.0076, "widthScale": 1.35, "tailTaper": 0.74, "wrapped": true,
      "color": { "melanin": 0.81, "redness": 0.11 }

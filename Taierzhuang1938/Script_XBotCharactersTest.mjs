@@ -139,7 +139,8 @@ for (const [key, def] of Object.entries(XBOT_CHARACTERS)) {
   const glb = ReadGlb(path.join(here, def.file));
   const doc = glb.doc;
   assert.equal(doc.meshes.length, 1, `${key}: 一个网格`);
-  assert.equal(doc.materials.length, 1, `${key}: 一个材质`);
+  const parts = doc.meshes[0].primitives;
+  assert.equal(doc.materials.length, key === "nier" ? 2 : 1, `${key}: 材质数`);
   for (const [index, accessor] of doc.accessors.entries()) {
     const view = doc.bufferViews[accessor.bufferView];
     const bytes = { 5121: 1, 5123: 2, 5125: 4, 5126: 4 }[accessor.componentType];
@@ -178,7 +179,28 @@ for (const [key, def] of Object.entries(XBOT_CHARACTERS)) {
   assert.ok(Math.abs(measuredHeadY * xbotCrownY / report.crownM - report.xbotHeadY) < .05,
     `${key}: 等比归一后头关节与X Bot相差不到5厘米`);
   // 权重：每点和为 1；头顶（头骨关节 9 cm 以上）只跟 Head
-  const prim = doc.meshes[0].primitives[0];
+  if (key === "nier") {
+    assert.equal(parts.length, 2, "妮儿的原身体与新头部独立使用各自贴图");
+    const [body, head] = parts;
+    const attachment = report.headAttachment;
+    assert.equal(head.extras.part, "head");
+    for (const [part, expected] of [[body, attachment.body], [head, attachment.head]]) {
+      assert.equal(doc.accessors[part.attributes.POSITION].count, expected.vertices);
+      assert.equal(doc.accessors[part.indices].count / 3, expected.triangles);
+    }
+    const HashView = viewIndex => {
+      const view = doc.bufferViews[viewIndex], start = view.byteOffset ?? 0;
+      return createHash("sha256").update(glb.bin.subarray(start, start + view.byteLength)).digest("hex");
+    };
+    for (const [channel, index] of Object.entries({ ...body.attributes, indices: body.indices })) {
+      assert.equal(HashView(doc.accessors[index].bufferView), attachment.body.attributesSha256[channel],
+        `妮儿原身体保留 ${channel}`);
+    }
+    assert.deepEqual(doc.images.slice(0, 3).map(image => HashView(image.bufferView)), attachment.body.imagesSha256);
+    for (const image of report.images.slice(3)) assert.equal(HashView(doc.images[image.index].bufferView), image.sha256);
+  }
+  // The rigid-head and crown checks inspect the head primitive when supplied separately.
+  const prim = parts.find(part => part.extras?.part === "head") ?? parts[0];
   // Declared component types must match the actual view byte spans (Blender can
   // emit Uint16 indices, while the runtime converter writes a Uint32 accessor).
   for (const [label, index] of [...Object.entries(prim.attributes), ["indices", prim.indices]]) {

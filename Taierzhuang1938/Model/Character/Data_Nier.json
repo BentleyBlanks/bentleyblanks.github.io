@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "built": "2026-12-02",
-  "script": "_import/Script_BuildNierWeathered.py",
+  "built": "2026-12-03",
+  "script": "_import/Script_BuildNierTripoHead.py",
   "source": {
     "file": "Model_NierDirty_Merged_V4_Bones.glb",
     "bytes": 36496356,
@@ -10,13 +10,13 @@
   },
   "output": {
     "file": "Model/Character/Model_Nier.glb",
-    "bytes": 9084412,
-    "sha256": "229640a59020fd1201fdf377704e784431b162ef8ad45f6189d2a4686b5e2081"
+    "bytes": 14861836,
+    "sha256": "29603bf7f8981e52af4a5b98691993d18701f9551212d79e5c262fa1a6e7f629"
   },
   "scale": 1.28873,
   "crownM": 1.2887294292449951,
-  "triangles": 56670,
-  "vertices": 41979,
+  "triangles": 52760,
+  "vertices": 39895,
   "sourceVertices": 33374,
   "bones": 65,
   "addedEndBones": [
@@ -36,7 +36,7 @@
       0.015,
       0.09
     ],
-    "vertices": 3844,
+    "vertices": 2688,
     "otherInfluenceVertices": 0
   },
   "hipsY": 0.6821,
@@ -68,18 +68,35 @@
       "height": 4096,
       "sourceBytes": 7590891,
       "bytes": 882362
+    },
+    {
+      "index": 3,
+      "role": "normal",
+      "width": 4096,
+      "height": 4096,
+      "sourceBytes": 1233591,
+      "bytes": 1233591,
+      "sha256": "814621ff18b8debfcbce3c3b6aad87f395faa30a0d169884847fcff4cd8a48e2"
+    },
+    {
+      "index": 4,
+      "role": "baseColor",
+      "width": 4096,
+      "height": 4096,
+      "sourceBytes": 2546457,
+      "bytes": 2546457,
+      "sha256": "f4616e9ee15f21426f928d19f3c12bded66a21ce6a5fc1a9c430a0e4939eafd0"
+    },
+    {
+      "index": 5,
+      "role": "metallicRoughness",
+      "width": 4096,
+      "height": 4096,
+      "sourceBytes": 2150895,
+      "bytes": 2150895,
+      "sha256": "a0ed6c607b533a7eb2902c006b94abdcc4c0b4514dee36884bcff26cb4972a46"
     }
   ],
-  "headSkinRepair": {
-    "headVertices": 8434,
-    "changedVertices": 6702,
-    "faceVertices": 6751,
-    "neckBlendStartM": 1.04,
-    "rigidFaceStartM": 1.08,
-    "minFaceHeadWeightBefore": 0,
-    "maxFacePullBeforeAt45DegM": 0.04506042763346302,
-    "minFaceHeadWeightAfter": 0.9999991655349731
-  },
   "endBoneFits": [
     {
       "name": "HeadTop_End",
@@ -218,7 +235,7 @@
     "skins": 1,
     "joints": 55
   },
-  "appearanceVersion": "Nier Weathered V7 / V2",
+  "appearanceVersion": "Nier Tripo head on existing Weathered V7 / V2 body",
   "material": {
     "name": "M_Nier",
     "specularFactor": 0.5,
@@ -227,7 +244,7 @@
     "normalMap": 2
   },
   "reconstructionScope": [
-    "妮儿的儿童脸型，旧棉衣、补丁裤与布鞋按 Weathered V7 三视图和 Weathered V2 拆件调整，属于本作创作外观。",
+    "保持上版妮儿的身体、衣料及原骨架，接入用户提供的 Tripo 头部。",
     "人物骨架、蒙皮与动作适配属于游戏表现。"
   ],
   "historicalReferences": [],
@@ -271,7 +288,6 @@
     ],
     "maxTravelMm": {
       "clothing": 24.722,
-      "head": 11.892,
       "leftHand": 0.0,
       "rightHand": 0.0,
       "leftFoot": 0.0,
@@ -281,30 +297,40 @@
       "waist": 222,
       "collar": 1135
     },
-    "facialTopology": {
-      "newVertices": 9283,
-      "closedEyeballTriangles": [
-        6202,
-        6142
-      ],
-      "upperLipTriangles": 977,
-      "lowerLipTriangles": 976
-    },
-    "sideProfile": {
-      "before": {
-        "meanMm": 6.213,
-        "p95Mm": 12.38,
-        "maxMm": 14.149
-      },
-      "after": {
-        "meanMm": 0.081,
-        "p95Mm": 0.253,
-        "maxMm": 0.55
-      }
-    },
     "cottonSwatch": {
       "file": "Texture_NierCottonSwatch.png",
       "sha256": "be53e205ffe4858082841217094997a15947adb97ea29f8d85a173ad6f8187c5"
+    }
+  },
+  "headAttachment": {
+    "body": {
+      "sha256": "229640a59020fd1201fdf377704e784431b162ef8ad45f6189d2a4686b5e2081",
+      "vertices": 24940,
+      "triangles": 28004,
+      "attributesSha256": {
+        "POSITION": "33ccbe553a62aa6a0f9a603793bc12e801e807426101dd9681d7f2ca04f12bd1",
+        "NORMAL": "22bd8b1a64f8353ac1eb251fdc56115c25d2cc90fd7bbe1441c5505a9ced9e3e",
+        "TEXCOORD_0": "f58b8ba969251a80e1e1c3681525b1c412e4ddf6aa999a301219bad16870e2e9",
+        "JOINTS_0": "add97fcd0685a62e67bebcdef0fde3d41fa500d2b94988578c764e58ffb8457a",
+        "WEIGHTS_0": "427cb34795f0c1331d1a3afb038ebb5ab88e0c4fbe8874c3a0966657eab5cae6",
+        "indices": "689a52e2b51c303bf04f73964063c07a90e5c46e1d86d10863fec932452c5391"
+      },
+      "imagesSha256": [
+        "e23b3e64dc3d0d665152773a81aadaf87a9040d47051dbc52b1797b8ceb474a3",
+        "98a8620c36da7637366333fac33731441885c62c3f9984236909a26d9cd6a5db",
+        "1a6121f99f33320f80068892e15bbe5e39d19441d9dbb54dbf6dfb9bfcc992a6"
+      ]
+    },
+    "head": {
+      "file": "tripo_convert_0f570e0f-6012-4087-93c2-4a48dd13220b.glb",
+      "sha256": "a3339e145ad159ced53d9e36d7c9c2810c13733f40945f8fd999608e340f13df",
+      "vertices": 14955,
+      "triangles": 24756,
+      "uniformScale": 0.246,
+      "forwardM": 0.01,
+      "neckFitBelowM": 1.102,
+      "neckBlendStartM": 1.048,
+      "neckFitVertices": 3712
     }
   }
 }
