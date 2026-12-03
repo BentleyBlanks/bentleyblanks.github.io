@@ -508,6 +508,12 @@ The wood surface beside the lower metal bend closes the breaks that exposed disc
 
 Run `python Taierzhuang1938/_import/Script_HanYangWoodSeamStitch.py <R85-directory> <staged-output>` from the repository root. The model uses 80,000 triangles.
 
+### R87 refined rear exterior curves
+
+The approved 80,400-triangle allowance gives the near wood shoulder another 152 faces and the decorative steel cover another 230. The extra samples follow the visible bend and the rounded relief on the opposite side. In the registered near-side view, the deviations at the two wood-contact markers fell from 8.06 and 8.94 pixels to 1.00 and 2.24. The registered view still shows a small isolated cover patch along the lower seam. Its largest connected area is 20 pixels at 1280×720.
+
+Relative depth estimates from the four near and side reference photos accompany the matched game renders. Each photo uses its own depth scale. Run `python Taierzhuang1938/_import/Script_HanYangTailSurfaceRefine.py <R86-directory> <staged-output>` from the repository root.
+
 ### Rebuild and inspect
 
 The archived R40 review opens on `Review_StockFlank` with the packed materials, studio world and scene lights enabled. Use `Review_Band` to inspect the front band. Use `Review_Receiver` for the wood-to-steel junction, `Review_ForeWood` and `Review_UnderWood` for the feedback regions, or `Review_Side` for the full silhouette. `gameAssetSha256` identifies the inspected GLB. The band relief and broken finish are an interpretation of visible wear, not a recovered serial number. The Te Papa close-up is the material reference; the [National Museum of China catalogue photograph](https://www.chnmuseum.cn/zp/zpml/gmww/202104/t20210402_249522.shtml) is an additional specimen, not a colour standard or a template for its wear marks.

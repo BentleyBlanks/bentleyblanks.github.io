@@ -599,7 +599,7 @@ export const REDRAFT_STAGES = Object.freeze(["Trapped", "BunkerRescue", "RearTre
 // 173R按现行资产标准分配额度（AssetPipeline/Data_AssetStandards.json 里 HanYang173R 的 targetTriangles，AssetStandardsTest 对账），其余尸体和道具保留原有额度。
 export const REDRAFT_TRIANGLE_BUDGETS = Object.freeze({
   otherAssets: 60000 - 2828,
-  hanYang: 80000,
+  hanYang: 80400,
 });
 export const REDRAFT_TRIANGLE_BUDGET = REDRAFT_TRIANGLE_BUDGETS.otherAssets + REDRAFT_TRIANGLE_BUDGETS.hanYang;
 /**

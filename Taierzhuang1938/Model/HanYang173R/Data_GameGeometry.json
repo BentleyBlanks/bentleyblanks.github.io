@@ -1,7 +1,7 @@
 {
   "sourceSha256": "3f380317c1930c7c141f6f0c0abb415a336354e25b78f24cc7bb9aa8c650a38c",
-  "gameSha256": "acfc762f0d569edfbe2648923d0f384ec40b6b2a10abd2873159de2eb9922ebc",
-  "triangles": 80000,
+  "gameSha256": "1743ccebdcf01fcdfb3585e622f5605c378d5aa9d497b6e5ef76c03e2dfb2109",
+  "triangles": 80382,
   "repairedTangents": 45491,
   "parts": [
     {
@@ -292,7 +292,7 @@
     {
       "part": "MainWood_ContinuousLowerShoulder",
       "sourceTriangles": 183704,
-      "gameTriangles": 32211,
+      "gameTriangles": 32363,
       "gameToSourceMaxM": 0.00442307221625145,
       "sourceToGameMaxM": 0.00441012807032521,
       "gameplayAdaptation": null,
@@ -427,7 +427,7 @@
     {
       "part": "RearOuterCover_RoundedSideReturn",
       "sourceTriangles": 2936,
-      "gameTriangles": 1180,
+      "gameTriangles": 1410,
       "gameToSourceMaxM": 0.023654422015105342,
       "sourceToGameMaxM": 0.009502370089390194,
       "gameplayAdaptation": null,
@@ -996,7 +996,7 @@
     }
   ],
   "textureFill": "Closest occupied atlas texel, independently per part, using the rasterized UV mask; lossless WebP. sourceSha256 hashes the final decoded RGB.",
-  "rebake": "R86 continuous near-side wood surface at the rear cover",
+  "rebake": "R87 finer exterior curves and continuous wood contact",
   "surfaceRepair": {
     "band": {
       "maximumDisplacementMm": 8.83437220917257,
@@ -1264,7 +1264,7 @@
     ]
   },
   "materialMatch": {
-    "version": "173R-20261202R86",
+    "version": "173R-20261203R87",
     "woodParts": [
       "FrontWood_ContinuousOval",
       "MainWood_ContinuousLowerShoulder",
@@ -1471,7 +1471,7 @@
   },
   "runtimeLosslessPacking": "Per-image WebP lossless; round-trip RGB equality checked.",
   "exteriorFinish": {
-    "version": "173R-20261202R86",
+    "version": "173R-20261203R87",
     "baseline": "6f302b5dd315a7cec8b5bcebfcf0421302740de45609b2768afcdde4133c068d",
     "newCharts": [
       "ButtCap_LimitedProfileBlend",
@@ -1514,7 +1514,7 @@
       131438,
       131440
     ],
-    "triangleLimit": 80000,
+    "triangleLimit": 80400,
     "surfaceComparisons": {
       "ButtCap_LimitedProfileBlend": {
         "toDotsM": 0.00688845245167613,
@@ -3046,6 +3046,13 @@
     "rearWoodSeamStitch": {
       "baseSha256": "d1b8c45868afa5d17e8b53986393c88e9ffcd16a99251278c4c10034aebc8211",
       "stockVerticesMoved": 7
+    },
+    "tailSurfaceRefinement": {
+      "baseSha256": "acfc762f0d569edfbe2648923d0f384ec40b6b2a10abd2873159de2eb9922ebc",
+      "addedTriangles": {
+        "MainWood_ContinuousLowerShoulder": 152,
+        "RearOuterCover_RoundedSideReturn": 230
+      }
     }
   },
   "batching": {

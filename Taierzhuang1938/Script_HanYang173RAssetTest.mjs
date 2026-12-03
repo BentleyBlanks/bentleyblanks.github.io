@@ -51,9 +51,12 @@ for(const mesh of doc.meshes)for(const p of mesh.primitives){
   assert.equal(Math.abs(ts[i][3]),1);
  }
 }
-assert.equal(triangles,report.triangles);assert.equal(triangles,80000);
+assert.equal(triangles,report.triangles);assert.equal(triangles,80382);
 assert.equal(doc.asset.extras.gameTriangles,triangles);
-assert.equal(report.exteriorFinish.triangleLimit,80000);assert(triangles<=report.exteriorFinish.triangleLimit);
+assert.equal(report.exteriorFinish.triangleLimit,80400);assert(triangles<=report.exteriorFinish.triangleLimit);
+assert.equal(new URL(D.url,import.meta.url).searchParams.get("v"),D.version.toLowerCase());
+const refinedTriangles=report.exteriorFinish.tailSurfaceRefinement.addedTriangles;
+assert.deepEqual(refinedTriangles,{MainWood_ContinuousLowerShoulder:152,RearOuterCover_RoundedSideReturn:230});
 for(const node of doc.nodes.filter(node=>node.mesh!==undefined)){
  const primitive=doc.meshes[node.mesh].primitives[0];
  assert.equal(doc.accessors[primitive.indices].count/3,report.parts.find(part=>part.part===node.name).gameTriangles,node.name);
@@ -416,14 +419,14 @@ for(const node of doc.nodes.filter(node=>node.mesh!==undefined)){
  }
 
 }
-assert.equal(baselineSurface.digest('hex'),'903ca903c54bc5638359b56d0475f65d3e60eb4585f338abb538bb1db5757239','the mesh streams match the approved exterior fit');
+assert.equal(baselineSurface.digest('hex'),'7cf44872d9d9c87b1ccdcb8626448923420e5504cc09eb853c46adf7604481b1','the mesh streams match the approved exterior fit');
 assert.deepEqual(new Set(Object.keys(report.exteriorFinish.inspectionBevels)),bevelParts);
 const coverAddedTriangles=report.exteriorFinish.rearContourFit.addedCoverTriangles;
 assert.equal(coverAddedTriangles,88,'local cover refinement uses the allocated triangles');
 const reliefAddedTriangles=report.exteriorFinish.oppositeRelief.addedCoverTriangles;
 assert.equal(reliefAddedTriangles,16,'the side relief uses the remaining allocated triangles');
 for(const [name,{before,after,roundedFaces}] of Object.entries(report.exteriorFinish.inspectionBevels)){
- const added=name===D.stockReturn?coverAddedTriangles+reliefAddedTriangles:0;
+ const added=name===D.stockReturn?coverAddedTriangles+reliefAddedTriangles+refinedTriangles[name]:0;
  assert(after!==before&&report.parts.find(part=>part.part===name).gameTriangles===after+added,name+' exports the rounded edges');
  assert(Number.isInteger(roundedFaces)&&roundedFaces>0&&roundedFaces<after,name+' identifies the faces used to bake edge wear');
 }
@@ -853,7 +856,7 @@ for(const name of ['RearOuterCover_RoundedSideReturn','HandleSphere','RearSmallC
  for(let index=2;index<data.length;index+=info.channels){if(data[index]>204)brightSteel++;maskCount++;}
  assert(brightSteel/maskCount>.5,`${name}: most exposed steel retains a metallic response`);
 }
-assert.equal(report.parts.find(p=>p.part==='MainWood_ContinuousLowerShoulder').gameTriangles,32211,'use clean wood before the slicing regression');
+assert.equal(report.parts.find(p=>p.part==='MainWood_ContinuousLowerShoulder').gameTriangles,32211+refinedTriangles.MainWood_ContinuousLowerShoulder,'retain the clean wood and add the fitted shoulder samples');
 assert.equal(report.parts.find(p=>p.part==='UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront').gameTriangles,12107);
 assert(report.surfaceRepair.band.maximumDisplacementMm>1&&report.surfaceRepair.band.maximumDisplacementMm<22,'the band is deliberately fitted to the timber profile');
 const bandNode=doc.nodes.find(n=>n.name==='RearBand_ControlledCrown');
