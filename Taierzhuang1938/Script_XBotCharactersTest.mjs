@@ -4,6 +4,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import * as THREE from "./vendor/three/build/three.module.js";
+import { GLTFLoader } from "./vendor/three/examples/jsm/loaders/GLTFLoader.js";
+import { LoadGlb, SerializeGlb } from "./_import/Script_LugouGlbPose.mjs";
 import { XBOT_CHARACTERS, XBOT_FACTION_CHARACTERS, XBOT_CAST_CHARACTERS } from "./Data_XBotCharacters.mjs";
 import { XBOT_CHARACTER_LOOKS } from "./Data_BlockoutXBotClips.mjs";
 import { ClipForCharacter, FactionCharacterKeys } from "./Script_XBotCharacters.mjs";
@@ -340,6 +342,61 @@ for (const [key, def] of Object.entries(XBOT_CHARACTERS)) {
     }
   }
 }
+
+// Probe the solid outside of the original collar under head/neck rotation.
+async function CheckNierCollar() {
+  const glb = LoadGlb(path.join(here, XBOT_CHARACTERS.nier.file));
+  const doc = structuredClone(glb.json);
+  for (const key of ["materials", "textures", "images", "samplers", "extensionsRequired", "extensionsUsed"]) delete doc[key];
+  for (const primitive of doc.meshes[0].primitives) delete primitive.material;
+  const bytes = SerializeGlb(doc, glb.bin);
+  const { scene } = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), "");
+  const parts = scene.getObjectsByProperty("isSkinnedMesh", true);
+  const head = parts[0].skeleton.getBoneByName("Head"), neck = parts[0].skeleton.getBoneByName("Neck");
+  const headRest = head.quaternion.clone(), neckRest = neck.quaternion.clone();
+  const skin = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  const [coat, stem] = parts.map(part => {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setIndex(part.geometry.index);
+    geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(part.geometry.attributes.position.count * 3), 3));
+    return new THREE.Mesh(geometry, skin);
+  });
+  const ray = new THREE.Raycaster(), origin = new THREE.Vector3(), direction = new THREE.Vector3();
+  const point = new THREE.Vector3(), center = new THREE.Vector3(0, 0, -.014);
+  const radius = .24, rad = Math.PI / 180;
+  const poses = [[0, 0, 0], [-45, 0, 0], [45, 0, 0], [-64, -13, -12], [64, 13, -12], [-64, -13, 12], [64, 13, 12], [-55, -20, 0], [55, 20, 0]];
+  for (const [yaw, neckYaw, pitch] of poses) {
+    head.quaternion.copy(headRest).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch * rad, yaw * rad, 0)));
+    neck.quaternion.copy(neckRest).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch * .25 * rad, neckYaw * rad, 0)));
+    scene.updateMatrixWorld(true);
+    for (const [part, proxy] of [[parts[0], coat], [parts[1], stem]]) {
+      part.skeleton.update();
+      const position = proxy.geometry.attributes.position;
+      for (let i = 0; i < position.count; i++) {
+        part.getVertexPosition(i, point).applyMatrix4(part.matrixWorld);
+        position.setXYZ(i, point.x, point.y, point.z);
+      }
+      proxy.geometry.computeBoundingSphere();
+    }
+    let sampled = 0, protrusion = 0;
+    for (let height = 1.05; height <= 1.101; height += .003) for (let degrees = 68; degrees <= 292; degrees += 8) {
+      const azimuth = degrees * rad;
+      direction.set(Math.sin(azimuth), 0, Math.cos(azimuth));
+      origin.copy(center).addScaledVector(direction, radius).setY(height);
+      ray.set(origin, direction.negate());
+      const coatHit = ray.intersectObject(coat)[0];
+      // Exclude rays through the collar opening or to its opposite wall.
+      if (!coatHit || coatHit.distance > radius - .023) continue;
+      const stemHit = ray.intersectObject(stem)[0];
+      if (!stemHit) continue;
+      sampled++;
+      protrusion = Math.max(protrusion, coatHit.distance - stemHit.distance);
+    }
+    assert.ok(sampled > 300, `Nier collar was sampled under pose ${[yaw, neckYaw, pitch]}`);
+    assert.ok(protrusion < .001, `Nier neck protrudes through the coat by ${(protrusion * 1000).toFixed(2)} mm in pose ${[yaw, neckYaw, pitch]}`);
+  }
+}
+await CheckNierCollar();
 
 for (const character of ["JapaneseSoldierYi", "JapaneseSoldierC"]) {
   const contacts = JSON.parse(fs.readFileSync(path.join(here, "Animation", character, `Data_${character}Contacts.json`), "utf8"));

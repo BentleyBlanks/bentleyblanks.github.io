@@ -21,6 +21,7 @@ HEAD_SCALE = .246
 FORWARD_M = .010
 NECK_LIMIT_M = 1.102
 NECK_BLEND_START_M = 1.048
+JAW_DEPTH_M = .041
 DTYPES = {5121: 'u1', 5123: '<u2', 5125: '<u4', 5126: '<f4'}
 WIDTHS = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
 
@@ -56,10 +57,14 @@ def FitNeck(points, normals):
         clearance = np.interp(y, [1.042, 1.050, 1.060, 1.070, 1.080, 1.090, NECK_LIMIT_M],
                               [.027, .031, .029, .021, .012, .005, 0])
         fitted[:, 2] += Smooth(.009, .052, -z)*clearance
+        # Keep the lower stem inside the standing collar as the head yaws.
+        inset = (1-Smooth(1.074, NECK_LIMIT_M, y))*(1-Smooth(.031, JAW_DEPTH_M, z))
+        fitted[:, 0] *= 1-.21*inset
+        fitted[:, 2] = -.014+(fitted[:, 2]+.014)*(1-.17*inset)
         fitted[:, 1] -= .043*(1-Smooth(1.043, 1.071, y))
         return fitted
 
-    stem = points[:, 1] < NECK_LIMIT_M
+    stem = (points[:, 1] < NECK_LIMIT_M) & (points[:, 2] < JAW_DEPTH_M)
     original = points[stem]
     step = np.eye(3)*1e-5
     jacobian = np.stack([(Fit(original+d)-Fit(original-d))/(2e-5) for d in step], axis=-1)
@@ -128,10 +133,15 @@ def Build(bodyPath, headPath, reportPath, outputDir):
     normal[:, 2] *= -1
     names = [doc['nodes'][index]['name'] for index in doc['skins'][0]['joints']]
     joints = np.zeros((len(points), 4), np.uint8)
-    joints[:, :2] = [names.index('Head'), names.index('Neck')]
+    joints[:, :3] = [names.index('Head'), names.index('Neck'), names.index('Spine2')]
     weights = np.zeros((len(points), 4), np.float32)
-    weights[:, 0] = Smooth(NECK_BLEND_START_M, NECK_LIMIT_M, points[:, 1])
-    weights[:, 1] = 1-weights[:, 0]
+    height = points[:, 1]
+    # Lock the donor's projecting chin to the same bone as the rest of the face.
+    weights[:, 0] = np.maximum(Smooth(NECK_BLEND_START_M, NECK_LIMIT_M, height),
+                               Smooth(.031, JAW_DEPTH_M, points[:, 2]))
+    # The submerged stem follows the upper back as the original collar does.
+    weights[:, 2] = .82*(1-Smooth(1.033, 1.080, height))
+    weights[:, 1] = 1-weights[:, 0]-weights[:, 2]
     headArrays = dict(POSITION=position, NORMAL=normal, TEXCOORD_0=Access(donor, donorBin, donorAttr['TEXCOORD_0']),
                       JOINTS_0=joints, WEIGHTS_0=weights)
     headTriangles = Access(donor, donorBin, sourceHead['indices'])
@@ -166,7 +176,7 @@ def Build(bodyPath, headPath, reportPath, outputDir):
 
     doc['asset']['generator'] = Path(__file__).name
     cooked = Pack(doc, views)
-    report.update(built='2026-12-03', script=f'_import/{Path(__file__).name}',
+    report.update(built='2026-12-04', script=f'_import/{Path(__file__).name}',
                   appearanceVersion='Nier Tripo head on existing Weathered V7 / V2 body',
                   vertices=int(keep.sum())+len(points), triangles=len(bodyTris)+len(headTriangles)//3)
     report['output'].update(bytes=len(cooked), sha256=sha256(cooked).hexdigest())
@@ -181,7 +191,7 @@ def Build(bodyPath, headPath, reportPath, outputDir):
                  'attributesSha256': bodyHashes, 'imagesSha256': bodyImageHashes},
         'head': {'file': headPath.name, 'sha256': HEAD_SHA, 'vertices': len(points), 'triangles': len(headTriangles)//3,
                  'uniformScale': HEAD_SCALE, 'forwardM': FORWARD_M, 'neckFitBelowM': NECK_LIMIT_M,
-                 'neckBlendStartM': NECK_BLEND_START_M, 'neckFitVertices': stemCount},
+                 'neckBlendStartM': NECK_BLEND_START_M, 'preservedJawDepthM': JAW_DEPTH_M, 'neckFitVertices': stemCount},
     }
     report['reconstructionScope'][0] = '保持上版妮儿的身体、衣料及原骨架，接入用户提供的 Tripo 头部。'
     outputDir.mkdir(parents=True, exist_ok=True)

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "built": "2026-12-03",
+  "built": "2026-12-04",
   "script": "_import/Script_BuildNierTripoHead.py",
   "source": {
     "file": "Model_NierDirty_Merged_V4_Bones.glb",
@@ -11,7 +11,7 @@
   "output": {
     "file": "Model/Character/Model_Nier.glb",
     "bytes": 14861836,
-    "sha256": "29603bf7f8981e52af4a5b98691993d18701f9551212d79e5c262fa1a6e7f629"
+    "sha256": "06cbe62d3c47b943571b7bce51aaa49ddf41f6158f473743897fbfeabdab56e3"
   },
   "scale": 1.28873,
   "crownM": 1.2887294292449951,
@@ -330,7 +330,8 @@
       "forwardM": 0.01,
       "neckFitBelowM": 1.102,
       "neckBlendStartM": 1.048,
-      "neckFitVertices": 3712
+      "preservedJawDepthM": 0.041,
+      "neckFitVertices": 3572
     }
   }
 }

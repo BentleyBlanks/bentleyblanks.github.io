@@ -1,10 +1,10 @@
 # 妮儿游戏模型
 
-## 2026-12-03 原身体与 Tripo 换头
+## 2026-12-04 原身体、Tripo 换头与颈根修正
 
 新头采用用户提供的 `tripo_convert_0f570e0f-6012-4087-93c2-4a48dd13220b.glb`。身体取自换头前线上 `Model_Nier_Publish369a577d77b2ef4ca751c1be.glb` 对应的 Git 源模型，提交 `5a3658740`。身体顶点、法线、UV、三角面、蒙皮和原三张图完整保留。衣身、补丁裤、鞋、手和领口沿用该版，1.288729 米身高及 65 骨绑定沿用原角色。
 
-头部单独使用 Tripo 原有拓扑、UV 和材质文件，通过整体缩放和平移定位。只在 1.102 米以下适配颈根与原领口，再把新头蒙皮到原 Head／Neck 骨。GLB 中两个图元共用原骨架，分开使用两套贴图。发布版将头部颜色、法线编码为 4096² BC7 KTX2，金属度和粗糙度图为 2048²。毛发用新头皮重新贴合，贴地专用动作沿用原身体重新核验。源文件和保留数据的哈希见 [Data_Nier.json](../Model/Character/Data_Nier.json)。
+头部单独使用 Tripo 原有拓扑、UV 和材质文件，通过整体缩放和平移定位。只在 1.102 米以下适配颈根与原领口，在衣领下面收窄颈根，使用原 Head、Neck、Spine2 三骨逐渐过渡。GLB 中两个图元共用原骨架，分开使用两套贴图。发布版头部底色为 4096² ETC1S，法线为 2048² UASTC，金属度和粗糙度为 2048² ETC1S。原身体沿用原发布编码规则。毛发用新头皮重新贴合，贴地专用动作沿用原身体重新核验。源文件和保留数据的哈希见 [Data_Nier.json](../Model/Character/Data_Nier.json)。
 
 Blender 源工程在 `C:/Users/Bentl/OneDrive/AI/Models/Blender/Taierzhuang1938/Nier/TripoHeadOriginalBody_20261203/Scene_NierTripoHead.blend`，材质打包在工程内。同机位对照、压缩模型及验收记录位于同目录的 `QA/`。
 
