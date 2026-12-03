@@ -565,5 +565,59 @@ assert.equal(surface(0,0),0);assert.equal(surface(0,5),1);assert.equal(surface(0
   plan03a.Step(0.1, goal, new Set(), { dragPosition: goal });
   assert.equal(plan03a.beat.id, "03b", "Dragging Donggua into the cover zone advances 03a -> 03b");
  }
+ {
+  // Weight & mass feel contract: static friction, heave-step cadence, player accel/look inertia, tether pullback, and feedback events
+  const plan03a = new EncounterPlayPlan(DEFAULT_ENCOUNTER_DOCUMENT, BeatById("03a").start, "L1_Original");
+  const goal = plan03a.Area().center;
+  const drag = new EncounterWinterDrag();
+  drag.Step(0.05, { beat: plan03a.beat, gate: plan03a.gate, winterActor: { id: "winter", p: [61.6, 64.6] }, playerPos: [60.8, 64.6], goal });
+  drag.SetKeyHeld(true);
+  // 1) Initial grab with tiny slack/tension below staticBreakTension: Donggua stays planted by static friction
+  const sGrab = drag.Step(0.05, { beat: plan03a.beat, gate: plan03a.gate, winterActor: { id: "winter", p: [61.6, 64.6] }, playerPos: [60.7, 64.6], playerVel: [-0.8, 0], goal });
+  assert.equal(sGrab.dragging, true, "Grabbing within reach engages drag");
+  assert.equal(sGrab.stictionBroken, false, "Tiny pull below staticBreakTension must not slide Donggua yet");
+  assert.deepEqual(sGrab.position, [61.6, 64.6], "Static friction holds Donggua in place until blanket pulls taut");
+  const grabEvents = drag.ConsumeEvents() || [];
+  assert.ok(grabEvents.some(e => e.kind === "grabbed"), "Grabbing emits a grabbed feedback event");
+  const braceScale = drag.PlayerSpeedScale("stand");
+  assert.ok(braceScale < 0.30, `Initial brace speed scale is heavily weighted (got ${braceScale.toFixed(3)})`);
+  // 2) Pull taut across staticBreakTension and sustain hauling: breaks stiction, generates heave cadence, pullback, camera feel, and trail events
+  let px = 60.6;
+  let sawBreakaway = false, sawHeave = false, sawTrail = false;
+  let minScale = Infinity, maxScale = 0;
+  for (let i = 0; i < 60; i++) {
+    px -= 0.055; // ~1.1 m/s over 3 seconds (dt = 0.05)
+    drag.Step(0.05, { beat: plan03a.beat, gate: plan03a.gate, winterActor: { id: "winter", p: [61.6, 64.6] }, playerPos: [px, 64.6], playerVel: [-1.1, 0], goal });
+    const evs = drag.ConsumeEvents() || [];
+    if (evs.some(e => e.kind === "breakaway")) sawBreakaway = true;
+    if (evs.some(e => e.kind === "heaveStep")) sawHeave = true;
+    if (evs.some(e => e.kind === "trailStep")) sawTrail = true;
+    if (i >= 10) {
+      const sc = drag.PlayerSpeedScale("stand");
+      if (sc < minScale) minScale = sc;
+      if (sc > maxScale) maxScale = sc;
+    }
+  }
+  assert.equal(sawBreakaway, true, "Pulling past static friction emits a breakaway event");
+  assert.equal(sawHeave, true, "Sustained hauling emits heave-step cadence events");
+  assert.equal(sawTrail, true, "Dragging Donggua across dirt emits ground trailStep events");
+  assert.ok(maxScale - minScale >= 0.06, `Heave cadence modulates speed meaningfully (${minScale.toFixed(3)}..${maxScale.toFixed(3)})`);
+  assert.ok(maxScale <= 0.55, `Standing drag speed stays heavy (maxScale=${maxScale.toFixed(3)})`);
+  assert.ok(drag.PlayerSpeedScale("crouch") > drag.PlayerSpeedScale("stand"), "Crouched drag uses higher stance scale so crouch hauling stays playable");
+  const feel = drag.PlayerFeel({ stance: "stand" });
+  assert.ok(feel && feel.weight > 0.9, "Active drag outputs strong PlayerFeel weight");
+  assert.ok(feel.accelScale < 0.45 && feel.lookScale < 0.85 && feel.blockJump === true, "Active drag adds acceleration inertia, look weight, and blocks jumping");
+  assert.ok(feel.eyeDropM > 0.10 && Math.abs(feel.pitchRad) > 0.005, "Active drag lowers camera center of gravity and adds physical pitch feel");
+  assert.ok(feel.pullBackX > 0.5, `Taut tether pulls back toward Donggua along +X (pullBackX=${feel.pullBackX.toFixed(2)})`);
+  // 3) Releasing emits released event and decays PlayerFeel smoothly back to null
+  drag.SetKeyHeld(false);
+  const relEvents = drag.ConsumeEvents() || [];
+  assert.ok(relEvents.some(e => e.kind === "released"), "Releasing F emits released event");
+  for (let i = 0; i < 40; i++) {
+    drag.Step(0.05, { beat: plan03a.beat, gate: plan03a.gate, winterActor: { id: "winter", p: [61.6, 64.6] }, playerPos: [px, 64.6], goal });
+  }
+  assert.equal(drag.PlayerSpeedScale("stand"), 1, "Speed scale restores to 1 on release");
+  assert.equal(drag.PlayerFeel({ stance: "stand" }), null, "PlayerFeel smoothly decays to null after release");
+ }
 }
 console.log("ok  Encounter Play: keyframe starts, real arrival and survival, reinforcement caps, interaction gates, immutable drafts, valid models/music, campaign sync, playtest 2D guide and independent scene");

@@ -130,6 +130,13 @@ export class PlayerController {
      * 「能不能开枪」不在这里判，那条在装配层的 TryFire 里读 `carry.Blocking`。
      */
     this.carrySpeedScale = 1;
+    /**
+     * 通用重物拖拽触感包（可选，空手或非拖拽时为 null）：
+     * 由拖拽状态机（如 Script_EncounterDrag）每帧写入，提供起停惯性（accelScale）、
+     * 转向惯性（lookScale）、系绳回拉阻力（pullBackX/Z）、禁跳/禁翻越（blockJump）与
+     * 非破坏性第一人称重心沉降/迈步摇晃（eyeDropM / rollRad / pitchRad / yawRad / swayX / bobY）。
+     */
+    this.dragFeel = null;
 
     // --- 翻越 / 攀爬 ---------------------------------------------------------
     // 这座城是一进一进的四合院，院墙 2 m、窗台 0.9 m，而自动抬腿只到 stepMax ——
@@ -332,6 +339,7 @@ export class PlayerController {
     if (this.knock.Active) { this.eyeHeight = STANCE.stand.eye; this.radius = STANCE.stand.radius; }
     this.knock.Reset();
     this.waterDepth = 0;
+    this.dragFeel = null;
   }
 
   get Alive() { return this.alive; }
@@ -508,7 +516,7 @@ export class PlayerController {
    * @returns {null|{plan:object, top:number, landX:number, landY:number, landZ:number}}
    */
   ProbeVault() {
-    if (!this.alive || this.vault.active || !this.grounded) return null;
+    if (!this.alive || this.vault.active || !this.grounded || this.dragFeel?.blockJump) return null;
     const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
     const feet = this.position.y;
     const probeX = this.position.x + fx * 0.6;
@@ -607,7 +615,7 @@ export class PlayerController {
    * @returns {boolean} 这一刻是否真的起跳
    */
   TryJump() {
-    if (!this.alive || this.vault.active || this.InWater || this.stance === "prone") return false;
+    if (!this.alive || this.vault.active || this.InWater || this.stance === "prone" || this.dragFeel?.blockJump) return false;
     if (this.stamina < JUMP.stamina) return false;
     // 冷却也要进缓冲：原来冷却里按下直接 return，边跑边连跳时落地后那 0.16 s
     // 里按的空格整个被吞掉。
@@ -720,8 +728,10 @@ export class PlayerController {
     const sens = (input.sensitivity ?? 1) * FREE_AIM.sensitivityScale;
     // 架起两脚架之后转向只剩三成：机枪压在垛口上，横过来要连人带枪挪。
     // 这是"机枪手必须先选好位置"这条战术决策的成本，不是手感黏滞。
+    const dragLookScale = this.dragFeel && Number.isFinite(this.dragFeel.lookScale)
+      ? Clamp(this.dragFeel.lookScale, 0.4, 1) : 1;
     const adsScale = (1 - this.ads * FREE_AIM.adsLookScale)
-      * (this.bipod ? FREE_AIM.bipodLookScale : 1);
+      * (this.bipod ? FREE_AIM.bipodLookScale : 1) * dragLookScale;
     const dx = -input.lookX * sens * adsScale;
     const dy = -input.lookY * sens * adsScale;
 
@@ -868,6 +878,12 @@ export class PlayerController {
     // 恢复的上限受 staminaCeiling 夹（五关终局的章节作用域旋钮，常态 1；消耗不受它管）。
     this.stamina = Math.max(0, Math.min(this.staminaCeiling ?? 1,
       this.stamina + ((canSprint || this.fastCrawl) ? -dt * burn : dt * STAMINA.regenPerS)));
+    if (this.dragFeel?.staminaDrainPerS > 0) {
+      const floor = Number.isFinite(this.dragFeel.staminaFloor) ? this.dragFeel.staminaFloor : 0.2;
+      if (this.stamina > floor) {
+        this.stamina = Math.max(floor, this.stamina - dt * this.dragFeel.staminaDrainPerS);
+      }
+    }
 
     // 屏息：只在开镜时有意义，能压住摇摆，但会很快耗尽
     this.breathHold = !!input.breathHold && this.ads > STAMINA.breathHoldAds
@@ -935,10 +951,26 @@ export class PlayerController {
     const overRun = !this.grounded
       && Math.hypot(this.velocity.x, this.velocity.z)
         > Math.hypot(desired.x, desired.z) + MOVE.overrunMarginMps;
-    const accel = (this.grounded ? MOVE.accelGround
+    const dragAccelScale = this.grounded && this.dragFeel && Number.isFinite(this.dragFeel.accelScale)
+      ? Clamp(this.dragFeel.accelScale, 0.15, 1) : 1;
+    const accel = (this.grounded ? MOVE.accelGround * dragAccelScale
       : (overRun ? MOVE.accelAirOverrun : MOVE.accelAir)) * control;
     this.velocity.x += (desired.x - this.velocity.x) * Clamp01(dt * accel);
     this.velocity.z += (desired.z - this.velocity.z) * Clamp01(dt * accel);
+    if (this.grounded && this.dragFeel) {
+      const pbx = this.dragFeel.pullBackX || 0, pbz = this.dragFeel.pullBackZ || 0;
+      const pbMag = Math.hypot(pbx, pbz);
+      if (pbMag > 1e-4) {
+        const bx = pbx / pbMag, bz = pbz / pbMag;
+        // 只抵抗「背离重物往外拽」的那一分量，停步时不会把玩家倒吸回去
+        const away = -(this.velocity.x * bx + this.velocity.z * bz);
+        if (away > 0) {
+          const cut = Math.min(away, pbMag * dt);
+          this.velocity.x += bx * cut;
+          this.velocity.z += bz * cut;
+        }
+      }
+    }
     const wasGrounded = this.grounded;
     const fallSpeed = Math.max(0, -this.velocity.y);
     this.velocity.y -= JUMP.gravityMps2 * dt;
@@ -1275,7 +1307,9 @@ export class PlayerController {
   SyncCamera(dt) {
     const cam = this.camera;
     // 步伐晃动：走路上下 + 左右 8 字。开镜压到 20%，卧倒几乎没有。
-    const damp = (1 - this.ads * CAMERA.bobAdsDamp) * (1 - this.stanceBlend.prone * CAMERA.bobProneDamp);
+    const dragWeight = this.dragFeel?.weight > 0 ? Clamp01(this.dragFeel.weight) : 0;
+    const damp = (1 - this.ads * CAMERA.bobAdsDamp) * (1 - this.stanceBlend.prone * CAMERA.bobProneDamp)
+      * (1 - dragWeight * 0.72);
     const bobAmp = CAMERA.bobAmp * damp
       * Math.min(1, Math.hypot(this.velocity.x, this.velocity.z) / CAMERA.bobRefMps)
       * (this.grounded && !this.knock.Active ? 1 : 0);
@@ -1338,6 +1372,19 @@ export class PlayerController {
       cam.position.y -= reach.dropM;
       cam.rotation.x += reach.pitch;
       cam.rotation.y += reach.yaw;
+    }
+
+    // 重物拖拽身体重量感：重心下沉、左右迈步发力肩滚与俯仰沉顿。不改 this.yaw/pitch 本体。
+    const df = this.dragFeel;
+    if (df && df.weight > 1e-4) {
+      cam.position.y += (df.bobY || 0) - (df.eyeDropM || 0);
+      if (df.swayX) {
+        cam.position.x += rightVec.x * df.swayX;
+        cam.position.z += rightVec.z * df.swayX;
+      }
+      cam.rotation.x += df.pitchRad || 0;
+      cam.rotation.y += df.yawRad || 0;
+      cam.rotation.z += df.rollRad || 0;
     }
 
     // 接管机枪：装配层把眼睛挪到枪后头（Script_Main.MountedCameraEye）。排在震屏之前，

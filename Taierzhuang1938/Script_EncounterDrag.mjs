@@ -5,27 +5,84 @@
 //   - beat.winter === "ground"        ：冬瓜留在刚拖到的位置，单被继续垫在身下，可随时交火
 //   - gate.action === "bandageWinter" ：冬瓜已铺好单被等待勒伤口，随后无缝进入拖拽段
 //
-// 拖拽动力学采用中心牵引系绳（tow-tether）模型：
-//   主角按住 [F] 移动（前拉 W 或后退拖 S 均可）时，冬瓜与单被居中紧跟其后；
-//   两只抓角点严格限幅在单被实际头角附近，并配合布料质心锚定防止布料从冬瓜身下抽走。
-//   松开 [F] 立刻松手举枪，冬瓜停在原地。
+// 拖拽动力学采用带质量、静/动摩擦与弹性系绳（mass-friction tow-tether）的模型：
+//   - 揪起被角时有短暂俯身发力期（grabBraceS），重心下沉并收紧单被余量；
+//   - 冬瓜与单被具有静摩擦阈值（staticBreakTension）与贴地动摩擦（kineticFrictionMps2）：
+//     起步要先拉紧被角、突破静摩擦才开始滑动，拖行时随玩家重步发力节奏（heaveHz）一蹬一拉，
+//     并按绳张力把阻力反馈回玩家移速与加速度；拐角卡住时能真实感受到背后拽不动；
+//   - 两只抓角点严格限幅在单被实际头角附近，并配合布料质心锚定防止布料从冬瓜身下抽走；
+//   - 松开 [F] 立刻松手举枪，冬瓜沉落原地不滑行。
 
 export const ENCOUNTER_DRAG = Object.freeze({
   grabReachM: 2.6,
   dropDistanceM: 3.0,
-  tetherLenM: 0.88,
+  tetherLenM: 0.84,
+  tautSpanM: 0.56,
   headHalfLenM: 0.95,
   cornerHalfWidthM: 0.56,
   handHalfSpanM: 0.36,
   maxGripLateralM: 0.34,
-  maxDragSpeedMps: 4.8,
-  turnRateRadS: 2.1,
-  playerSpeedScale: 0.66,
+  maxDragSpeedMps: 1.85,
+  turnRateRadS: 1.32,
+  // 站姿 3.05 × 0.40 ≈ 1.22 m/s 基速（受张力阻力后均速约 1.05–1.15 m/s）；
+  // 蹲姿 1.62 × 0.64 ≈ 1.04 m/s 基速（03a 过场交还蹲姿，蹲着拖不至于慢成爬行）。
+  playerSpeedScale: 0.40,
+  crouchSpeedScale: 0.64,
+  proneSpeedScale: 0.72,
+  braceSpeedScale: 0.28,
+  grabBraceS: 0.30,
+  // 质量与地面摩擦：静摩擦突破阈值、拉动加速度、库仑动摩擦、速度阻尼与回拉阻力
+  staticBreakTension: 0.28,
+  staticBreakImpulseMps: 0.22,
+  staticSpeedEpsMps: 0.08,
+  pullAccelMps2: 7.5,
+  kineticFrictionMps2: 2.2,
+  velDampPerS: 2.4,
+  tensionSlowMax: 0.22,
+  tetherPullBackMps2: 6.4,
+  // 玩家负重操控惯性（仅拖拽期间生效，松手立即恢复）
+  playerAccelScale: 0.28,
+  playerLookScale: 0.74,
+  staminaDrainPerS: 0.045,
+  staminaFloor: 0.22,
+  // 吃力迈步发力周期：0.72 Hz 完整左右周期（约每 0.69 秒一记重步发力）
+  heaveHz: 0.72,
+  heaveSurgeAmp: 0.22,
+  heaveDongguaAmp: 0.24,
+  heaveDongguaLagRad: 0.48,
+  // 第一人称镜头重量姿态（非破坏性叠加，不改 player.yaw / pitch）
+  eyeDropStandM: 0.16,
+  eyeDropCrouchM: 0.06,
+  braceDipM: 0.065,
+  rollAmpRad: 0.044,
+  pitchBaseRad: -0.024,
+  pitchHeaveRad: 0.022,
+  bracePitchRad: -0.048,
+  yawSwayAmpRad: 0.011,
+  swayAmpM: 0.032,
+  bobAmpM: 0.028,
+  strainTremorRad: 0.0045,
+  fovNarrowDeg: 2.8,
+  feelBlendInRate: 7.5,
+  feelBlendOutRate: 11.0,
+  // 抓角与地面反馈
   playerGripForwardM: 0.40,
-  playerGripHeightM: 0.56,
+  playerGripHeightM: 0.50,
+  gripHeaveLiftM: 0.045,
+  gripBraceDropM: 0.08,
   maxCornerPullM: 0.36,
   blanketBodyLiftM: 0.028,
+  trailStepM: 0.34,
+  breathIntervalS: 3.2,
 });
+
+function Clamp(v, lo, hi) {
+  return v < lo ? lo : v > hi ? hi : v;
+}
+
+function Clamp01(v) {
+  return v < 0 ? 0 : v > 1 ? 1 : v;
+}
 
 function WrapAngle(a) {
   let r = a;
@@ -64,22 +121,64 @@ export class EncounterWinterDrag {
     this.yaw = 0;
     this.deltaYaw = 0;
     this.velocity = [0, 0];
+    this.speedMps = 0;
     this.goal = null;
     this.startGoalDist = 0;
     this.distanceToPlayer = Infinity;
     this.distanceToGoal = Infinity;
     this.canGrab = false;
     this.lastBeatId = null;
+    // 重量感 / 物理张力 / 节奏状态
+    this.tension = 0;
+    this.rawTension = 0;
+    this.exertion = 0;
+    this.grabElapsed = 0;
+    this.braceBlend = 0;
+    this.feelBlend = 0;
+    this.heavePhase = 0;
+    this.heaveStroke = 0;
+    this.lastHeaveHalf = 0;
+    this.stictionBroken = false;
+    this.tetherDir = [0, 0]; // 单位向量：从玩家指向冬瓜（回拉方向）
+    this.trailAccumM = 0;
+    this.breathCooldownS = 0;
+    this.clockS = 0;
+    this.events = [];
   }
 
   SetKeyHeld(held) {
     this.keyHeld = !!held;
-    if (!this.keyHeld) this.dragging = false;
+    if (!this.keyHeld && this.dragging) {
+      this._EndDrag();
+    }
   }
 
   Release() {
     this.keyHeld = false;
+    if (this.dragging) this._EndDrag();
+  }
+
+  _EndDrag() {
     this.dragging = false;
+    this.velocity = [0, 0];
+    this.speedMps = 0;
+    this.rawTension = 0;
+    this.stictionBroken = false;
+    this.events.push({ kind: "released", position: [this.position[0], this.position[1]] });
+  }
+
+  /** 取走这一帧攒下的拖拽反馈事件（音频 / 震屏 / 拖痕 / 扬尘）。取完即清。 */
+  ConsumeEvents() {
+    if (this.events.length === 0) return null;
+    const out = this.events.slice();
+    this.events.length = 0;
+    return out;
+  }
+
+  /** 有机低频抖动（确定性三角叠加，无需外部噪声模块）。 */
+  _StrainWave(freq) {
+    const t = this.clockS * freq;
+    return Math.sin(t * 7.3) * 0.55 + Math.sin(t * 13.7 + 1.1) * 0.30 + Math.cos(t * 21.1 + 2.4) * 0.15;
   }
 
   /**
@@ -91,16 +190,21 @@ export class EncounterWinterDrag {
    *   winterActor   当前帧里的冬瓜演员（可空）
    *   hasCarriers   场上是否已有抬担架的老乡（有担架后单被退场）
    *   playerPos     [x, z]
+   *   playerVel     [vx, vz] | null（可选，用于同步发力迈步节奏）
    *   goal          [x, z] | null（当前拖拽目标掩体中心）
    *   canStand      (x, z) => boolean（壕沟/障碍可站校验，默认恒 true）
    */
   Step(dt, ctx = {}) {
+    const stepDt = Math.max(0, Number.isFinite(dt) ? dt : 0);
+    this.clockS += stepDt;
+
     const {
       beat = null,
       gate = null,
       winterActor = null,
       hasCarriers = false,
       playerPos = null,
+      playerVel = null,
       goal = null,
       canStand = null,
     } = ctx;
@@ -115,11 +219,16 @@ export class EncounterWinterDrag {
       && (isDragBeat || isGroundBlanketBeat || isBandageBeat || this.hasBeenSpread);
 
     if (!wantBlanket) {
+      if (this.dragging) this._EndDrag();
       this.blanketVisible = false;
       this.dragBeat = false;
-      this.dragging = false;
       this.canGrab = false;
       this.velocity = [0, 0];
+      this.speedMps = 0;
+      this.tension = 0;
+      this.rawTension = 0;
+      this.exertion = 0;
+      this.feelBlend = Math.max(0, this.feelBlend - stepDt * this.cfg.feelBlendOutRate);
       if (isStretcherOrCart) {
         this.initialized = false;
         this.hasBeenSpread = false;
@@ -164,65 +273,305 @@ export class EncounterWinterDrag {
 
     this.canGrab = isDragBeat && this.distanceToPlayer <= this.cfg.grabReachM;
 
+    const wasDragging = this.dragging;
     if (!isDragBeat) {
-      this.dragging = false;
+      if (this.dragging) this._EndDrag();
     } else if (this.dragging) {
       if (!this.keyHeld || this.distanceToPlayer > this.cfg.dropDistanceM) {
-        this.dragging = false;
+        this._EndDrag();
       }
     } else if (this.keyHeld && this.canGrab && playerPos) {
       this.dragging = true;
+      this.grabElapsed = 0;
+      this.braceBlend = 0;
+      this.stictionBroken = false;
+      this.velocity = [0, 0];
+      this.speedMps = 0;
+      this.heavePhase = 0.12;
+      this.lastHeaveHalf = 0;
+      this.breathCooldownS = 1.6;
+      this.events.push({ kind: "grabbed", position: [this.position[0], this.position[1]] });
     }
 
+    // 相机与操控重量过渡（松手后快速回正，避免视角瞬跳）
+    const blendTarget = this.dragging ? 1 : 0;
+    const blendRate = this.dragging ? this.cfg.feelBlendInRate : this.cfg.feelBlendOutRate;
+    this.feelBlend += (blendTarget - this.feelBlend) * (1 - Math.exp(-stepDt * blendRate));
+    if (Math.abs(this.feelBlend - blendTarget) < 1e-4) this.feelBlend = blendTarget;
+
     const prevX = this.position[0], prevZ = this.position[1], prevYaw = this.yaw;
-    if (this.dragging && playerPos && dt > 0) {
+
+    if (this.dragging && playerPos && stepDt > 0) {
+      this.grabElapsed += stepDt;
+      const b = Clamp01(this.grabElapsed / Math.max(0.05, this.cfg.grabBraceS));
+      this.braceBlend = b * b * (3 - 2 * b);
+
       const tx = playerPos[0] - this.position[0];
       const tz = playerPos[1] - this.position[1];
       const tDist = Math.hypot(tx, tz);
-      if (tDist > this.cfg.tetherLenM + 1e-4) {
-        const ux = tx / tDist, uz = tz / tDist;
+      const ux = tDist > 1e-5 ? tx / tDist : 0;
+      const uz = tDist > 1e-5 ? tz / tDist : 0;
+      this.tetherDir = [-ux, -uz];
+
+      const stretch = Math.max(0, tDist - this.cfg.tetherLenM);
+      const rawTension = Clamp01(stretch / Math.max(0.05, this.cfg.tautSpanM));
+      this.rawTension = rawTension;
+      const tRate = rawTension > this.tension ? 14 : 9;
+      this.tension += (rawTension - this.tension) * (1 - Math.exp(-stepDt * tRate));
+
+      // 发力迈步节奏：玩家拉动或张力绷紧时推进重步相位
+      const pSpeed = Array.isArray(playerVel) ? Math.hypot(playerVel[0] || 0, playerVel[1] || 0) : 0;
+      const effortSignal = Math.max(Clamp01(pSpeed / 1.05), Clamp01(this.speedMps / 1.05), rawTension * 0.65);
+      const pulling = pSpeed > 0.12 || rawTension > 0.18 || this.speedMps > 0.12;
+      const targetExertion = pulling ? Clamp01(0.35 + effortSignal * 0.65) : 0.12;
+      this.exertion += (targetExertion - this.exertion) * (1 - Math.exp(-stepDt * 6));
+
+      if (pulling) {
+        const paceScale = 0.62 + 0.48 * Clamp01(Math.max(pSpeed, this.speedMps) / 1.05);
+        const prevPhase = this.heavePhase;
+        this.heavePhase += stepDt * this.cfg.heaveHz * paceScale;
+        const curHalf = Math.floor(this.heavePhase * 2);
+        if (curHalf > this.lastHeaveHalf) {
+          this.lastHeaveHalf = curHalf;
+          this.events.push({
+            kind: "heaveStep",
+            side: curHalf % 2 === 0 ? -1 : 1,
+            tension: this.tension,
+            slideSpeed: this.speedMps,
+            position: [this.position[0], this.position[1]],
+          });
+        }
+        // 避免长时间拖拽后相位浮点变大
+        if (prevPhase > 100) {
+          const drop = Math.floor(this.heavePhase);
+          this.heavePhase -= drop;
+          this.lastHeaveHalf -= drop * 2;
+        }
+      }
+      const heaveRad = this.heavePhase * Math.PI * 2;
+      this.heaveStroke = Math.pow(0.5 - 0.5 * Math.cos(heaveRad * 2), 1.4);
+
+      // 粗喘计时（持续吃力拖动时触发）
+      this.breathCooldownS = Math.max(0, this.breathCooldownS - stepDt);
+      if (this.breathCooldownS <= 0 && rawTension >= 0.28 && effortSignal > 0.42) {
+        this.breathCooldownS = this.cfg.breathIntervalS;
+        this.events.push({ kind: "breath", tension: this.tension });
+      }
+
+      // 静摩擦判定：静止时需拉紧被角突破 staticBreakTension 才会破静摩擦开始滑动
+      let vx = this.velocity[0], vz = this.velocity[1];
+      const curSpeed = Math.hypot(vx, vz);
+      if (!this.stictionBroken) {
+        if (rawTension >= this.cfg.staticBreakTension && tDist > this.cfg.tetherLenM + 1e-4) {
+          this.stictionBroken = true;
+          vx += ux * this.cfg.staticBreakImpulseMps;
+          vz += uz * this.cfg.staticBreakImpulseMps;
+          this.events.push({
+            kind: "breakaway",
+            tension: rawTension,
+            position: [this.position[0], this.position[1]],
+          });
+        }
+      } else if (rawTension < this.cfg.staticBreakTension * 0.55 && curSpeed < this.cfg.staticSpeedEpsMps) {
+        this.stictionBroken = false;
+        vx = 0;
+        vz = 0;
+      }
+
+      if (this.stictionBroken && tDist > this.cfg.tetherLenM + 1e-4) {
         const wantedYaw = Math.atan2(-ux, -uz);
         const angErr = WrapAngle(wantedYaw - this.yaw);
         // 拖车式牵引：玩家若绕到冬瓜脚端（>110°）反拉，先减速原地顺转再拉走，防止把被子从脚端 180° 倒掀
         const reversePull = Math.abs(angErr) > 1.92;
-        const pull = Math.min(tDist - this.cfg.tetherLenM, this.cfg.maxDragSpeedMps * dt) * (reversePull ? 0.35 : 1);
-        const nx = this.position[0] + ux * pull;
-        const nz = this.position[1] + uz * pull;
+        // 冬瓜受力相对玩家迈步发力有短暂相位滞后（质量拖滞感）
+        const dongguaWave = 1 + Math.sin(heaveRad * 2 - this.cfg.heaveDongguaLagRad) * this.cfg.heaveDongguaAmp;
+        const pullAccel = this.cfg.pullAccelMps2 * Math.pow(rawTension, 0.85) * dongguaWave * (reversePull ? 0.35 : 1);
+        vx += ux * pullAccel * stepDt;
+        vz += uz * pullAccel * stepDt;
+
+        // 库仑贴地动摩擦 + 阻尼
+        const spdBefore = Math.hypot(vx, vz);
+        if (spdBefore > 1e-5) {
+          const fricDrop = Math.min(spdBefore, this.cfg.kineticFrictionMps2 * stepDt);
+          const scale = ((spdBefore - fricDrop) / spdBefore) * Math.exp(-this.cfg.velDampPerS * stepDt);
+          vx *= scale;
+          vz *= scale;
+        }
+        const spdNow = Math.hypot(vx, vz);
+        if (spdNow > this.cfg.maxDragSpeedMps) {
+          const cap = this.cfg.maxDragSpeedMps / spdNow;
+          vx *= cap;
+          vz *= cap;
+        }
+
+        // 不越过系绳松弛边界（防止冲进玩家脚下）
+        const stepX = vx * stepDt, stepZ = vz * stepDt;
+        const stepLen = Math.hypot(stepX, stepZ);
+        const maxPull = Math.max(0, tDist - this.cfg.tetherLenM);
+        const clampScale = stepLen > maxPull && stepLen > 1e-6 ? maxPull / stepLen : 1;
+        const dx = stepX * clampScale, dz = stepZ * clampScale;
+        const nx = this.position[0] + dx;
+        const nz = this.position[1] + dz;
         const ok = (x, z) => (typeof canStand === "function" ? !!canStand(x, z) : true);
         if (ok(nx, nz)) {
           this.position[0] = nx;
           this.position[1] = nz;
         } else if (ok(nx, this.position[1])) {
           this.position[0] = nx;
+          vz = 0;
         } else if (ok(this.position[0], nz)) {
           this.position[1] = nz;
+          vx = 0;
         } else {
           // 窄弯或贴壁时沿左右 ±35° 切线滑过，避免冬瓜被壕沟拐角卡死
+          let slid = false;
+          const pullMag = Math.hypot(dx, dz);
           for (const angle of [0.61, -0.61]) {
             const c = Math.cos(angle), s = Math.sin(angle);
-            const sx = this.position[0] + (ux * c - uz * s) * pull * 0.85;
-            const sz = this.position[1] + (ux * s + uz * c) * pull * 0.85;
-            if (ok(sx, sz)) { this.position[0] = sx; this.position[1] = sz; break; }
+            const sx = this.position[0] + (ux * c - uz * s) * pullMag * 0.82;
+            const sz = this.position[1] + (ux * s + uz * c) * pullMag * 0.82;
+            if (ok(sx, sz)) { this.position[0] = sx; this.position[1] = sz; slid = true; break; }
+          }
+          if (!slid) { vx = 0; vz = 0; }
+        }
+
+        const moved = Math.hypot(this.position[0] - prevX, this.position[1] - prevZ);
+        const turnScale = reversePull ? 0.85 : Math.min(1, 0.28 + moved / Math.max(1e-4, 1.4 * stepDt));
+        this.yaw = ApproachAngle(this.yaw, wantedYaw, this.cfg.turnRateRadS * turnScale * stepDt);
+
+        // 地面拖痕与贴地扬尘步进
+        if (moved > 1e-4) {
+          this.trailAccumM += moved;
+          if (this.trailAccumM >= this.cfg.trailStepM) {
+            this.trailAccumM %= this.cfg.trailStepM;
+            this.events.push({
+              kind: "trailStep",
+              x: this.position[0],
+              z: this.position[1],
+              dirX: (this.position[0] - prevX) / moved,
+              dirZ: (this.position[1] - prevZ) / moved,
+              speed: moved / stepDt,
+            });
           }
         }
-        const moved = Math.hypot(this.position[0] - prevX, this.position[1] - prevZ);
-        const turnScale = reversePull ? 0.9 : Math.min(1, 0.35 + moved / Math.max(1e-4, 1.8 * dt));
-        this.yaw = ApproachAngle(this.yaw, wantedYaw, this.cfg.turnRateRadS * turnScale * dt);
+      } else {
+        // 尚未破静摩擦或绳已松弛：动摩擦快速刹停
+        const spd = Math.hypot(vx, vz);
+        if (spd > 1e-5) {
+          const drop = Math.min(spd, this.cfg.kineticFrictionMps2 * 2.2 * stepDt);
+          const scale = (spd - drop) / spd;
+          vx *= scale;
+          vz *= scale;
+        } else {
+          vx = 0;
+          vz = 0;
+        }
       }
-    }
-    this.deltaYaw = WrapAngle(this.yaw - prevYaw);
 
-    if (dt > 1e-4) {
-      this.velocity = [(this.position[0] - prevX) / dt, (this.position[1] - prevZ) / dt];
-    } else {
+      this.velocity = [vx, vz];
+      this.speedMps = Math.hypot(this.position[0] - prevX, this.position[1] - prevZ) / stepDt;
+    } else if (!this.dragging) {
       this.velocity = [0, 0];
+      this.speedMps = 0;
+      this.rawTension = 0;
+      this.tension += (0 - this.tension) * (1 - Math.exp(-stepDt * 12));
+      this.exertion += (0 - this.exertion) * (1 - Math.exp(-stepDt * 10));
+      if (!wasDragging && this.tension < 1e-4) this.tension = 0;
     }
+
+    this.deltaYaw = WrapAngle(this.yaw - prevYaw);
 
     this.distanceToGoal = this.goal
       ? Math.hypot(this.goal[0] - this.position[0], this.goal[1] - this.position[1])
       : Infinity;
 
     return this.State();
+  }
+
+  /** 当前帧写入 player.carrySpeedScale 的动态负重移速乘数（融合姿态、俯身发力、绳张力阻力与迈步脉冲）。 */
+  PlayerSpeedScale(stance = "stand") {
+    if (!this.dragging) return 1;
+    const cfg = this.cfg;
+    const base = stance === "crouch"
+      ? cfg.crouchSpeedScale
+      : stance === "prone"
+        ? cfg.proneSpeedScale
+        : cfg.playerSpeedScale;
+    const braceMult = cfg.braceSpeedScale + (1 - cfg.braceSpeedScale) * this.braceBlend;
+    const tensionMult = 1 - cfg.tensionSlowMax * Math.pow(this.tension, 1.3);
+    const heaveWeight = Math.max(0.35, this.tension);
+    const heaveMult = 1 + (this.heaveStroke - 0.45) * 2 * cfg.heaveSurgeAmp * heaveWeight;
+    return Clamp(base * braceMult * tensionMult * heaveMult, 0.14, 0.85);
+  }
+
+  /** 传给 Script_Player 的通用重物拖拽触感包（含操控惯性、系绳回拉、镜头沉降与发力摇晃；松手平滑退零）。 */
+  PlayerFeel({ stance = "stand" } = {}) {
+    const w = this.feelBlend;
+    if (!(w > 1e-4)) return null;
+    const cfg = this.cfg;
+    const bracePulse = this.dragging
+      ? Math.sin(Clamp01(this.grabElapsed / Math.max(0.05, cfg.grabBraceS)) * Math.PI)
+      : 0;
+    const effort = Clamp01(0.25 + this.tension * 0.75) * Clamp01(this.exertion);
+    const phaseRad = this.heavePhase * Math.PI * 2;
+    const baseDrop = stance === "crouch"
+      ? cfg.eyeDropCrouchM
+      : stance === "prone"
+        ? 0.02
+        : cfg.eyeDropStandM;
+    const eyeDropM = (baseDrop + bracePulse * cfg.braceDipM) * w;
+    const tremor = this.dragging ? this.tension : 0;
+    const rollRad = (
+      Math.sin(phaseRad) * cfg.rollAmpRad * (0.25 + 0.75 * effort)
+      + this._StrainWave(1.7) * cfg.strainTremorRad * tremor
+    ) * w;
+    const pitchRad = (
+      cfg.pitchBaseRad * (0.5 + 0.5 * this.tension)
+      + bracePulse * cfg.bracePitchRad
+      - Math.cos(phaseRad * 2) * cfg.pitchHeaveRad * effort
+      + this._StrainWave(2.9) * cfg.strainTremorRad * 0.7 * tremor
+    ) * w;
+    const yawRad = (
+      Math.sin(phaseRad) * cfg.yawSwayAmpRad * effort
+      + this._StrainWave(4.1) * cfg.strainTremorRad * 0.5 * tremor
+    ) * w;
+    const swayX = Math.sin(phaseRad) * cfg.swayAmpM * effort * w;
+    const bobY = (-Math.cos(phaseRad * 2) * 0.5 - 0.5) * cfg.bobAmpM * effort * w;
+    const fovDeltaDeg = cfg.fovNarrowDeg * (0.35 + 0.65 * this.tension) * w;
+
+    // 系绳回拉阻力：仅当绷紧时沿指向冬瓜的方向抵抗玩家远离（破静摩擦前更沉）
+    let pullBackX = 0, pullBackZ = 0;
+    if (this.dragging && this.rawTension > 0.15) {
+      const resist = cfg.tetherPullBackMps2 * (this.rawTension - 0.15) * (this.stictionBroken ? 0.55 : 1.15);
+      pullBackX = this.tetherDir[0] * resist;
+      pullBackZ = this.tetherDir[1] * resist;
+    }
+
+    return {
+      weight: w,
+      accelScale: 1 - (1 - cfg.playerAccelScale) * w,
+      lookScale: 1 - (1 - cfg.playerLookScale) * w,
+      blockJump: this.dragging,
+      pullBackX,
+      pullBackZ,
+      eyeDropM,
+      rollRad,
+      pitchRad,
+      yawRad,
+      swayX,
+      bobY,
+      fovDeltaDeg,
+      staminaDrainPerS: this.dragging && this.exertion > 0.25 ? cfg.staminaDrainPerS * (0.4 + 0.6 * this.tension) : 0,
+      staminaFloor: cfg.staminaFloor,
+    };
+  }
+
+  /** 单被抓角随俯身与发力迈步的竖直偏移（米）。 */
+  GripHeightOffsetM() {
+    if (!this.dragging) return 0;
+    const bracePulse = Math.sin(Clamp01(this.grabElapsed / Math.max(0.05, this.cfg.grabBraceS)) * Math.PI);
+    const heaveLift = (this.heaveStroke - 0.4) * this.cfg.gripHeaveLiftM * Clamp01(this.exertion);
+    return -bracePulse * this.cfg.gripBraceDropM + heaveLift;
   }
 
   /** 单被头端左右角的世界 XZ（side > 0 为 headL，side < 0 为 headR）。 */
@@ -305,6 +654,11 @@ export class EncounterWinterDrag {
       position: [this.position[0], this.position[1]],
       yaw: this.yaw,
       yawDeg: this.yaw * 180 / Math.PI,
+      speedMps: +this.speedMps.toFixed(3),
+      tension: +this.tension.toFixed(3),
+      exertion: +this.exertion.toFixed(3),
+      stictionBroken: this.stictionBroken,
+      heavePhase: +(this.heavePhase % 1).toFixed(3),
       distanceToPlayer: this.distanceToPlayer,
       distanceToGoal: this.distanceToGoal,
       progress: this.Progress(),

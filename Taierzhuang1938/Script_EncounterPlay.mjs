@@ -13,6 +13,7 @@ import { VillageStealthPlay } from "./Script_VillageStealthPlay.mjs";
 import { GroupPath } from "./Scenes/FirstLevelEncounter/Script_LevelFlowEncounter.mjs";
 import { BlockoutPuppets } from "./Script_EditorBlockoutPuppets.mjs";
 import { EncounterWinterDrag, ENCOUNTER_DRAG } from "./Script_EncounterDrag.mjs";
+import { TerrainTrailSystem } from "./Script_TerrainTrails.mjs";
 import { SpeakingCastOptions } from "./Script_FirstLevelSpeakingCast.mjs";
 import { EncounterPlayView } from "./Script_EncounterPlayView.mjs";
 import { EncounterPlayDialogue, EncounterDialogueLines } from "./Script_EncounterPlayDialogue.mjs";
@@ -267,6 +268,7 @@ export class EncounterPlay {
     this.pendingBeatTimelineSkip=false;
     this.activeBeatTimelineId=spec.id;
     this.winterDrag?.Release?.();
+    if(this.host.player){this.host.player.carrySpeedScale=1;this.host.player.dragFeel=null;}
     this.speech?.Clear?.();
     if(this.dragWorldTagEl)this.dragWorldTagEl.hidden=true;
     if(this.isCampaign&&this.host.ctx.hudRoot)this.host.ctx.hudRoot.style.display="none";
@@ -462,7 +464,7 @@ export class EncounterPlay {
     this.lastDragDropPos=null;
     this.stretcherHandoff=null;
     this.stretcherLiftY=0;
-    if(this.host.player)this.host.player.carrySpeedScale=1;
+    if(this.host.player){this.host.player.carrySpeedScale=1;this.host.player.dragFeel=null;}
     if(this.dragHidViewmodel&&this.host.viewmodel){
       if(!this._openingActive&&this.combatStarted&&!this.timelines?.IsBlockingInput?.())this.host.viewmodel.root.visible=true;
       this.dragHidViewmodel=false;
@@ -495,10 +497,11 @@ export class EncounterPlay {
     const pPos=player?.position;
     if(this.winterDrag.dragging&&pPos){
       const spec=this.winterDrag.GripSpec([pPos.x,pPos.z]);
+      const gripOffsetY=this.winterDrag.GripHeightOffsetM();
       for(const key of ["headL","headR"]){
         const pt=spec[key];
         if(!pt)continue;
-        const gy=this.groundAt(pt[0],pt[1])+ENCOUNTER_DRAG.playerGripHeightM;
+        const gy=this.groundAt(pt[0],pt[1])+Math.max(0.28,ENCOUNTER_DRAG.playerGripHeightM+gripOffsetY);
         grips[key]=new THREE.Vector3(pt[0],gy,pt[1]);
       }
     }
@@ -518,6 +521,58 @@ export class EncounterPlay {
       maxDriftM:0.12,
       grabSpeedMps:9.0,
     };
+  }
+  EmitWinterDragFeedback() {
+    const events=this.winterDrag?.ConsumeEvents?.();
+    if(!events||events.length===0)return;
+    const {audio,player,vfx}=this.host;
+    const [wx,wz]=this.winterDrag.position;
+    const wy=this.groundAt(wx,wz);
+    const winterPos=new THREE.Vector3(wx,wy+0.12,wz);
+    for(const ev of events){
+      if(ev.kind==="grabbed"){
+        audio?.Play?.("clothMove",{volume:0.72,pitch:0.78});
+        audio?.Play?.("gearRattle",{volume:0.38,pitch:0.85});
+        player?.shake?.Impulse?.({pitch:-0.026,rise:-0.024,roll:0.016});
+      }else if(ev.kind==="breakaway"){
+        audio?.Play?.("footstepRubble",{position:winterPos,volume:0.54,pitch:0.68});
+        audio?.Play?.("clothMove",{volume:0.56,pitch:0.72});
+        player?.shake?.Impulse?.({pitch:0.015,rise:-0.016});
+        const dir=new THREE.Vector3(-Math.sin(this.winterDrag.yaw),0,-Math.cos(this.winterDrag.yaw));
+        vfx?.GroundDustRing?.(new THREE.Vector3(wx,wy,wz),dir,{
+          radius:0.45,life:0.85,count:4,minCount:2,opacity:0.16,
+          sizeStart:0.22,sizeEnd:[0.55,0.8],rise:[0.12,0.26],
+        });
+      }else if(ev.kind==="heaveStep"){
+        const t=ev.tension||0;
+        const side=ev.side||1;
+        const bootCue=side>0?"footstepDirt":"footstepRubble";
+        audio?.Play?.(bootCue,{volume:0.46+0.18*t,pitch:0.76+side*0.03});
+        if(ev.slideSpeed>0.18){
+          audio?.Play?.("clothMove",{position:winterPos,volume:Math.min(0.66,0.28+ev.slideSpeed*0.32),pitch:0.62});
+          audio?.Play?.("footstepDirt",{position:winterPos,volume:Math.min(0.48,0.18+ev.slideSpeed*0.24),pitch:0.64});
+        }
+        if(side>0)audio?.Play?.("gearRattle",{volume:0.24,pitch:0.86});
+        player?.shake?.Impulse?.({rise:-0.009*(0.4+0.6*t),roll:side*0.008*(0.4+0.6*t)});
+      }else if(ev.kind==="breath"){
+        audio?.Play?.("breathHeavy",{volume:0.44});
+      }else if(ev.kind==="trailStep"){
+        TerrainTrailSystem.Stamp({
+          x:ev.x,z:ev.z,dirX:ev.dirX,dirZ:ev.dirZ,
+          kind:"drag",strength:0.92,widthScale:1.85,lengthScale:1.45,
+        });
+        const ty=this.groundAt(ev.x,ev.z);
+        vfx?.GroundDustRing?.(
+          new THREE.Vector3(ev.x-ev.dirX*0.35,ty,ev.z-ev.dirZ*0.35),
+          new THREE.Vector3(-ev.dirX,0,-ev.dirZ),
+          {radius:0.38,life:0.75,count:3,minCount:2,opacity:0.13,sizeStart:0.18,sizeEnd:[0.45,0.72],rise:[0.1,0.22]},
+        );
+      }else if(ev.kind==="released"){
+        audio?.Play?.("clothMove",{volume:0.48,pitch:0.9});
+        audio?.Play?.("impactDirt",{position:winterPos,volume:0.62,pitch:0.74});
+        player?.shake?.Impulse?.({pitch:0.022,rise:0.025});
+      }
+    }
   }
   ProjectDragWorldTag() {
     if(!this.dragWorldTagEl)return;
@@ -1723,13 +1778,14 @@ export class EncounterPlay {
     };
     this.winterDrag.Step(dt,{
       beat:before.beat,gate:this.plan.gate,winterActor:beforeWinter,hasCarriers:beforeCarriers,
-      playerPos:[player.position.x,player.position.z],goal:dragGoal,canStand:canDragStand,
+      playerPos:[player.position.x,player.position.z],playerVel:[player.velocity.x,player.velocity.z],
+      goal:dragGoal,canStand:canDragStand,
     });
     if(this.winterDrag.blanketVisible){
       this.lastDragDropPos=[this.winterDrag.position[0],this.winterDrag.position[1]];
     }
     if(this.winterDrag.dragging){
-      player.carrySpeedScale=this.winterDrag.cfg.playerSpeedScale;
+      player.carrySpeedScale=this.winterDrag.PlayerSpeedScale(player.stance);
       if(this.host.viewmodel&&this.host.viewmodel.root.visible){
         this.host.viewmodel.root.visible=false;
         this.dragHidViewmodel=true;
@@ -1741,6 +1797,8 @@ export class EncounterPlay {
     }else if(player.carrySpeedScale!==1&&!this.host.ctx?.carry?.Active){
       player.carrySpeedScale=1;
     }
+    player.dragFeel=this.winterDrag.PlayerFeel({stance:player.stance});
+    this.EmitWinterDragFeedback();
     const dragPosition=this.winterDrag.dragBeat?this.winterDrag.position:undefined;
     if(!stealth.alarm)this.plan.Step(dt,[player.position.x,player.position.z],alive,{departed,escorted,facts,partyArrived:this.PartyAtEndpoint(),dragPosition});
     if(this.isCampaign&&this.plan.completed&&!this.completedHandled&&!this.endingPlaying){
@@ -2181,7 +2239,7 @@ export class EncounterPlay {
     if(this.failed)return true;
     this.failed=true;
     this.winterDrag?.Release();
-    if(this.host.player)this.host.player.carrySpeedScale=1;
+    if(this.host.player){this.host.player.carrySpeedScale=1;this.host.player.dragFeel=null;}
     if(this.dragWorldTagEl)this.dragWorldTagEl.hidden=true;
     this.host.hud.SetMissionArea?.(null);
     this.host.audio.Music(null,{fadeOut:0.2});

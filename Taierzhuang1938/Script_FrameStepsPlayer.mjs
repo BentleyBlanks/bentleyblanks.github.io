@@ -261,7 +261,8 @@ export function PlayStepCameraFov(ctx, f) {
   // 第一关 01 受困段把视野收窄（Script_FirstLevelFrontShow.NarrowFovDeg 管平滑）；
   // 其它时候原样返回基准 FOV，这一层不改任何既有手感。
   const missionFov = ctx.missionRuntime?.NarrowFovDeg?.(baseFov, dt) ?? baseFov;
-  const targetFov = ctx.p012BinocularRaised ? 25 : missionFov + punch * ctx.FIRE_PUNCH_FOV_DEG;
+  const dragFovNarrow = ctx.player.dragFeel?.fovDeltaDeg || 0;
+  const targetFov = ctx.p012BinocularRaised ? 25 : Math.max(25, missionFov - dragFovNarrow) + punch * ctx.FIRE_PUNCH_FOV_DEG;
   if (Math.abs(ctx.camera.fov - targetFov) > 0.001) {
     ctx.camera.fov = targetFov;
     ctx.camera.updateProjectionMatrix();
