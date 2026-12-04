@@ -514,6 +514,14 @@ The approved 80,400-triangle allowance gives the near wood shoulder another 152 
 
 Relative depth estimates from the four near and side reference photos accompany the matched game renders. Each photo uses its own depth scale. Run `python Taierzhuang1938/_import/Script_HanYangTailSurfaceRefine.py <R86-directory> <staged-output>` from the repository root.
 
+### R88 rear cover and walnut grain
+
+The static rear cover has a rounder shoulder and a broader reflection on its outer face. Relative depth estimated from two photographs guided a coarse sculpt on that face. The shoulder uses the last 18 triangles of the single-asset allowance, bringing the model to 80,400 triangles. In the 1280×720 near-side review, the largest disconnected patch of steel along the wood edge fell from 20 pixels in R87 to 2. The opposite relief still has a smoother profile than the reference. [Reference photographs](https://www.icollector.com/Chinese-Hanyang-Mauser-Bolt-Action-Rifle_i13828566)
+
+The walnut scans follow the length of the stock and wrap continuously around its crest. The local bake transfers pigment, roughness and tangent-space detail into the existing wood atlas, with feathering at the patch boundary and padding around the UV islands. The original wood AO survives pixel for pixel. In unlit reviews, the 90th-percentile deviation of visible grain from the projected stock axis fell from 19° to 13° on the near side, from 16° to 11° on the opposite side and from 18° to 15° overhead.
+
+Run `python Taierzhuang1938/_import/Script_HanYangRearContactFinish.py <R87-directory> <staged-output> --scans <SurfaceScans-directory>` from the repository root. Use the walnut inputs declared in the R87 material report. The sculpt layer belongs to the subdivided static cover and verifies its input mesh hash before applying.
+
 ### Rebuild and inspect
 
 The archived R40 review opens on `Review_StockFlank` with the packed materials, studio world and scene lights enabled. Use `Review_Band` to inspect the front band. Use `Review_Receiver` for the wood-to-steel junction, `Review_ForeWood` and `Review_UnderWood` for the feedback regions, or `Review_Side` for the full silhouette. `gameAssetSha256` identifies the inspected GLB. The band relief and broken finish are an interpretation of visible wear, not a recovered serial number. The Te Papa close-up is the material reference; the [National Museum of China catalogue photograph](https://www.chnmuseum.cn/zp/zpml/gmww/202104/t20210402_249522.shtml) is an additional specimen, not a colour standard or a template for its wear marks.

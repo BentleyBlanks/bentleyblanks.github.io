@@ -321,10 +321,17 @@ ScanSample SampleScan(sampler2D colorMap,sampler2D properties,sampler2D normals,
 }
 
 vec3 TimberFrame(vec3 p){
+#ifdef LONGITUDINAL_STOCK_GRAIN
+ // Sample a continuous set of fibres through both flanks and across the crest.
+ float arc=.023*atan(p.y-.001,p.z-.018);
+ float phase=.082+.70710678*arc+.00008*sin(29.*p.x);
+ return vec3(p.x,phase,phase);
+#else
  float camber=.010*(softNoise(vec2(3.75*p.x,4.37))-.5)
              +.0035*(softNoise(vec2(13.9*p.x,31.5*p.z))-.5);
  float sweep=.0075*(softNoise(vec2(6.9*p.x,3.16))-.5)+.020*p.x;
  return vec3(p.x,1.09*(p.y+.113+sweep),p.z+.108+camber+.023*p.x);
+#endif
 }
 
 float Latewood(vec3 p){
@@ -361,6 +368,10 @@ void main(){
   vec3 oldSlope=vec3(0.);
   float oldRough=0.;
   vec3 oldPigment=vec3(0.);
+#ifdef LONGITUDINAL_STOCK_GRAIN
+  vec2 section=vec2(p.y-.001,p.z-.018);
+  vec3 arcDirection=vec3(0.,section.y,-section.x)/max(length(section),.001);
+#endif
   for(int plane=0;plane<3;plane++){
    vec3 axisU=plane==0?across:along;
    vec3 axisV=plane==2?across:up;
@@ -374,6 +385,10 @@ void main(){
    surface+=weight*veneer.surface;
    oldPigment+=weight*aged.pigment;
    oldRough+=weight*aged.surface.x;
+#ifdef LONGITUDINAL_STOCK_GRAIN
+   axisU=plane==0?arcDirection:along;
+   axisV=arcDirection;
+#endif
    gradient+=weight*(veneer.slope.x*axisU+veneer.slope.y*axisV);
    oldSlope+=weight*(aged.slope.x*axisV+aged.slope.y*axisU);
   }
@@ -421,7 +436,11 @@ void main(){
                 +up*(Latewood(p-stepUp)-Latewood(p+stepUp));
   float fibreSlope=softNoise(fibreCoords+vec2(0.,.13))-softNoise(fibreCoords-vec2(0.,.13));
   float grainSlope=softNoise(grainPath+vec2(0.,.19))-softNoise(grainPath-vec2(0.,.19));
+#ifdef LONGITUDINAL_STOCK_GRAIN
+  vec3 radialAxis=arcDirection;
+#else
   vec3 radialAxis=vec3(0.,frame.yz/max(radial,.0001));
+#endif
   vec3 relief=1.85*gradient+1.12*oldSlope+(.064+.040*cutEnd)*ringSlope
              +radialAxis*(.106*fibreSlope+.100*grainSlope);
   gradient=(relief-normal*dot(normal,relief))*(1.-.32*polish);

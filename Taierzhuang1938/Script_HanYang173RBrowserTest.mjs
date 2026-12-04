@@ -45,8 +45,8 @@ try{
   roof.name='HanYangLightingShadowFixture';roof.position.copy(g.player.position);roof.position.y+=4;roof.castShadow=true;roof.visible=false;g.scene.add(roof);window.__hyRoof=roof;
   return result;
  });
- assert.equal(evidence.identity.version,'173R-20261203R87');assert.equal(evidence.identity.triangles,80382);
- assert.equal(evidence.identity.worldTriangles,80382);assert.equal(evidence.identity.parts,44);assert(evidence.identity.privateGeometry);
+ assert.equal(evidence.identity.version,'173R-20261205R88');assert.equal(evidence.identity.triangles,80400);
+ assert.equal(evidence.identity.worldTriangles,80400);assert.equal(evidence.identity.parts,44);assert(evidence.identity.privateGeometry);
  assert.equal(evidence.identity.drawMeshes,13);
  assert.equal(evidence.identity.worldDrawMeshes,13);
  assert(evidence.identity.materials.some(m=>m.role==='body'&&m.regions.includes('RearOuterCover_RoundedSideReturn')),
@@ -90,24 +90,15 @@ try{
    const ldr=g.post.targets.ldr,pixels=new Uint8Array(ldr.width*ldr.height*4);
    g.renderer.readRenderTargetPixels(ldr,0,0,ldr.width,ldr.height,pixels);
    let sum=0,maximum=0;for(let i=0;i<pixels.length;i+=4){const l=.2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2];sum+=l;maximum=Math.max(maximum,l);}
-   const THREE=await import('three'),ray=new THREE.Raycaster();ray.layers.enableAll();
-   const meshes=[];g.viewmodel.rig.group.traverse(m=>{if(m.userData.hanYang173RPart)meshes.push(m);});
-   const woodSamples=[];
-   for(const xy of [[.45,-.6],[.6,-.8],[.5,-.5]]){
-    ray.setFromCamera(new THREE.Vector2(...xy),g.camera);
-    const hit=ray.intersectObjects(meshes,false)[0];if(!hit?.object.userData.hanYang173RPart.includes('Wood'))continue;
-    const x=Math.floor((xy[0]+1)*ldr.width/2),y=Math.floor((xy[1]+1)*ldr.height/2),rgb=[0,0,0];
-    for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)for(let c=0;c<3;c++)rgb[c]+=pixels[((y+dy)*ldr.width+x+dx)*4+c]/25;
-    woodSamples.push({part:hit.object.userData.hanYang173RPart,rgb});
-   }
    const {MeasureHanYangPixels}=await import('./_import/Script_HanYang173RPixelProbe.mjs');
-   const surfaces=MeasureHanYangPixels(g);
+   const surfaces=MeasureHanYangPixels(g,[[.45,-.6],[.6,-.8],[.5,-.5]]);
+   const woodSamples=surfaces.wood.samples;
    g.post.hasTaaHistory=false;g.StepFrames(1);
    return {mode,sky:g.sky.presetName,sun:g.lights.sun.intensity,ambient:g.lights.ambient.intensity,probe:g.lights.globalProbe.intensity,
     exposure:g.post.uniformsComposite.uExposure.value,meanLuma:sum/(pixels.length/4),maximum,woodSamples,surfaces,glError:g.renderer.getContext().getError(),ads:g.player.ads};
   },mode);
   assert.equal(row.glError,0);assert(row.meanLuma>2&&row.meanLuma<245&&row.maximum>30);
-  if(mode==='Day')assert(row.woodSamples.length>=2&&row.woodSamples.every(s=>s.rgb[0]>s.rgb[2]*1.2&&s.rgb[0]>4),`daylight wood must retain a readable warm albedo, not the old purple-black floor ${JSON.stringify(row.woodSamples)}`);
+  if(mode==='Day')assert(row.woodSamples.length===3&&row.woodSamples.every(s=>s.rgb[0]>s.rgb[2]*1.2&&s.rgb[0]>4),`daylight walnut retains its warm albedo in all three wood patches ${JSON.stringify(row.woodSamples)}`);
   if(mode==='Day'||mode==='Shadow'){
    assert(row.surfaces.metal.pixels>5000,'actual visible metal mask');
    // 2026-10-29: thresholds follow the authored dark walnut / blued steel (Dots'

@@ -1,7 +1,7 @@
 {
   "sourceSha256": "3f380317c1930c7c141f6f0c0abb415a336354e25b78f24cc7bb9aa8c650a38c",
-  "gameSha256": "1743ccebdcf01fcdfb3585e622f5605c378d5aa9d497b6e5ef76c03e2dfb2109",
-  "triangles": 80382,
+  "gameSha256": "9d8e875a248128704028406383ce5c6b80b97edaf27d7ca319030961dd39c0b0",
+  "triangles": 80400,
   "repairedTangents": 45491,
   "parts": [
     {
@@ -427,7 +427,7 @@
     {
       "part": "RearOuterCover_RoundedSideReturn",
       "sourceTriangles": 2936,
-      "gameTriangles": 1410,
+      "gameTriangles": 1428,
       "gameToSourceMaxM": 0.023654422015105342,
       "sourceToGameMaxM": 0.009502370089390194,
       "gameplayAdaptation": null,
@@ -917,24 +917,24 @@
     {
       "name": "MainWood_ContinuousLowerShoulder_BaseColor",
       "mimeType": "image/webp",
-      "sha256": "58632d8c5130e3e6a3acaaa5a38925f9b8ebb2c72dcba902264f04c3a6516a0c",
-      "sourceSha256": "1c8bde7e42bdc17875aa737c981a90ba672504bece018211b394ca4467141256",
+      "sha256": "fff84173e575c133655962f29693ec715122d8ab8231dab550d35a311011a1e5",
+      "sourceSha256": "a9618fcdf3e3967b5b4ed0669a58d414ed1c962ddb7dec47f789ec3f609c7c75",
       "islandCoverage": 0.175897,
       "rebake": true
     },
     {
       "name": "MainWood_ContinuousLowerShoulder_ORM",
       "mimeType": "image/webp",
-      "sha256": "05d0af3c9691ba9987e7bb301099e11e4a103b172eebf4dec2b20148a81b0fbd",
-      "sourceSha256": "c58d3beaf3a4db81ca428a443fa12db037cdcb40bee0b85b5eada7b34986b3bf",
+      "sha256": "295084fc7be0b552a873fb483e3c536b3102571a01a4844943793bd58c5627d3",
+      "sourceSha256": "90d161854d131b226d74136cccdfe8e9e370bbbb5f375ee712c08ca7919301a3",
       "islandCoverage": 0.175897,
       "rebake": true
     },
     {
       "name": "MainWood_ContinuousLowerShoulder_Normal",
       "mimeType": "image/webp",
-      "sha256": "7d2e138ef78646adee02fd62d57cff5c13acab5cfe5c0cbbf81d6e7177dd4a03",
-      "sourceSha256": "0b1455931d9a6c70c7bcd26488db8872ed679db6ad33dbba2a57de6b8b3b0b5e",
+      "sha256": "c5b074ac493cef5fd67f80af2b3364daf7aa269704fe4bd8836591001ded3738",
+      "sourceSha256": "457dbecfb6f529cbda735b49f927931161929a8b15d1c3fa7a331af621892aa0",
       "islandCoverage": 0.175897,
       "rebake": true
     },
@@ -996,7 +996,7 @@
     }
   ],
   "textureFill": "Closest occupied atlas texel, independently per part, using the rasterized UV mask; lossless WebP. sourceSha256 hashes the final decoded RGB.",
-  "rebake": "R87 finer exterior curves and continuous wood contact",
+  "rebake": "R88 photo-guided static cover and longitudinal walnut grain at the rear crest",
   "surfaceRepair": {
     "band": {
       "maximumDisplacementMm": 8.83437220917257,
@@ -1264,7 +1264,7 @@
     ]
   },
   "materialMatch": {
-    "version": "173R-20261203R87",
+    "version": "173R-20261205R88",
     "woodParts": [
       "FrontWood_ContinuousOval",
       "MainWood_ContinuousLowerShoulder",
@@ -1471,7 +1471,7 @@
   },
   "runtimeLosslessPacking": "Per-image WebP lossless; round-trip RGB equality checked.",
   "exteriorFinish": {
-    "version": "173R-20261203R87",
+    "version": "173R-20261205R88",
     "baseline": "6f302b5dd315a7cec8b5bcebfcf0421302740de45609b2768afcdde4133c068d",
     "newCharts": [
       "ButtCap_LimitedProfileBlend",
@@ -3052,6 +3052,22 @@
       "addedTriangles": {
         "MainWood_ContinuousLowerShoulder": 152,
         "RearOuterCover_RoundedSideReturn": 230
+      }
+    },
+    "rearContactFinish": {
+      "baseSha256": "1743ccebdcf01fcdfb3585e622f5605c378d5aa9d497b6e5ef76c03e2dfb2109",
+      "woodSamplesMoved": 3,
+      "endSamplesMoved": 32,
+      "shoulderSamplesMoved": 24,
+      "shoulderTrianglesAdded": 18,
+      "sculptedCoverVertices": 216,
+      "stockGrain": {
+        "sampledTexels": 1118420,
+        "changedTexels": {
+          "MainWood_ContinuousLowerShoulder_BaseColor": 937244,
+          "MainWood_ContinuousLowerShoulder_ORM": 918702,
+          "MainWood_ContinuousLowerShoulder_Normal": 945941
+        }
       }
     }
   },

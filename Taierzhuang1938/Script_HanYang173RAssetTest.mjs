@@ -51,7 +51,7 @@ for(const mesh of doc.meshes)for(const p of mesh.primitives){
   assert.equal(Math.abs(ts[i][3]),1);
  }
 }
-assert.equal(triangles,report.triangles);assert.equal(triangles,80382);
+assert.equal(triangles,report.triangles);assert.equal(triangles,80400);
 assert.equal(doc.asset.extras.gameTriangles,triangles);
 assert.equal(report.exteriorFinish.triangleLimit,80400);assert(triangles<=report.exteriorFinish.triangleLimit);
 assert.equal(new URL(D.url,import.meta.url).searchParams.get("v"),D.version.toLowerCase());
@@ -419,14 +419,27 @@ for(const node of doc.nodes.filter(node=>node.mesh!==undefined)){
  }
 
 }
-assert.equal(baselineSurface.digest('hex'),'7cf44872d9d9c87b1ccdcb8626448923420e5504cc09eb853c46adf7604481b1','the mesh streams match the approved exterior fit');
+assert.equal(baselineSurface.digest('hex'),'9dc27d3ddab457f602ee5c32d5e7fa9588e0c25182f175017ddec77507e3d629','the mesh streams match the approved exterior fit');
 assert.deepEqual(new Set(Object.keys(report.exteriorFinish.inspectionBevels)),bevelParts);
 const coverAddedTriangles=report.exteriorFinish.rearContourFit.addedCoverTriangles;
 assert.equal(coverAddedTriangles,88,'local cover refinement uses the allocated triangles');
 const reliefAddedTriangles=report.exteriorFinish.oppositeRelief.addedCoverTriangles;
 assert.equal(reliefAddedTriangles,16,'the side relief uses the remaining allocated triangles');
+const shoulderAddedTriangles=report.exteriorFinish.rearContactFinish.shoulderTrianglesAdded;
+assert.equal(shoulderAddedTriangles,18,'the static cover uses the final eighteen triangles at its rounded shoulder');
+const reviewedFinish=createHash('sha256');
+const rearPrimitive=doc.meshes[doc.nodes.find(node=>node.name===D.stockReturn).mesh].primitives[0];
+for(const index of [rearPrimitive.indices,...['POSITION','NORMAL','TANGENT','TEXCOORD_0'].map(key=>rearPrimitive.attributes[key])]){
+ reviewedFinish.update(Payload(doc.accessors[index].bufferView));
+}
+for(const channel of ['BaseColor','ORM','Normal']){
+ const image=doc.images.find(row=>row.name==='MainWood_ContinuousLowerShoulder_'+channel);
+ reviewedFinish.update(Payload(image.bufferView));
+}
+assert.equal(reviewedFinish.digest('hex'),'cbcff0fa04d9c57240de026b913507c7ab12a8932fbdca9b2cb08b51255d364d',
+ 'the reviewed cover and all three reprojected walnut maps ship together');
 for(const [name,{before,after,roundedFaces}] of Object.entries(report.exteriorFinish.inspectionBevels)){
- const added=name===D.stockReturn?coverAddedTriangles+reliefAddedTriangles+refinedTriangles[name]:0;
+ const added=name===D.stockReturn?coverAddedTriangles+reliefAddedTriangles+refinedTriangles[name]+shoulderAddedTriangles:0;
  assert(after!==before&&report.parts.find(part=>part.part===name).gameTriangles===after+added,name+' exports the rounded edges');
  assert(Number.isInteger(roundedFaces)&&roundedFaces>0&&roundedFaces<after,name+' identifies the faces used to bake edge wear');
 }
