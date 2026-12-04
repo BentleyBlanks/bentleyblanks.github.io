@@ -281,7 +281,7 @@ export function BodyCapsules(rig, k = 1, { legsOnly = false, press = false, carr
 }
 
 /** 从 XBot 正式骨架读取世界坐标身体胶囊（供独立 XBot 片段与实时 AI 驱动单被布料碰撞）。 */
-export function XBotBodyCapsules(skin, { legsOnly = false, press = false, carry = null } = {}) {
+export function XBotBodyCapsules(skin, { legsOnly = false, press = false, carry = null, pad = false } = {}) {
   if (!skin?.bones) return [];
   skin.container?.updateMatrixWorld(true);
   const k = skin.actor?.root?.scale?.x || 1;
@@ -291,14 +291,16 @@ export function XBotBodyCapsules(skin, { legsOnly = false, press = false, carry 
     return bone ? new THREE.Vector3().setFromMatrixPosition(bone.matrixWorld) : null;
   };
   const Cap = (a, c, r) => { if (a && c) out.push({ a, b: c, r: r * k, press, carry }); };
+  const padTorso = pad ? 0.035 : 0;
+  const padLimb = pad ? 0.020 : 0;
   const thighL = P("LeftUpLeg"), thighR = P("RightUpLeg"), calfL = P("LeftLeg"), calfR = P("RightLeg"), footL = P("LeftFoot"), footR = P("RightFoot");
-  Cap(thighL, calfL, 0.075); Cap(thighR, calfR, 0.075); Cap(calfL, footL, 0.055); Cap(calfR, footR, 0.055);
+  Cap(thighL, calfL, 0.075 + padLimb); Cap(thighR, calfR, 0.075 + padLimb); Cap(calfL, footL, 0.055 + padLimb); Cap(calfR, footR, 0.055 + padLimb);
   if (legsOnly) return out;
   const pelvis = P("Hips"), chest = P("Spine2"), neck = P("Neck"), head = P("Head");
-  Cap(pelvis, chest, 0.12); Cap(chest, neck || head, 0.12); Cap(thighL, thighR, 0.1);
-  if (neck && head) Cap(neck, head.clone().add(head.clone().sub(neck).normalize().multiplyScalar(0.12 * k)), 0.1);
+  Cap(pelvis, chest, 0.12 + padTorso); Cap(chest, neck || head, 0.12 + padTorso); Cap(thighL, thighR, 0.1 + padTorso);
+  if (neck && head) Cap(neck, head.clone().add(head.clone().sub(neck).normalize().multiplyScalar(0.12 * k)), 0.1 + padTorso);
   const armL = P("LeftArm"), armR = P("RightArm"), foreL = P("LeftForeArm"), foreR = P("RightForeArm"), handL = P("LeftHand"), handR = P("RightHand");
-  Cap(armL, armR, 0.07); Cap(armL, foreL, 0.055); Cap(armR, foreR, 0.055); Cap(foreL, handL, 0.045); Cap(foreR, handR, 0.045);
+  Cap(armL, armR, 0.07 + padTorso); Cap(armL, foreL, 0.055 + padLimb); Cap(armR, foreR, 0.055 + padLimb); Cap(foreL, handL, 0.045 + padLimb); Cap(foreR, handR, 0.045 + padLimb);
   return out;
 }
 
@@ -754,7 +756,12 @@ export class BlockoutPuppets {
         : puppet.down && !litter0(unit) && !effectiveDrive?.clip ? this.DownGround(x, z)
           : this.groundAt(x, z);
       actor.root.position.set(x, baseGroundY + (unit.groundOffsetY || 0), z);
-      actor.root.rotation.y = ry;
+      actor.root.rotation.order = "YXZ";
+      actor.root.rotation.set(
+        Number.isFinite(unit.groundPitchRad) ? unit.groundPitchRad : 0,
+        ry,
+        Number.isFinite(unit.groundRollRad) ? unit.groundRollRad : 0,
+      );
       human.soldier.yaw = ry;
       if (lieAlong && human.lieLocal) this._PlaceLying(human, x, z, ry);
       // 2026-10-19：顺着躺的人播躺姿片段（PvLieGrabSleeve）照样按头的方向摆；片段带 rootPath（PvClimbOutTrench）按它挪根
@@ -1144,7 +1151,7 @@ export class BlockoutPuppets {
         const carry = last && dt > 0 && last.distanceTo(pelvis) < 1 ? [(pelvis.x - last.x) / dt, (pelvis.z - last.z) / dt] : [0, 0];
         (human.clothPelvis ||= new THREE.Vector3()).copy(pelvis);
         colliders.push(...(useXBot
-          ? XBotBodyCapsules(human.skin, { press: true, carry })
+          ? XBotBodyCapsules(human.skin, { press: true, carry, pad: !!external?.supportBed })
           : BodyCapsules(rig, actor.root.scale.x || 1, { press: true, carry })));
         // 吸血（2026-10-31，Script_EditorBlockoutBlanket.Bleed）：伤口取骨盆到胸口 0.6 处
         const chestBone = useXBot ? human.skin.bones.get("Spine2") : rig.bones.chest;
@@ -1178,6 +1185,7 @@ export class BlockoutPuppets {
       ...(Number.isFinite(external?.anchorYaw) ? { anchorYaw: external.anchorYaw } : {}),
       ...(Number.isFinite(external?.deltaYaw) ? { deltaYaw: external.deltaYaw } : {}),
       ...(Number.isFinite(external?.grabSpeedMps) ? { grabSpeedMps: external.grabSpeedMps } : {}),
+      ...(external?.supportBed ? { supportBed: external.supportBed } : {}),
     };
   }
 

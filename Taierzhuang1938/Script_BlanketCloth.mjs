@@ -190,10 +190,12 @@ export class ClothGrid {
     const steps = Math.min(cfg.maxSubsteps, Math.max(1, Math.round(dt / cfg.substepS)));
     const h = Math.min(dt / steps, cfg.substepS * 1.5);
     this._grabSpeedMps = options && Number.isFinite(options.grabSpeedMps) ? options.grabSpeedMps : null;
+    this._supportBed = options?.supportBed || null;
     try {
       for (let s = 0; s < steps; s++) this._Substep(h);
     } finally {
       this._grabSpeedMps = null;
+      this._supportBed = null;
     }
     return steps;
   }
@@ -249,6 +251,7 @@ export class ClothGrid {
       }
       if (cfg.tether > 0) this._Tether(cfg);
       this._Collide(it === cfg.iterations - 1, h);
+      if (this._supportBed) this.ApplySupportBed(this._supportBed, it === cfg.iterations - 1);
     }
     // 速度 = 位移 / h（限速；被推开 / 顶起的那一下不算成速度）；贴地的摩擦、被身体压住的跟着身体走
     const fr = 1 - cfg.groundFriction, carry = cfg.bodyCarry, vmax2 = cfg.maxSpeedMps * cfg.maxSpeedMps;
@@ -312,6 +315,27 @@ export class ClothGrid {
         const d2 = dx * dx + dy * dy + dz * dz;
         if (d2 >= R * R) continue;
         const flat = Math.sqrt(dx * dx + dz * dz);
+        if (b.press && this._supportBed) {
+          // 承重托底模式下严禁任何压在伤员身下的布料向上翻过躯干/面部/腿部
+          if (flat < R * 0.92) {
+            this.pressed[i] = k + 1;
+            const underY = Math.max(gy[i], cy - b.r * 0.85);
+            if (x[o + 1] > underY) x[o + 1] = underY;
+            if (hold > 0 && b.carry) {
+              x[o] += (p[o] + b.carry[0] * h - x[o]) * hold;
+              x[o + 2] += (p[o + 2] + b.carry[1] * h - x[o + 2]) * hold;
+            }
+            continue;
+          }
+          this.pushed[i] = 1;
+          if (flat > 1e-6) {
+            const sFlat = R / flat;
+            x[o] = cx + dx * sFlat;
+            x[o + 2] = cz + dz * sFlat;
+          }
+          if (x[o + 1] > cy) x[o + 1] = Math.max(gy[i], cy);
+          continue;
+        }
         if (b.press && dy < 0 && flat < b.r * 0.85) {
           // 压在身子底下：贴地、不许往上钻；水平方向按 bodyHold 跟着身体走（静摩擦，被子不从人身下抽出来）
           this.pressed[i] = k + 1;
@@ -505,6 +529,110 @@ export class ClothGrid {
       }
     }
     return fixes;
+  }
+
+  /**
+   * 刚柔分层承重托底（2026-12-04）：
+   * 伤员仰躺承重区（中央核心）强制约束在伤员外包络下方并随身体中心与坡度贴合，数学上杜绝斜切穿胸/穿脸；
+   * 两侧裙边、头端两角与被尾保持自由物理褶皱与垂坠。
+   */
+  ApplySupportBed(bed, syncPrev = false) {
+    if (!this.ready || !bed || !Number.isFinite(bed.cx) || !Number.isFinite(bed.cz) || !Number.isFinite(bed.yaw)) return;
+    const x = this.x, p = this.p, inv = this.inv, rest = this.rest, gy = this.groundY;
+    const fx = -Math.sin(bed.yaw), fz = -Math.cos(bed.yaw);
+    const lx = -Math.cos(bed.yaw), lz = Math.sin(bed.yaw);
+    const innerW = Number.isFinite(bed.innerHalfW) ? bed.innerHalfW : 0.34;
+    const outerW = Math.max(innerW + 0.05, Number.isFinite(bed.outerHalfW) ? bed.outerHalfW : 0.60);
+    const headZ = Number.isFinite(bed.headStartZ) ? bed.headStartZ : 0.72;
+    const tailZ = Number.isFinite(bed.tailEndZ) ? bed.tailEndZ : -0.84;
+    const baseY = Number.isFinite(bed.baseGroundY) ? bed.baseGroundY : 0;
+    const pitch = Number.isFinite(bed.pitchRad) ? bed.pitchRad : 0;
+    const headLift = Number.isFinite(bed.headLiftM) ? bed.headLiftM : 0;
+    const frontMaxH = Number.isFinite(bed.frontMaxH) ? bed.frontMaxH : 0.10;
+    const sinP = Math.sin(pitch);
+    const off = this.cfg.groundOffsetM;
+    const Smooth01 = (v) => {
+      const c = v < 0 ? 0 : v > 1 ? 1 : v;
+      return c * c * (3 - 2 * c);
+    };
+
+    for (let i = 0; i < this.n; i++) {
+      if (inv[i] === 0) continue;
+      const o = i * 3;
+      const rx = rest[o], rz = rest[o + 2];
+      const absX = Math.abs(rx);
+      const wLat = absX <= innerW ? 1 : 1 - Smooth01((absX - innerW) / (outerW - innerW));
+      const wHead = rz <= headZ ? 1 : 1 - Smooth01((rz - headZ) / 0.16);
+      const wTail = rz >= tailZ ? 1 : 1 - Smooth01((tailZ - rz) / 0.12);
+      const wCore = wLat * wHead * wTail;
+
+      const floorY = gy[i];
+      const slopeRise = sinP * rz + Math.max(0, rz) * (headLift / 0.95);
+      const bedCeilY = Math.max(floorY, baseY + off + slopeRise);
+
+      if (wCore > 1e-4) {
+        const tx = bed.cx + fx * rz + lx * rx;
+        const tz = bed.cz + fz * rz + lz * rx;
+        const pull = wCore * 0.88;
+        const nx = x[o] + (tx - x[o]) * pull;
+        const nz = x[o + 2] + (tz - x[o + 2]) * pull;
+        x[o] = nx;
+        x[o + 2] = nz;
+        const maxY = bedCeilY + (1 - wCore) * 0.055;
+        if (x[o + 1] > maxY) x[o + 1] = maxY;
+        if (x[o + 1] < floorY) x[o + 1] = floorY;
+        if (syncPrev) {
+          p[o] += (x[o] - p[o]) * (pull * 0.5);
+          p[o + 2] += (x[o + 2] - p[o + 2]) * (pull * 0.5);
+          if (p[o + 1] > maxY) p[o + 1] = maxY;
+        }
+        if (wCore > 0.65) this.pressed[i] = this.pressed[i] || 1;
+      } else if (rz > headZ && absX < 0.34) {
+        // 头端中线防勒脸约束：两角可自由抬高至玩家手中，但头顶正前方中线布沿保持低位 U 形兜托
+        const centerFactor = 1 - Smooth01(absX / 0.34);
+        const frontCeil = bedCeilY + frontMaxH * (1 - 0.72 * centerFactor);
+        if (x[o + 1] > frontCeil) {
+          x[o + 1] = frontCeil;
+          if (syncPrev && p[o + 1] > frontCeil) p[o + 1] = frontCeil;
+        }
+      }
+    }
+  }
+
+  /** 取证：检查是否有布料质点穿进或翻到 press 伤员身体胶囊核心上方。 */
+  BodyClipStats(bed = null) {
+    let overBodyCount = 0, maxOverBodyM = 0;
+    const x = this.x, cols = this.colliders;
+    for (let i = 0; i < this.n; i++) {
+      const o = i * 3, px = x[o], py = x[o + 1], pz = x[o + 2];
+      for (let k = 0; k < cols.length; k++) {
+        const b = cols[k];
+        if (!b.press) continue;
+        const abx = b.bx - b.ax, aby = b.by - b.ay, abz = b.bz - b.az;
+        const len2 = abx * abx + aby * aby + abz * abz;
+        let t = len2 > 1e-9 ? ((px - b.ax) * abx + (py - b.ay) * aby + (pz - b.az) * abz) / len2 : 0;
+        t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const cx = b.ax + abx * t, cy = b.ay + aby * t, cz = b.az + abz * t;
+        const flat = Math.hypot(px - cx, pz - cz);
+        if (flat < b.r * 0.85 && py > cy - b.r * 0.45) {
+          overBodyCount += 1;
+          maxOverBodyM = Math.max(maxOverBodyM, py - (cy - b.r * 0.45));
+          break;
+        }
+      }
+    }
+    let coreMaxAboveBedM = 0;
+    if (bed && Number.isFinite(bed.baseGroundY)) {
+      const sinP = Math.sin(bed.pitchRad || 0), off = this.cfg.groundOffsetM;
+      for (let i = 0; i < this.n; i++) {
+        const o = i * 3, rx = this.rest[o], rz = this.rest[o + 2];
+        if (Math.abs(rx) <= (bed.innerHalfW ?? 0.34) && rz >= (bed.tailEndZ ?? -0.84) && rz <= (bed.headStartZ ?? 0.72)) {
+          const ceil = Math.max(this.groundY[i], bed.baseGroundY + off + sinP * rz + Math.max(0, rz) * ((bed.headLiftM || 0) / 0.95));
+          coreMaxAboveBedM = Math.max(coreMaxAboveBedM, x[o + 1] - ceil);
+        }
+      }
+    }
+    return { overBodyCount, maxOverBodyM: +maxOverBodyM.toFixed(4), coreMaxAboveBedM: +coreMaxAboveBedM.toFixed(4) };
   }
 
   /** 取证：检查全部质点法线是否有翻面（+Y 朝下）或头尾/左右倒置。 */

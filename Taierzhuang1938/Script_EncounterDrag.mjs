@@ -16,64 +16,67 @@
 export const ENCOUNTER_DRAG = Object.freeze({
   grabReachM: 2.6,
   dropDistanceM: 3.0,
-  tetherLenM: 0.84,
-  tautSpanM: 0.56,
+  tetherLenM: 0.86,
+  tautSpanM: 0.54,
   headHalfLenM: 0.95,
-  cornerHalfWidthM: 0.56,
-  handHalfSpanM: 0.36,
-  maxGripLateralM: 0.34,
-  maxDragSpeedMps: 1.85,
-  turnRateRadS: 1.32,
-  // 站姿 3.05 × 0.40 ≈ 1.22 m/s 基速（受张力阻力后均速约 1.05–1.15 m/s）；
-  // 蹲姿 1.62 × 0.64 ≈ 1.04 m/s 基速（03a 过场交还蹲姿，蹲着拖不至于慢成爬行）。
-  playerSpeedScale: 0.40,
-  crouchSpeedScale: 0.64,
-  proneSpeedScale: 0.72,
-  braceSpeedScale: 0.28,
-  grabBraceS: 0.30,
-  // 质量与地面摩擦：静摩擦突破阈值、拉动加速度、库仑动摩擦、速度阻尼与回拉阻力
-  staticBreakTension: 0.28,
-  staticBreakImpulseMps: 0.22,
+  cornerHalfWidthM: 0.58,
+  handHalfSpanM: 0.42,
+  maxGripLateralM: 0.30,
+  maxDragSpeedMps: 1.55,
+  turnRateRadS: 1.18,
+  // 站姿 3.05 × 0.30 ≈ 0.92 m/s 基速（受静/动摩擦、张力阻力与强脉冲发力调制，每步在 ~0.42–1.02 m/s 明显起伏）；
+  // 蹲姿 1.62 × 0.50 ≈ 0.81 m/s 基速（03a 过场交还蹲姿，沉实有分量而不至于原地踏步）。
+  playerSpeedScale: 0.30,
+  crouchSpeedScale: 0.50,
+  proneSpeedScale: 0.60,
+  braceSpeedScale: 0.18,
+  grabBraceS: 0.42,
+  // 质量与地面摩擦：静摩擦突破阈值、拉动加速度、库仑动摩擦、坡度阻力与回拉阻力
+  staticBreakTension: 0.34,
+  staticBreakImpulseMps: 0.24,
   staticSpeedEpsMps: 0.08,
-  pullAccelMps2: 7.5,
-  kineticFrictionMps2: 2.2,
-  velDampPerS: 2.4,
-  tensionSlowMax: 0.22,
-  tetherPullBackMps2: 6.4,
+  pullAccelMps2: 6.4,
+  kineticFrictionMps2: 2.55,
+  velDampPerS: 2.65,
+  tensionSlowMax: 0.32,
+  slopeSlowMax: 0.22,
+  tetherPullBackMps2: 9.2,
   // 玩家负重操控惯性（仅拖拽期间生效，松手立即恢复）
-  playerAccelScale: 0.28,
-  playerLookScale: 0.74,
-  staminaDrainPerS: 0.045,
-  staminaFloor: 0.22,
-  // 吃力迈步发力周期：0.72 Hz 完整左右周期（约每 0.69 秒一记重步发力）
-  heaveHz: 0.72,
-  heaveSurgeAmp: 0.22,
-  heaveDongguaAmp: 0.24,
-  heaveDongguaLagRad: 0.48,
+  playerAccelScale: 0.18,
+  playerLookScale: 0.62,
+  staminaDrainPerS: 0.068,
+  staminaFloor: 0.16,
+  // 吃力迈步发力周期：0.62 Hz 完整左右周期（约每 0.81 秒一记狠蹬发力 + 换气停顿）
+  heaveHz: 0.62,
+  heaveSurgeAmp: 0.44,
+  heaveDongguaAmp: 0.36,
+  heaveDongguaLagRad: 0.58,
   // 第一人称镜头重量姿态（非破坏性叠加，不改 player.yaw / pitch）
-  eyeDropStandM: 0.16,
-  eyeDropCrouchM: 0.06,
-  braceDipM: 0.065,
-  rollAmpRad: 0.044,
-  pitchBaseRad: -0.024,
-  pitchHeaveRad: 0.022,
-  bracePitchRad: -0.048,
-  yawSwayAmpRad: 0.011,
-  swayAmpM: 0.032,
-  bobAmpM: 0.028,
-  strainTremorRad: 0.0045,
-  fovNarrowDeg: 2.8,
-  feelBlendInRate: 7.5,
-  feelBlendOutRate: 11.0,
-  // 抓角与地面反馈
-  playerGripForwardM: 0.40,
-  playerGripHeightM: 0.50,
-  gripHeaveLiftM: 0.045,
-  gripBraceDropM: 0.08,
-  maxCornerPullM: 0.36,
-  blanketBodyLiftM: 0.028,
-  trailStepM: 0.34,
-  breathIntervalS: 3.2,
+  eyeDropStandM: 0.28,
+  eyeDropCrouchM: 0.12,
+  braceDipM: 0.11,
+  rollAmpRad: 0.082,
+  pitchBaseRad: -0.055,
+  pitchHeaveRad: 0.042,
+  bracePitchRad: -0.085,
+  yawSwayAmpRad: 0.022,
+  swayAmpM: 0.058,
+  bobAmpM: 0.048,
+  strainTremorRad: 0.0085,
+  fovNarrowDeg: 4.5,
+  feelBlendInRate: 6.8,
+  feelBlendOutRate: 12.0,
+  // 抓角（低位宽距 U 形兜托防勒脸）与仰躺冬瓜贴被抬高（高于 1.4 cm 双层布壳 + 贴地偏移）
+  playerGripForwardM: 0.38,
+  playerGripHeightM: 0.36,
+  gripHeaveLiftM: 0.065,
+  gripBraceDropM: 0.09,
+  maxCornerPullM: 0.30,
+  blanketBodyLiftM: 0.055,
+  trailStepM: 0.30,
+  breathIntervalS: 2.0,
+  stallEmitS: 0.50,
+  stallCooldownS: 1.15,
 });
 
 function Clamp(v, lo, hi) {
@@ -140,6 +143,9 @@ export class EncounterWinterDrag {
     this.lastHeaveHalf = 0;
     this.stictionBroken = false;
     this.tetherDir = [0, 0]; // 单位向量：从玩家指向冬瓜（回拉方向）
+    this.slopeGrade = 0;     // 沿拖行方向的地形坡度（上坡为正）
+    this.stallTimerS = 0;
+    this.stallCooldownS = 0;
     this.trailAccumM = 0;
     this.breathCooldownS = 0;
     this.clockS = 0;
@@ -207,7 +213,9 @@ export class EncounterWinterDrag {
       playerVel = null,
       goal = null,
       canStand = null,
+      slopeGrade = 0,
     } = ctx;
+    this.slopeGrade = Number.isFinite(slopeGrade) ? Clamp(slopeGrade, -0.45, 0.45) : 0;
 
     const winterMode = beat?.winter || null;
     const isDragBeat = winterMode === "drag";
@@ -349,14 +357,17 @@ export class EncounterWinterDrag {
         }
       }
       const heaveRad = this.heavePhase * Math.PI * 2;
-      this.heaveStroke = Math.pow(0.5 - 0.5 * Math.cos(heaveRad * 2), 1.4);
+      // 非对称强脉冲波形：蹬地瞬间猛拽冲峰，随后阻力拖尾换气（不再像均匀滑步）
+      this.heaveStroke = Math.pow(0.5 - 0.5 * Math.cos(heaveRad * 2), 2.0);
 
-      // 粗喘计时（持续吃力拖动时触发）
-      this.breathCooldownS = Math.max(0, this.breathCooldownS - stepDt);
-      if (this.breathCooldownS <= 0 && rawTension >= 0.28 && effortSignal > 0.42) {
+      // 粗喘计时（持续吃力拖动时触发，上坡/高张力更急促）
+      const uphillEffort = Math.max(0, this.slopeGrade) * 1.4;
+      this.breathCooldownS = Math.max(0, this.breathCooldownS - stepDt * (1 + uphillEffort));
+      if (this.breathCooldownS <= 0 && rawTension >= 0.22 && effortSignal > 0.34) {
         this.breathCooldownS = this.cfg.breathIntervalS;
-        this.events.push({ kind: "breath", tension: this.tension });
+        this.events.push({ kind: "breath", tension: this.tension, uphill: this.slopeGrade > 0.06 });
       }
+      this.stallCooldownS = Math.max(0, this.stallCooldownS - stepDt);
 
       // 静摩擦判定：静止时需拉紧被角突破 staticBreakTension 才会破静摩擦开始滑动
       let vx = this.velocity[0], vz = this.velocity[1];
@@ -389,10 +400,11 @@ export class EncounterWinterDrag {
         vx += ux * pullAccel * stepDt;
         vz += uz * pullAccel * stepDt;
 
-        // 库仑贴地动摩擦 + 阻尼
+        // 库仑贴地动摩擦（上坡时叠加重力分量）+ 阻尼
+        const slopeFric = Math.max(0, this.slopeGrade) * 3.4;
         const spdBefore = Math.hypot(vx, vz);
         if (spdBefore > 1e-5) {
-          const fricDrop = Math.min(spdBefore, this.cfg.kineticFrictionMps2 * stepDt);
+          const fricDrop = Math.min(spdBefore, (this.cfg.kineticFrictionMps2 + slopeFric) * stepDt);
           const scale = ((spdBefore - fricDrop) / spdBefore) * Math.exp(-this.cfg.velDampPerS * stepDt);
           vx *= scale;
           vz *= scale;
@@ -436,6 +448,15 @@ export class EncounterWinterDrag {
         }
 
         const moved = Math.hypot(this.position[0] - prevX, this.position[1] - prevZ);
+        if (rawTension > 0.62 && moved < 0.002) {
+          this.stallTimerS += stepDt;
+          if (this.stallTimerS >= this.cfg.stallEmitS && this.stallCooldownS <= 0) {
+            this.stallCooldownS = this.cfg.stallCooldownS;
+            this.events.push({ kind: "stalled", tension: this.tension, position: [this.position[0], this.position[1]] });
+          }
+        } else {
+          this.stallTimerS = Math.max(0, this.stallTimerS - stepDt * 2.5);
+        }
         const turnScale = reversePull ? 0.85 : Math.min(1, 0.28 + moved / Math.max(1e-4, 1.4 * stepDt));
         this.yaw = ApproachAngle(this.yaw, wantedYaw, this.cfg.turnRateRadS * turnScale * stepDt);
 
@@ -498,10 +519,12 @@ export class EncounterWinterDrag {
         ? cfg.proneSpeedScale
         : cfg.playerSpeedScale;
     const braceMult = cfg.braceSpeedScale + (1 - cfg.braceSpeedScale) * this.braceBlend;
-    const tensionMult = 1 - cfg.tensionSlowMax * Math.pow(this.tension, 1.3);
-    const heaveWeight = Math.max(0.35, this.tension);
-    const heaveMult = 1 + (this.heaveStroke - 0.45) * 2 * cfg.heaveSurgeAmp * heaveWeight;
-    return Clamp(base * braceMult * tensionMult * heaveMult, 0.14, 0.85);
+    const tensionMult = 1 - cfg.tensionSlowMax * Math.pow(this.tension, 1.25);
+    const uphill = Clamp01(Math.max(0, this.slopeGrade) / 0.25);
+    const slopeMult = 1 - (cfg.slopeSlowMax ?? 0.22) * uphill;
+    const heaveWeight = Math.max(0.45, this.tension);
+    const heaveMult = 1 + (this.heaveStroke - 0.42) * 2 * cfg.heaveSurgeAmp * heaveWeight;
+    return Clamp(base * braceMult * tensionMult * slopeMult * heaveMult, 0.12, 0.85);
   }
 
   /** 传给 Script_Player 的通用重物拖拽触感包（含操控惯性、系绳回拉、镜头沉降与发力摇晃；松手平滑退零）。 */
@@ -547,8 +570,10 @@ export class EncounterWinterDrag {
       pullBackZ = this.tetherDir[1] * resist;
     }
 
+    const strain = Clamp01((0.30 + 0.55 * this.tension + 0.25 * this.heaveStroke + Math.max(0, this.slopeGrade) * 0.8) * effort) * w;
     return {
       weight: w,
+      strain,
       accelScale: 1 - (1 - cfg.playerAccelScale) * w,
       lookScale: 1 - (1 - cfg.playerLookScale) * w,
       blockJump: this.dragging,
@@ -561,7 +586,7 @@ export class EncounterWinterDrag {
       swayX,
       bobY,
       fovDeltaDeg,
-      staminaDrainPerS: this.dragging && this.exertion > 0.25 ? cfg.staminaDrainPerS * (0.4 + 0.6 * this.tension) : 0,
+      staminaDrainPerS: this.dragging && this.exertion > 0.25 ? cfg.staminaDrainPerS * (0.4 + 0.6 * this.tension + Math.max(0, this.slopeGrade)) : 0,
       staminaFloor: cfg.staminaFloor,
     };
   }

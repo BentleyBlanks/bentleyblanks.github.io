@@ -321,4 +321,60 @@ function Drag({ seconds = 6, hold = BLANKET_CLOTH.bodyHold } = {}) {
   Check(worstFlipped === 0 && !anyTwisted && minNy > 0, "连续 180° 掉头拖行：共旋 + 防翻转保证零翻面、零两角交叉",
     JSON.stringify({ worstFlipped, anyTwisted, minNy: F(minNy, 3) }));
 }
+{
+  // 刚柔分层承重托底（2026-12-04）：平地 + 14° 上坡 + 180° 掉头拖行，伤员身下零穿模（overBodyCount === 0）且外侧裙边保持自由物理褶皱
+  const cloth = new ClothGrid(rest, rows, cols);
+  const grade = 0.25; // ~14° 上坡沿 -Z 方向上升
+  const SlopeGround = (_x, z) => Math.max(0, -z * grade);
+  cloth.Reset(new THREE.Matrix4().makeRotationY(Math.PI).setPosition(0, off, 0));
+  cloth.SampleGround(SlopeGround, true);
+  const L = cloth.Index(0, 0), Rt = cloth.Index(0, cols - 1);
+  let yaw = 0, cx = 0, cz = 0;
+  const dt = 1 / 60;
+  let worstOver = 0, worstCoreAbove = 0, worstFlipped = 0, anyTwisted = false;
+  for (let f = 0; f < 160; f++) {
+    const dYaw = f >= 60 && f < 130 ? Math.PI / 70 : 0;
+    yaw += dYaw;
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), lx = -Math.cos(yaw), lz = Math.sin(yaw);
+    const speed = 1.05;
+    cx += fx * speed * dt;
+    cz += fz * speed * dt;
+    const yC = SlopeGround(cx, cz);
+    const yH = SlopeGround(cx + fx * 0.70, cz + fz * 0.70);
+    const yF = SlopeGround(cx - fx * 0.75, cz - fz * 0.75);
+    const pitchRad = Math.atan2(yH - yF, 1.45);
+    const baseGroundY = Math.max(yC, (yH + yF) * 0.5);
+    const supportBed = { cx, cz, yaw, pitchRad, baseGroundY, headLiftM: 0.04 };
+    const gripLx = cx + fx * 1.10 + lx * 0.54, gripLz = cz + fz * 1.10 + lz * 0.54;
+    const gripRx = cx + fx * 1.10 - lx * 0.54, gripRz = cz + fz * 1.10 - lz * 0.54;
+    cloth.SetPin(L, new THREE.Vector3(gripLx, SlopeGround(gripLx, gripLz) + 0.36, gripLz));
+    cloth.SetPin(Rt, new THREE.Vector3(gripRx, SlopeGround(gripRx, gripRz) + 0.36, gripRz));
+    const BodyPt = (s, yAdd) => {
+      const bx = cx + fx * s, bz = cz + fz * s;
+      const by = baseGroundY + Math.sin(pitchRad) * s + 0.055 + yAdd;
+      return new THREE.Vector3(bx, by, bz);
+    };
+    const carry = [fx * speed, fz * speed];
+    cloth.SetColliders([
+      { a: BodyPt(-0.10, 0.14), b: BodyPt(0.45, 0.15), r: 0.155, press: true, carry },
+      { a: BodyPt(0.55, 0.13), b: BodyPt(0.75, 0.13), r: 0.125, press: true, carry },
+      { a: BodyPt(-0.15, 0.10), b: BodyPt(-0.78, 0.09), r: 0.095, press: true, carry },
+    ]);
+    if (dYaw) cloth.RotateAround(cx, cz, dYaw);
+    cloth.SampleGround(SlopeGround);
+    cloth.Step(dt, { grabSpeedMps: 9, supportBed });
+    cloth.AnchorCenter(cx, cz, 0.08);
+    if (cloth.PreventFlip(cx, cz, yaw) > 0) cloth.AnchorCenter(cx, cz, 0.08);
+    cloth.ApplySupportBed(supportBed, true);
+    const clip = cloth.BodyClipStats(supportBed);
+    const ori = cloth.OrientationStats(yaw);
+    worstOver = Math.max(worstOver, clip.overBodyCount);
+    worstCoreAbove = Math.max(worstCoreAbove, clip.coreMaxAboveBedM);
+    worstFlipped = Math.max(worstFlipped, ori.flippedNormals);
+    anyTwisted ||= ori.twistedCorners;
+  }
+  Check(worstOver === 0 && worstCoreAbove <= 0.003 && worstFlipped === 0 && !anyTwisted,
+    "刚柔分层承重托底（14° 上坡 + 180° 掉头）：伤员身下零穿模、零翻面、零交叉",
+    JSON.stringify({ worstOver, worstCoreAbove: F(worstCoreAbove, 4), worstFlipped, anyTwisted }));
+}
 console.log(`\n${checks} checks passed`);

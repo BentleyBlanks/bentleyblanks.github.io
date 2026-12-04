@@ -152,16 +152,19 @@ export function CreateBlockoutBlanket(asset) {
         if (Number.isFinite(g)) grip.y = Math.max(grip.y, g + cloth.cfg.groundOffsetM);
       }
       const reset = !cloth.ready || jumped || env.reset;
+      const supportBed = env.supportBed || null;
       if (reset) {
         // 重新铺平：静止平铺放在被子此刻的位姿上，再按此刻的手和身体空推 settleS（被角挪到手上、布落定）
         cloth.Reset(world);
         cloth.SampleGround(groundAt, true);
+        if (supportBed) cloth.ApplySupportBed(supportBed, true);
         this.resets += 1;
         this.lastReset = { root: _center.toArray().map(v => +v.toFixed(3)), headL: grips.headL?.toArray().map(v => +v.toFixed(3)) || null };
         cloth.Settle(cloth.cfg.settleS, () => {
           Grip(rig, grips, k, groundAt);
           cloth.SampleGround(groundAt);
         });
+        if (supportBed) cloth.ApplySupportBed(supportBed, true);
       }
       Grip(rig, grips, k, groundAt);
       if (!reset && Array.isArray(env.anchorCenter) && Number.isFinite(env.deltaYaw) && Math.abs(env.deltaYaw) > 1e-6) {
@@ -169,7 +172,10 @@ export function CreateBlockoutBlanket(asset) {
       }
       if (dt > 0) {
         cloth.SampleGround(groundAt);
-        this.steps += cloth.Step(dt, Number.isFinite(env.grabSpeedMps) ? { grabSpeedMps: env.grabSpeedMps } : null);
+        const stepOpts = {};
+        if (Number.isFinite(env.grabSpeedMps)) stepOpts.grabSpeedMps = env.grabSpeedMps;
+        if (supportBed) stepOpts.supportBed = supportBed;
+        this.steps += cloth.Step(dt, stepOpts);
       }
       if (Array.isArray(env.anchorCenter)) {
         cloth.AnchorCenter(env.anchorCenter[0], env.anchorCenter[1], env.maxDriftM ?? 0.16);
@@ -178,7 +184,12 @@ export function CreateBlockoutBlanket(asset) {
           if (fixes > 0) cloth.AnchorCenter(env.anchorCenter[0], env.anchorCenter[1], env.maxDriftM ?? 0.16);
         }
       }
+      // 防翻转/锚定后重新执行一次承重托底与防穿胸约束，确保 PreventFlip 不会把质点推回伤员躯干内
+      if (supportBed) {
+        cloth.ApplySupportBed(supportBed, true);
+      }
       this.lastAnchorYaw = Number.isFinite(env.anchorYaw) ? env.anchorYaw : null;
+      this.lastSupportBed = supportBed;
       rig.Apply();
       this.drag = cloth.pins.size ? 1 : 0;
       this.Bleed(dt, env.wounds, reset);
@@ -241,6 +252,7 @@ export function CreateBlockoutBlanket(asset) {
         topM: +s.topM.toFixed(3), lowM: +s.lowM.toFixed(3), maxStretch: +s.maxStretch.toFixed(3), minRatio: +s.minRatio.toFixed(3),
         contact: s.contact, pressed: s.pressed, colliders: cloth.colliders.length,
         orientation: cloth.OrientationStats(this.lastAnchorYaw),
+        bodyClip: cloth.BodyClipStats(this.lastSupportBed || null),
         blood: blood ? (() => { const b = blood.State(); return { feeding: b.feeding, at: this.bleedAt ? { u: +this.bleedAt.u.toFixed(3), v: +this.bleedAt.v.toFixed(3) } : null,
           injectedMl: +b.injectedMl.toFixed(1), frontM2: +b.front.areaM2.toFixed(3), backM2: +b.back.areaM2.toFixed(3), timeS: +b.timeS.toFixed(1) }; })() : null };
     },

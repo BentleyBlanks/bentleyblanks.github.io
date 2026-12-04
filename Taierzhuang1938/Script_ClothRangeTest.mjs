@@ -37,10 +37,9 @@ const Hash = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 // This lab was explicitly requested without changing the campaign cloth. Text
 // hashes normalize line endings so a Windows and Linux checkout have the same gate.
 const legacy = [
-  ['Script_BlanketCloth.mjs', '2a74f46936be2eeca96c82ab87641401ebdd15b5feb1e85a67ea44140c4dfa95'],
-  // Re-pinned 2026-11-01 after the intended b1ec40e3a (2026-10-31: the whitebox blanket soaks cloth blood under the
-  // wounded man). The gate still catches the cloth lab touching campaign cloth; a deliberate blanket change re-pins here.
-  ['Script_EditorBlockoutBlanket.mjs', '3b4fb47470931ffc8c48af4e6b2b611b670aca36defc15b1775ef6cc77cfccf8'],
+  // Re-pinned 2026-12-04 after deliberate zero-clip supportBed & BodyClipStats upgrade for Donggua blanket dragging.
+  ['Script_BlanketCloth.mjs', '5f1e4848d68533984d31e0f8e28208eefe73826e8eeb90907a3d3353a269b8f7'],
+  ['Script_EditorBlockoutBlanket.mjs', '8d358b3e867db89d3ae4cd9ae98fca03b060728ae55ce06be9d9046c7a3860bb'],
   ['Model/Model_SingleBlanket.glb', '2b83eb41892c71c1a950141f2f2cd156ad60ee17f07149dc1342238e6e37873e'],
 ];
 for (const [file, expected] of legacy) {

@@ -607,8 +607,20 @@ assert.equal(surface(0,0),0);assert.equal(surface(0,5),1);assert.equal(surface(0
   const feel = drag.PlayerFeel({ stance: "stand" });
   assert.ok(feel && feel.weight > 0.9, "Active drag outputs strong PlayerFeel weight");
   assert.ok(feel.accelScale < 0.45 && feel.lookScale < 0.85 && feel.blockJump === true, "Active drag adds acceleration inertia, look weight, and blocks jumping");
-  assert.ok(feel.eyeDropM > 0.10 && Math.abs(feel.pitchRad) > 0.005, "Active drag lowers camera center of gravity and adds physical pitch feel");
+  assert.ok(feel.eyeDropM >= 0.22 && Math.abs(feel.pitchRad) > 0.01 && feel.fovDeltaDeg > 1.0 && feel.strain > 0.2,
+    `Heavy drag delivers strong eyeDrop (${feel.eyeDropM.toFixed(3)}), FOV narrow (${feel.fovDeltaDeg.toFixed(2)}), and exertion strain (${feel.strain.toFixed(2)})`);
   assert.ok(feel.pullBackX > 0.5, `Taut tether pulls back toward Donggua along +X (pullBackX=${feel.pullBackX.toFixed(2)})`);
+  // 2b) Uphill slope adds drag resistance and blocked drag emits stalled event
+  const flatScale = drag.PlayerSpeedScale("stand");
+  drag.Step(0.05, { beat: plan03a.beat, gate: plan03a.gate, winterActor: { id: "winter", p: [61.6, 64.6] }, playerPos: [px - 0.05, 64.6], playerVel: [-1.0, 0], goal, slopeGrade: 0.24 });
+  const uphillScale = drag.PlayerSpeedScale("stand");
+  assert.ok(uphillScale < flatScale, `Uphill slope slows hauling (${uphillScale.toFixed(3)} < ${flatScale.toFixed(3)})`);
+  let sawStalled = false;
+  for (let i = 0; i < 20; i++) {
+    drag.Step(0.05, { beat: plan03a.beat, gate: plan03a.gate, winterActor: { id: "winter", p: [61.6, 64.6] }, playerPos: [drag.position[0] - 2.2, drag.position[1]], playerVel: [-1.0, 0], goal, canStand: () => false, slopeGrade: 0.1 });
+    if ((drag.ConsumeEvents() || []).some(e => e.kind === "stalled")) sawStalled = true;
+  }
+  assert.equal(sawStalled, true, "Blocked high-tension drag emits stalled feedback event");
   // 3) Releasing emits released event and decays PlayerFeel smoothly back to null
   drag.SetKeyHeld(false);
   const relEvents = drag.ConsumeEvents() || [];

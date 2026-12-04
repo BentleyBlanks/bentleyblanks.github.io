@@ -229,3 +229,131 @@ export class FirstLevelP012CarryView {
     this.litter = null;
   }
 }
+
+/**
+ * 第一人称拖拽单被双臂视图（2026-12-04）：
+ * 复用已加载的 FpsArmRig 双臂骨骼，挂在相机局部空间下沿，呈现双手低垂紧攥两只单被被角的吃力拉扯姿态，
+ * 随拖拽的发力迈步节奏（heavePhase / heaveStroke）、张力颤动与俯身憋劲动态前后拉拽；松手后平滑收起交还持枪。
+ */
+export class EncounterDragHandsView {
+  constructor({ camera, sourceRig } = {}) {
+    if (!camera?.add || !sourceRig?.gltf) {
+      throw new Error("EncounterDragHandsView requires camera and loaded FpsArmRig");
+    }
+    this.camera = camera;
+    this.anchor = new THREE.Group();
+    this.anchor.name = "EncounterDragHandsAnchor";
+    this.handRight = new THREE.Object3D();
+    this.handLeft = new THREE.Object3D();
+    this.contactRight = new THREE.Object3D();
+    this.contactLeft = new THREE.Object3D();
+    this.anchor.add(this.handRight, this.handLeft, this.contactRight, this.contactLeft);
+    camera.add(this.anchor);
+
+    this.rig = new FpsArmRig(sourceRig.gltf, sourceRig.materialLibrary);
+    this.rig.SetGripProfile("pistol");
+    this.rig.Attach(this.anchor, this.handRight, this.handLeft, this.contactRight, this.contactLeft, [], null);
+    this.rig.root.visible = false;
+    this.rig.root.traverse((o) => {
+      if (!o.isMesh) return;
+      o.frustumCulled = false;
+      o.renderOrder = 2;
+    });
+
+    // 与 FirstLevelP012CarryView 同一套手部局部基：+X 沿握轴，+Y 为手背朝向，+Z 为指尖卷曲方向。
+    // 双手低垂向两侧外下方紧攥被角：手背朝上偏外、手指朝下内收，双臂前臂袖口从下沿斜入画面。
+    this.gripQuat = Object.fromEntries(["right", "left"].map((side) => {
+      const sign = side === "right" ? 1 : -1;
+      const yBack = new THREE.Vector3(sign * 0.42, 0.88, 0.22).normalize();
+      const xAxis = new THREE.Vector3(sign * -0.14, -0.22, sign * 0.96).normalize();
+      const zFingers = new THREE.Vector3().crossVectors(xAxis, yBack).normalize();
+      const yOrtho = new THREE.Vector3().crossVectors(zFingers, xAxis).normalize();
+      return [side, new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xAxis, yOrtho, zFingers))];
+    }));
+    this._qTmp = new THREE.Quaternion();
+    this._eTmp = new THREE.Euler(0, 0, 0, "YXZ");
+    this.weight = 0;
+    this.clockS = 0;
+    this.lastState = { tension: 0, heave: 0 };
+    this.disposed = false;
+  }
+
+  Update(dt, drag = null) {
+    if (this.disposed) return;
+    const step = Math.max(0, Math.min(0.05, Number(dt) || 0));
+    this.clockS += step;
+    const active = !!drag?.dragging;
+    const target = active ? 1 : 0;
+    const rate = active ? 1 / 0.20 : 1 / 0.14;
+    this.weight = Clamp01(this.weight + Math.sign(target - this.weight) * Math.min(Math.abs(target - this.weight), step * rate));
+    if (!active && this.weight <= 1e-4) {
+      this.rig.root.visible = false;
+      return;
+    }
+
+    const w = Smooth(this.weight);
+    const tension = Clamp01(drag?.tension || 0);
+    const exertion = Clamp01(drag?.exertion || 0);
+    const heaveRad = (drag?.heavePhase || 0) * Math.PI * 2;
+    const stroke = Clamp01(drag?.heaveStroke || 0);
+    const brace = Clamp01(drag?.braceBlend ?? 1);
+    const braceDip = Math.sin(brace * Math.PI) * (active && brace < 0.99 ? 1 : 0);
+    const tremor = Math.sin(this.clockS * 31.0) * 0.004 * tension;
+    const tremorY = Math.cos(this.clockS * 24.5) * 0.003 * tension;
+    const sway = Math.sin(heaveRad) * (0.024 * exertion + 0.010);
+    // 每次发力蹬步双臂往回拉紧（+z, 微抬），换气间隙被重物往前拽沉（-z, -y）
+    const pullZ = (stroke - 0.35) * 0.072 * (0.45 + 0.55 * tension) - tension * 0.024;
+    const pullY = (stroke - 0.40) * 0.032 * (0.4 + 0.6 * exertion) - braceDip * 0.042;
+    const dropOutY = -(1 - w) * 0.20;
+
+    for (const [side, hand, contact, sign] of [
+      ["right", this.handRight, this.contactRight, 1],
+      ["left", this.handLeft, this.contactLeft, -1],
+    ]) {
+      const altPull = Math.sin(heaveRad + (sign > 0 ? 0 : Math.PI)) * 0.016 * exertion;
+      const hx = sign * (0.215 - tension * 0.014) + sway + sign * tremor;
+      const hy = -0.155 + pullY + dropOutY + altPull * 0.40 + tremorY;
+      const hz = -0.435 + pullZ + altPull;
+      contact.position.set(hx, hy, hz);
+      hand.position.set(hx, hy, hz);
+      this._eTmp.set(
+        -0.14 * stroke * tension - 0.18 * braceDip,
+        sign * (-0.06 * tension),
+        sign * (0.10 * stroke + sway * 1.2),
+        "YXZ",
+      );
+      this._qTmp.setFromEuler(this._eTmp);
+      contact.quaternion.copy(this.gripQuat[side]).multiply(this._qTmp);
+      hand.quaternion.copy(contact.quaternion);
+    }
+
+    this.rig.root.visible = true;
+    this.rig.SetContactWeight("right", w);
+    this.rig.SetContactWeight("left", w);
+    this.rig.poseState.sprint = Math.max(0.85, w);
+    this.rig.poseState.ads = 0;
+    this.rig.poseState.adsGrip = 0;
+    this.anchor.updateWorldMatrix(true, true);
+    this.rig.Update(step);
+    this.lastState = { tension: +tension.toFixed(3), heave: +stroke.toFixed(3) };
+  }
+
+  Debug() {
+    return {
+      visible: !!this.rig?.root?.visible,
+      weight: +this.weight.toFixed(3),
+      tension: this.lastState.tension,
+      heave: this.lastState.heave,
+    };
+  }
+
+  Dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    const skeletons = new Set();
+    this.rig?.root?.traverse((o) => { if (o.isSkinnedMesh) skeletons.add(o.skeleton); });
+    this.rig?.Dispose?.();
+    for (const sk of skeletons) sk.dispose();
+    this.anchor?.removeFromParent?.();
+  }
+}
