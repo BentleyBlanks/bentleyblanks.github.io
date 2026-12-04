@@ -12,7 +12,8 @@ export function CreatePlugin() {
     Create: (h) => {
       const runtime = new ClothRange({
         battlefield: h.battlefield, player: h.player, camera: h.camera, scene: h.scene, library: h.library, canvas: h.canvas,
-        renderer: h.renderer, post: h.post, state: h.state, CanUse: h.CanUse, SetViewmodelHidden: h.SetViewmodelHidden,
+        renderer: h.renderer, post: h.post, state: h.state, viewmodel: h.viewmodel, audio: h.audio, actorFactory: h.actorFactory,
+        CanUse: h.CanUse, SetViewmodelHidden: h.SetViewmodelHidden,
       });
       runtime.UpdateCamera(0);
       return SandboxInstance(runtime, {

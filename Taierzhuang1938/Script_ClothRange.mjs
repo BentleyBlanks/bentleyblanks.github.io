@@ -11,6 +11,7 @@ import { T } from './Script_Text.mjs';
 import { CLOTH_LAB_ASSETS, CLOTH_LAB_PRESETS, CLOTH_LAB_CONTROLS, CLOTH_LAB_SIM as S } from './Data_Tuning_ClothRange.mjs';
 import { ClampClothParameter } from './Script_Tuning_ClothRange.mjs';
 import { CLOTH_BLOOD_CONTROLS, CLOTH_BLOOD_SIM } from './Data_Tuning_ClothBlood.mjs';
+import { ClothRangeDragLab } from './Script_ClothRangeDragLab.mjs';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const Version = '20261025ClothLab4';
@@ -20,6 +21,7 @@ const Style = `
 #cloth-range-panel button,#cloth-range-panel select{background:#373d3b;border:1px solid #636b62;color:#e9e4d5;border-radius:4px;font:inherit;padding:7px 9px;cursor:pointer}#cloth-range-panel button:hover{background:#4d554c}#cloth-range-panel button[aria-pressed=true]{background:#d2bf85;color:#252922;border-color:#d2bf85}#cloth-range-panel button:disabled{opacity:.4;cursor:wait}
 #cloth-range-panel .cloth-playback{position:sticky;top:-16px;z-index:2;background:#202827;padding:10px 0 12px;border-bottom:1px solid #69725e}#cloth-range-panel [data-cloth-playback]{color:#dcc487;font-weight:600;margin:6px 0}#cloth-range-panel .cloth-editing{font-weight:600;color:#e1d5ad}
 #cloth-range-panel .cloth-blood{border-top:1px solid #7e645d;margin-top:14px;padding-top:3px;scroll-margin-top:110px}#cloth-range-panel .cloth-blood h3{color:#e2b2a0}#cloth-range-panel .cloth-blood button[aria-pressed=true]{background:#b66456;color:white;border-color:#db9e8c}#cloth-range-panel .cloth-blood details{margin:10px 0}#cloth-range-panel .cloth-blood summary{cursor:pointer;color:#ded1bc}#cloth-range-panel [data-blood-stats]{font-size:11px;color:#d7bdb2}#cloth-range-panel .cloth-blood input[type=range]{accent-color:#c17b68}
+#cloth-range-panel .cloth-drag-lab{border:1px solid #8a7f58;background:#29302a;border-radius:6px;padding:10px;margin:10px 0 12px}#cloth-range-panel .cloth-drag-lab h3{margin:0 0 6px;color:#e3cf8d}#cloth-range-panel [data-drag-lab-stats]{font:11px/1.45 ui-monospace,monospace;color:#d4cfb7;margin:8px 0 0}
 #cloth-range-panel .cloth-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:14px 0}#cloth-range-panel .cloth-tabs button{text-align:left}#cloth-range-panel .cloth-buttons{display:flex;flex-wrap:wrap;gap:5px}#cloth-range-panel select{width:100%}#cloth-range-panel .cloth-control{display:grid;grid-template-columns:1fr 100px;gap:2px 8px;margin:8px 0;align-items:center}#cloth-range-panel output{color:#dcc487;text-align:right;font-variant-numeric:tabular-nums}#cloth-range-panel input[type=range]{grid-column:1/3;width:100%;margin:3px 0;accent-color:#c8b77d;cursor:pointer}#cloth-range-panel .cloth-note{border-left:2px solid #c2ad74;padding-left:9px;margin-top:12px}#cloth-range-panel .cloth-limit{font-size:11px;color:#a5aaa0;border-top:1px solid #535a50;padding-top:10px}#cloth-range-panel [data-cloth-stats]{font:11px/1.5 ui-monospace,monospace;color:#bfc2af;margin:12px 0 5px}
 #cloth-range-toggle{position:fixed;left:16px;bottom:16px;z-index:25;background:#252d29;color:#e7dfc9;border:1px solid #777c68;border-radius:4px;padding:7px 12px;font:12px system-ui;cursor:pointer}#cloth-range-hint{position:fixed;right:16px;bottom:16px;z-index:23;background:#202823bd;color:#eee8d5;padding:8px 14px;border-radius:4px;font:12px system-ui;pointer-events:none}
 #cloth-range-labels{position:fixed;inset:0;z-index:22;pointer-events:none}#cloth-range-labels button{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;background:#202823e0;color:#eee8d5;border:1px solid #9b9f83;border-radius:4px;padding:5px 9px;white-space:nowrap;font:12px system-ui;cursor:pointer}
@@ -47,8 +49,20 @@ export class ClothRange {
       BloodSet: (key, value) => this.BloodSet(key, value), BloodClear: () => this.BloodClear(),
       BloodSeek: time => this.BloodSeek(time), BloodAdvance: seconds => this.BloodAdvance(seconds),
       BloodSource: source => this.BloodSource(source), BloodPlace: on => this.BloodPlace(on), BloodCompare: () => this.BloodCompare(),
+      DragLab: on => this.SetDragLab(on),
+      DragLabState: () => this.dragLab?.State() ?? { active: false, ready: false },
+      DragLabMode: mode => this.dragLab?.SetCameraMode(mode) ?? null,
+      DragLabLock: on => this.dragLab?.SetLockGrab(on) ?? null,
+      DragLabAuto: on => this.dragLab?.SetAutoDemo(on) ?? null,
+      DragLabParam: (key, value) => this.dragLab?.SetParam(key, value) ?? false,
+      DragLabReset: () => { this.dragLab?.ResetPose(); return this.dragLab?.State() ?? null; },
+      DragLabInput: opts => { this.dragLab?.SetTestInput(opts); return this.dragLab?.State() ?? null; },
     };
+    this.dragLab = null;
     this.loading = this.Load();
+    if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('dragLab') === '1') {
+      this.loading.then(() => { if (!this.disposed) this.SetDragLab(true); });
+    }
   }
   Listen(target, name, fn, options) { target.addEventListener(name, fn, options); this.listeners.push(() => target.removeEventListener(name, fn, options)); }
   Own(resource) { this.resources.add(resource); return resource; }
@@ -235,8 +249,24 @@ export class ClothRange {
       item.blood.Advance(dt);
     }
   }
+  async SetDragLab(on = !(this.dragLab?.active)) {
+    const next = !!on;
+    if (next && !this.dragLab) {
+      this.dragLab = new ClothRangeDragLab(this.host, { onChange: () => this.PaintPanel() });
+    }
+    if (!this.dragLab) return false;
+    const active = await this.dragLab.SetActive(next);
+    if (!active) this.Camera(this.selected);
+    this.PaintPanel();
+    return active;
+  }
   Update(dt) {
     if (!this.ready || this.disposed || this.host.CanUse?.() === false) return;
+    if (this.dragLab?.active) {
+      this.dragLab.Update(dt);
+      if (!this.lastPaint || performance.now() - this.lastPaint > 160) { this.PaintDragLabStats(); this.lastPaint = performance.now(); }
+      return;
+    }
     const start = performance.now();
     if (this.paused) {
       const steps = Math.min(this.stepFrames, S.maxSteps); this.stepFrames -= steps;
@@ -435,8 +465,13 @@ export class ClothRange {
     this.Listen(canvas, 'wheel', event => { if (this.host.CanUse?.() === false) return; event.preventDefault(); this.radius = Math.max(S.cameraMin, Math.min(S.cameraMax, this.radius * Math.exp(event.deltaY * S.cameraZoom))); }, { passive: false });
     this.oldTouchAction = canvas.style.touchAction; canvas.style.touchAction = 'none';
   }
-  UpdateCamera() {
+  UpdateCamera(dt = 0) {
     if (this.disposed) return;
+    if (this.dragLab?.active) {
+      for (const label of this.labels || []) label.button.hidden = true;
+      this.dragLab.UpdateCamera(dt);
+      return;
+    }
     const camera = this.host.camera, horizontal = this.radius * Math.cos(this.elevation);
     camera.position.set(this.target.x + Math.sin(this.azimuth) * horizontal, Math.max(0.16, this.target.y + this.radius * Math.sin(this.elevation)), this.target.z + Math.cos(this.azimuth) * horizontal);
     camera.lookAt(this.target); camera.updateMatrixWorld();
@@ -466,6 +501,16 @@ export class ClothRange {
     this.Listen(this.panel, 'keydown', event => { if (event.code !== 'Escape') event.stopPropagation(); });
     this.Listen(this.panel, 'click', event => {
       const button = event.target.closest('button'); if (!button) return;
+      const dragAction = button.dataset.dragLabAction;
+      if (dragAction) {
+        if (dragAction === 'toggle') this.SetDragLab(!(this.dragLab?.active));
+        else if (dragAction === 'fp') this.dragLab?.SetCameraMode('firstPerson');
+        else if (dragAction === 'orbit') this.dragLab?.SetCameraMode('orbit');
+        else if (dragAction === 'lockGrab') this.dragLab?.SetLockGrab(!this.dragLab.lockGrab);
+        else if (dragAction === 'autoDemo') this.dragLab?.SetAutoDemo(!this.dragLab.autoDemo);
+        else if (dragAction === 'reset') this.dragLab?.ResetPose();
+        return;
+      }
       if (button.dataset.clothSelect) this.Select(button.dataset.clothSelect);
       const bloodAction = button.dataset.bloodAction;
       if (bloodAction) {
@@ -485,6 +530,12 @@ export class ClothRange {
       else if (action === 'wireframe') this.Wireframe(); else this.Action(action);
     });
     this.Listen(this.panel, 'input', event => {
+      const dragParam = event.target.dataset.dragLabParam;
+      if (dragParam && this.dragLab) {
+        this.dragLab.SetParam(dragParam, event.target.value);
+        this.PaintDragLabStats();
+        return;
+      }
       const key = event.target.dataset.clothParam; if (key) this.Set(key, event.target.value);
       const bloodKey = event.target.dataset.bloodParam; if (bloodKey) this.BloodSet(bloodKey, event.target.value);
       const sourceKey = event.target.dataset.bloodSource; if (sourceKey) this.BloodSource({ [sourceKey]: Number(event.target.value) });
@@ -516,10 +567,54 @@ export class ClothRange {
       <div class="cloth-buttons">${this.BloodButton('compare')}</div><p>${T('cloth.blood.compareNote')}</p>
       <p data-blood-stats></p><p class="cloth-limit">${T('cloth.blood.limit')}</p></section>`;
   }
+  DragLabPanel() {
+    const dl = this.dragLab;
+    const active = !!dl?.active;
+    const st = active ? dl.State() : null;
+    const controls = [
+      { key: 'gripHeightM', min: 0.45, max: 0.95, step: 0.01, unit: 'm' },
+      { key: 'tetherLenM', min: 1.05, max: 1.55, step: 0.01, unit: 'm' },
+      { key: 'frontMaxH', min: 0.10, max: 0.28, step: 0.01, unit: 'm' },
+      { key: 'playerSpeedScale', min: 0.18, max: 0.65, step: 0.01, unit: '×' },
+    ];
+    return `<section class="cloth-drag-lab"><h3>${T('cloth.dragLab.title')}</h3><p>${T('cloth.dragLab.note')}</p>
+      <div class="cloth-buttons"><button type="button" data-drag-lab-action="toggle" aria-pressed="${active}">${T(active ? 'cloth.dragLab.exit' : 'cloth.dragLab.enter')}</button></div>
+      ${active && dl.loading ? `<p role="status">${T('cloth.dragLab.loading')}</p>` : ''}
+      ${active && st?.ready ? `
+        <div class="cloth-buttons" style="margin-top:8px">
+          <button type="button" data-drag-lab-action="fp" aria-pressed="${st.cameraMode === 'firstPerson'}">${T('cloth.dragLab.fp')}</button>
+          <button type="button" data-drag-lab-action="orbit" aria-pressed="${st.cameraMode === 'orbit'}">${T('cloth.dragLab.orbit')}</button>
+          <button type="button" data-drag-lab-action="lockGrab" aria-pressed="${st.lockGrab}">${T('cloth.dragLab.lockGrab')}</button>
+          <button type="button" data-drag-lab-action="autoDemo" aria-pressed="${st.autoDemo}">${T('cloth.dragLab.autoDemo')}</button>
+          <button type="button" data-drag-lab-action="reset">${T('cloth.dragLab.reset')}</button>
+        </div>
+        ${controls.map(c => `<label class="cloth-control"><span>${T(`cloth.dragLab.${c.key}`)}</span><output data-drag-lab-value="${c.key}">${st.cfg[c.key].toFixed(2)} ${c.unit}</output><input aria-label="${T(`cloth.dragLab.${c.key}`)}" data-drag-lab-param="${c.key}" type="range" min="${c.min}" max="${c.max}" step="${c.step}" value="${st.cfg[c.key]}"></label>`).join('')}
+        <p data-drag-lab-stats></p>
+      ` : ''}</section>`;
+  }
+  PaintDragLabStats() {
+    if (!this.dragLab?.active || !this.panel) return;
+    const st = this.dragLab.State();
+    const out = this.panel.querySelector('[data-drag-lab-stats]');
+    if (out) {
+      out.textContent = T('cloth.dragLab.stats', {
+        gap: (st.handToCornerGapM * 1000).toFixed(1),
+        dist: st.lagDistM.toFixed(2),
+        clip: st.blanket?.overBodyCount ?? 0,
+        flip: st.blanket?.flippedNormals ?? 0,
+      });
+    }
+    for (const [k, unit] of [['gripHeightM', 'm'], ['tetherLenM', 'm'], ['frontMaxH', 'm'], ['playerSpeedScale', '×']]) {
+      const el = this.panel.querySelector(`[data-drag-lab-value="${k}"]`);
+      if (el) el.textContent = `${st.cfg[k].toFixed(2)} ${unit}`;
+    }
+    if (this.hint) this.hint.textContent = T('cloth.dragLab.hint');
+  }
   PaintPanel() {
     if (!this.panel || this.disposed) return;
     const item = this.Current();
     this.panel.innerHTML = `<h2>${T('cloth.title')}</h2><p>${T('cloth.subtitle')}</p><p>${T('cloth.independent')}</p>
+      ${this.DragLabPanel()}
       <div class="cloth-tabs">${CLOTH_LAB_ASSETS.map(spec => `<button type="button" data-cloth-select="${spec.id}" aria-pressed="${spec.id === this.selected}">${T(`cloth.${spec.id}`)}</button>`).join('')}</div>
       ${!this.ready ? `<p role="status">${T(this.error ? 'cloth.error' : 'cloth.loading')}</p>` : `
       <div class="cloth-playback"><p class="cloth-editing">${T('cloth.editing', { name: T(`cloth.${this.selected}`) })}</p><p data-cloth-playback></p><div class="cloth-buttons">${this.Button('pause')}${this.Button('step')}${this.Button('preview')}${this.BloodButton('panel', 'title')}</div></div>
@@ -532,7 +627,7 @@ export class ClothRange {
       <h3>${T('cloth.presets')}</h3><select data-cloth-preset aria-label="${T('cloth.presets')}">${Object.keys(CLOTH_LAB_PRESETS).map(id => `<option value="${id}">${T(`cloth.${['thin', 'cotton'].includes(id) ? id : `preset.${id}`}`)}</option>`).join('')}<option value="custom" disabled>${T('cloth.custom')}</option></select>
       <h3>${T('cloth.parameters')}</h3>${CLOTH_LAB_CONTROLS.map(control => `<label class="cloth-control"><span>${T(`cloth.${control.key}`)}</span><output data-cloth-value="${control.key}"></output><input aria-label="${T(`cloth.${control.key}`)}" data-cloth-param="${control.key}" type="range" min="${control.min}" max="${control.max}" step="${control.step}" value="${item?.cfg[control.key] ?? control.min}"></label>`).join('')}
       <div class="cloth-buttons">${this.Button('restore')}${this.Button('export')}</div><div data-cloth-stats></div><p class="cloth-limit">${T('cloth.limit')}</p>`}`;
-    this.PaintValues(); this.PaintStats();
+    this.PaintValues(); this.PaintStats(); this.PaintDragLabStats();
   }
   PaintValues() {
     const item = this.Current(); if (!item || !this.panel) return;
@@ -585,6 +680,7 @@ export class ClothRange {
   ShowPanel(on = true) { this.panelShown = !!on; if (this.panel) this.panel.hidden = !on; if (this.toggle) this.toggle.textContent = T(on ? 'cloth.hide' : 'cloth.show'); this.Cut(); return this.panelShown; }
   Dispose() {
     this.disposed = true; for (const remove of this.listeners) remove(); this.listeners.length = 0;
+    this.dragLab?.Dispose(); this.dragLab = null;
     for (const element of [this.panel, this.toggle, this.hint, this.labelRoot, this.style]) element?.remove();
     this.root.removeFromParent();
     for (const item of this.items) { item.friction.Dispose(); item.blood.Dispose(); }

@@ -57,6 +57,22 @@ export const TEXT = Object.freeze({
   'cloth.blood.capacity': '已达到血迹记录容量，请清除后继续',
   'cloth.blood.stats': '累计注入 {amount} ml · 正面洇染 {front} cm² · 背面洇染 {back} cm²',
   'cloth.blood.limit': '可调的双面吸收与扩散近似；没有完整流体、重力流挂或纤维毛细管求解，折叠层之间不会自动转印血迹。',
+  'cloth.dragLab.title': '冬瓜单被拖行实测（独立试验）',
+  'cloth.dragLab.note': '仅在本测试场验证：双手 1:1 抓紧单被两角、抬高边缘、消除人-冬瓜时延与斜坡零穿模，不影响正式关卡。',
+  'cloth.dragLab.enter': '进入单被拖行实测',
+  'cloth.dragLab.exit': '返回九件布料样品',
+  'cloth.dragLab.loading': '正在载入冬瓜、单被与第一人称双臂…',
+  'cloth.dragLab.fp': '第一人称试拖',
+  'cloth.dragLab.orbit': '旁观环绕视角',
+  'cloth.dragLab.lockGrab': '锁定抓角（免长按 F）',
+  'cloth.dragLab.autoDemo': '自动绕圈演示',
+  'cloth.dragLab.reset': '重置到起点',
+  'cloth.dragLab.gripHeightM': '抓角提拉高度',
+  'cloth.dragLab.tetherLenM': '人-冬瓜牵引距',
+  'cloth.dragLab.frontMaxH': '头端兜托上限',
+  'cloth.dragLab.playerSpeedScale': '拖行负重速比',
+  'cloth.dragLab.hint': 'WASD 拖行 · 鼠标拖动转向 · F 抓/放被角 · C 蹲/站 · V 切换第一人称/旁观 · R 重置',
+  'cloth.dragLab.stats': '手-被角误差 {gap} mm · 人-冬瓜距 {dist} m · 穿模 {clip} · 翻转 {flip}',
 });
-export const GATED_MODULES = Object.freeze(['Script_ClothRange.mjs']);
+export const GATED_MODULES = Object.freeze(['Script_ClothRange.mjs', 'Script_ClothRangeDragLab.mjs']);
 export const DYNAMIC_PREFIXES = Object.freeze(['cloth.']);

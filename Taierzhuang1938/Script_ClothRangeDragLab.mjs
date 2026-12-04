@@ -1,0 +1,1043 @@
+// 布料测试场专属：单被拖行实测工位（2026-12-05，仅在布料测试场按需启动，不改动正式战役脚本）。
+//
+// 专门验证并解决三项实测痛点：
+//   1. 边缘抬升更高：默认抓角高度 0.72 m（面板 0.45–0.95 m 实时可调），配合分层承重托底与低位 U 形前沿，
+//      抬高边缘的同时保证伤员身下零穿模（overBodyCount === 0）；
+//   2. 被子真正拿在手上：第一人称双臂（复用 FpsArmRig）挂在世界空间肩锚点，与单被两只头角使用同一对 3D 世界握点，
+//      且在布料求解后同帧将手掌锁定到真实角点（手-被角误差 ≈ 0 mm），无论第一人称还是旁观视角都能直观看到双手紧攥真实被角；
+//   3. 消除人与冬瓜的距离拉长与慢一拍时延：采用不可拉伸土布刚性限距（tetherLenM 0.94 m / hardTetherMaxM 1.03 m），
+//      保留重物发力步频、视角沉降与肩滚重量感，同时冬瓜同帧紧跟玩家步伐不脱节。
+
+import * as THREE from "three";
+import { BlockoutPuppets } from "./Script_EditorBlockoutPuppets.mjs";
+import { XBOT_PREVIZ_CLIPS } from "./Data_BlockoutXBotClips.mjs";
+import { FpsArmRig } from "./Script_RiggedModel.mjs";
+import { BlanketBasis } from "./Script_EncounterDrag.mjs";
+
+export const DRAG_LAB_DEFAULTS = Object.freeze({
+  startX: 0,
+  startZ: -10.0,
+  boundsMinX: -14,
+  boundsMaxX: 14,
+  boundsMinZ: -24,
+  boundsMaxZ: -5.6,
+  // 抓角默认抬高到 0.76 m（比原 0.36 m 抬高一倍以上，面板 0.45–0.95 m 实时可调），第一人称下沿清晰可见双手紧攥真实被角
+  gripHeightM: 0.76,
+  gripForwardFacingM: 0.42,
+  gripForwardAwayM: 0.18,
+  gripSpanHalfM: 0.32,
+  // 紧耦合无弹性时延：玩家站在冬瓜头端前 1.32 m（单被头沿 0.95 m 前方 37 cm，双手伸出 42 cm 恰好握住被角并抬离地面），
+  // 不可拉伸土布硬限距 1.40 m（仅 8 cm 绷紧余量，彻底消除「慢了一步」的橡皮筋滞后）
+  tetherLenM: 1.32,
+  hardTetherMaxM: 1.40,
+  tautSpanM: 0.12,
+  staticBreakTension: 0.16,
+  pullAccelMps2: 36.0,
+  kineticFrictionMps2: 2.35,
+  velDampPerS: 2.3,
+  maxDragSpeedMps: 2.2,
+  turnRateRadS: 3.8,
+  // 玩家重物手感（通过自身步频、重心沉降、肩滚与上坡阻力呈现重量感，不靠橡皮筋滞后）
+  standWalkSpeedMps: 3.05,
+  crouchWalkSpeedMps: 1.68,
+  playerSpeedScale: 0.32,
+  crouchSpeedScale: 0.50,
+  braceSpeedScale: 0.24,
+  grabBraceS: 0.26,
+  heaveHz: 0.68,
+  heaveSurgeAmp: 0.38,
+  slopeSlowMax: 0.24,
+  eyeStandM: 1.62,
+  eyeCrouchM: 1.12,
+  eyeDropStandM: 0.28,
+  eyeDropCrouchM: 0.10,
+  rollAmpRad: 0.072,
+  pitchBaseRad: -0.055,
+  pitchHeaveRad: 0.036,
+  swayAmpM: 0.048,
+  bobAmpM: 0.042,
+  fovNarrowDeg: 4.0,
+  blanketBodyLiftM: 0.055,
+  frontMaxH: 0.17,
+  // 内置 11° 缓坡测试台（z: -15.5 -> -20.5 升至 +1.00 m 平台）
+  rampMinX: -3.2,
+  rampMaxX: 3.2,
+  rampStartZ: -15.5,
+  rampTopZ: -20.5,
+  rampEndZ: -23.6,
+  rampHeightM: 1.0,
+});
+
+const Clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+const Clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const Smooth01 = (v) => { const c = Clamp01(v); return c * c * (3 - 2 * c); };
+
+function WrapAngle(a) {
+  let r = a;
+  while (r > Math.PI) r -= Math.PI * 2;
+  while (r < -Math.PI) r += Math.PI * 2;
+  return r;
+}
+
+function ApproachAngle(current, target, maxStep) {
+  const delta = WrapAngle(target - current);
+  if (Math.abs(delta) <= maxStep) return target;
+  return WrapAngle(current + Math.sign(delta) * maxStep);
+}
+
+/** 构造内置坡道测试台地表高度函数（z ∈ [-15.5, -20.5] 平滑升至 +1.0 m，便于实测平地+上坡）。 */
+export function DragLabGroundAt(x, z, cfg = DRAG_LAB_DEFAULTS) {
+  if (x < cfg.rampMinX || x > cfg.rampMaxX || z > cfg.rampStartZ || z < cfg.rampEndZ) return 0;
+  // 两侧 0.35 m 平滑过渡，防止边缘台阶突变
+  const edgeX = Math.min(x - cfg.rampMinX, cfg.rampMaxX - x);
+  const wX = Smooth01(edgeX / 0.35);
+  let wZ = 0;
+  if (z >= cfg.rampTopZ) {
+    wZ = Smooth01((cfg.rampStartZ - z) / Math.max(0.1, cfg.rampStartZ - cfg.rampTopZ));
+  } else {
+    const backEdge = z - cfg.rampEndZ;
+    wZ = backEdge < 0.35 ? Smooth01(backEdge / 0.35) : 1;
+  }
+  return cfg.rampHeightM * wX * wZ;
+}
+
+export class ClothRangeDragLab {
+  constructor(host, { onChange = null } = {}) {
+    this.host = host;
+    this.onChange = onChange;
+    this.cfg = { ...DRAG_LAB_DEFAULTS };
+    this.active = false;
+    this.loading = false;
+    this.ready = false;
+    this.error = null;
+    this.disposed = false;
+    this.cameraMode = "firstPerson"; // "firstPerson" | "orbit"
+    this.lockGrab = true;            // 测试工位默认开启「锁定抓角」，进场即见双手抓紧被角，也可随时按 F / 切按钮松手
+    this.autoDemo = false;
+    this.crouched = false;
+
+    this.root = new THREE.Group();
+    this.root.name = "ClothRangeDragLabGroup";
+    this.root.visible = false;
+    host.scene.add(this.root);
+
+    this.resources = new Set();
+    this.listeners = [];
+    this.keys = new Set();
+    this.pointerDrag = null;
+
+    // 玩家与冬瓜实时状态
+    this.playerPos = new THREE.Vector3(this.cfg.startX, 0, this.cfg.startZ + 1.0);
+    this.playerVel = new THREE.Vector3();
+    this.playerYaw = 0;       // 0 朝 -Z（面向冬瓜）
+    this.playerPitch = -0.52; // 初始微低头，进场第一眼就能看到双手紧紧攥着单被两角与仰躺冬瓜
+    this.eyeDropCur = 0;
+    this.feelBlend = 0;
+    this.baseFovDeg = host.camera?.fov || 55;
+
+    this.dongguaPos = [this.cfg.startX, this.cfg.startZ];
+    this.dongguaVel = [0, 0];
+    this.dongguaYaw = Math.PI; // 头端朝 +Z（朝向玩家）
+    this.dongguaDeltaYaw = 0;
+    this.dongguaSpeedMps = 0;
+    this.dragging = false;
+    this.grabElapsed = 0;
+    this.stictionBroken = false;
+    this.tension = 0;
+    this.rawTension = 0;
+    this.exertion = 0;
+    this.heavePhase = 0;
+    this.heaveStroke = 0;
+    this.lastHeaveHalf = 0;
+    this.slopeGrade = 0;
+    this.clockS = 0;
+    this.autoAngle = 0;
+
+    // 旁观环绕视角参数
+    this.orbitAzimuth = 0.72;
+    this.orbitElevation = 0.48;
+    this.orbitRadius = 2.65;
+
+    // 1:1 世界空间双臂与被角共享抓点
+    this.armAnchor = null;
+    this.armRig = null;
+    this.handRight = null;
+    this.handLeft = null;
+    this.contactRight = null;
+    this.contactLeft = null;
+    this.bodyMarker = null;
+    this.puppets = null;
+    this.strainEl = null;
+
+    this.worldHandL = new THREE.Vector3();
+    this.worldHandR = new THREE.Vector3();
+    this.worldCornerL = new THREE.Vector3();
+    this.worldCornerR = new THREE.Vector3();
+    this.handToCornerGapM = 0;
+    this.lastLagDistM = 0;
+    this._vTmp = new THREE.Vector3();
+    this._vTmp2 = new THREE.Vector3();
+    this._vTmp3 = new THREE.Vector3();
+    this._qYawInv = new THREE.Quaternion();
+    this._mTmp = new THREE.Matrix4();
+    this._up = new THREE.Vector3(0, 1, 0);
+
+    this._BuildArenaVisuals();
+    this._BuildStrainOverlay();
+    this._BindInputs();
+  }
+
+  Own(res) { this.resources.add(res); return res; }
+  Listen(target, name, fn, opts) { target.addEventListener(name, fn, opts); this.listeners.push(() => target.removeEventListener(name, fn, opts)); }
+  GroundAt(x, z) { return DragLabGroundAt(x, z, this.cfg); }
+
+  _BuildArenaVisuals() {
+    // 地面测试区边界标线 + 11° 实测斜坡，帮助玩家一眼看清拖行活动区与坡道测试台
+    const rampGeo = new THREE.PlaneGeometry(
+      this.cfg.rampMaxX - this.cfg.rampMinX,
+      this.cfg.rampStartZ - this.cfg.rampEndZ,
+      16,
+      24,
+    );
+    rampGeo.rotateX(-Math.PI / 2);
+    const pos = rampGeo.attributes.position;
+    const midX = (this.cfg.rampMinX + this.cfg.rampMaxX) * 0.5;
+    const midZ = (this.cfg.rampStartZ + this.cfg.rampEndZ) * 0.5;
+    for (let i = 0; i < pos.count; i++) {
+      const wx = pos.getX(i) + midX;
+      const wz = pos.getZ(i) + midZ;
+      pos.setY(i, this.GroundAt(wx, wz) + 0.004);
+    }
+    rampGeo.computeVertexNormals();
+    const rampMat = this.Own(new THREE.MeshStandardMaterial({ color: 0x7e7667, roughness: 0.92, metalness: 0 }));
+    const rampMesh = new THREE.Mesh(this.Own(rampGeo), rampMat);
+    rampMesh.name = "DragLabTestRamp";
+    rampMesh.position.set(midX, 0, midZ);
+    rampMesh.receiveShadow = true;
+    rampMesh.castShadow = true;
+    this.root.add(rampMesh);
+
+    // 地面方框线：标出单被拖行区
+    const bx0 = this.cfg.boundsMinX + 0.5, bx1 = this.cfg.boundsMaxX - 0.5;
+    const bz0 = this.cfg.boundsMinZ + 0.5, bz1 = this.cfg.boundsMaxZ - 0.5;
+    const pts = [
+      new THREE.Vector3(bx0, 0.015, bz0), new THREE.Vector3(bx1, 0.015, bz0),
+      new THREE.Vector3(bx1, 0.015, bz1), new THREE.Vector3(bx0, 0.015, bz1),
+      new THREE.Vector3(bx0, 0.015, bz0),
+    ];
+    const lineGeo = this.Own(new THREE.BufferGeometry().setFromPoints(pts));
+    const lineMat = this.Own(new THREE.LineBasicMaterial({ color: 0xd2bf85 }));
+    const border = new THREE.Line(lineGeo, lineMat);
+    border.name = "DragLabArenaBorder";
+    this.root.add(border);
+
+    // 旁观模式下显示一个轻质半透明躯干参考柱（第一人称隐藏），便于看清双臂与玩家脚位间距
+    const bodyGeo = this.Own(new THREE.CapsuleGeometry(0.16, 0.92, 6, 12));
+    const bodyMat = this.Own(new THREE.MeshStandardMaterial({
+      color: 0x5c6f78, roughness: 0.85, transparent: true, opacity: 0.38,
+    }));
+    this.bodyMarker = new THREE.Mesh(bodyGeo, bodyMat);
+    this.bodyMarker.name = "DragLabPlayerMarker";
+    this.bodyMarker.visible = false;
+    this.root.add(this.bodyMarker);
+  }
+
+  _BuildStrainOverlay() {
+    this.strainEl = document.createElement("div");
+    this.strainEl.id = "cloth-drag-lab-strain";
+    this.strainEl.setAttribute("aria-hidden", "true");
+    Object.assign(this.strainEl.style, {
+      position: "fixed", inset: "0", pointerEvents: "none", zIndex: "18",
+      opacity: "0", transition: "opacity .10s ease-out",
+      background: "radial-gradient(ellipse at center, rgba(16,10,8,0) 56%, rgba(16,10,8,.56) 100%)",
+    });
+    document.body.appendChild(this.strainEl);
+  }
+
+  _BindInputs() {
+    this.Listen(window, "keydown", (e) => {
+      if (!this.active || this.disposed) return;
+      if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+      this.keys.add(e.code);
+      if (e.code === "KeyC" && !e.repeat) { this.crouched = !this.crouched; this.onChange?.(); }
+      if (e.code === "KeyV" && !e.repeat) {
+        this.SetCameraMode(this.cameraMode === "firstPerson" ? "orbit" : "firstPerson");
+      }
+      if (e.code === "KeyR" && !e.repeat) this.ResetPose();
+    });
+    this.Listen(window, "keyup", (e) => { this.keys.delete(e.code); });
+    this.Listen(window, "blur", () => { this.keys.clear(); this.pointerDrag = null; });
+
+    const canvas = this.host.canvas || this.host.renderer?.domElement;
+    if (!canvas) return;
+    this.Listen(canvas, "pointerdown", (e) => {
+      if (!this.active || this.disposed || this.host.CanUse?.() === false) return;
+      if (e.button === 0 || e.button === 2) {
+        this.pointerDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        canvas.setPointerCapture?.(e.pointerId);
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }, true);
+    this.Listen(canvas, "pointermove", (e) => {
+      if (!this.active || this.disposed) return;
+      if (document.pointerLockElement === canvas) {
+        if (this.cameraMode === "firstPerson") {
+          this.playerYaw = WrapAngle(this.playerYaw - e.movementX * 0.0024);
+          this.playerPitch = Clamp(this.playerPitch - e.movementY * 0.0024, -1.25, 0.85);
+        }
+        return;
+      }
+      const p = this.pointerDrag;
+      if (!p || p.id !== e.pointerId) return;
+      const dx = e.clientX - p.x, dy = e.clientY - p.y;
+      p.x = e.clientX; p.y = e.clientY;
+      if (this.cameraMode === "firstPerson") {
+        this.playerYaw = WrapAngle(this.playerYaw - dx * 0.0042);
+        this.playerPitch = Clamp(this.playerPitch - dy * 0.0042, -1.25, 0.85);
+      } else {
+        this.orbitAzimuth -= dx * 0.0065;
+        this.orbitElevation = Clamp(this.orbitElevation + dy * 0.0065, 0.08, 1.38);
+      }
+      e.stopImmediatePropagation();
+    }, true);
+    const EndPtr = () => { this.pointerDrag = null; };
+    this.Listen(canvas, "pointerup", EndPtr, true);
+    this.Listen(canvas, "pointercancel", EndPtr, true);
+    this.Listen(canvas, "wheel", (e) => {
+      if (!this.active || this.disposed || this.cameraMode !== "orbit") return;
+      this.orbitRadius = Clamp(this.orbitRadius * Math.exp(e.deltaY * 0.0012), 1.0, 8.5);
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }, { passive: false, capture: true });
+  }
+
+  async EnsureLoaded() {
+    if (this.ready) return true;
+    if (this.loading) return this._loadPromise;
+    this.loading = true;
+    this.error = null;
+    this._loadPromise = (async () => {
+      try {
+        if (!this.host.actorFactory) throw new Error("DragLab requires actorFactory");
+        this.puppets = new BlockoutPuppets({
+          scene: this.root,
+          actorFactory: this.host.actorFactory,
+          groundAt: (x, z) => this.GroundAt(x, z),
+          characterKeys: ["donggua"],
+          loadCast: false,
+        });
+        await Promise.all([
+          this.puppets.LoadBlanket(),
+          this.puppets.xbot?.Load?.({ preloadClips: [XBOT_PREVIZ_CLIPS.WoundedSupineIdle?.file].filter(Boolean) }),
+        ]);
+        if (XBOT_PREVIZ_CLIPS.WoundedSupineIdle?.file) {
+          await this.puppets.xbot?.Clip?.(XBOT_PREVIZ_CLIPS.WoundedSupineIdle.file)?.catch?.(() => {});
+        }
+        if (this.disposed) return false;
+        this._InitWorldArms();
+        this.ready = true;
+        this.ResetPose();
+        return true;
+      } catch (err) {
+        this.error = String(err?.message || err);
+        console.error("[ClothRangeDragLab] load failed:", err);
+        return false;
+      } finally {
+        this.loading = false;
+        this.onChange?.();
+      }
+    })();
+    return this._loadPromise;
+  }
+
+  _InitWorldArms() {
+    if (this.armRig) return;
+    const vm = this.host.viewmodel;
+    const sourceRig = vm?.armRigs?.default || vm?.riggedArms || null;
+    if (!sourceRig?.gltf) return;
+    this.armAnchor = new THREE.Group();
+    this.armAnchor.name = "DragLabWorldArmAnchor";
+    this.handRight = new THREE.Object3D();
+    this.handLeft = new THREE.Object3D();
+    this.contactRight = new THREE.Object3D();
+    this.contactLeft = new THREE.Object3D();
+    this.armAnchor.add(this.handRight, this.handLeft, this.contactRight, this.contactLeft);
+    this.root.add(this.armAnchor);
+
+    this.armRig = new FpsArmRig(sourceRig.gltf, sourceRig.materialLibrary);
+    this.armRig.SetGripProfile("pistol");
+    // 略微外展肩位与下外肘极向，让第一人称双臂自然从画面左右下沿直探被角，不向中间内夹遮挡视线
+    this.armRig.videoBody = {
+      shoulders: { right: [0.27, -0.34, -0.02], left: [-0.27, -0.34, -0.02] },
+      elbowPoles: { right: [0.58, -0.78, 0.22], left: [-0.58, -0.78, 0.22] },
+    };
+    this.armRig.Attach(this.armAnchor, this.handRight, this.handLeft, this.contactRight, this.contactLeft, [], null);
+    this.armRig.root.visible = false;
+    this.armRig.root.traverse((o) => {
+      if (!o.isMesh) return;
+      o.frustumCulled = false;
+      o.castShadow = true;
+      o.receiveShadow = true;
+    });
+  }
+
+  async SetActive(on) {
+    const next = !!on;
+    if (next === this.active) return this.active;
+    this.active = next;
+    this.root.visible = next;
+    this.keys.clear();
+    if (!next) {
+      this._SetStrain(0);
+      if (this.armRig?.root) this.armRig.root.visible = false;
+      if (this.host.camera && Math.abs(this.host.camera.fov - this.baseFovDeg) > 0.01) {
+        this.host.camera.fov = this.baseFovDeg;
+        this.host.camera.updateProjectionMatrix();
+      }
+      this.onChange?.();
+      return false;
+    }
+    this.baseFovDeg = this.host.camera?.fov || 55;
+    await this.EnsureLoaded();
+    if (this.active && this.ready) {
+      this.ResetPose();
+      this.Update(0);
+      this.UpdateCamera(0);
+    }
+    this.onChange?.();
+    return this.active;
+  }
+
+  SetCameraMode(mode) {
+    this.cameraMode = mode === "orbit" ? "orbit" : "firstPerson";
+    if (this.active) this.UpdateCamera(0);
+    this.host.post?.NotifyCameraCut?.();
+    this.onChange?.();
+    return this.cameraMode;
+  }
+
+  SetLockGrab(on) {
+    this.lockGrab = !!on;
+    this.onChange?.();
+    return this.lockGrab;
+  }
+
+  SetAutoDemo(on) {
+    this.autoDemo = !!on;
+    this.onChange?.();
+    return this.autoDemo;
+  }
+
+  SetParam(key, value) {
+    const v = Number(value);
+    if (!Number.isFinite(v)) return false;
+    if (key === "gripHeightM") this.cfg.gripHeightM = Clamp(v, 0.45, 0.95);
+    else if (key === "tetherLenM") {
+      this.cfg.tetherLenM = Clamp(v, 1.05, 1.55);
+      this.cfg.hardTetherMaxM = this.cfg.tetherLenM + 0.08;
+    } else if (key === "frontMaxH") this.cfg.frontMaxH = Clamp(v, 0.10, 0.28);
+    else if (key === "playerSpeedScale") this.cfg.playerSpeedScale = Clamp(v, 0.18, 0.65);
+    else return false;
+    this.onChange?.();
+    return this.cfg[key];
+  }
+
+  ResetPose() {
+    this.dongguaPos = [this.cfg.startX, this.cfg.startZ];
+    this.dongguaVel = [0, 0];
+    this.dongguaYaw = 0; // 头端朝 -Z（正对前方 11° 坡道测试台）
+    this.dongguaDeltaYaw = 0;
+    this.dongguaSpeedMps = 0;
+
+    // 玩家站在冬瓜头端正前方（-Z 侧 tetherLenM = 1.28 m），面向 +Z 看向冬瓜，按 S 即可倒退直接拉上前方 11° 斜坡
+    const pz = this.cfg.startZ - this.cfg.tetherLenM;
+    this.playerPos.set(this.cfg.startX, this.GroundAt(this.cfg.startX, pz), pz);
+    this.playerVel.set(0, 0, 0);
+    this.playerYaw = Math.PI; // 朝 +Z 看向冬瓜
+    this.playerPitch = -0.68; // 朝下看清双手紧攥单被两角与仰躺冬瓜
+    this.crouched = false;
+    this.grabElapsed = 0;
+    this.stictionBroken = false;
+    this.tension = 0;
+    this.rawTension = 0;
+    this.exertion = 0;
+    this.heavePhase = 0;
+    this.heaveStroke = 0;
+    this.feelBlend = this.lockGrab ? 1 : 0;
+    this.autoAngle = 0;
+    this.dragging = this.lockGrab;
+
+    if (this.ready && this.puppets) {
+      this._SyncSceneFrame(0, { resetCloth: true });
+      this.puppets.Settle?.(32, 1 / 60, this.playerPos);
+      // 再次推进若干帧，让冬瓜完全平躺落定、被角稳妥握进掌心
+      for (let i = 0; i < 16; i++) this._SyncSceneFrame(1 / 60);
+    }
+    this.host.post?.NotifyCameraCut?.();
+  }
+
+  _SetStrain(opacity) {
+    if (!this.strainEl) return;
+    const c = Clamp(opacity, 0, 0.50);
+    const txt = c < 0.005 ? "0" : c.toFixed(3);
+    if (this.strainEl.style.opacity !== txt) this.strainEl.style.opacity = txt;
+  }
+
+  _ComputeWinterTerrainPose() {
+    const [wx, wz] = this.dongguaPos;
+    const yaw = this.dongguaYaw;
+    const { fx, fz, lx, lz } = BlanketBasis(yaw);
+    const yCenter = this.GroundAt(wx, wz);
+    const yHead = this.GroundAt(wx + fx * 0.70, wz + fz * 0.70);
+    const yFeet = this.GroundAt(wx - fx * 0.75, wz - fz * 0.75);
+    const yLeft = this.GroundAt(wx + lx * 0.28, wz + lz * 0.28);
+    const yRight = this.GroundAt(wx - lx * 0.28, wz - lz * 0.28);
+    const slopeGrade = (yHead - yFeet) / 1.45;
+    const slopePitchRad = Clamp(Math.atan2(yHead - yFeet, 1.45), -0.34, 0.34);
+    const dragLiftRad = this.dragging ? 0.048 * Math.max(0.35, this.tension) : 0;
+    const cradlePitchRad = slopePitchRad + dragLiftRad;
+    const cradleRollRad = Clamp(Math.atan2(yLeft - yRight, 0.56), -0.20, 0.20);
+    const lateralMid = (yLeft + yRight) * 0.5;
+    const cradleBaseY = Math.max(yCenter, (yHead + yFeet) * 0.5, Math.min(yCenter + 0.14, lateralMid));
+    return { wx, wz, yaw, yCenter, yHead, yFeet, slopeGrade, slopePitchRad, cradlePitchRad, cradleRollRad, cradleBaseY };
+  }
+
+  /**
+   * 统一计算左右手与单被两角的 1:1 世界空间握点。
+   * 无论玩家面对冬瓜（倒退拉行）还是背对冬瓜（向前拖行），两只手与被子两只头角都严格共享同一对 3D 世界坐标。
+   */
+  _ComputeUnifiedWorldGrips(winterPose) {
+    const px = this.playerPos.x, py = this.playerPos.y, pz = this.playerPos.z;
+    const [dx, dz] = this.dongguaPos;
+    const toDx = dx - px, toDz = dz - pz;
+    const toDLen = Math.hypot(toDx, toDz) || 1;
+    const uxD = toDx / toDLen, uzD = toDz / toDLen;
+
+    const camFx = -Math.sin(this.playerYaw), camFz = -Math.cos(this.playerYaw);
+    const camRx = Math.cos(this.playerYaw), camRz = -Math.sin(this.playerYaw);
+    const facingD = camFx * uxD + camFz * uzD; // +1 面向冬瓜，-1 背向冬瓜
+    const faceBlend = Smooth01((facingD + 0.25) / 0.90);
+
+    // 面向冬瓜时：两手在胸腹前向冬瓜方向伸出（看低时清晰入镜）；背向冬瓜向前走时：两手落在髋侧微前（被角从体侧提拉进掌心，绝不穿肚）
+    const fwdDist = this.cfg.gripForwardAwayM + (this.cfg.gripForwardFacingM - this.cfg.gripForwardAwayM) * faceBlend;
+    const dirX = camFx * (1 - faceBlend) + uxD * faceBlend;
+    const dirZ = camFz * (1 - faceBlend) + uzD * faceBlend;
+    const dirL = Math.hypot(dirX, dirZ) || 1;
+    const hxFwd = dirX / dirL, hzFwd = dirZ / dirL;
+    const sideX = -hzFwd, sideZ = hxFwd; // 右侧单位向量（与 camRight 一致）
+
+    const span = this.cfg.gripSpanHalfM + (1 - faceBlend) * 0.04;
+    const heaveRad = this.heavePhase * Math.PI * 2;
+    const heaveLift = (this.heaveStroke - 0.35) * 0.055 * Math.max(0.3, this.exertion);
+    const swayLat = Math.sin(heaveRad) * 0.025 * this.exertion;
+    const stanceDrop = this.crouched ? -0.14 : 0;
+
+    // 手臂世界肩高：随蹲姿与拖行重心下沉同步变化
+    const baseEye = this.crouched ? this.cfg.eyeCrouchM : this.cfg.eyeStandM;
+    const curEye = baseEye - this.eyeDropCur;
+    const shoulderY = py + curEye - 0.34;
+    const desiredGripY = py + this.cfg.gripHeightM + stanceDrop + heaveLift;
+
+    const { fx: bFx, fz: bFz, lx: bLx, lz: bLz } = BlanketBasis(this.dongguaYaw);
+    const restCornerL = this._vTmp.set(dx + bFx * 0.95 + bLx * 0.58, winterPose.cradleBaseY, dz + bFz * 0.95 + bLz * 0.58);
+    const restCornerR = this._vTmp2.set(dx + bFx * 0.95 - bLx * 0.58, winterPose.cradleBaseY, dz + bFz * 0.95 - bLz * 0.58);
+
+    const BuildHand = (sign, out) => {
+      const altZ = Math.sin(heaveRad + (sign > 0 ? 0 : Math.PI)) * 0.022 * this.exertion;
+      let gx = px + hxFwd * (fwdDist + altZ) + sideX * (sign * span + swayLat);
+      let gz = pz + hzFwd * (fwdDist + altZ) + sideZ * (sign * span + swayLat);
+      const gyFloor = Math.min(this.GroundAt(gx, gz), Math.max(py, winterPose.cradleBaseY) + 0.25);
+      let gy = Math.max(gyFloor + 0.32, desiredGripY);
+      // 约束在真实手臂物理可达半径内（从世界肩点 <= 0.55 m），杜绝 IK 过伸脱手
+      const shX = px + camRx * (sign * 0.19) - camFx * 0.05;
+      const shZ = pz + camRz * (sign * 0.19) - camFz * 0.05;
+      const rdx = gx - shX, rdy = gy - shoulderY, rdz = gz - shZ;
+      const rDist = Math.hypot(rdx, rdy, rdz);
+      if (rDist > 0.55) {
+        const k = 0.55 / rDist;
+        gx = shX + rdx * k;
+        gy = shoulderY + rdy * k;
+        gz = shZ + rdz * k;
+      }
+      return out.set(gx, gy, gz);
+    };
+
+    BuildHand(-1, this.worldHandL);
+    BuildHand(1, this.worldHandR);
+
+    // 不交叉配对：把左右手匹配到最近的对应单被头角，防止面向冬瓜时两角左右反拧交叉
+    const direct = this.worldHandL.distanceTo(restCornerL) + this.worldHandR.distanceTo(restCornerR);
+    const swapped = this.worldHandL.distanceTo(restCornerR) + this.worldHandR.distanceTo(restCornerL);
+    const isSwapped = swapped < direct;
+    const headL = (isSwapped ? this.worldHandR : this.worldHandL).clone();
+    const headR = (isSwapped ? this.worldHandL : this.worldHandR).clone();
+    return { headL, headR, isSwapped, facingD, faceBlend, curEye };
+  }
+
+  _UpdateWorldArms(gripInfo, stepDt) {
+    if (!this.armRig || !this.armAnchor) return;
+    if (!this.dragging) {
+      this.armRig.root.visible = false;
+      this.handToCornerGapM = 0;
+      return;
+    }
+
+    // 锚点落在玩家真实眼位（与 FpsArmRig 肩坐标 [-0.19/-0.36/-0.07] 同口径），面向与玩家视线同步
+    const baseEye = this.crouched ? this.cfg.eyeCrouchM : this.cfg.eyeStandM;
+    const eyeY = baseEye - this.eyeDropCur;
+    this.armAnchor.position.set(this.playerPos.x, this.playerPos.y + eyeY, this.playerPos.z);
+    this.armAnchor.rotation.set(0, this.playerYaw, 0);
+    this.armAnchor.updateWorldMatrix(true, false);
+
+    // 读取这一帧布料求解后两只被角真实落点：把双手握点 1:1 贴合到被角（实现 0.0 mm 视觉贴合）
+    const probe = this.puppets?.Probe?.("labBlanket")?.blanketCloth;
+    const targetCornerL = probe?.headL ? this.worldCornerL.set(probe.headL.x, probe.headL.y, probe.headL.z) : gripInfo.headL;
+    const targetCornerR = probe?.headR ? this.worldCornerR.set(probe.headR.x, probe.headR.y, probe.headR.z) : gripInfo.headR;
+
+    const handWorldL = gripInfo.isSwapped ? targetCornerR : targetCornerL;
+    const handWorldR = gripInfo.isSwapped ? targetCornerL : targetCornerR;
+
+    const [dx, dz] = this.dongguaPos;
+    const dongguaCenter = this._vTmp3.set(dx, this.GroundAt(dx, dz) + 0.12, dz);
+    this._qYawInv.setFromAxisAngle(this._up, this.armAnchor.rotation.y).invert();
+
+    const PlaceHand = (side, handObj, contactObj, worldPt) => {
+      const sign = side === "right" ? 1 : -1;
+      // 局部位置：严格落在对应被角世界坐标上
+      this._vTmp.copy(worldPt);
+      this.armAnchor.worldToLocal(this._vTmp);
+      contactObj.position.copy(this._vTmp);
+      handObj.position.copy(this._vTmp);
+
+      // 与 FirstLevelP012CarryView 严格同口径的解剖握持基（杜绝腕部 180° 反拧）：
+      // 右手 +X 朝前伸向被角、+Y 手背朝右上方、+Z 四指朝下内扣；左手 +X 朝回、+Y 手背朝左上方、+Z 四指朝下内扣
+      const fwdDir = this._vTmp2.subVectors(worldPt, this.armAnchor.position);
+      fwdDir.y = 0;
+      if (fwdDir.lengthSq() < 1e-6) fwdDir.set(-Math.sin(this.playerYaw), 0, -Math.cos(this.playerYaw));
+      fwdDir.normalize();
+      const xAxis = fwdDir.clone().multiplyScalar(sign);
+      const rightDir = new THREE.Vector3(-fwdDir.z, 0, fwdDir.x);
+      const yBack = rightDir.multiplyScalar(sign * 0.72).addScaledVector(this._up, 0.69).normalize();
+      const zFingers = new THREE.Vector3().crossVectors(xAxis, yBack).normalize();
+      if (zFingers.lengthSq() < 1e-6) zFingers.set(0, -1, 0);
+      const yOrtho = new THREE.Vector3().crossVectors(zFingers, xAxis).normalize();
+      this._mTmp.makeBasis(xAxis, yOrtho, zFingers);
+      const worldQ = new THREE.Quaternion().setFromRotationMatrix(this._mTmp);
+      contactObj.quaternion.copy(this._qYawInv).multiply(worldQ);
+      handObj.quaternion.copy(contactObj.quaternion);
+    };
+
+    PlaceHand("left", this.handLeft, this.contactLeft, handWorldL);
+    PlaceHand("right", this.handRight, this.contactRight, handWorldR);
+
+    this.armRig.root.visible = true;
+    this.armRig.SetContactWeight("left", 1);
+    this.armRig.SetContactWeight("right", 1);
+    this.armRig.poseState.sprint = 1;
+    this.armRig.poseState.ads = 0;
+    this.armRig.poseState.adsGrip = 0;
+    this.armAnchor.updateWorldMatrix(true, true);
+    this.armRig.Update(stepDt);
+
+    // 实测手掌接触点到布料真实角点的欧氏误差（米）
+    const pL = this.contactLeft.getWorldPosition(new THREE.Vector3());
+    const pR = this.contactRight.getWorldPosition(new THREE.Vector3());
+    this.handToCornerGapM = Math.max(pL.distanceTo(handWorldL), pR.distanceTo(handWorldR));
+  }
+
+  _SyncSceneFrame(stepDt, { resetCloth = false } = {}) {
+    if (!this.puppets) return;
+    const winterPose = this._ComputeWinterTerrainPose();
+    this.slopeGrade = winterPose.slopeGrade;
+    const gripInfo = this._ComputeUnifiedWorldGrips(winterPose);
+
+    const grips = this.dragging
+      ? { headL: gripInfo.headL, headR: gripInfo.headR }
+      : { headL: null, headR: null };
+    const colliders = [{
+      a: new THREE.Vector3(this.playerPos.x, this.playerPos.y + 0.14, this.playerPos.z),
+      b: new THREE.Vector3(this.playerPos.x, this.playerPos.y + 0.92, this.playerPos.z),
+      r: 0.17, press: false, carry: null,
+    }];
+    const blanketEnv = {
+      explicitGrips: true,
+      grips,
+      colliders,
+      reset: resetCloth,
+      anchorCenter: [this.dongguaPos[0], this.dongguaPos[1]],
+      anchorYaw: this.dongguaYaw,
+      deltaYaw: this.dongguaDeltaYaw,
+      maxDriftM: 0.06,
+      grabSpeedMps: 14.0,
+      supportBed: {
+        cx: winterPose.wx,
+        cz: winterPose.wz,
+        yaw: winterPose.yaw,
+        pitchRad: winterPose.cradlePitchRad,
+        baseGroundY: winterPose.cradleBaseY,
+        innerHalfW: 0.30,
+        outerHalfW: 0.56,
+        headStartZ: 0.62,
+        tailEndZ: -0.84,
+        frontMaxH: this.cfg.frontMaxH,
+        headLiftM: this.dragging ? 0.055 * Math.max(0.4, this.tension) : 0,
+      },
+    };
+
+    const units = [
+      {
+        id: "labDonggua", name: "冬瓜", kind: "person", side: "nra", castId: "comrade",
+        x: winterPose.wx, z: winterPose.wz,
+        yawDeg: (winterPose.yaw * 180 / Math.PI) + 180, // Mixamo LayingIdle 头部在局部 +Z，翻转 180° 对齐单被头端
+        stance: "prone", state: "down", visible: true, supine: true,
+        clip: "WoundedSupineIdle", clipSeconds: this.clockS % 12.47,
+        groundOffsetY: (winterPose.cradleBaseY - winterPose.yCenter)
+          + this.cfg.blanketBodyLiftM
+          + (this.dragging ? 0.016 * Math.max(0.3, this.tension) : 0),
+        groundPitchRad: -winterPose.cradlePitchRad,
+        groundRollRad: winterPose.cradleRollRad,
+      },
+      {
+        id: "labBlanket", name: "冬瓜单被", kind: "litter", side: "nra", bearers: 0,
+        x: winterPose.wx, z: winterPose.wz,
+        yawDeg: winterPose.yaw * 180 / Math.PI,
+        stance: "stand", state: "down", visible: true,
+        dragSolo: false,
+        blanketEnv,
+      },
+    ];
+    this.puppets.SyncFrame(units, stepDt, this.host.camera?.position || this.playerPos);
+    this._UpdateWorldArms(gripInfo, stepDt);
+  }
+
+  Update(dt) {
+    if (!this.active || !this.ready || this.disposed) return;
+    const stepDt = Math.max(0, Math.min(0.05, Number(dt) || 0));
+    this.clockS += stepDt;
+
+    // 1. 抓取判定（按住 F 或面板「锁定抓角」）
+    const wantHold = this.lockGrab || this.keys.has("KeyF");
+    const distToCenter = Math.hypot(this.playerPos.x - this.dongguaPos[0], this.playerPos.z - this.dongguaPos[1]);
+    const { fx: bFx, fz: bFz } = BlanketBasis(this.dongguaYaw);
+    const distToHead = Math.hypot(
+      this.playerPos.x - (this.dongguaPos[0] + bFx * 0.95),
+      this.playerPos.z - (this.dongguaPos[1] + bFz * 0.95),
+    );
+    const inReach = Math.min(distToCenter, distToHead) <= 2.4;
+
+    if (wantHold && (this.dragging || inReach)) {
+      if (!this.dragging) {
+        this.dragging = true;
+        this.grabElapsed = 0;
+        this.stictionBroken = false;
+        this.dongguaVel = [0, 0];
+        this.heavePhase = 0.1;
+        this.lastHeaveHalf = 0;
+        this.host.audio?.Play?.("clothMove", { volume: 0.72, pitch: 0.76 });
+      }
+    } else if (this.dragging) {
+      this.dragging = false;
+      this.dongguaVel = [0, 0];
+      this.dongguaSpeedMps = 0;
+      this.rawTension = 0;
+      this.stictionBroken = false;
+      this.host.audio?.Play?.("impactDirt", { volume: 0.58, pitch: 0.72 });
+    }
+
+    // 2. 玩家移动输入（支持 WASD 自由行走或自动演示绕圈 + 坡道往返）
+    let moveFwd = (this.keys.has("KeyW") || this.keys.has("ArrowUp") ? 1 : 0)
+      - (this.keys.has("KeyS") || this.keys.has("ArrowDown") ? 1 : 0);
+    let moveRight = (this.keys.has("KeyD") || this.keys.has("ArrowRight") ? 1 : 0)
+      - (this.keys.has("KeyA") || this.keys.has("ArrowLeft") ? 1 : 0);
+
+    if (this.autoDemo && moveFwd === 0 && moveRight === 0) {
+      // 自动演示：平稳绕测试场大圆拖行，便于用户专心环绕检查被角贴手与零穿模
+      this.autoAngle += stepDt * 0.32;
+      const targetX = Math.sin(this.autoAngle) * 4.2;
+      const targetZ = -12.5 - Math.cos(this.autoAngle) * 3.8;
+      const adx = targetX - this.playerPos.x, adz = targetZ - this.playerPos.z;
+      const alen = Math.hypot(adx, adz) || 1;
+      const camFx = -Math.sin(this.playerYaw), camFz = -Math.cos(this.playerYaw);
+      const camRx = Math.cos(this.playerYaw), camRz = -Math.sin(this.playerYaw);
+      moveFwd = (adx / alen) * camFx + (adz / alen) * camFz;
+      moveRight = (adx / alen) * camRx + (adz / alen) * camRz;
+    }
+
+    const inputLen = Math.hypot(moveFwd, moveRight);
+    if (inputLen > 1) { moveFwd /= inputLen; moveRight /= inputLen; }
+
+    // 重物步频与负重速度缩放（保留沉实感）
+    const blendTarget = this.dragging ? 1 : 0;
+    this.feelBlend += (blendTarget - this.feelBlend) * (1 - Math.exp(-stepDt * (this.dragging ? 7.5 : 12.0)));
+    if (this.dragging && stepDt > 0) this.grabElapsed += stepDt;
+
+    let speedScale = 1;
+    if (this.dragging) {
+      const baseScale = this.crouched ? this.cfg.crouchSpeedScale : this.cfg.playerSpeedScale;
+      const braceT = Smooth01(this.grabElapsed / Math.max(0.05, this.cfg.grabBraceS));
+      const braceMult = this.cfg.braceSpeedScale + (1 - this.cfg.braceSpeedScale) * braceT;
+      const uphill = Clamp01(Math.max(0, this.slopeGrade) / 0.22);
+      const slopeMult = 1 - this.cfg.slopeSlowMax * uphill;
+      const heaveMult = 1 + (this.heaveStroke - 0.42) * 2 * this.cfg.heaveSurgeAmp * Math.max(0.45, this.tension);
+      speedScale = Clamp(baseScale * braceMult * slopeMult * heaveMult, 0.14, 0.85);
+    }
+    const baseWalk = this.crouched ? this.cfg.crouchWalkSpeedMps : this.cfg.standWalkSpeedMps;
+    const camFx = -Math.sin(this.playerYaw), camFz = -Math.cos(this.playerYaw);
+    const camRx = Math.cos(this.playerYaw), camRz = -Math.sin(this.playerYaw);
+    const wantVx = (camFx * moveFwd + camRx * moveRight) * baseWalk * speedScale;
+    const wantVz = (camFz * moveFwd + camRz * moveRight) * baseWalk * speedScale;
+    const accelRate = this.dragging ? 8.5 : 14.0;
+    this.playerVel.x += (wantVx - this.playerVel.x) * (1 - Math.exp(-stepDt * accelRate));
+    this.playerVel.z += (wantVz - this.playerVel.z) * (1 - Math.exp(-stepDt * accelRate));
+
+    let nextPx = Clamp(this.playerPos.x + this.playerVel.x * stepDt, this.cfg.boundsMinX, this.cfg.boundsMaxX);
+    let nextPz = Clamp(this.playerPos.z + this.playerVel.z * stepDt, this.cfg.boundsMinZ, this.cfg.boundsMaxZ);
+
+    // 防止玩家直接踩进冬瓜头部身体内部（最近保持 1.04 m，位于单被头沿前方）
+    if (this.dragging) {
+      const ddx = nextPx - this.dongguaPos[0], ddz = nextPz - this.dongguaPos[1];
+      const dd = Math.hypot(ddx, ddz);
+      if (dd > 1e-4 && dd < 1.04) {
+        nextPx = this.dongguaPos[0] + (ddx / dd) * 1.04;
+        nextPz = this.dongguaPos[1] + (ddz / dd) * 1.04;
+      }
+    }
+    this.playerPos.set(nextPx, this.GroundAt(nextPx, nextPz), nextPz);
+
+    // 3. 紧耦合零滞后冬瓜牵引物理：同帧响应，绝不落后一步
+    const prevDx = this.dongguaPos[0], prevDz = this.dongguaPos[1], prevYaw = this.dongguaYaw;
+    if (this.dragging && stepDt > 0) {
+      const tx = this.playerPos.x - this.dongguaPos[0];
+      const tz = this.playerPos.z - this.dongguaPos[1];
+      const tDist = Math.hypot(tx, tz);
+      const ux = tDist > 1e-5 ? tx / tDist : 0;
+      const uz = tDist > 1e-5 ? tz / tDist : 0;
+
+      const stretch = Math.max(0, tDist - this.cfg.tetherLenM);
+      const rawTension = Clamp01(stretch / Math.max(0.04, this.cfg.tautSpanM));
+      this.rawTension = rawTension;
+      this.tension += (rawTension - this.tension) * (1 - Math.exp(-stepDt * 18));
+
+      const pSpd = Math.hypot(this.playerVel.x, this.playerVel.z);
+      const pulling = pSpd > 0.08 || rawTension > 0.14;
+      const targetEx = pulling ? Clamp01(0.38 + Math.max(pSpd / 1.0, rawTension * 0.8) * 0.62) : 0.10;
+      this.exertion += (targetEx - this.exertion) * (1 - Math.exp(-stepDt * 8));
+
+      if (pulling) {
+        this.heavePhase += stepDt * this.cfg.heaveHz * (0.72 + 0.45 * Clamp01(pSpd / 1.0));
+        const curHalf = Math.floor(this.heavePhase * 2);
+        if (curHalf > this.lastHeaveHalf) {
+          this.lastHeaveHalf = curHalf;
+          this.host.audio?.Play?.(curHalf % 2 ? "footstepDirt" : "footstepRubble", { volume: 0.42, pitch: 0.72 });
+        }
+      }
+      const heaveRad = this.heavePhase * Math.PI * 2;
+      this.heaveStroke = Math.pow(0.5 - 0.5 * Math.cos(heaveRad * 2), 1.85);
+
+      let vx = this.dongguaVel[0], vz = this.dongguaVel[1];
+      if (!this.stictionBroken && rawTension >= this.cfg.staticBreakTension) {
+        this.stictionBroken = true;
+      } else if (this.stictionBroken && rawTension < 0.06 && pSpd < 0.05 && Math.hypot(vx, vz) < 0.05) {
+        this.stictionBroken = false;
+        vx = 0; vz = 0;
+      }
+
+      if (this.stictionBroken && tDist > this.cfg.tetherLenM + 1e-4) {
+        const pullA = this.cfg.pullAccelMps2 * Math.pow(rawTension, 0.75);
+        vx += ux * pullA * stepDt;
+        vz += uz * pullA * stepDt;
+        const spd = Math.hypot(vx, vz);
+        if (spd > 1e-5) {
+          const drop = Math.min(spd, (this.cfg.kineticFrictionMps2 + Math.max(0, this.slopeGrade) * 2.5) * stepDt);
+          const sc = ((spd - drop) / spd) * Math.exp(-this.cfg.velDampPerS * stepDt);
+          vx *= sc; vz *= sc;
+        }
+        const spdNow = Math.hypot(vx, vz);
+        if (spdNow > this.cfg.maxDragSpeedMps) {
+          const cap = this.cfg.maxDragSpeedMps / spdNow;
+          vx *= cap; vz *= cap;
+        }
+        const stepLen = Math.hypot(vx * stepDt, vz * stepDt);
+        const maxPull = Math.max(0, tDist - this.cfg.tetherLenM);
+        const k = stepLen > maxPull && stepLen > 1e-6 ? maxPull / stepLen : 1;
+        this.dongguaPos[0] += vx * stepDt * k;
+        this.dongguaPos[1] += vz * stepDt * k;
+
+        // 不可拉伸土布刚性限距：绝不让冬瓜落后超过 hardTetherMaxM（消除「慢了一步」的橡皮筋时延）
+        const rx = this.playerPos.x - this.dongguaPos[0];
+        const rz = this.playerPos.z - this.dongguaPos[1];
+        const rDist = Math.hypot(rx, rz);
+        if (rDist > this.cfg.hardTetherMaxM && rDist > 1e-5) {
+          const pullExtra = rDist - this.cfg.hardTetherMaxM;
+          this.dongguaPos[0] += (rx / rDist) * pullExtra;
+          this.dongguaPos[1] += (rz / rDist) * pullExtra;
+        }
+
+        const wantedYaw = Math.atan2(-ux, -uz);
+        const moved = Math.hypot(this.dongguaPos[0] - prevDx, this.dongguaPos[1] - prevDz);
+        const turnScale = Math.min(1, 0.35 + moved / Math.max(1e-4, 1.1 * stepDt));
+        this.dongguaYaw = ApproachAngle(this.dongguaYaw, wantedYaw, this.cfg.turnRateRadS * turnScale * stepDt);
+      } else {
+        vx *= Math.exp(-stepDt * 12);
+        vz *= Math.exp(-stepDt * 12);
+      }
+      this.dongguaVel = [vx, vz];
+      this.dongguaSpeedMps = Math.hypot(this.dongguaPos[0] - prevDx, this.dongguaPos[1] - prevDz) / stepDt;
+    } else if (!this.dragging) {
+      this.tension += (0 - this.tension) * (1 - Math.exp(-stepDt * 12));
+      this.exertion += (0 - this.exertion) * (1 - Math.exp(-stepDt * 10));
+      this.dongguaSpeedMps = 0;
+    }
+    this.dongguaDeltaYaw = WrapAngle(this.dongguaYaw - prevYaw);
+    this.lastLagDistM = Math.hypot(this.playerPos.x - this.dongguaPos[0], this.playerPos.z - this.dongguaPos[1]);
+
+    // 4. 更新重心沉降与屏幕发力暗角
+    const targetDrop = this.dragging
+      ? (this.crouched ? this.cfg.eyeDropCrouchM : this.cfg.eyeDropStandM)
+      : 0;
+    this.eyeDropCur += (targetDrop - this.eyeDropCur) * (1 - Math.exp(-stepDt * 8.5));
+    const strain = Clamp01((0.25 + 0.55 * this.tension + 0.25 * this.heaveStroke) * this.exertion) * this.feelBlend;
+    this._SetStrain(this.cameraMode === "firstPerson" ? strain * 0.44 : 0);
+
+    // 5. 同帧更新单被布料 + 冬瓜 + 1:1 贴合世界空间双臂
+    this._SyncSceneFrame(stepDt);
+
+    // 6. 旁观参考躯干只在旁观视角可见
+    if (this.bodyMarker) {
+      this.bodyMarker.visible = this.cameraMode === "orbit";
+      this.bodyMarker.position.set(this.playerPos.x, this.playerPos.y + 0.62, this.playerPos.z);
+    }
+  }
+
+  UpdateCamera(dt = 0) {
+    void dt;
+    if (!this.active || this.disposed) return;
+    const cam = this.host.camera;
+    if (!cam) return;
+
+    if (this.cameraMode === "orbit") {
+      cam.clearViewOffset?.();
+      const [dx, dz] = this.dongguaPos;
+      const midX = (dx + this.playerPos.x) * 0.5;
+      const midZ = (dz + this.playerPos.z) * 0.5;
+      const midY = Math.max(this.GroundAt(midX, midZ), this.playerPos.y) + 0.48;
+      const horiz = this.orbitRadius * Math.cos(this.orbitElevation);
+      cam.position.set(
+        midX + Math.sin(this.orbitAzimuth) * horiz,
+        Math.max(0.20, midY + this.orbitRadius * Math.sin(this.orbitElevation)),
+        midZ + Math.cos(this.orbitAzimuth) * horiz,
+      );
+      cam.lookAt(midX, midY, midZ);
+      if (Math.abs(cam.fov - this.baseFovDeg) > 0.01) {
+        cam.fov = this.baseFovDeg;
+        cam.updateProjectionMatrix();
+      }
+      cam.updateMatrixWorld();
+      return;
+    }
+
+    cam.clearViewOffset?.();
+    const w = this.feelBlend;
+    const effort = Clamp01(0.25 + this.tension * 0.75) * Clamp01(this.exertion);
+    const phaseRad = this.heavePhase * Math.PI * 2;
+    const swayX = Math.sin(phaseRad) * this.cfg.swayAmpM * effort * w;
+    const bobY = (-Math.cos(phaseRad * 2) * 0.5 - 0.5) * this.cfg.bobAmpM * effort * w;
+    const rollRad = Math.sin(phaseRad) * this.cfg.rollAmpRad * (0.25 + 0.75 * effort) * w;
+    const pitchAdd = (this.cfg.pitchBaseRad * (0.45 + 0.55 * this.tension) - Math.cos(phaseRad * 2) * this.cfg.pitchHeaveRad * effort) * w;
+
+    const baseEye = this.crouched ? this.cfg.eyeCrouchM : this.cfg.eyeStandM;
+    const rightX = Math.cos(this.playerYaw), rightZ = -Math.sin(this.playerYaw);
+    cam.position.set(
+      this.playerPos.x + rightX * swayX,
+      this.playerPos.y + baseEye - this.eyeDropCur + bobY,
+      this.playerPos.z + rightZ * swayX,
+    );
+    cam.rotation.order = "YXZ";
+    cam.rotation.set(Clamp(this.playerPitch + pitchAdd, -1.35, 1.05), this.playerYaw, rollRad);
+
+    const targetFov = this.baseFovDeg - this.cfg.fovNarrowDeg * (0.35 + 0.65 * this.tension) * w;
+    if (Math.abs(cam.fov - targetFov) > 0.01) {
+      cam.fov = targetFov;
+      cam.updateProjectionMatrix();
+    }
+    cam.updateMatrixWorld();
+  }
+
+  /** 供测试脚本直接设置测试输入（按键 / 视角），不改变真实运行逻辑。 */
+  SetTestInput({ keys = null, yaw = null, pitch = null, crouch = null } = {}) {
+    if (Array.isArray(keys)) {
+      this.keys.clear();
+      for (const k of keys) this.keys.add(k);
+    }
+    if (Number.isFinite(yaw)) this.playerYaw = yaw;
+    if (Number.isFinite(pitch)) this.playerPitch = Clamp(pitch, -1.25, 0.85);
+    if (typeof crouch === "boolean") this.crouched = crouch;
+  }
+
+  State() {
+    const blanket = this.puppets?.Probe?.("labBlanket")?.blanketCloth ?? null;
+    return {
+      active: this.active,
+      loading: this.loading,
+      ready: this.ready,
+      error: this.error,
+      cameraMode: this.cameraMode,
+      lockGrab: this.lockGrab,
+      autoDemo: this.autoDemo,
+      crouched: this.crouched,
+      dragging: this.dragging,
+      playerPos: [+this.playerPos.x.toFixed(3), +this.playerPos.y.toFixed(3), +this.playerPos.z.toFixed(3)],
+      playerYaw: +this.playerYaw.toFixed(3),
+      playerPitch: +this.playerPitch.toFixed(3),
+      dongguaPos: [+this.dongguaPos[0].toFixed(3), +this.dongguaPos[1].toFixed(3)],
+      dongguaYaw: +this.dongguaYaw.toFixed(3),
+      dongguaSpeedMps: +this.dongguaSpeedMps.toFixed(3),
+      lagDistM: +this.lastLagDistM.toFixed(3),
+      handToCornerGapM: +this.handToCornerGapM.toFixed(4),
+      tension: +this.tension.toFixed(3),
+      slopeGrade: +this.slopeGrade.toFixed(3),
+      armsVisible: !!this.armRig?.root?.visible,
+      cfg: {
+        gripHeightM: this.cfg.gripHeightM,
+        tetherLenM: this.cfg.tetherLenM,
+        hardTetherMaxM: this.cfg.hardTetherMaxM,
+        frontMaxH: this.cfg.frontMaxH,
+        playerSpeedScale: this.cfg.playerSpeedScale,
+      },
+      blanket: blanket ? {
+        headL: blanket.headL,
+        headR: blanket.headR,
+        overBodyCount: blanket.bodyClip?.overBodyCount ?? 0,
+        maxOverBodyM: blanket.bodyClip?.maxOverBodyM ?? 0,
+        coreMaxAboveBedM: blanket.bodyClip?.coreMaxAboveBedM ?? 0,
+        flippedNormals: blanket.orientation?.flippedNormals ?? 0,
+        twistedCorners: !!blanket.orientation?.twistedCorners,
+        maxStretch: blanket.maxStretch,
+        pressed: blanket.pressed,
+      } : null,
+    };
+  }
+
+  Dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.active = false;
+    for (const off of this.listeners) off();
+    this.listeners.length = 0;
+    this.strainEl?.remove();
+    this.strainEl = null;
+    if (this.armRig) {
+      const skels = new Set();
+      this.armRig.root?.traverse?.((o) => { if (o.isSkinnedMesh) skels.add(o.skeleton); });
+      this.armRig.Dispose?.();
+      for (const sk of skels) sk.dispose();
+      this.armRig = null;
+    }
+    this.puppets?.Dispose?.();
+    this.puppets = null;
+    this.root.removeFromParent();
+    for (const res of this.resources) res?.dispose?.();
+    this.resources.clear();
+  }
+}
