@@ -271,15 +271,15 @@ export class ClothRangeDragLab {
     });
     const dot = document.createElement("div");
     Object.assign(dot.style, {
-      width: "6px", height: "6px", borderRadius: "50%",
-      background: "rgba(240,235,216,.88)", boxShadow: "0 0 0 1.5px rgba(15,18,16,.75)",
+      width: "4px", height: "4px", borderRadius: "0",
+      background: "#eeeee7", boxShadow: "0 0 0 1px rgba(7,8,7,.85)",
     });
     this.promptEl = document.createElement("div");
     Object.assign(this.promptEl.style, {
-      padding: "5px 11px", borderRadius: "999px", background: "rgba(22,26,24,.86)",
-      border: "1px solid rgba(210,191,133,.7)", color: "#efe8d2",
-      font: "600 12px/1.2 system-ui,sans-serif", letterSpacing: ".02em",
-      whiteSpace: "nowrap", display: "none",
+      padding: "5px 14px", borderRadius: "0", background: "rgba(7,8,7,.88)",
+      border: "1px solid rgba(237,202,131,.52)", color: "#eeeee7",
+      fontFamily: "var(--ui-story-font, serif)", fontSize: "13px", lineHeight: "1.3",
+      letterSpacing: ".12em", whiteSpace: "nowrap", display: "none",
     });
     this.crosshairEl.append(dot, this.promptEl);
     document.body.appendChild(this.crosshairEl);
@@ -350,8 +350,9 @@ export class ClothRangeDragLab {
       if (!this.active || this.disposed) return;
       if (document.pointerLockElement === canvas) {
         if (this.cameraMode === "firstPerson") {
+          const minPitch = this.dragging ? -0.72 : -1.25;
           this.playerYaw = WrapAngle(this.playerYaw - e.movementX * 0.0024);
-          this.playerPitch = Clamp(this.playerPitch - e.movementY * 0.0024, -1.25, 0.85);
+          this.playerPitch = Clamp(this.playerPitch - e.movementY * 0.0024, minPitch, 0.85);
         }
         return;
       }
@@ -360,8 +361,9 @@ export class ClothRangeDragLab {
       const dx = e.clientX - p.x, dy = e.clientY - p.y;
       p.x = e.clientX; p.y = e.clientY;
       if (this.cameraMode === "firstPerson") {
+        const minPitch = this.dragging ? -0.72 : -1.25;
         this.playerYaw = WrapAngle(this.playerYaw - dx * 0.0042);
-        this.playerPitch = Clamp(this.playerPitch - dy * 0.0042, -1.25, 0.85);
+        this.playerPitch = Clamp(this.playerPitch - dy * 0.0042, minPitch, 0.85);
       } else {
         this.orbitAzimuth -= dx * 0.0065;
         this.orbitElevation = Clamp(this.orbitElevation + dy * 0.0065, 0.08, 1.38);
@@ -439,20 +441,21 @@ export class ClothRangeDragLab {
     this.armRig.SetGripProfile("pistol");
     this.armRig.Attach(this.armAnchor, this.handRight, this.handLeft, this.contactRight, this.contactLeft, [], null);
 
-    // 读取骨架在 1:1 原始骨长下的真实肩宽与总臂长，保证左右锁骨偏移为 0（绝不撕裂肩部袖口）
+    // 读取骨架在 1:1 原始骨长下的真实肩宽与总臂长，并将肩点适当外展后置 + 肘极外开，
+    // 确保第一人称低头看冬瓜时大臂/肩部绝不穿入镜头下方，同时旁观视角臂形自然
     const shR = this.armRig._InAnchor(this.armRig.bones.r.upperArm, new THREE.Vector3());
     const shL = this.armRig._InAnchor(this.armRig.bones.l.upperArm, new THREE.Vector3());
-    const naturalHalfX = Clamp(Math.abs(shR.x - shL.x) * 0.5, 0.175, 0.215);
+    const naturalHalfX = Clamp(Math.abs(shR.x - shL.x) * 0.5, 0.21, 0.23);
     const lenR = this.armRig.armLength?.r;
     this.armReachM = lenR ? (lenR.upper + lenR.lower) : 0.50;
-    this.armShoulderLocal = { halfX: naturalHalfX, y: -0.32, z: 0.06 };
+    this.armShoulderLocal = { halfX: naturalHalfX, y: -0.24, z: 0.15 };
 
     this.armRig.videoBody = {
       shoulders: {
         right: [naturalHalfX, this.armShoulderLocal.y, this.armShoulderLocal.z],
         left: [-naturalHalfX, this.armShoulderLocal.y, this.armShoulderLocal.z],
       },
-      elbowPoles: { right: [0.36, -0.82, 0.18], left: [-0.36, -0.82, 0.18] },
+      elbowPoles: { right: [0.62, -0.58, 0.14], left: [-0.62, -0.58, 0.14] },
     };
     this.armRig._PlaceShoulders();
     this.armRig._MeasureArms();
@@ -846,16 +849,27 @@ export class ClothRangeDragLab {
         yaw: winterPose.yaw,
         pitchRad: winterPose.cradlePitchRad,
         baseGroundY: winterPose.cradleBaseY,
-        // 仅锁定脊柱/后脑中线窄带，其余外侧完全交给冬瓜真实 XBot 身体胶囊（头/肩/躯干/腿）物理承托，
-        // 使被子从人物身体真实边缘自然向上包覆抬起，消除宽矩形假折痕
-        innerHalfW: 0.09,
-        outerHalfW: 0.16,
+        // 贴合冬瓜真实肩宽与躯干边缘平滑过渡（innerHalfW 0.18 -> outerHalfW 0.32），
+        // 既避免宽矩形假折痕，又防止侧边质点跨过身体胶囊 0.92*R 临界线产生 60Hz 反复抽搐
+        innerHalfW: 0.18,
+        outerHalfW: 0.32,
         headStartZ: 0.74,
         tailEndZ: -0.84,
         frontMaxH: this.cfg.frontMaxH,
         headLiftM: this.dragging ? 0.045 * Math.max(0.4, this.tension) : 0,
       },
     };
+
+    // 仅对本测试场私有单被求解实例提高厚棉布阻尼与接触抑振，彻底消除肩侧与边沿高频抽搐（不触碰正式关卡默认表）
+    const labCloth = this.puppets?.puppets?.get?.("labBlanket")?.body?.userData?.model?.blanket?.cloth?.cloth;
+    if (labCloth?.cfg && !labCloth.cfg._dragLabDamped) {
+      labCloth.cfg.airDamping = 6.5;
+      labCloth.cfg.bend = 0.055;
+      labCloth.cfg.compress = 0.09;
+      labCloth.cfg.contactSpeedMps = 0.35;
+      labCloth.cfg.contactLiftMps = 0.22;
+      labCloth.cfg._dragLabDamped = true;
+    }
 
     const units = [
       {
@@ -1127,7 +1141,9 @@ export class ClothRangeDragLab {
       this.playerPos.z + rightZ * swayX,
     );
     cam.rotation.order = "YXZ";
-    cam.rotation.set(Clamp(this.playerPitch + pitchAdd, -1.35, 1.05), this.playerYaw, rollRad);
+    const minPitch = this.dragging ? -0.72 : -1.25;
+    if (this.dragging && this.playerPitch < minPitch) this.playerPitch = minPitch;
+    cam.rotation.set(Clamp(this.playerPitch + pitchAdd, minPitch - 0.04, 1.05), this.playerYaw, rollRad);
 
     const targetFov = this.baseFovDeg - this.cfg.fovNarrowDeg * (0.35 + 0.65 * this.tension) * w;
     if (Math.abs(cam.fov - targetFov) > 0.01) {
