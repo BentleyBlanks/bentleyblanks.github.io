@@ -594,6 +594,8 @@ export class ClothRange {
         else if (dragAction === 'orbit') this.dragLab?.SetCameraMode('orbit');
         else if (dragAction === 'lockGrab') this.dragLab?.SetLockGrab(!this.dragLab.lockGrab);
         else if (dragAction === 'autoDemo') this.dragLab?.SetAutoDemo(!this.dragLab.autoDemo);
+        else if (dragAction === 'variant7') this.dragLab?.SetBlanketVariant('scheme7');
+        else if (dragAction === 'variant4') this.dragLab?.SetBlanketVariant('scheme4');
         else if (dragAction === 'reset') this.dragLab?.ResetPose();
         return;
       }
@@ -678,6 +680,10 @@ export class ClothRange {
           <button type="button" class="edBtn${st.lockGrab ? ' on' : ''}" data-drag-lab-action="lockGrab" aria-pressed="${st.lockGrab}" title="${T('cloth.dragLab.lockGrab')}">锁定抓角</button>
           <button type="button" class="edBtn${st.autoDemo ? ' on' : ''}" data-drag-lab-action="autoDemo" aria-pressed="${st.autoDemo}" title="${T('cloth.dragLab.autoDemo')}">自动绕圈</button>
           <button type="button" class="edBtn" data-drag-lab-action="reset">${T('cloth.dragLab.reset')}</button>
+        </div>
+        <div class="cloth-mode" style="margin-top:6px">
+          <button type="button" class="edBtn${st.blanketVariant !== 'scheme4' ? ' on' : ''}" data-drag-lab-action="variant7" aria-pressed="${st.blanketVariant !== 'scheme4'}">方案7 · 露絮川军被</button>
+          <button type="button" class="edBtn${st.blanketVariant === 'scheme4' ? ' on' : ''}" data-drag-lab-action="variant4" aria-pressed="${st.blanketVariant === 'scheme4'}">方案4 · 青灰陆军被</button>
         </div>
         <details><summary>拖行参数</summary>
           ${controls.map(c => `<label class="cloth-control"><span class="l">${T(`cloth.dragLab.${c.key}`)}</span><output class="edVal" data-drag-lab-value="${c.key}">${st.cfg[c.key].toFixed(2)} ${c.unit}</output><span class="c"><input aria-label="${T(`cloth.dragLab.${c.key}`)}" data-drag-lab-param="${c.key}" type="range" min="${c.min}" max="${c.max}" step="${c.step}" value="${st.cfg[c.key]}"></span></label>`).join('')}

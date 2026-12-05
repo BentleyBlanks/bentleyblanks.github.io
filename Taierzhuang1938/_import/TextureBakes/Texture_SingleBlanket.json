@@ -1,33 +1,33 @@
 {
   "generator": "Script_BakePbrTexture.py@1",
-  "date": "2026-10-23",
+  "date": "2026-12-06",
   "name": "SingleBlanket",
   "preset": "singleBlanketAtlas",
   "source": {
     "path": "_import/Source/SingleBlanket/Texture_SingleBlanketSource.png",
-    "sha256": "5b4ad71cec62695f8b4fbba7f87f5d7dbd2bfef6800f21353a28621af2432b1e",
+    "sha256": "d2892464c057b1cc08c3073400c09ad12131027acae4dd72f6bbf7175a16da08",
     "metrics": {
       "meanSrgb": [
-        0.6551,
-        0.6007,
-        0.5482
+        0.5969,
+        0.5571,
+        0.5054
       ],
-      "luma": 0.6013,
-      "lumaStd": 0.0801,
-      "sat": 0.1631,
+      "luma": 0.5531,
+      "lumaStd": 0.0575,
+      "sat": 0.1533,
       "clipLow": 0.0,
       "clipHigh": 0.0,
-      "lowFreq": 0.0352
+      "lowFreq": 0.0355
     }
   },
   "heightSource": null,
   "params": {
     "mean": [
-      0.655,
-      0.601,
-      0.548
+      0.59,
+      0.57,
+      0.53
     ],
-    "contrast": 0.075,
+    "contrast": 0.095,
     "lumaRange": [
       0.4,
       0.78
@@ -57,7 +57,7 @@
     "pack": "orm",
     "normalConvention": "gl",
     "normalStrength": 0.8,
-    "toneStrength": 1.0,
+    "toneStrength": 0.0,
     "keepTone": false,
     "noFlatten": true,
     "invertHeight": false,
@@ -76,66 +76,64 @@
       "file": "Texture_SingleBlanketBase.webp",
       "width": 1024,
       "height": 1024,
-      "bytes": 101410,
-      "sha256": "175afd16689c244626190624c467bdc0709b2e1384f9232d4eeaac791b465653"
+      "bytes": 202264,
+      "sha256": "54425213f561f8b67d268c000a15f9fc2c47e35ed7e9031c4687dc2450ce04e0"
     },
     {
       "channel": "Normal",
       "file": "Texture_SingleBlanketNormal.webp",
       "width": 1024,
       "height": 1024,
-      "bytes": 187098,
-      "sha256": "d7dc5a692165ce7b5538da45603dd496c5611602d63496044cf9814649971953"
+      "bytes": 188450,
+      "sha256": "e7cb2eb4f3fe0cdbd12cee4149b7e56255a8c5582bd66e55168651eee1aa81d1"
     },
     {
       "channel": "Orm",
       "file": "Texture_SingleBlanketOrm.webp",
       "width": 1024,
       "height": 1024,
-      "bytes": 219680,
-      "sha256": "bd7cac9c90e2684d2f5f4d09599357c18d1fe733462a9bf30790e8ac495e55c3"
+      "bytes": 246048,
+      "sha256": "b422e42cda278665ed57a2d0057613da7a8734d33ab6dc59f12f0bc730fed6c7"
     }
   ],
-  "totalBytes": 508188,
+  "totalBytes": 636762,
   "metrics": {
     "meanSrgb": [
-      0.6531,
-      0.5995,
-      0.5453
+      0.597,
+      0.5579,
+      0.5046
     ],
-    "luma": 0.5993,
-    "lumaStd": 0.0736,
-    "sat": 0.165,
+    "luma": 0.5532,
+    "lumaStd": 0.0582,
+    "sat": 0.1548,
     "clipLow": 0.0,
     "clipHigh": 0.0,
-    "lowFreq": 0.0341,
-    "seam": 0.2394,
-    "interior": 0.03,
-    "seamRatio": 7.974,
-    "border": 0.986,
-    "swing": 0.0791,
-    "aoMean": 0.994,
-    "roughMean": 0.919,
+    "lowFreq": 0.0354,
+    "seam": 0.0721,
+    "interior": 0.036,
+    "seamRatio": 2.004,
+    "border": 0.995,
+    "swing": 0.1236,
+    "aoMean": 0.991,
+    "roughMean": 0.92,
     "texelsPerMeter": 627.9
   },
   "gateProblems": [],
   "referenceProjection": {
     "colorSource": "_import/Source/SingleBlanket/Texture_SingleBlanketApprovedReference.png",
-    "colorSha256": "f460c47520d9805f086ce515330bf25053fa08d11f7106877201059d5da2b351",
+    "colorSha256": "dcae0e72cd995c5c97b404f4319671c279430323d026463bbd0239c64cb04791",
     "alphaSource": "_import/Source/SingleBlanket/Texture_SingleBlanketReferenceAlpha.png",
-    "alphaSha256": "430389dff04d84524fecc8d7da5fa52598fa1f1812254f24b5a99ea14e28950a",
+    "alphaSha256": "ed2595fcf3159455009cb594f8b5c649d891f97d4d24ce107a37daa64ce745ac",
     "method": "Approved imagegen RGB projected into square UV; prior edge alpha retained; no repainting"
   },
   "clothPass20261023": {
     "base": {
       "base": "Texture/Texture_SingleBlanketBase.webp",
-      "fineDetailKeptOnBody": 0.3,
+      "fineDetailKeptOnBody": 1.0,
       "alpha": "opaque",
       "hem": {
-        "widthM": 0.028,
-        "darken": 0.06,
-        "stitchFromEdgeM": 0.017,
-        "stitchPitchM": 0.018
+        "widthM": 0.022,
+        "darken": 0.05
       }
     },
     "detailNormal": {

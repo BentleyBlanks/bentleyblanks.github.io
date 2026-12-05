@@ -118,6 +118,10 @@ export class ClothRangeDragLab {
     this.cameraMode = "firstPerson"; // "firstPerson" | "orbit"
     this.lockGrab = true;            // 进场自动抓好被角方便直观看效果，随时按 F 放下或再抓
     this.autoDemo = false;
+    this.blanketVariant = "scheme7"; // "scheme7"（默认烘焙露絮川军被） | "scheme4"（青灰粗布陆军单被）
+    this._defaultBlanketMap = null;
+    this._scheme4BlanketMap = null;
+    this._scheme4LoadPromise = null;
     this.crouched = false;
     this.nearbyPrompt = null;
 
@@ -512,6 +516,70 @@ export class ClothRangeDragLab {
     this.autoDemo = !!on;
     this.onChange?.();
     return this.autoDemo;
+  }
+
+  _BlanketMaterials() {
+    const root = this.puppets?.puppets?.get?.("labBlanket")?.body?.userData?.model?.blanket?.root;
+    if (!root) return [];
+    const mats = [];
+    root.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        if (m && !mats.includes(m)) mats.push(m);
+      }
+    });
+    return mats;
+  }
+
+  _ApplyBlanketTexture(tex) {
+    for (const m of this._BlanketMaterials()) {
+      if (!this._defaultBlanketMap && m.map) this._defaultBlanketMap = m.map;
+      if (tex && m.map !== tex) {
+        m.map = tex;
+        m.needsUpdate = true;
+      }
+    }
+  }
+
+  async SetBlanketVariant(variant) {
+    const next = variant === "scheme4" ? "scheme4" : "scheme7";
+    this.blanketVariant = next;
+    const mats = this._BlanketMaterials();
+    if (!this._defaultBlanketMap && mats[0]?.map) this._defaultBlanketMap = mats[0].map;
+    if (next === "scheme7") {
+      if (this._defaultBlanketMap) this._ApplyBlanketTexture(this._defaultBlanketMap);
+      this.onChange?.();
+      return this.blanketVariant;
+    }
+    if (!this._scheme4BlanketMap) {
+      if (!this._scheme4LoadPromise) {
+        this._scheme4LoadPromise = new THREE.TextureLoader()
+          .loadAsync("./Texture/Texture_SingleBlanketScheme4Base.webp?v=20261206")
+          .then((tex) => {
+            const ref = this._defaultBlanketMap;
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.flipY = ref ? ref.flipY : false;
+            tex.wrapS = ref ? ref.wrapS : THREE.ClampToEdgeWrapping;
+            tex.wrapT = ref ? ref.wrapT : THREE.ClampToEdgeWrapping;
+            if (ref && ref.anisotropy) tex.anisotropy = ref.anisotropy;
+            tex.needsUpdate = true;
+            this.resources.add(tex);
+            this._scheme4BlanketMap = tex;
+            return tex;
+          })
+          .catch((err) => {
+            this._scheme4LoadPromise = null;
+            console.error("[ClothRangeDragLab] scheme4 texture load failed:", err);
+            return null;
+          });
+      }
+      await this._scheme4LoadPromise;
+    }
+    if (!this.disposed && this.blanketVariant === "scheme4" && this._scheme4BlanketMap) {
+      this._ApplyBlanketTexture(this._scheme4BlanketMap);
+    }
+    this.onChange?.();
+    return this.blanketVariant;
   }
 
   SetParam(key, value) {
@@ -1343,6 +1411,7 @@ export class ClothRangeDragLab {
       cameraMode: this.cameraMode,
       lockGrab: this.lockGrab,
       autoDemo: this.autoDemo,
+      blanketVariant: this.blanketVariant,
       crouched: this.crouched,
       dragging: this.dragging,
       playerPos: [+this.playerPos.x.toFixed(3), +this.playerPos.y.toFixed(3), +this.playerPos.z.toFixed(3)],

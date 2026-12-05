@@ -25,7 +25,7 @@ import { BlanketClothRig } from "./Script_BlanketCloth.mjs";
 import { ClothBlood } from "./Script_ClothBlood.mjs";
 
 export const BLOCKOUT_BLANKET = Object.freeze({
-  url: "./Model/Model_SingleBlanket.glb?v=20261023SingleBlanketShell",
+  url: "./Model/Model_SingleBlanket.glb?v=20261206SichuanBlanket",
   flatClip: "Blanket_Flat",
   dragClip: "Blanket_DragPose",
   /** 平铺 ↔ 拖拽的过渡快慢（每秒趋近的比例，指数平滑；只在 cloth = false 时用）。 */

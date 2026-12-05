@@ -697,41 +697,48 @@ def SimulationMetadata(path, document):
 
 def CheckRoundTrip(path, originalPoints):
     originalScene = bpy.context.window.scene
-    originalData = {name: set(getattr(bpy.data, name)) for name in ("objects", "actions", "meshes", "armatures", "materials", "images")}
+    originalData = {name: set(getattr(bpy.data, name)) for name in ("objects", "actions", "meshes", "armatures", "materials", "images", "node_groups")}
+    savedGltfGroup = bpy.data.node_groups.get("glTF Material Output")
+    if savedGltfGroup is not None:
+        savedGltfGroup.name = "__Orig_glTF_Material_Output"
     scene = bpy.data.scenes.new("SingleBlanket_RoundTripCheck")
     bpy.context.window.scene = scene
-    bpy.ops.import_scene.gltf(filepath=str(path))
-    mesh = next(o for o in scene.objects if o.type == "MESH")
-    rig = next(o for o in scene.objects if o.type == "ARMATURE")
-    if rig.animation_data:
-        rig.animation_data.action = None
-        rig.animation_data.use_nla = False
-    for bone in rig.pose.bones:
-        bone.matrix_basis = Matrix.Identity(4)
-    if mesh.data.shape_keys:
-        if mesh.data.shape_keys.animation_data:
-            mesh.data.shape_keys.animation_data.action = None
-            mesh.data.shape_keys.animation_data.use_nla = False
-        for key in mesh.data.shape_keys.key_blocks:
-            key.value = 0
-    scene.frame_set(0)
-    bpy.context.view_layer.update()
-    tree = KDTree(len(originalPoints))
-    for index, point in enumerate(originalPoints):
-        tree.insert(point, index)
-    tree.balance()
-    evaluated = EvaluatedPoints(mesh)
-    error = max(tree.find(point)[2] for point in evaluated)
-    skinError = max((a-b).length for a, b in zip(evaluated, [mesh.matrix_world @ v.co for v in mesh.data.vertices]))
-    assert error < 0.001 and skinError < 0.001, (error, skinError)
-    result = {"roundTripMaxDeviationM": error, "roundTripSkinMaxDeviationM": skinError,
-              "roundTripVertexCount": len(evaluated), "roundTripBoneCount": len(rig.data.bones)}
-    bpy.context.window.scene = originalScene
-    for name in originalData:
-        collection = getattr(bpy.data, name)
-        for item in set(collection)-originalData[name]:
-            collection.remove(item, do_unlink=True)
-    bpy.data.scenes.remove(scene)
+    try:
+        bpy.ops.import_scene.gltf(filepath=str(path))
+        mesh = next(o for o in scene.objects if o.type == "MESH")
+        rig = next(o for o in scene.objects if o.type == "ARMATURE")
+        if rig.animation_data:
+            rig.animation_data.action = None
+            rig.animation_data.use_nla = False
+        for bone in rig.pose.bones:
+            bone.matrix_basis = Matrix.Identity(4)
+        if mesh.data.shape_keys:
+            if mesh.data.shape_keys.animation_data:
+                mesh.data.shape_keys.animation_data.action = None
+                mesh.data.shape_keys.animation_data.use_nla = False
+            for key in mesh.data.shape_keys.key_blocks:
+                key.value = 0
+        scene.frame_set(0)
+        bpy.context.view_layer.update()
+        tree = KDTree(len(originalPoints))
+        for index, point in enumerate(originalPoints):
+            tree.insert(point, index)
+        tree.balance()
+        evaluated = EvaluatedPoints(mesh)
+        error = max(tree.find(point)[2] for point in evaluated)
+        skinError = max((a-b).length for a, b in zip(evaluated, [mesh.matrix_world @ v.co for v in mesh.data.vertices]))
+        assert error < 0.001 and skinError < 0.001, (error, skinError)
+        result = {"roundTripMaxDeviationM": error, "roundTripSkinMaxDeviationM": skinError,
+                  "roundTripVertexCount": len(evaluated), "roundTripBoneCount": len(rig.data.bones)}
+    finally:
+        bpy.context.window.scene = originalScene
+        for name in originalData:
+            collection = getattr(bpy.data, name)
+            for item in set(collection)-originalData[name]:
+                collection.remove(item, do_unlink=True)
+        bpy.data.scenes.remove(scene)
+        if savedGltfGroup is not None:
+            savedGltfGroup.name = "glTF Material Output"
     return result
 
 
@@ -750,7 +757,7 @@ def Main():
     parser.add_argument("--output-dir", type=Path, default=projectDir / "Model")
     parser.add_argument("--no-save-blend", action="store_true")
     args = parser.parse_args(sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else [])
-    assert bpy.app.version[:2] == (5, 1), bpy.app.version_string
+    assert bpy.app.version[:2] >= (5, 1), bpy.app.version_string
     if bpy.data.filepath and sourceDir not in Path(bpy.data.filepath).parents:
         raise RuntimeError("Refusing to overwrite a Blender file belonging to another task")
     # Keep the MCP execution context and user preferences intact. This task's
@@ -787,8 +794,8 @@ def Main():
     rig.animation_data.use_nla = True
     mesh.data.shape_keys.animation_data.use_nla = True
     scene.frame_set(0)
-    sourceDir.mkdir(parents=True, exist_ok=True)
     if not args.no_save_blend:
+        sourceDir.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(sourceDir / "Scene_SingleBlanket.blend"), compress=True)
     report = {"asset": "SingleBlanket", "blenderVersion": bpy.app.version_string,
         "seed": 19380317, "vertices": len(mesh.data.vertices), "quads": len(mesh.data.polygons),

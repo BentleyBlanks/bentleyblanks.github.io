@@ -1,6 +1,6 @@
 {
   "asset": "SingleBlanket",
-  "blenderVersion": "5.1.2",
+  "blenderVersion": "5.2.4 LTS",
   "seed": 19380317,
   "vertices": 6442,
   "quads": 6440,
@@ -3758,8 +3758,8 @@
     "Test_LiftHeadCorners",
     "Test_DrapeOverBody"
   ],
-  "sha256": "2b83eb41892c71c1a950141f2f2cd156ad60ee17f07149dc1342238e6e37873e",
-  "bytes": 1757168,
+  "sha256": "e57cde61044287be8572d98e639ba214cbd5d160b6d8ae183cb207be1ab5c1ff",
+  "bytes": 1884396,
   "sourceBlend": "C:\\Users\\Bentl\\OneDrive\\AI\\Models\\Blender\\Taierzhuang1938\\SingleBlanket\\Scene_SingleBlanket.blend",
   "coordinates": "Blender (x,y,z) -> glTF (x,z,-y); head -Y -> +Z; L=+X",
   "reconstructionScope": "User-approved five crude patches, gray-white plain cotton, aging, dimensions and dragging poses are artistic reconstruction; not a documented standardized 1938 issue pattern",

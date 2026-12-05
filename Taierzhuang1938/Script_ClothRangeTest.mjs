@@ -39,8 +39,9 @@ const Hash = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 const legacy = [
   // Re-pinned 2026-12-04 after deliberate zero-clip supportBed & BodyClipStats upgrade for Donggua blanket dragging.
   ['Script_BlanketCloth.mjs', '5f1e4848d68533984d31e0f8e28208eefe73826e8eeb90907a3d3353a269b8f7'],
-  ['Script_EditorBlockoutBlanket.mjs', '8d358b3e867db89d3ae4cd9ae98fca03b060728ae55ce06be9d9046c7a3860bb'],
-  ['Model/Model_SingleBlanket.glb', '2b83eb41892c71c1a950141f2f2cd156ad60ee17f07149dc1342238e6e37873e'],
+  // Re-pinned 2026-12-06 after user-requested replacement of Donggua's blanket with 1938 Sichuan Army Scheme 7 (plus cache-bust bump).
+  ['Script_EditorBlockoutBlanket.mjs', '9c65ae99a5416d64eac6bc83216f426a3d01e2d4fe0dedd9412533c08db6d428'],
+  ['Model/Model_SingleBlanket.glb', 'e57cde61044287be8572d98e639ba214cbd5d160b6d8ae183cb207be1ab5c1ff'],
 ];
 for (const [file, expected] of legacy) {
   const bytes = fs.readFileSync(new URL(file, import.meta.url));

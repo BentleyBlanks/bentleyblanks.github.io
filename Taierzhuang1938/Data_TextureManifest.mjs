@@ -96,6 +96,10 @@ const ZB26_AUTHOR_ATLAS_BYTES = 640 * 1024;
 // bytes including its lossless story mask. PBR maps are rebuild sources and
 // embedded in the GLB; this allowance adds no boot/level network requests.
 const SINGLE_BLANKET_ASSET_BYTES = 1024 * 1024;
+// 2026-12-06 user-requested 1938 Sichuan Army blanket upgrade: richer Scheme 7
+// woven/exposed-batting base (+101 KiB offline) + lazy Scheme 4 alternate albedo
+// (136 KiB, only loaded when toggling Scheme 4 in Cloth Range DragLab; 0 boot/level bytes).
+const SINGLE_BLANKET_SCHEME4_BYTES = 256 * 1024;
 // 2026-10-22 白盒关卡编辑器的河沟示意两张反照率（泥 ~300 KB、水 ~60 KB，tier=editor）：只有 ?editor=blockout 下载，
 // 不进 boot / level 预算；全目录原本就顶着上限（63.79 / 63.81 MB），按它们的体积单列 384 KB。
 const EDITOR_CREEK_SKETCH_BYTES = 384 * 1024;
@@ -145,12 +149,12 @@ export const TEXTURE_BUDGETS = Object.freeze({
     // Loaded with the title menu, never promoted into the shared boot PBR_SETS.
     // 2026-10-05: seven campaign maps + three historical papers add about 4 MB.
     // Only the selected pair is requested (< 1 MB), not the whole campaign set.
-    lazy: 14 * 1024 * 1024 + HISTORY_SOURCE_ADDITIONS_BYTES + ZB26_AUTHOR_ATLAS_BYTES + BEISHAHE_METAL_ASSET_BYTES + BEISHAHE_SURFACE_ASSET_BYTES + BEISHAHE_TRUSS_FINISH_BYTES + BEISHAHE_MAINTENANCE_ASSET_BYTES + TIMED_GRENADE_ASSETS_BYTES + BLADE_BLOOD_DETAIL_BYTES + TYPE11_EXTERIOR_BYTES + TYPE92_HMG_EXTERIOR_BYTES, // Also includes lossless command-room irradiance.
+    lazy: 14 * 1024 * 1024 + HISTORY_SOURCE_ADDITIONS_BYTES + ZB26_AUTHOR_ATLAS_BYTES + BEISHAHE_METAL_ASSET_BYTES + BEISHAHE_SURFACE_ASSET_BYTES + BEISHAHE_TRUSS_FINISH_BYTES + BEISHAHE_MAINTENANCE_ASSET_BYTES + TIMED_GRENADE_ASSETS_BYTES + BLADE_BLOOD_DETAIL_BYTES + TYPE11_EXTERIOR_BYTES + TYPE92_HMG_EXTERIOR_BYTES + SINGLE_BLANKET_SCHEME4_BYTES, // Also includes lossless command-room irradiance.
     // editor：2026-10-22 白盒编辑器河沟示意加两张 1024 反照率（泥 ~300 KB、水 ~60 KB），只在 ?editor=blockout 下载，玩家不碰；上限抬到 1 MB。
     editor: 1 * 1024 * 1024,
   }),
   totalBytes: 62 * 1024 * 1024 + HISTORY_SOURCE_ADDITIONS_BYTES + ZB26_AUTHOR_ATLAS_BYTES
-    + SINGLE_BLANKET_ASSET_BYTES + EDITOR_CREEK_SKETCH_BYTES + BEISHAHE_METAL_ASSET_BYTES
+    + SINGLE_BLANKET_ASSET_BYTES + SINGLE_BLANKET_SCHEME4_BYTES + EDITOR_CREEK_SKETCH_BYTES + BEISHAHE_METAL_ASSET_BYTES
     + BEISHAHE_SURFACE_ASSET_BYTES + BEISHAHE_TRUSS_FINISH_BYTES + BEISHAHE_MAINTENANCE_ASSET_BYTES
     + EAST_TRACK_TERRAIN_BYTES + AIRCRAFT_DITCH_TERRAIN_BYTES + TIMED_GRENADE_ASSETS_BYTES
     + HUD_DAMAGE_ARC_BYTES + BLADE_BLOOD_DETAIL_BYTES + TYPE11_EXTERIOR_BYTES + TYPE92_HMG_EXTERIOR_BYTES,
@@ -260,6 +264,14 @@ export const TEXTURE_MANIFEST = Object.freeze([
     consumers: [{ file: "_import/Script_SingleBlanketTextureBake.py", token: "Texture_SingleBlanketMask.webp" }],
     files: [["Texture_SingleBlanketMask.webp", "Mask", 1024, 1024]],
     note: "Independent story mask, deliberately absent from the GLB material",
+  },
+  {
+    id: "SingleBlanketScheme4", kind: "print", tier: "lazy",
+    source: { provider: "imagegen", date: "2026-12-06", prompt: "_import/Prompts/Texture_SingleBlanket.txt",
+      note: "1938 Sichuan Army slate-grey coarse cotton military single blanket (Scheme 4) with vertical basting and faded indigo military stamp; shares SingleBlanket DetailNormal & ORM" },
+    consumers: [{ file: "Script_ClothRangeDragLab.mjs", token: "Texture_SingleBlanketScheme4Base.webp" }],
+    files: [["Texture_SingleBlanketScheme4Base.webp", "Base", 1024, 1024]],
+    note: "Alternate Scheme 4 albedo for live Cloth Range DragLab comparison alongside the default Scheme 7 baked blanket",
   },
   {
     id: "CommandRoomLighting", kind: "lightmap", tier: "lazy",

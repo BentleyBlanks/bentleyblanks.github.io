@@ -99,38 +99,29 @@ def FinishBase():
     with Image.open(basePath) as image:
         rgba = np.asarray(image.convert("RGBA")).astype(np.float64)/255
     rgb, alpha = rgba[..., :3], rgba[..., 3]
-    weights = np.array([0.2126, 0.7152, 0.0722])
-    luminance = rgb @ weights
-    low = Blur(luminance, 5.0)
-    body = np.clip((Blur(low, 6.0)-0.50)/0.05, 0, 1)
-    keep = 0.30+0.70*(1-body)
-    target = low+(luminance-low)*keep
-    rgb = np.clip(rgb*((target+1e-4)/(luminance+1e-4))[..., None], 0, 1)
-    # Push-pull fill of the transparent border from opaque cloth.
+    rgb = np.clip(rgb, 0, 1)
+    # 2026-12-06: preserve crisp homespun weave, stitches, exposed batting and corner military stamp;
+    # only fill any transparent holes and apply subtle rolled-hem darkening on the outer 1.4 cm rim.
     solid = (alpha > 0.5).astype(np.float64)
-    filled = rgb*solid[..., None]
-    weight = solid.copy()
-    for sigma in (2, 4, 8, 16, 32):
-        blurredWeight = Blur(weight, sigma)
-        blurred = np.stack([Blur(filled[..., k], sigma) for k in range(3)], -1)/np.maximum(blurredWeight, 1e-6)[..., None]
-        hole = weight < 0.999
-        filled[hole] = blurred[hole]*np.minimum(1, blurredWeight[hole]*4)[..., None] + filled[hole]*(1-np.minimum(1, blurredWeight[hole]*4))[..., None]
-        weight = np.maximum(weight, np.minimum(1, blurredWeight*4))
-    rgb = rgb*solid[..., None]+filled*(1-solid[..., None])
-    # Hem: distance to the UV edge in metres (U spans 1.4 m, V spans 1.9 m).
+    if np.any(solid < 0.5):
+        filled = rgb*solid[..., None]
+        weight = solid.copy()
+        for sigma in (2, 4, 8, 16, 32):
+            blurredWeight = Blur(weight, sigma)
+            blurred = np.stack([Blur(filled[..., k], sigma) for k in range(3)], -1)/np.maximum(blurredWeight, 1e-6)[..., None]
+            hole = weight < 0.999
+            filled[hole] = blurred[hole]*np.minimum(1, blurredWeight[hole]*4)[..., None] + filled[hole]*(1-np.minimum(1, blurredWeight[hole]*4))[..., None]
+            weight = np.maximum(weight, np.minimum(1, blurredWeight*4))
+        rgb = rgb*solid[..., None]+filled*(1-solid[..., None])
     size = rgb.shape[0]
     v, u = (np.mgrid[0:size, 0:size]+0.5)/size
     edgeM = np.minimum.reduce([u*1.40, (1-u)*1.40, v*1.90, (1-v)*1.90])
-    wobble = Blur(np.random.default_rng(19381023).random((size, size)), 3.0)
-    hem = np.clip((0.028+0.004*(wobble-0.5)/0.08-edgeM)/0.008, 0, 1)
-    rgb *= (1-0.06*hem)[..., None]
-    along = np.where(np.minimum(u*1.40, (1-u)*1.40) < np.minimum(v*1.90, (1-v)*1.90), v*1.90, u*1.40)
-    stitch = np.exp(-0.5*((edgeM-0.017)/0.0011)**2)*(np.sin(along/0.009*np.pi) > 0.1)
-    rgb = rgb*(1-0.12*stitch[..., None])+np.array([0.78, 0.74, 0.68])*0.12*stitch[..., None]
+    hem = np.clip((0.022-edgeM)/0.008, 0, 1)
+    rgb *= (1-0.05*hem)[..., None]
     out = np.dstack([rgb, np.ones_like(alpha)])
-    Image.fromarray(np.uint8(np.clip(out, 0, 1)*255+0.5)).convert("RGB").save(basePath, quality=90, method=6)
-    return {"base": basePath.relative_to(projectDir).as_posix(), "fineDetailKeptOnBody": 0.30, "alpha": "opaque",
-            "hem": {"widthM": 0.028, "darken": 0.06, "stitchFromEdgeM": 0.017, "stitchPitchM": 0.018}}
+    Image.fromarray(np.uint8(np.clip(out, 0, 1)*255+0.5)).convert("RGB").save(basePath, quality=80, method=6)
+    return {"base": basePath.relative_to(projectDir).as_posix(), "fineDetailKeptOnBody": 1.0, "alpha": "opaque",
+            "hem": {"widthM": 0.022, "darken": 0.05}}
 
 
 def BakeDetailNormal():
@@ -190,10 +181,8 @@ def Main():
         "--source", str(sourcePath), "--name", "SingleBlanket", "--preset", "singleBlanketAtlas",
         "--tile-m", "1.630950643", "--size", "1024", "--data-size", "1024",
         "--pack", "orm", "--seamless", "none", "--no-flatten", "--keep-alpha",
-        # Approved V3 cloth crop's display palette: warm gray-brown, without
-        # the previous cool/green bias. These are image sRGB statistics, not
-        # a measured historical albedo. Full strength avoids source mean leak.
-        "--mean", "0.655,0.601,0.548", "--contrast", "0.075", "--tone-strength", "1.0",
+        # 2026-12-06: preserve authentic 1938 Sichuan Army ash-grey / slate-grey homespun cotton palette from API texture.
+        "--mean", "0.59,0.57,0.53", "--contrast", "0.095", "--tone-strength", "0.0",
         "--normal-convention", "gl", "--relief-m", "0.00006", "--normal-strength", "0.8",
         "--rough", "0.92", "--rough-var", "0.006", "--rough-min", "0.85", "--ao", "0.04", "--metal", "0",
         "--base-quality", "90", "--data-quality", "90", "--data-lossless",
