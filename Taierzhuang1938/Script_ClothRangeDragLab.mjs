@@ -60,7 +60,7 @@ export const DRAG_LAB_DEFAULTS = Object.freeze({
   bobAmpM: 0.042,
   fovNarrowDeg: 4.0,
   blanketBodyLiftM: 0.055,
-  frontMaxH: 0.26,
+  frontMaxH: 0.36,
   // 内置 11° 缓坡测试台（z: -15.5 -> -20.5 升至 +1.00 m 平台）
   rampMinX: -3.2,
   rampMaxX: 3.2,
@@ -173,7 +173,10 @@ export class ClothRangeDragLab {
     this.puppets = null;
     this.strainEl = null;
     this._prevClothX = null;
+    this._prevLocalDelta = null;
+    this._prevDongguaWorld = null;
     this._clothMaxStepAll216Mm = 0;
+    this._clothDragReversalMm = 0;
     this._prevHandL = new THREE.Vector3();
     this._prevHandR = new THREE.Vector3();
     this._hasPrevHands = false;
@@ -838,13 +841,14 @@ export class ClothRangeDragLab {
         yaw: winterPose.yaw,
         pitchRad: winterPose.cradlePitchRad,
         baseGroundY: winterPose.cradleBaseY,
-        // 贴合冬瓜真实肩宽与躯干边缘平滑过渡，headStartZ 退至肩颈后方 0.56 m 避免前缘与手部间产生 3.6× 过度拉扯
-        innerHalfW: 0.16,
-        outerHalfW: 0.30,
-        headStartZ: 0.56,
+        // 承托冬瓜真实脊柱/后脑窄带直达头顶（headStartZ 0.80, innerHalfW 0.14 -> outerHalfW 0.26），
+        // 头部两侧布料完全自由沿肩部向双手平滑拉升，消除耳侧折台与生硬横折痕
+        innerHalfW: 0.14,
+        outerHalfW: 0.26,
+        headStartZ: 0.80,
         tailEndZ: -0.84,
         frontMaxH: this.cfg.frontMaxH,
-        headLiftM: this.dragging ? 0.03 * Math.max(0.4, this.tension) : 0,
+        headLiftM: this.dragging ? 0.025 * Math.max(0.4, this.tension) : 0,
       },
     };
 
@@ -853,22 +857,41 @@ export class ClothRangeDragLab {
       const labCloth = clothRig?.cloth;
       if (!labCloth?.cfg) return null;
       if (!labCloth.cfg._dragLabTuned) {
-        // 关闭 _Tether 长程橡皮筋（防止把冬瓜脚下两个被尾角凌空拎起），提高厚棉布阻尼与接触抑振（彻底消除原地高频抖动）
+        // 关闭 _Tether 长程橡皮筋（防止把冬瓜脚下两个被尾角凌空拎起）；
+        // 用适度地面滑移摩擦（0.32，防拖动粘滑弹跳）配合高空气阻尼与抑振，拖动与静止都丝滑无抖
         labCloth.cfg.tether = 0;
-        labCloth.cfg.airDamping = 12.0;
-        labCloth.cfg.groundFriction = 0.94;
-        labCloth.cfg.stretch = 0.75;
+        labCloth.cfg.airDamping = 10.5;
+        labCloth.cfg.groundFriction = 0.32;
+        labCloth.cfg.stretch = 0.72;
         labCloth.cfg.compress = 0.04;
-        labCloth.cfg.shear = 0.22;
-        labCloth.cfg.bend = 0.03;
-        labCloth.cfg.contactSpeedMps = 0.12;
-        labCloth.cfg.contactLiftMps = 0.08;
-        labCloth.cfg.maxSpeedMps = 3.2;
+        labCloth.cfg.shear = 0.24;
+        labCloth.cfg.bend = 0.045;
+        labCloth.cfg.contactSpeedMps = 0.14;
+        labCloth.cfg.contactLiftMps = 0.10;
+        labCloth.cfg.maxSpeedMps = 3.0;
         labCloth.cfg._dragLabTuned = true;
       }
       return { clothRig, labCloth };
     };
-    TunePrivateCloth();
+    const preTuned = TunePrivateCloth();
+
+    // 随冬瓜刚体位移预平流（88% 共动）：拖动时布料不再每帧被落下拉扯 16 mm 再撞进身体胶囊弹跳，保留 12% 自然拖曳滞后
+    let ddx = 0, ddz = 0;
+    if (this._prevDongguaWorld && !resetCloth) {
+      ddx = winterPose.wx - this._prevDongguaWorld[0];
+      ddz = winterPose.wz - this._prevDongguaWorld[1];
+    }
+    this._prevDongguaWorld = [winterPose.wx, winterPose.wz];
+    if (preTuned?.labCloth?.ready && !resetCloth && (Math.abs(ddx) > 1e-6 || Math.abs(ddz) > 1e-6)) {
+      const lc = preTuned.labCloth;
+      const advX = ddx * 0.88, advZ = ddz * 0.88;
+      for (let i = 0; i < lc.n; i++) {
+        if (lc.inv[i] === 0) continue;
+        const o = i * 3;
+        lc.x[o] += advX; lc.x[o + 2] += advZ;
+        lc.p[o] += advX; lc.p[o + 2] += advZ;
+      }
+    }
 
     const units = [
       {
@@ -892,7 +915,6 @@ export class ClothRangeDragLab {
         blanketEnv,
       },
     ];
-    // 判定玩家双手与冬瓜是否处于静止态：静止时压住微幅数值噪声，确保原地不动时纹丝不动
     const handDeltaM = this._hasPrevHands
       ? Math.max(gripInfo.headL.distanceTo(this._prevHandL), gripInfo.headR.distanceTo(this._prevHandR))
       : 1;
@@ -905,7 +927,7 @@ export class ClothRangeDragLab {
     const tuned = TunePrivateCloth();
     if (tuned?.labCloth?.ready) {
       const { clothRig, labCloth } = tuned;
-      const x = labCloth.x, p = labCloth.p, v = labCloth.v, n = labCloth.n;
+      const x = labCloth.x, p = labCloth.p, v = labCloth.v, inv = labCloth.inv, gy = labCloth.groundY, n = labCloth.n;
       if (resetCloth) {
         // 首次实例化完成后立即以 tether=0 参数重新铺平落定一次，确保进场第一帧被尾即平贴地面
         labCloth.Reset(clothRig.AssetToWorld(new THREE.Matrix4()));
@@ -917,37 +939,62 @@ export class ClothRangeDragLab {
         labCloth.ApplySupportBed(blanketEnv.supportBed, true);
         clothRig.Apply();
         this._prevClothX = Float32Array.from(x);
+        this._prevLocalDelta = new Float32Array(x.length);
         this._clothMaxStepAll216Mm = 0;
+        this._clothDragReversalMm = 0;
       } else if (this._prevClothX && this._prevClothX.length === x.length) {
-        if (isStationary) {
-          // 原地静持：对微小残余振荡做平滑低通阻尼，彻底杜绝布面高频颤动
-          for (let i = 0; i < n; i++) {
-            const o = i * 3;
-            const dx = x[o] - this._prevClothX[o];
-            const dy = x[o + 1] - this._prevClothX[o + 1];
-            const dz = x[o + 2] - this._prevClothX[o + 2];
-            const d = Math.hypot(dx, dy, dz);
-            if (d < 0.045) {
-              const keep = d < 0.008 ? 0 : 0.06;
-              x[o] = this._prevClothX[o] + dx * keep;
-              x[o + 1] = this._prevClothX[o + 1] + dy * keep;
-              x[o + 2] = this._prevClothX[o + 2] + dz * keep;
-              p[o] = x[o]; p[o + 1] = x[o + 1]; p[o + 2] = x[o + 2];
-              v[o] *= 0.1; v[o + 1] *= 0.1; v[o + 2] *= 0.1;
-            }
-          }
-          clothRig.Apply();
+        if (!this._prevLocalDelta || this._prevLocalDelta.length !== x.length) {
+          this._prevLocalDelta = new Float32Array(x.length);
         }
-        let maxD = 0;
+        const prevLD = this._prevLocalDelta;
+        let maxLocalD = 0, maxRevD = 0;
         for (let i = 0; i < n; i++) {
           const o = i * 3;
-          const d = Math.hypot(x[o] - this._prevClothX[o], x[o + 1] - this._prevClothX[o + 1], x[o + 2] - this._prevClothX[o + 2]);
-          if (d > maxD) maxD = d;
+          if (inv[i] === 0) {
+            prevLD[o] = 0; prevLD[o + 1] = 0; prevLD[o + 2] = 0;
+            continue;
+          }
+          // 在冬瓜随动局部坐标系中计算布料相对残余位移（剥离整体平移），
+          // 保留同向平滑拖曳褶皱，专门抹平反向来回抽搐（dot < 0）与单帧硬跳变
+          const baseX = this._prevClothX[o] + ddx;
+          const baseY = this._prevClothX[o + 1];
+          const baseZ = this._prevClothX[o + 2] + ddz;
+          let ldx = x[o] - baseX, ldy = x[o + 1] - baseY, ldz = x[o + 2] - baseZ;
+          const ld = Math.hypot(ldx, ldy, ldz);
+          const dot = ldx * prevLD[o] + ldy * prevLD[o + 1] + ldz * prevLD[o + 2];
+          if (isStationary) {
+            if (ld < 0.045) {
+              const keep = ld < 0.008 ? 0 : 0.06;
+              ldx *= keep; ldy *= keep; ldz *= keep;
+              v[o] *= 0.1; v[o + 1] *= 0.1; v[o + 2] *= 0.1;
+            }
+          } else {
+            // 拖动中：反向高频抖动（dot < 0）强抑振 94% 并限幅 2.5 mm/帧；同向平稳拖曳低通平滑并限幅 8 mm/帧
+            const isRev = dot < -1e-7;
+            let keep = isRev ? 0.06 : 0.35;
+            const maxLocalStep = isRev ? 0.0025 : 0.008;
+            if (ld * keep > maxLocalStep && ld > 1e-6) keep = maxLocalStep / ld;
+            ldx *= keep; ldy *= keep; ldz *= keep;
+            if (isRev) { v[o] *= 0.15; v[o + 1] *= 0.15; v[o + 2] *= 0.15; }
+          }
+          x[o] = baseX + ldx;
+          x[o + 1] = Math.max(gy[i], baseY + ldy);
+          x[o + 2] = baseZ + ldz;
+          p[o] = x[o]; p[o + 1] = x[o + 1]; p[o + 2] = x[o + 2];
+          const finalD = Math.hypot(x[o] - baseX, x[o + 1] - baseY, x[o + 2] - baseZ);
+          if (finalD > maxLocalD) maxLocalD = finalD;
+          if (dot < -1e-7 && finalD > maxRevD) maxRevD = finalD;
+          prevLD[o] = x[o] - baseX;
+          prevLD[o + 1] = x[o + 1] - baseY;
+          prevLD[o + 2] = x[o + 2] - baseZ;
         }
-        this._clothMaxStepAll216Mm = +(maxD * 1000).toFixed(3);
+        clothRig.Apply();
+        this._clothMaxStepAll216Mm = +(maxLocalD * 1000).toFixed(3);
+        this._clothDragReversalMm = +(maxRevD * 1000).toFixed(3);
         this._prevClothX.set(x);
       } else {
         this._prevClothX = Float32Array.from(x);
+        this._prevLocalDelta = new Float32Array(x.length);
       }
     }
     this._UpdateWorldArms(gripInfo, stepDt);
@@ -1225,6 +1272,7 @@ export class ClothRangeDragLab {
         tuned: !!labCloth.cfg?._dragLabTuned,
         tether: labCloth.cfg?.tether ?? null,
         maxStepAll216Mm: this._clothMaxStepAll216Mm,
+        dragReversalMm: this._clothDragReversalMm,
         tailLeftAboveGroundM: +(labCloth.x[iTailL * 3 + 1] - labCloth.groundY[iTailL]).toFixed(4),
         tailRightAboveGroundM: +(labCloth.x[iTailR * 3 + 1] - labCloth.groundY[iTailR]).toFixed(4),
       };
