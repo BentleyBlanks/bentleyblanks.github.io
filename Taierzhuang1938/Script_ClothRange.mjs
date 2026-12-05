@@ -16,16 +16,21 @@ import { ClothRangeDragLab } from './Script_ClothRangeDragLab.mjs';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const Version = '20261025ClothLab4';
 const Style = `
-#cloth-range-panel{position:fixed;left:16px;top:16px;bottom:52px;width:308px;z-index:24;background:rgba(25,29,29,.94);color:#e9e4d5;border:1px solid #727465;border-radius:8px;box-shadow:0 8px 32px #0005;font:13px/1.45 system-ui,sans-serif;overflow:auto;pointer-events:auto;padding:16px;box-sizing:border-box}
-#cloth-range-panel *{box-sizing:border-box}#cloth-range-panel h2{font-size:19px;margin:0 0 3px;font-weight:650}#cloth-range-panel h3{font-size:12px;color:#bdbaab;font-weight:500;letter-spacing:.08em;margin:18px 0 8px}#cloth-range-panel p{font-size:12px;color:#c2c4b8;margin:7px 0}
-#cloth-range-panel button,#cloth-range-panel select{background:#373d3b;border:1px solid #636b62;color:#e9e4d5;border-radius:4px;font:inherit;padding:7px 9px;cursor:pointer}#cloth-range-panel button:hover{background:#4d554c}#cloth-range-panel button[aria-pressed=true]{background:#d2bf85;color:#252922;border-color:#d2bf85}#cloth-range-panel button:disabled{opacity:.4;cursor:wait}
-#cloth-range-panel .cloth-playback{position:sticky;top:-16px;z-index:2;background:#202827;padding:10px 0 12px;border-bottom:1px solid #69725e}#cloth-range-panel [data-cloth-playback]{color:#dcc487;font-weight:600;margin:6px 0}#cloth-range-panel .cloth-editing{font-weight:600;color:#e1d5ad}
-#cloth-range-panel .cloth-blood{border-top:1px solid #7e645d;margin-top:14px;padding-top:3px;scroll-margin-top:110px}#cloth-range-panel .cloth-blood h3{color:#e2b2a0}#cloth-range-panel .cloth-blood button[aria-pressed=true]{background:#b66456;color:white;border-color:#db9e8c}#cloth-range-panel .cloth-blood details{margin:10px 0}#cloth-range-panel .cloth-blood summary{cursor:pointer;color:#ded1bc}#cloth-range-panel [data-blood-stats]{font-size:11px;color:#d7bdb2}#cloth-range-panel .cloth-blood input[type=range]{accent-color:#c17b68}
-#cloth-range-panel .cloth-drag-lab{border:1px solid #8a7f58;background:#29302a;border-radius:6px;padding:10px;margin:10px 0 12px}#cloth-range-panel .cloth-drag-lab h3{margin:0 0 6px;color:#e3cf8d}#cloth-range-panel [data-drag-lab-stats]{font:11px/1.45 ui-monospace,monospace;color:#d4cfb7;margin:8px 0 0}
-#cloth-range-panel .cloth-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:14px 0}#cloth-range-panel .cloth-tabs button{text-align:left}#cloth-range-panel .cloth-buttons{display:flex;flex-wrap:wrap;gap:5px}#cloth-range-panel select{width:100%}#cloth-range-panel .cloth-control{display:grid;grid-template-columns:1fr 100px;gap:2px 8px;margin:8px 0;align-items:center}#cloth-range-panel output{color:#dcc487;text-align:right;font-variant-numeric:tabular-nums}#cloth-range-panel input[type=range]{grid-column:1/3;width:100%;margin:3px 0;accent-color:#c8b77d;cursor:pointer}#cloth-range-panel .cloth-note{border-left:2px solid #c2ad74;padding-left:9px;margin-top:12px}#cloth-range-panel .cloth-limit{font-size:11px;color:#a5aaa0;border-top:1px solid #535a50;padding-top:10px}#cloth-range-panel [data-cloth-stats]{font:11px/1.5 ui-monospace,monospace;color:#bfc2af;margin:12px 0 5px}
-#cloth-range-toggle{position:fixed;left:16px;bottom:16px;z-index:25;background:#252d29;color:#e7dfc9;border:1px solid #777c68;border-radius:4px;padding:7px 12px;font:12px system-ui;cursor:pointer}#cloth-range-hint{position:fixed;right:16px;bottom:16px;z-index:23;background:#202823bd;color:#eee8d5;padding:8px 14px;border-radius:4px;font:12px system-ui;pointer-events:none}
-#cloth-range-labels{position:fixed;inset:0;z-index:22;pointer-events:none}#cloth-range-labels button{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;background:#202823e0;color:#eee8d5;border:1px solid #9b9f83;border-radius:4px;padding:5px 9px;white-space:nowrap;font:12px system-ui;cursor:pointer}
-@media(max-width:700px){#cloth-range-panel{width:256px;left:8px;top:8px;bottom:48px;padding:12px}#cloth-range-hint{max-width:45%;font-size:10px;right:8px}#cloth-range-toggle{left:8px;bottom:8px}}
+#cloth-range-panel{position:fixed;left:14px;top:14px;bottom:50px;width:276px;z-index:24;background:rgba(22,26,26,.92);color:#ece7d8;border:1px solid rgba(130,136,118,.55);border-radius:10px;box-shadow:0 10px 28px #0006;font:12.5px/1.35 system-ui,sans-serif;overflow:auto;pointer-events:auto;padding:12px;box-sizing:border-box;backdrop-filter:blur(6px)}
+#cloth-range-panel *{box-sizing:border-box}#cloth-range-panel h2{font-size:15px;margin:0;font-weight:700;letter-spacing:.02em}#cloth-range-panel h3{font-size:11px;color:#b4b3a3;font-weight:600;letter-spacing:.06em;margin:10px 0 6px;text-transform:uppercase}
+#cloth-range-panel button,#cloth-range-panel select{background:#313836;border:1px solid #565f56;color:#ece7d8;border-radius:6px;font:inherit;padding:5px 8px;cursor:pointer;transition:background .12s,border-color .12s}#cloth-range-panel button:hover{background:#434c44}#cloth-range-panel button[aria-pressed=true]{background:#d6c284;color:#1e221b;border-color:#d6c284;font-weight:600}#cloth-range-panel button:disabled{opacity:.38;cursor:not-allowed}
+#cloth-range-panel .cloth-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+#cloth-range-panel .cloth-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#191d1c;padding:3px;border-radius:8px;border:1px solid #424943;margin-bottom:8px}#cloth-range-panel .cloth-seg button{border:none;background:transparent;padding:6px 4px;font-size:12px}#cloth-range-panel .cloth-seg button[aria-pressed=true]{background:#d6c284;color:#1d211a}
+#cloth-range-panel .cloth-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px}#cloth-range-panel .cloth-bar button{padding:5px 4px;font-size:11.5px;text-align:center}
+#cloth-range-panel .cloth-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:6px 0 8px}#cloth-range-panel .cloth-tabs button{text-align:left;font-size:12px;padding:5px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cloth-range-panel .cloth-buttons{display:flex;flex-wrap:wrap;gap:4px}#cloth-range-panel .cloth-buttons button{font-size:11.5px;padding:5px 7px}
+#cloth-range-panel select{width:100%;margin-bottom:4px}#cloth-range-panel .cloth-control{display:grid;grid-template-columns:1fr auto;gap:2px 6px;margin:6px 0;align-items:center;font-size:11.5px}#cloth-range-panel output{color:#dfd096;text-align:right;font-variant-numeric:tabular-nums;font-size:11px}#cloth-range-panel input[type=range]{grid-column:1/3;width:100%;margin:2px 0;accent-color:#d2be80;cursor:pointer}
+#cloth-range-panel details{border-top:1px solid #3f463f;padding-top:6px;margin-top:8px}#cloth-range-panel summary{cursor:pointer;font-size:11.5px;font-weight:600;color:#cfc9b4;list-style:none;display:flex;align-items:center;justify-content:space-between;padding:2px 0}#cloth-range-panel summary::after{content:'▾';opacity:.65}#cloth-range-panel details:not([open]) summary::after{content:'▸'}
+#cloth-range-panel .cloth-blood summary{color:#e2b2a0}#cloth-range-panel .cloth-blood button[aria-pressed=true]{background:#b66456;color:#fff;border-color:#db9e8c}#cloth-range-panel .cloth-blood input[type=range]{accent-color:#c17b68}#cloth-range-panel [data-blood-stats]{font-size:10.5px;color:#cfb5aa;margin:5px 0 0}
+#cloth-range-panel .cloth-drag-lab{border:1px solid rgba(214,194,132,.45);background:rgba(38,44,38,.75);border-radius:8px;padding:8px;margin:6px 0 8px}#cloth-range-panel [data-drag-lab-stats],#cloth-range-panel [data-cloth-stats]{font:10.5px/1.4 ui-monospace,monospace;color:#b9bda9;margin:8px 0 0;padding-top:6px;border-top:1px solid #3a403a}
+#cloth-range-toggle{position:fixed;left:14px;bottom:14px;z-index:25;background:rgba(28,34,30,.9);color:#ece4cc;border:1px solid #777c68;border-radius:6px;padding:6px 11px;font:12px system-ui;cursor:pointer}#cloth-range-hint{position:fixed;right:14px;bottom:14px;z-index:23;background:rgba(22,28,24,.78);color:#eee8d5;padding:6px 12px;border-radius:6px;font:11.5px system-ui;pointer-events:none}
+#cloth-range-labels{position:fixed;inset:0;z-index:22;pointer-events:none}#cloth-range-labels button{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;background:#202823e0;color:#eee8d5;border:1px solid #9b9f83;border-radius:5px;padding:4px 8px;white-space:nowrap;font:11.5px system-ui;cursor:pointer}
+@media(max-width:700px){#cloth-range-panel{width:244px;left:8px;top:8px;bottom:46px;padding:10px}#cloth-range-hint{max-width:48%;font-size:10px;right:8px}#cloth-range-toggle{left:8px;bottom:8px}}
 `;
 
 export class ClothRange {
@@ -60,8 +65,11 @@ export class ClothRange {
     };
     this.dragLab = null;
     this.loading = this.Load();
-    if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('dragLab') === '1') {
-      this.loading.then(() => { if (!this.disposed) this.SetDragLab(true); });
+    if (typeof location !== 'undefined') {
+      const qs = new URLSearchParams(location.search);
+      if (qs.get('dragLab') === '1' || qs.get('fps') === '1') {
+        this.loading.then(() => { if (!this.disposed) this.SetDragLab(true); });
+      }
     }
   }
   Listen(target, name, fn, options) { target.addEventListener(name, fn, options); this.listeners.push(() => target.removeEventListener(name, fn, options)); }
@@ -230,12 +238,21 @@ export class ClothRange {
       const t = this.clock - item.pushStart;
       const active = t >= 0 && t < 2.4;
       this.pusher.visible = active;
+      const list = [];
       if (active) {
         // Advance through the curtain, then withdraw; the fabric returns under gravity.
         const z = -0.7 + Math.sin(Math.PI * t / 2.4) * 1.5;
         this.pusher.position.set(item.spec.x, 1.25, z);
-        item.friction.SetColliders([{ id: 'Pusher', a: this.pusher.position, b: this.pusher.position, r: 0.24 }], dt);
-      } else item.friction.SetColliders([], dt);
+        list.push({ id: 'Pusher', a: this.pusher.position, b: this.pusher.position, r: 0.24 });
+      }
+      // 漫游模式下：玩家走过进门棉门帘时直接用身体推开门帘
+      if (this.dragLab?.active) {
+        const p = this.dragLab.playerPos;
+        if (Math.hypot(p.x - item.spec.x, p.z - (item.spec.z || 0)) < 1.6) {
+          list.push({ id: 'FpsPlayer', a: V(p.x, p.y + 0.35, p.z), b: V(p.x, p.y + 1.55, p.z), r: 0.26 });
+        }
+      }
+      item.friction.SetColliders(list, dt);
     }
   }
   Simulate(dt) {
@@ -249,10 +266,41 @@ export class ClothRange {
       item.blood.Advance(dt);
     }
   }
+  FindNearbySpecimen(pos) {
+    let best = null, bestD = 2.4;
+    for (const item of this.items) {
+      const d = Math.hypot(pos.x - item.spec.x, pos.z - (item.spec.z || 0));
+      if (d < bestD) { bestD = d; best = item; }
+    }
+    return best;
+  }
+  PromptForNearby(pos) {
+    const item = this.FindNearbySpecimen(pos);
+    if (!item) return '';
+    if (item.id === 'quilt') return `[F] ${item.action === 'lift' ? '放下' : '提起'}${T('cloth.quilt')}`;
+    if (item.id === 'curtain') return `[F] ${T('cloth.push')}`;
+    if (item.spec.bloodSample) return `[F] ${T('cloth.blood.inject')} · ${T(`cloth.${item.id}`)}`;
+    return `[F] ${T('cloth.gust')} · ${T(`cloth.${item.id}`)}`;
+  }
+  InteractNearby(pos) {
+    const item = this.FindNearbySpecimen(pos);
+    if (!item) return false;
+    this.selected = item.id;
+    if (item.id === 'quilt') this.Action(item.action === 'lift' ? 'drop' : 'lift');
+    else if (item.id === 'curtain') this.Action('push');
+    else if (item.spec.bloodSample) this.BloodInject();
+    else this.Gust();
+    this.PaintPanel();
+    return true;
+  }
   async SetDragLab(on = !(this.dragLab?.active)) {
     const next = !!on;
     if (next && !this.dragLab) {
-      this.dragLab = new ClothRangeDragLab(this.host, { onChange: () => this.PaintPanel() });
+      this.dragLab = new ClothRangeDragLab(this.host, {
+        onChange: () => this.PaintPanel(),
+        getNearbyPrompt: (pos) => this.PromptForNearby(pos),
+        onInteract: (pos) => this.InteractNearby(pos),
+      });
     }
     if (!this.dragLab) return false;
     const active = await this.dragLab.SetActive(next);
@@ -262,11 +310,6 @@ export class ClothRange {
   }
   Update(dt) {
     if (!this.ready || this.disposed || this.host.CanUse?.() === false) return;
-    if (this.dragLab?.active) {
-      this.dragLab.Update(dt);
-      if (!this.lastPaint || performance.now() - this.lastPaint > 160) { this.PaintDragLabStats(); this.lastPaint = performance.now(); }
-      return;
-    }
     const start = performance.now();
     if (this.paused) {
       const steps = Math.min(this.stepFrames, S.maxSteps); this.stepFrames -= steps;
@@ -274,6 +317,11 @@ export class ClothRange {
     } else {
       this.accumulator = Math.min(this.accumulator + Math.max(0, dt), S.stepS * S.maxSteps);
       while (this.accumulator >= S.stepS) { this.Simulate(S.stepS); this.accumulator -= S.stepS; }
+    }
+    if (this.dragLab?.active) {
+      this.dragLab.Update(dt);
+      if (!this.lastPaint || performance.now() - this.lastPaint > 160) { this.PaintDragLabStats(); this.lastPaint = performance.now(); }
+      return;
     }
     this.simMs = this.simMs * 0.9 + (performance.now() - start) * 0.1;
     if (!this.lastPaint || performance.now() - this.lastPaint > 200) { this.PaintStats(); this.lastPaint = performance.now(); }
@@ -504,6 +552,8 @@ export class ClothRange {
       const dragAction = button.dataset.dragLabAction;
       if (dragAction) {
         if (dragAction === 'toggle') this.SetDragLab(!(this.dragLab?.active));
+        else if (dragAction === 'enterFps') this.SetDragLab(true);
+        else if (dragAction === 'exitFps') this.SetDragLab(false);
         else if (dragAction === 'fp') this.dragLab?.SetCameraMode('firstPerson');
         else if (dragAction === 'orbit') this.dragLab?.SetCameraMode('orbit');
         else if (dragAction === 'lockGrab') this.dragLab?.SetLockGrab(!this.dragLab.lockGrab);
@@ -511,7 +561,13 @@ export class ClothRange {
         else if (dragAction === 'reset') this.dragLab?.ResetPose();
         return;
       }
-      if (button.dataset.clothSelect) this.Select(button.dataset.clothSelect);
+      if (button.dataset.clothSelect) {
+        this.Select(button.dataset.clothSelect);
+        if (this.dragLab?.active) {
+          const spec = CLOTH_LAB_ASSETS.find(s => s.id === button.dataset.clothSelect);
+          if (spec) this.dragLab.TeleportToStation(spec.x, spec.z || 0);
+        }
+      }
       const bloodAction = button.dataset.bloodAction;
       if (bloodAction) {
         if (bloodAction === 'inject') this.BloodInject(); else if (bloodAction === 'feed') this.BloodFeed(true);
@@ -554,34 +610,31 @@ export class ClothRange {
   Button(id, label = id) { return `<button type="button" data-cloth-action="${id}">${T(`cloth.${label}`)}</button>`; }
   BloodButton(id, label = id) { return `<button type="button" data-blood-action="${id}">${T(`cloth.blood.${label}`)}</button>`; }
   BloodPanel(item) {
-    return `<section class="cloth-blood"><h3>${T('cloth.blood.title')}</h3><p>${T('cloth.blood.note')}</p>
-      <div class="cloth-buttons">${['inject', 'feed', 'stop', 'place', 'clear'].map(id => this.BloodButton(id)).join('')}</div>
-      <p data-blood-status></p><p data-blood-source-label></p>
-      <details><summary>${T('cloth.blood.pickHint')}</summary>
-        ${['u', 'v'].map(key => `<label class="cloth-control"><span>${T(`cloth.blood.source${key.toUpperCase()}`)}</span><output data-blood-source-value="${key}"></output><input aria-label="${T(`cloth.blood.source${key.toUpperCase()}`)}" data-blood-source="${key}" type="range" min="0.05" max="0.95" step="0.01" value="${item.bloodSource[key]}"></label>`).join('')}
+    return `<details class="cloth-blood" open><summary>${T('cloth.blood.title')}</summary>
+      <div class="cloth-buttons" style="margin-top:6px">${['inject', 'feed', 'stop', 'place', 'clear', 'compare'].map(id => this.BloodButton(id)).join('')}</div>
+      <div class="cloth-buttons" style="margin-top:4px">${this.BloodButton('replay')}${this.BloodButton('advance')}</div>
+      <label class="cloth-control"><span>${T('cloth.blood.timeline')}</span><output data-blood-time-value></output><input aria-label="${T('cloth.blood.timeline')}" data-blood-time type="range" min="0" max="0.1" step="0.1" value="0"></label>
+      ${CLOTH_BLOOD_CONTROLS.map(control => `<label class="cloth-control"><span>${T(`cloth.blood.${control.key}`)}</span><output data-blood-value="${control.key}"></output><input aria-label="${T(`cloth.blood.${control.key}`)}" data-blood-param="${control.key}" type="range" min="${control.min}" max="${control.max}" step="${control.step}" value="${item.blood.params[control.key]}"></label>`).join('')}
+      <details><summary>UV / ${T('cloth.blood.side')}</summary>
+        ${['u', 'v'].map(key => `<label class="cloth-control"><span>${key.toUpperCase()}</span><output data-blood-source-value="${key}"></output><input aria-label="${T(`cloth.blood.source${key.toUpperCase()}`)}" data-blood-source="${key}" type="range" min="0.05" max="0.95" step="0.01" value="${item.bloodSource[key]}"></label>`).join('')}
         <select data-blood-side aria-label="${T('cloth.blood.side')}"><option value="1">${T('cloth.blood.front')}</option><option value="-1">${T('cloth.blood.back')}</option></select>
       </details>
-      ${CLOTH_BLOOD_CONTROLS.map(control => `<label class="cloth-control"><span>${T(`cloth.blood.${control.key}`)}</span><output data-blood-value="${control.key}"></output><input aria-label="${T(`cloth.blood.${control.key}`)}" data-blood-param="${control.key}" type="range" min="${control.min}" max="${control.max}" step="${control.step}" value="${item.blood.params[control.key]}"></label>`).join('')}
-      <h3>${T('cloth.blood.timeline')}</h3><label class="cloth-control"><span>${T('cloth.blood.timeline')}</span><output data-blood-time-value></output><input aria-label="${T('cloth.blood.timeline')}" data-blood-time type="range" min="0" max="0.1" step="0.1" value="0"></label>
-      <div class="cloth-buttons">${this.BloodButton('replay')}${this.BloodButton('advance')}</div><p>${T('cloth.blood.timelineNote')}</p>
-      <div class="cloth-buttons">${this.BloodButton('compare')}</div><p>${T('cloth.blood.compareNote')}</p>
-      <p data-blood-stats></p><p class="cloth-limit">${T('cloth.blood.limit')}</p></section>`;
+      <p data-blood-stats></p></details>`;
   }
   DragLabPanel() {
     const dl = this.dragLab;
     const active = !!dl?.active;
-    const st = active ? dl.State() : null;
+    if (!active) return '';
+    const st = dl.State();
     const controls = [
       { key: 'gripHeightM', min: 0.45, max: 0.95, step: 0.01, unit: 'm' },
       { key: 'tetherLenM', min: 1.05, max: 1.55, step: 0.01, unit: 'm' },
       { key: 'frontMaxH', min: 0.10, max: 0.28, step: 0.01, unit: 'm' },
       { key: 'playerSpeedScale', min: 0.18, max: 0.65, step: 0.01, unit: '×' },
     ];
-    return `<section class="cloth-drag-lab"><h3>${T('cloth.dragLab.title')}</h3><p>${T('cloth.dragLab.note')}</p>
-      <div class="cloth-buttons"><button type="button" data-drag-lab-action="toggle" aria-pressed="${active}">${T(active ? 'cloth.dragLab.exit' : 'cloth.dragLab.enter')}</button></div>
-      ${active && dl.loading ? `<p role="status">${T('cloth.dragLab.loading')}</p>` : ''}
-      ${active && st?.ready ? `
-        <div class="cloth-buttons" style="margin-top:8px">
+    return `<section class="cloth-drag-lab">
+      ${dl.loading ? `<p role="status">${T('cloth.dragLab.loading')}</p>` : st?.ready ? `
+        <div class="cloth-buttons">
           <button type="button" data-drag-lab-action="fp" aria-pressed="${st.cameraMode === 'firstPerson'}">${T('cloth.dragLab.fp')}</button>
           <button type="button" data-drag-lab-action="orbit" aria-pressed="${st.cameraMode === 'orbit'}">${T('cloth.dragLab.orbit')}</button>
           <button type="button" data-drag-lab-action="lockGrab" aria-pressed="${st.lockGrab}">${T('cloth.dragLab.lockGrab')}</button>
@@ -613,20 +666,25 @@ export class ClothRange {
   PaintPanel() {
     if (!this.panel || this.disposed) return;
     const item = this.Current();
-    this.panel.innerHTML = `<h2>${T('cloth.title')}</h2><p>${T('cloth.subtitle')}</p><p>${T('cloth.independent')}</p>
+    const inFps = !!this.dragLab?.active;
+    this.panel.innerHTML = `<div class="cloth-head"><h2>${T('cloth.title')}</h2><span data-cloth-playback style="font-size:10.5px;color:#b8b09c"></span></div>
+      <div class="cloth-seg">
+        <button type="button" data-drag-lab-action="exitFps" aria-pressed="${!inFps}">👁 环绕观察</button>
+        <button type="button" data-drag-lab-action="enterFps" aria-pressed="${inFps}">🚶 第一人称漫游</button>
+      </div>
       ${this.DragLabPanel()}
-      <div class="cloth-tabs">${CLOTH_LAB_ASSETS.map(spec => `<button type="button" data-cloth-select="${spec.id}" aria-pressed="${spec.id === this.selected}">${T(`cloth.${spec.id}`)}</button>`).join('')}</div>
+      <div class="cloth-tabs">${CLOTH_LAB_ASSETS.map(spec => `<button type="button" data-cloth-select="${spec.id}" aria-pressed="${!inFps && spec.id === this.selected}">${T(`cloth.${spec.id}`)}</button>`).join('')}</div>
       ${!this.ready ? `<p role="status">${T(this.error ? 'cloth.error' : 'cloth.loading')}</p>` : `
-      <div class="cloth-playback"><p class="cloth-editing">${T('cloth.editing', { name: T(`cloth.${this.selected}`) })}</p><p data-cloth-playback></p><div class="cloth-buttons">${this.Button('pause')}${this.Button('step')}${this.Button('preview')}${this.BloodButton('panel', 'title')}</div></div>
-      <div class="cloth-buttons">${this.Button('focus')}${this.Button('front')}${this.Button('back')}${this.Button('close')}${this.Button('overview')}${this.Button('wireframe')}${this.Button('compare')}</div>
-      <p data-cloth-inspection hidden>${T('cloth.inspect')}</p>
-      ${item?.spec.sample ? `<p>${T('cloth.compare.note')}</p>` : ''}
-      <p class="cloth-note">${T(`cloth.${this.selected}.note`)}</p>
-      <h3>${T('cloth.actions')}</h3><div class="cloth-buttons">${(this.selected === 'quilt' ? ['drape', 'lift', 'drop'] : item?.spec.bloodSample ? ['lift', 'drop', 'hang'] : this.selected === 'curtain' ? ['push', 'gust', 'hang'] : ['gust', 'hang']).map(id => this.Button(id)).join('')}${this.Button('flat')}${this.Button('fold')}${this.Button('slide')}${this.Button('reset')}</div><p>${T('cloth.contactHint')}</p>
+      <div class="cloth-bar">${this.Button('pause')}${this.Button('step')}${this.Button('wireframe')}${this.Button('reset')}</div>
+      <div class="cloth-buttons">${this.Button('focus')}${this.Button('front')}${this.Button('back')}${this.Button('overview')}${this.Button('compare')}</div>
+      <h3>${T('cloth.actions')}</h3><div class="cloth-buttons">${(this.selected === 'quilt' ? ['drape', 'lift', 'drop'] : item?.spec.bloodSample ? ['lift', 'drop', 'hang'] : this.selected === 'curtain' ? ['push', 'gust', 'hang'] : ['gust', 'hang']).map(id => this.Button(id)).join('')}${this.Button('flat')}${this.Button('fold')}${this.Button('slide')}${this.Button('preview')}</div>
+      <details open><summary>${T('cloth.parameters')}</summary>
+        <div style="margin-top:6px"><select data-cloth-preset aria-label="${T('cloth.presets')}">${Object.keys(CLOTH_LAB_PRESETS).map(id => `<option value="${id}">${T(`cloth.${['thin', 'cotton'].includes(id) ? id : `preset.${id}`}`)}</option>`).join('')}<option value="custom" disabled>${T('cloth.custom')}</option></select></div>
+        ${CLOTH_LAB_CONTROLS.map(control => `<label class="cloth-control"><span>${T(`cloth.${control.key}`)}</span><output data-cloth-value="${control.key}"></output><input aria-label="${T(`cloth.${control.key}`)}" data-cloth-param="${control.key}" type="range" min="${control.min}" max="${control.max}" step="${control.step}" value="${item?.cfg[control.key] ?? control.min}"></label>`).join('')}
+        <div class="cloth-buttons" style="margin-top:6px">${this.Button('restore')}${this.Button('export')}</div>
+      </details>
       ${item ? this.BloodPanel(item) : ''}
-      <h3>${T('cloth.presets')}</h3><select data-cloth-preset aria-label="${T('cloth.presets')}">${Object.keys(CLOTH_LAB_PRESETS).map(id => `<option value="${id}">${T(`cloth.${['thin', 'cotton'].includes(id) ? id : `preset.${id}`}`)}</option>`).join('')}<option value="custom" disabled>${T('cloth.custom')}</option></select>
-      <h3>${T('cloth.parameters')}</h3>${CLOTH_LAB_CONTROLS.map(control => `<label class="cloth-control"><span>${T(`cloth.${control.key}`)}</span><output data-cloth-value="${control.key}"></output><input aria-label="${T(`cloth.${control.key}`)}" data-cloth-param="${control.key}" type="range" min="${control.min}" max="${control.max}" step="${control.step}" value="${item?.cfg[control.key] ?? control.min}"></label>`).join('')}
-      <div class="cloth-buttons">${this.Button('restore')}${this.Button('export')}</div><div data-cloth-stats></div><p class="cloth-limit">${T('cloth.limit')}</p>`}`;
+      <div data-cloth-stats></div>`}`;
     this.PaintValues(); this.PaintStats(); this.PaintDragLabStats();
   }
   PaintValues() {
