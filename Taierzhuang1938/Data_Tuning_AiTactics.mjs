@@ -341,3 +341,40 @@ export const MELEE_STALL = Freeze({
   moveM: 0.3,
   releaseS: 4,
 });
+
+/**
+ * 八九式重掷弹筒小队曲射战术调参（2026-12-02，Step 1 共用基建）。
+ *
+ * rangeMinM / rangeMaxM   曲射允许的水平距离窗口；小于 rangeMinM 触发安全否决，收筒换步枪。
+ * friendlySafetyM         落点距同阵营士兵小于此值禁射，避免炸自己人。
+ * bracketRadiiM           三发校射收敛半径（米）：第 1 发试射警示 → 第 2 发逼近 → 第 3 发直砸。
+ * relocateResetM          目标相对上一发校射点位移超过此值时重置校射计数（逼玩家换坑）。
+ * stationaryTriggerS      目标原地滞留满此时间才加速收敛。
+ * blindSpotterSpreadScale 正面轻机枪/步枪观察手全灭后，曲射散布倍率（打掉眼睛→曲射变歪）。
+ * blindSpotterIntervalScale 正面观察手全灭后，曲射间隔倍率。
+ * fireIntervalS           正常射速间隔（秒）。
+ * firstShotDelayS         发现/接战后首发射击的延迟（秒），给玩家听声辨位窗口。
+ * flightMinS / flightMaxS 50mm 榴弹飞行时长范围（秒）。
+ * recoverRadiusM          主射手阵亡后，邻近护卫步枪兵跑去接手捡筒的最大距离（米）。
+ * recoverArriveM          走到筒位多近算完成接手（米）。
+ * recoverSuppressionMax   护卫压制高于此值时暂不敢冒头接筒。
+ * defaultAmmo             单名掷弹筒手默认携行 50mm 榴弹发数。
+ */
+export const MORTAR_TACTICS = Freeze({
+  rangeMinM: 34,
+  rangeMaxM: 220,
+  friendlySafetyM: 12,
+  bracketRadiiM: Freeze([11.5, 5.2, 1.8]),
+  relocateResetM: 7.0,
+  stationaryTriggerS: 2.2,
+  blindSpotterSpreadScale: 2.15,
+  blindSpotterIntervalScale: 1.55,
+  fireIntervalS: 4.8,
+  firstShotDelayS: 3.0,
+  flightMinS: 2.4,
+  flightMaxS: 3.6,
+  recoverRadiusM: 18,
+  recoverArriveM: 1.8,
+  recoverSuppressionMax: 0.55,
+  defaultAmmo: 6,
+});

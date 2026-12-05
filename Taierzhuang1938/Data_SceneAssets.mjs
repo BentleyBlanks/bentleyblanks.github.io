@@ -64,6 +64,8 @@ export const SCENE_LIST = Object.freeze([
     note: "八九式、九四式、驴车并排实时压痕 + 静态交叉车辙与真 3D 凹陷对比（?tracks=1）" }),
   Object.freeze({ id: "TestDestruction", title: "测试场景 · 村庄破坏测试场", style: "whitebox", category: "test", runParam: "destruction",
     note: "鲁南青砖四合院 + 夯土农舍 + 剧情阶段锁庙宇 + 避难洞；分层破坏、承重塌房与 AI 穿洞（?destruction=1）" }),
+  Object.freeze({ id: "TestType89Mortar", title: "测试场景 · 八九式掷弹筒攻防测试场", style: "whitebox", category: "test", runParam: "mortar",
+    note: "双模式验证场：日军轻机枪+掷弹筒三发校射压制 vs 玩家缴获有限弹药无小地图盲射与队友口语校射（?mortar=1）" }),
 ]);
 
 /** 场景 id → 清单里那一项（没有返回 null）。 */

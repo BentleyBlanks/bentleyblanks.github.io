@@ -42,6 +42,7 @@ export const TEXT = Object.freeze({
   "boot.start.goreRange": "进入断肢测试场",
   "boot.start.trackRange": "进入轮痕测试场",
   "boot.start.destructionRange": "进入村庄破坏测试场",
+  "boot.start.mortarRange": "进入掷弹筒攻防测试场",
 
   "boot.error.startFailed": "启动失败：{message}",
 

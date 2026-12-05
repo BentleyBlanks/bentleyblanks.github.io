@@ -22,6 +22,7 @@ import { TEXT as BATTLEREACTION } from "./Data_Text_BattleReaction.mjs";
 import { TEXT as CLOTHRANGE } from "./Data_Text_ClothRange.mjs";
 import { TEXT as HAIRRANGE } from "./Data_Text_HairRange.mjs";
 import { TEXT as TRACKRANGE } from "./Data_Text_VehicleTrackRange.mjs";
+import { TEXT as MORTARRANGE } from "./Data_Text_Type89MortarRange.mjs";
 
 const TABLES = [
   ["Data_Text_Hud", HUD],
@@ -41,6 +42,7 @@ const TABLES = [
   ["Data_Text_ClothRange", CLOTHRANGE],
   ["Data_Text_HairRange", HAIRRANGE],
   ["Data_Text_VehicleTrackRange", TRACKRANGE],
+  ["Data_Text_Type89MortarRange", MORTARRANGE],
 ];
 
 /** 拼表；重复键抛错并点名两份来源。导出给测试与其他语言的拼表复用。 */

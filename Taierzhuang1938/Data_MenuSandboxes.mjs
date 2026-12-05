@@ -235,4 +235,24 @@ export const MENU_SANDBOX_ENTRIES = Object.freeze([
     minutes: 600,
     zones: [{ id: "DestructionTest", name: "村庄破坏测试场" }],
   },
+  {
+    id: "Type89MortarRange",
+    sandbox: true,
+    sandboxKey: "mortar",
+    sandboxGlyph: "筒",
+    date: "掷弹筒验证",
+    label: "八九式掷弹筒攻防测试场",
+    place: "敌军协同曲射 · 缴获曲射 · 队友校射",
+    brief: [
+      "双模式验证场：模式一测试日军轻机枪压制、掷弹筒三发校射收敛、换坑重置、打哑观察手与护卫接手；模式二测试玩家缴获八九式与 6 发实弹、无小地图滚花旋轮估距与队友高处川话校射。",
+      "按 F 拾取/墙后架筒/收筒；滚轮或 W/S 转旋轮调距；按住右键探头看地标与弹着点烟柱；左键发射；Alt 放开鼠标点左侧面板切换模式与显示档位。",
+    ],
+    objectives: ["验证日军掷弹筒小队协同压制与玩家缴获有限弹药远程曲射"],
+    mechanic: "F 架设/收起 · 滚轮/WS 转旋轮估距 · 右键探头 · 左键发射 · 左侧面板切换三模式。",
+    minutes: 600,
+    zones: [
+      { id: "MortarFiringLine", name: "南侧三墙垛阵位" },
+      { id: "MortarGully", name: "北侧地沟与背坡死角" },
+    ],
+  },
 ]);

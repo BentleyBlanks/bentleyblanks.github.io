@@ -152,6 +152,14 @@ export const FPS_HAND_SHAPES = Freeze({
   latch: Freeze({ fingers: Freeze([V(0,30,20),V(0,8,6),V(55,65,40),V(55,65,40),V(55,65,40)]), thumbDirection: V(-0.2,-0.7,0.1), thumbRoll: -60, side: "r" }),
   relax: Freeze({ fingers: Freeze([V(0,20,18),V(18,30,15),V(26,36,18),V(34,42,20),V(38,46,22)]), thumbDirection: V(0.1,-0.55,0.6), thumbRoll: -20, side: "r" }),
   recover: Freeze({ fingers: Freeze([V(0,22,25),V(30,48,22),V(36,55,28),V(40,58,30),V(45,62,34)]), thumbDirection: V(0.1,-0.48,0.5), thumbRoll: -18, side: "r" }),
+  // 跳眼法测距手势（左手握拳、四指卷紧、大拇指竖直向上，复用于掷弹筒测试场 ?mortar=1）
+  thumbRange: Freeze({
+    side: "l",
+    fingers: Freeze([V(0, 6, 4), V(88, 102, 68), V(92, 106, 72), V(94, 108, 72), V(94, 106, 70)]),
+    thumbDirection: V(-0.94, 0.10, 0.32),
+    thumbRoll: 12,
+    fingerSplay: Freeze([0, 0, 0, 0, 0]),
+  }),
   bolt: Freeze({ side: "r", palmOffset: V(0.026,-0.035455,-0.00535), rotation: V(0.538599,2.871593,1.493996), fingers: Freeze([V(0,41.625,60),V(63.8,90,26.155),V(55.384,91.2,24.465),V(45,65,40),V(45,65,40)]), thumbDirection: V(-0.1,-0.533,-0.15), thumbRoll: -75, fingerSplay: Freeze([0,3.15,-10.5,0,0]) }),
   clip: Freeze({ side: "r", palmOffset: V(0.03075,-0.00139,-0.00392), rotation: V(-0.3048,3.296393,1.498796), fingers: Freeze([V(0,0,48.56),V(69.552,37.1,48.515),V(42.448,64.6,36.945),V(44.56,66,40),V(48.08,90,41.105)]), thumbDirection: V(0.466,-0.714,0.996), thumbRoll: -30, fingerSplay: Freeze([0,19.39,2.625,-4.34,0]) }),
   press: Freeze({ side: "r", palmOffset: V(0.035235,-0.023,-0.0354), rotation: V(-0.0868,3.127193,1.534796), fingers: Freeze([V(0,44.17,33.38),V(45,65,40),V(45,65,40),V(38.84,69.5,40),V(9.448,64.6,41.365)]), thumbDirection: V(0.241,-0.887,0.49), thumbRoll: -26.16, fingerSplay: Freeze([0,0,0,0.77,-29.61]) }),

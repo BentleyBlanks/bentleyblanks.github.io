@@ -150,6 +150,22 @@ export class SoldierFieldAccessors {
   set muzzleAimYaw(value) { this.arms.muzzleAimYaw = value; }
   get muzzleClipped() { return this.arms.muzzleClipped; }
   set muzzleClipped(value) { this.arms.muzzleClipped = value; }
+  get mortarAmmo() { return this.arms.mortarAmmo; }
+  set mortarAmmo(value) { this.arms.mortarAmmo = value; }
+  get mortarBracketCount() { return this.arms.mortarBracketCount; }
+  set mortarBracketCount(value) { this.arms.mortarBracketCount = value; }
+  get mortarLastTargetX() { return this.arms.mortarLastTargetX; }
+  set mortarLastTargetX(value) { this.arms.mortarLastTargetX = value; }
+  get mortarLastTargetZ() { return this.arms.mortarLastTargetZ; }
+  set mortarLastTargetZ(value) { this.arms.mortarLastTargetZ = value; }
+  get mortarBackupWeapon() { return this.arms.mortarBackupWeapon; }
+  set mortarBackupWeapon(value) { this.arms.mortarBackupWeapon = value; }
+  get mortarGuardingId() { return this.arms.mortarGuardingId; }
+  set mortarGuardingId(value) { this.arms.mortarGuardingId = value; }
+  get mortarCooldownUntil() { return this.arms.mortarCooldownUntil; }
+  set mortarCooldownUntil(value) { this.arms.mortarCooldownUntil = value; }
+  get mortarFireAge() { return this.arms.mortarFireAge; }
+  set mortarFireAge(value) { this.arms.mortarFireAge = value; }
   // aiming：瞄准与看向（喂给 Actor 的连续量）
   get aimBlend() { return this.aiming.aimBlend; }
   set aimBlend(value) { this.aiming.aimBlend = value; }

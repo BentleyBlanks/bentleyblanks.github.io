@@ -355,6 +355,15 @@ export class Soldier extends SoldierFieldAccessors {
       shooting: null,        // ShootingModel 的瞄准 / 暴露状态
       // 后挂字段（2026-11-02 普查收进组件表；初值 undefined，与「还没挂上」读起来一样）
       muzzleAimYaw: undefined, muzzleClipped: undefined,
+      // 2026-12-02 八九式掷弹筒曲射与护卫接手状态
+      mortarAmmo: Number.isFinite(options.mortarAmmo) ? Math.max(0, options.mortarAmmo | 0) : (weaponId === "Type89Launcher" ? 6 : 0),
+      mortarBracketCount: 0,
+      mortarLastTargetX: NaN,
+      mortarLastTargetZ: NaN,
+      mortarBackupWeapon: options.mortarBackupWeapon ?? (weaponId === "Type89Launcher" ? "Type38" : null),
+      mortarGuardingId: Number.isFinite(options.mortarGuardingId) ? options.mortarGuardingId : null,
+      mortarCooldownUntil: 0,
+      mortarFireAge: -1,
     };
 
     this.aiming = {
@@ -1229,6 +1238,116 @@ export class AiDirector {
       soldier.lookYaw = yaw;
     }
     return soldier;
+  }
+
+  /**
+   * 士兵武器热切换（Step 1 共用基建：掷弹筒手贴近收筒换三八式、护卫步枪兵跑去接手捡筒）。
+   */
+  SwitchWeapon(soldier, weaponId, { mortarAmmo = null, backupWeapon = undefined } = {}) {
+    if (!soldier || !weaponId || !WEAPONS[weaponId]) return false;
+    const spec = WEAPONS[weaponId];
+    soldier.weaponId = weaponId;
+    soldier.weapon = spec;
+    soldier.ammo = spec.magazine || 5;
+    soldier.reloadTimer = 0;
+    soldier.fireTimer = 0.25;
+    if (weaponId === "Type89Launcher") {
+      if (Number.isFinite(mortarAmmo)) soldier.mortarAmmo = Math.max(0, mortarAmmo | 0);
+      if (backupWeapon !== undefined) soldier.mortarBackupWeapon = backupWeapon;
+      soldier.tacticalRole = "support";
+    } else {
+      soldier.tacticalRole = spec.rpm ? "support" : "rifleman";
+    }
+    soldier.archetype = SoldierArchetypeOf(soldier.side, { weapon: weaponId }, weaponId);
+    soldier.actor?.SetWeapon?.(weaponId);
+    return true;
+  }
+
+  /**
+   * 写入曲射状态字段（由主人 Script_Ai 写入，守住 SoldierComponents 外写门禁）。
+   */
+  ConfigureMortarState(soldier, patch = {}) {
+    if (!soldier || !patch) return null;
+    if (Number.isFinite(patch.mortarAmmo)) soldier.mortarAmmo = Math.max(0, patch.mortarAmmo | 0);
+    if (Number.isFinite(patch.mortarBracketCount)) soldier.mortarBracketCount = Math.max(0, patch.mortarBracketCount | 0);
+    if (patch.mortarLastTargetX !== undefined) soldier.mortarLastTargetX = patch.mortarLastTargetX;
+    if (patch.mortarLastTargetZ !== undefined) soldier.mortarLastTargetZ = patch.mortarLastTargetZ;
+    if (patch.mortarBackupWeapon !== undefined) soldier.mortarBackupWeapon = patch.mortarBackupWeapon;
+    if (patch.mortarGuardingId !== undefined) soldier.mortarGuardingId = patch.mortarGuardingId;
+    if (Number.isFinite(patch.mortarCooldownUntil)) soldier.mortarCooldownUntil = patch.mortarCooldownUntil;
+    if (Number.isFinite(patch.mortarFireAge)) soldier.mortarFireAge = patch.mortarFireAge;
+    return soldier;
+  }
+
+  /**
+   * 下达目标点移动（由主人 Script_Ai 写 holdZone / goal，供测试场与波次跃进复用）。
+   */
+  OrderMoveTarget(soldier, x, z, { radius = 2.2, defensive = false, holdFire = false, yaw = null, crouch = false } = {}) {
+    if (!soldier || !Number.isFinite(x) || !Number.isFinite(z)) return null;
+    soldier.dummy = false;
+    soldier.order = "hold";
+    soldier.scriptDefensive = !!defensive;
+    soldier.holdZone = { id: `Move_${soldier.id}`, x, z, radius };
+    soldier.goal.set(x, this.ctx.battlefield?.GroundHeight?.(x, z) ?? 0, z);
+    soldier.coolUntil = holdFire ? Infinity : 0;
+    if (crouch) soldier.stance = "crouch";
+    if (Number.isFinite(yaw)) {
+      soldier.yaw = yaw;
+      soldier.lookYaw = yaw;
+    }
+    return soldier;
+  }
+
+  /**
+   * 由真实在场掷弹筒手发射一发 50mm 八九式榴弹（走正式 FireShell + PredictShellImpact + 发射点闷响与白烟）。
+   */
+  FireType89Mortar(soldier, targetPos, { flight = 3.0, OnImpact = null, warn = true } = {}) {
+    if (!soldier || !soldier.alive || !targetPos || !this.ctx.combat) return null;
+    const spec = WEAPONS.Type89Launcher;
+    const bf = this.ctx.battlefield;
+    const gx = soldier.position.x, gz = soldier.position.z;
+    const gy = bf?.GroundHeight ? bf.GroundHeight(gx, gz) : soldier.position.y;
+    const yaw = Math.atan2(-(targetPos.x - gx), -(targetPos.z - gz));
+    soldier.yaw = yaw;
+    soldier.lookYaw = yaw;
+    soldier.stance = "crouch";
+    soldier.mortarFireAge = 0;
+    if (soldier.mortarAmmo > 0) soldier.mortarAmmo -= 1;
+
+    const from = new THREE.Vector3(gx - Math.sin(yaw) * 0.45, gy + 0.82, gz - Math.cos(yaw) * 0.45);
+    const target = new THREE.Vector3(
+      targetPos.x,
+      Number.isFinite(targetPos.y) ? targetPos.y : (bf?.GroundHeight ? bf.GroundHeight(targetPos.x, targetPos.z) : 0),
+      targetPos.z,
+    );
+    // 防矮墙/坡沿早撞：若直抛路径过早撞到掩体，适度抬高抛物线飞行时长
+    let actualFlight = flight;
+    if (this.ctx.combat.PredictShellImpact) {
+      const predicted = this.ctx.combat.PredictShellImpact(from, target, { flight: actualFlight });
+      if (predicted && predicted.distanceTo(from) < from.distanceTo(target) * 0.55) {
+        actualFlight = Math.min(4.6, actualFlight + 1.0);
+      }
+    }
+    const shell = this.ctx.combat.FireShell(from, target, {
+      flight: actualFlight,
+      kind: "Shell50",
+      radius: spec.radiusM,
+      damage: spec.damage,
+      byPlayer: false,
+      incoming: true,
+      warn,
+      warnRadius: spec.radiusM,
+      OnImpact,
+    });
+    if (this.ctx.audio) {
+      this.ctx.audio.Play("launcherPop", { position: from.clone(), volume: 0.95, priority: true });
+    }
+    if (this.ctx.vfx) {
+      const puffDir = new THREE.Vector3(-Math.sin(yaw) * 0.65, 0.75, -Math.cos(yaw) * 0.65).normalize();
+      this.ctx.vfx.MuzzleFlash?.(from, puffDir, { scale: 1.75 });
+      this.ctx.vfx.SmokePuff?.(from, { radius: 1.25, life: 3.4, rise: 1.15, color: 0xd8d5cc });
+    }
+    return { shell, from, target, flight: actualFlight };
   }
 
   Remove(soldier) {
@@ -5239,7 +5358,7 @@ export class AiDirector {
   }
 
   TryFire(s, dt, player) {
-    if (s.unarmed) return;
+    if (s.unarmed || s.weapon?.kind === "mortar") return;
     if(s.missionGrenadeEvade || this.time<(s.scriptShelterUntil||0) || this.GrenadeEvading?.(s))return;
     s.fireTimer -= dt;
     // 潜行的班不许开枪 —— 这是那道命令的全部代价，也是它区别于"跟我来"的地方

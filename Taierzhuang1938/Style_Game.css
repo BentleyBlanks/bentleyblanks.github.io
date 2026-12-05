@@ -1233,3 +1233,87 @@ body:has(.mnRoot:not(.off)) .destructionLab{display:none!important}
 .timedFuseHud .tfHint:empty{display:none}
 @keyframes tfPulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.07)}}
 @media(prefers-reduced-motion:reduce){.timedFuseHud.isCritical{animation:none}}
+
+/* 八九式掷弹筒攻防测试场左侧面板（?mortar=1）：沿用 .shellImpactLab 视觉体系，极简布局驱动。 */
+.mortarLab{top:10px;left:10px;width:244px}
+.mortarLab .siHead{padding:8px 11px}
+.mortarLab .siBody{padding:8px 11px 10px;display:flex;flex-direction:column;gap:8px}
+.mortarLab .siButtons{gap:4px;margin:0}
+.mortarLab .siBtn{padding:5px 4px;font-size:11.5px}
+.mortarLab .mlSection{display:flex;flex-direction:column;gap:7px;padding-top:7px;border-top:1px solid #c1bdab24}
+.mortarLab .mlSection[hidden]{display:none}
+.mortarLab .mlRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 7px;background:#13140b66;border:1px solid #c1bdab2e}
+.mortarLab .mlMiniBtn{flex:0 0 auto;padding:3px 9px;font-size:11px}
+.mortarLab .mlPips{display:flex;align-items:center;gap:5px}
+.mortarLab .mlPip{display:inline-block;width:9px;height:14px;background:#c1bdab22;border:1px solid #c1bdab45}
+.mortarLab .mlPip.on{background:linear-gradient(180deg,#f0d088,#b88c42);border-color:#edca83;box-shadow:0 0 6px rgba(237,202,131,.38)}
+.mortarLab .mlPip.hot{background:linear-gradient(180deg,#ff8b60,#c9452c);border-color:#ff9068;box-shadow:0 0 6px rgba(255,112,72,.45)}
+.mortarLab .mlMetrics{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.mortarLab .mlMetrics>span{display:flex;align-items:center;justify-content:space-between;padding:4px 7px;background:#13140b55;border:1px solid #c1bdab24;font-size:11px;color:#deddd2}
+.mortarLab .mlMetrics i{font-style:normal;color:#9c9d92}
+.mortarLab .mlMetrics b{font-weight:600;color:#f0ead7;font-variant-numeric:tabular-nums}
+.mortarLab .mlMetrics b.dim{color:#df7d61}
+.mortarLab .mlFlow{display:flex;align-items:center;gap:6px}
+.mortarLab .mlFlowStep{flex:1;text-align:center;padding:4px 0;font-size:11px;color:#9c9d92;background:#13140b55;border:1px solid #c1bdab28}
+.mortarLab .mlFlowStep.active{color:#f5efd9;border-color:#edca83;border-left:2px solid #edca83;background:linear-gradient(90deg,#d8d4c324,#13140b44)}
+.mortarLab .mlFlowArrow{font-style:normal;color:#9c9d92;font-size:11px}
+.mortarLab .mlFoot{padding-top:7px;border-top:1px solid #c1bdab24}
+.mortarGaugeHud{top:14px;bottom:auto;min-width:348px}
+.mortarGaugeHud .mgScaleTrack{position:relative;height:14px;margin:6px 0 5px;background:rgba(19,20,11,.72);border:1px solid #c1bdab45}
+.mortarGaugeHud .mgNotches{display:flex;justify-content:space-between;align-items:center;height:100%;padding:0 6px}
+.mortarGaugeHud .mgNotch{width:2px;height:8px;background:#c1bdab55}
+.mortarGaugeHud .mgNotch.active{height:12px;background:#edca83;box-shadow:0 0 6px rgba(237,202,131,.55)}
+.mortarGaugeHud .mgThumbPin{position:absolute;top:-5px;width:7px;height:7px;margin-left:-3.5px;background:#9fe0a0;border:1px solid #13140b;transform:rotate(45deg);box-shadow:0 0 6px rgba(159,224,160,.7)}
+.mortarGaugeHud .mgThumbPin[hidden]{display:none}
+.mortarGaugeHud .mgCursor{position:absolute;top:-2px;bottom:-2px;width:4px;margin-left:-2px;background:#f3d48c;box-shadow:0 0 8px rgba(243,212,140,.75);transition:left 60ms linear}
+
+/* 跳眼法（拇指 1:10 测距）沉浸叠加层：闭眼侧软暗影 + 真实光学横跳标尺 + 顶部极简步骤条 */
+.mortarThumbHud{position:fixed;inset:0;z-index:26;pointer-events:none}
+.mortarThumbHud[hidden]{display:none}
+.mortarThumbHud .mtEyeShade{position:absolute;inset:0;transition:background 140ms ease}
+.mortarThumbHud.eyeRight .mtEyeShade{background:linear-gradient(90deg,rgba(8,9,6,.76) 0%,rgba(8,9,6,.26) 17%,transparent 35%)}
+.mortarThumbHud.eyeLeft .mtEyeShade{background:linear-gradient(270deg,rgba(8,9,6,.76) 0%,rgba(8,9,6,.26) 17%,transparent 35%)}
+.mortarThumbHud .mtAimTick{position:absolute;left:50%;top:50%;width:1px;height:36px;margin-left:-.5px;margin-top:-18px;background:linear-gradient(180deg,transparent,#f0d28b 45%,#f0d28b 55%,transparent);opacity:.85}
+.mortarThumbHud .mtAimTick[hidden]{display:none}
+.mortarThumbHud .mtSpanGroup{position:absolute;inset:0}
+.mortarThumbHud .mtSpanGroup[hidden]{display:none}
+.mortarThumbHud .mtAnchorLine,.mortarThumbHud .mtJumpLine{position:absolute;width:1px;height:46px;margin-top:-23px;pointer-events:none}
+.mortarThumbHud .mtAnchorLine{background:linear-gradient(180deg,transparent,#e6dec8bb 25%,#e6dec8bb 75%,transparent)}
+.mortarThumbHud .mtJumpLine{background:linear-gradient(180deg,transparent,#f0d088ee 20%,#f0d088ee 80%,transparent);box-shadow:0 0 6px rgba(240,208,136,.4)}
+.mortarThumbHud .mtBridge{position:absolute;height:0;border-top:1px solid #f0d088cc}
+.mortarThumbHud .mtRulerTicks{position:absolute;left:0;right:0;top:-7px;height:14px;pointer-events:none}
+.mortarThumbHud .mtTick{position:absolute;top:3px;width:1px;height:6px;background:#f0d088aa}
+.mortarThumbHud .mtTick.major{top:0;height:12px;width:1.5px;background:#f6df9d}
+.mortarThumbHud .mtManWrap{position:absolute;left:2px;bottom:2px;display:flex;align-items:flex-end;gap:2px;pointer-events:none}
+.mortarThumbHud .mtManFig{display:block;width:auto;fill:#f3d68fdd;filter:drop-shadow(0 1px 2px #000c)}
+.mortarThumbHud .mtManTag{font-size:10px;line-height:1;color:#f3d68f;text-shadow:0 1px 2px #000;font-variant-numeric:tabular-nums;margin-bottom:1px}
+.mortarThumbHud .mtSpanLabel{position:absolute;left:50%;top:22px;transform:translateX(-50%);white-space:nowrap;padding:3px 9px;font-size:12px;font-weight:600;letter-spacing:.04em;font-variant-numeric:tabular-nums;color:#f5efd9;background:rgba(19,20,11,.84);border:1px solid #edca8399;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.mortarThumbBar{top:14px;bottom:auto;min-width:348px;padding:7px 14px}
+.mortarThumbBar .mtStepRow{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:5px}
+.mortarThumbBar .mtStep{padding:2px 9px;font-size:12px;color:#9c9d92;border:1px solid #c1bdab2e;background:#13140b66}
+.mortarThumbBar .mtStep.active{color:#f5efd9;border-color:#edca83;background:linear-gradient(90deg,#d8d4c324,#13140b44)}
+.mortarThumbBar .mtGuide{text-align:center;font-size:12.5px;color:#f5efd9;margin:2px 0 5px;letter-spacing:.02em}
+.mortarThumbBar .mtRefRow{display:flex;justify-content:center;gap:12px;font-size:11px;color:#cbc5b2;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+.mortarThumbBar .mtRefRow span{padding:1px 6px;border-left:2px solid #c9a25588}
+.mortarTutHud{top:14px;bottom:auto;min-width:410px}
+.mortarTutHud .mtDiagram{margin:6px auto 2px;width:280px;height:78px;background:rgba(12,14,10,.58);border:1px solid #c1bdab2a}
+.mortarTutHud .mtDiagram[hidden]{display:none}
+.mortarTutHud .mtDiagram svg{display:block;width:100%;height:100%}
+.mortarTutHud .mtDiagram .dgWall{stroke:#8f8b7d;stroke-width:2}
+.mortarTutHud .mtDiagram .dgPupil{stroke:#9c9d92;stroke-width:1.4;stroke-dasharray:2 2}
+.mortarTutHud .mtDiagram .dgRay{stroke:#9c9d9255;stroke-width:1.4;stroke-dasharray:3 2;transition:stroke 140ms}
+.mortarTutHud .mtDiagram .dgJump{stroke:#9c9d9244;stroke-width:3;transition:stroke 140ms}
+.mortarTutHud .mtDiagram .dgThumb{fill:#d9b875;stroke:#13140b;stroke-width:1}
+.mortarTutHud .mtDiagram .dgEye{fill:#5a5d54;stroke:#9c9d92;stroke-width:1;transition:fill 140ms}
+.mortarTutHud .mtDiagram .dgLbl{fill:#b7b3a2;font-size:9.5px;font-family:var(--ui-font,sans-serif)}
+.mortarTutHud .mtDiagram.eyeRight .dgRayR{stroke:#f3d48c;stroke-width:2;stroke-dasharray:none}
+.mortarTutHud .mtDiagram.eyeRight .dgEyeR{fill:#f3d48c;stroke:#fff6d6}
+.mortarTutHud .mtDiagram.eyeRight .dgTxtR{fill:#f5efd9;font-weight:700}
+.mortarTutHud .mtDiagram.eyeLeft .dgRayL{stroke:#f3d48c;stroke-width:2;stroke-dasharray:none}
+.mortarTutHud .mtDiagram.eyeLeft .dgJump{stroke:#9fe0a0;stroke-width:3.5}
+.mortarTutHud .mtDiagram.eyeLeft .dgLblJump{fill:#9fe0a0;font-weight:700}
+.mortarTutHud .mtDiagram.eyeLeft .dgEyeL{fill:#f3d48c;stroke:#fff6d6}
+.mortarTutHud .mtDiagram.eyeLeft .dgTxtL{fill:#f5efd9;font-weight:700}
+body.mortarGuideOn .mortarGaugeHud,body.mortarGuideOn .mortarThumbBar{top:96px}
+body.mortarGuideDiagram .mortarGaugeHud,body.mortarGuideDiagram .mortarThumbBar{top:182px}
+body.mortarGuideOn #hud .hudMissionGuide{opacity:1!important;z-index:28}

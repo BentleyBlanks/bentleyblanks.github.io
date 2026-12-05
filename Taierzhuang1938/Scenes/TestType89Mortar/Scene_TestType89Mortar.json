@@ -1,0 +1,73 @@
+{
+  "schema": "tengxian-scene/1",
+  "id": "TestType89Mortar",
+  "title": "测试场景 · 八九式掷弹筒攻防测试场",
+  "source": {"notes":"双模式验证场（?mortar=1）：东关地隙风格双向盲区，南侧三处墙垛阵位，中段地标带，北侧地隙与背坡"},
+  "bounds": {"minX":4520,"maxX":4680,"minZ":4505,"maxZ":4725},
+  "spawn": {"x":4600,"z":4691,"yawDeg":0},
+  "terrain": {"kind":"flat","y":0,"minX":4520,"minZ":4505,"cellM":5,"cols":32,"rows":44},
+  "look": {"groundColor":"#8c806a","groundMarginM":80,"deformableTerrain":true},
+  "markers": [
+    {"id":"Bay_west","name":"西墙垛阵位","kind":"area","x":4584,"z":4689.2,"radiusM":3.6,"meta":{"bayId":"west"}},
+    {"id":"Bay_center","name":"中墙垛阵位","kind":"area","x":4600,"z":4689.2,"radiusM":3.6,"meta":{"bayId":"center"}},
+    {"id":"Bay_east","name":"东墙垛阵位","kind":"area","x":4616,"z":4689.2,"radiusM":3.6,"meta":{"bayId":"east"}},
+    {"id":"Pickup_Type89","name":"缴获八九式掷弹筒","kind":"prop","x":4602.2,"z":4689.4},
+    {"id":"Spotter_Post","name":"高处观察手屋顶","kind":"area","x":4573.5,"z":4685.5,"y":3.1},
+    {"id":"Landmark_willow","name":"秃柳孤墙 (~89m)","kind":"place","x":4580,"z":4602},
+    {"id":"Landmark_gable","name":"塌房山墙 (~113m)","kind":"place","x":4606,"z":4576},
+    {"id":"Landmark_bermGap","name":"东土埂缺口 (~99m)","kind":"place","x":4626,"z":4594},
+    {"id":"Landmark_gully","name":"北侧地隙 (~131m)","kind":"place","x":4600,"z":4558},
+    {"id":"Landmark_ridge","name":"远端背坡 (~155m)","kind":"place","x":4594,"z":4534},
+    {"id":"Sign_BayWest","name":"西墙垛","kind":"prop","x":4587.2,"z":4687.95,"y":1.04,"meta":{"signId":"BayWest","text":"西墙垛 · 换位掩体","w":1.3}},
+    {"id":"Sign_BayCenter","name":"中墙垛","kind":"prop","x":4603.4,"z":4687.95,"y":1.04,"meta":{"signId":"BayCenter","text":"中墙垛 · 缴获筒位","w":1.35}},
+    {"id":"Sign_BayEast","name":"东墙垛","kind":"prop","x":4619.2,"z":4687.95,"y":1.04,"meta":{"signId":"BayEast","text":"东墙垛 · 换位掩体","w":1.3}}
+  ],
+  "objects": [
+    {"id":"BayWall_West","asset":"Whitebox/Box","material":"Whitebox/Structure","pos":[4584,0,4687.4],"size":[10.5,1.28,0.62],"group":"我方阵位/西墙垛","params":{"color":"#7f7d75","roughness":0.94,"sector":"PlayerLine"}},
+    {"id":"BayWall_WestStep","asset":"Whitebox/Box","material":"Whitebox/Step","pos":[4584,0,4688.1],"size":[9.2,0.34,0.85],"group":"我方阵位/西墙垛","params":{"color":"#736957","roughness":0.96,"sector":"PlayerLine"}},
+    {"id":"BayWall_Center","asset":"Whitebox/Box","material":"Whitebox/Structure","pos":[4600,0,4687.4],"size":[11.0,1.28,0.62],"group":"我方阵位/中墙垛","params":{"color":"#7f7d75","roughness":0.94,"sector":"PlayerLine"}},
+    {"id":"BayWall_CenterStep","asset":"Whitebox/Box","material":"Whitebox/Step","pos":[4600,0,4688.1],"size":[9.8,0.34,0.85],"group":"我方阵位/中墙垛","params":{"color":"#736957","roughness":0.96,"sector":"PlayerLine"}},
+    {"id":"BayWall_East","asset":"Whitebox/Box","material":"Whitebox/Structure","pos":[4616,0,4687.4],"size":[10.5,1.28,0.62],"group":"我方阵位/东墙垛","params":{"color":"#7f7d75","roughness":0.94,"sector":"PlayerLine"}},
+    {"id":"BayWall_EastStep","asset":"Whitebox/Box","material":"Whitebox/Step","pos":[4616,0,4688.1],"size":[9.2,0.34,0.85],"group":"我方阵位/东墙垛","params":{"color":"#736957","roughness":0.96,"sector":"PlayerLine"}},
+
+    {"id":"BayWing_W","asset":"Whitebox/Box","material":"Whitebox/Structure","pos":[4592,0,4687.8],"size":[3.2,1.65,0.7],"group":"我方阵位/隔墙","params":{"color":"#6d6a62","roughness":0.95,"sector":"PlayerLine"}},
+    {"id":"BayWing_E","asset":"Whitebox/Box","material":"Whitebox/Structure","pos":[4608,0,4687.8],"size":[3.2,1.65,0.7],"group":"我方阵位/隔墙","params":{"color":"#6d6a62","roughness":0.95,"sector":"PlayerLine"}},
+    {"id":"BayTraverse_W","asset":"Whitebox/Box","material":"Whitebox/Structure","pos":[4592,0,4691.2],"size":[0.65,1.55,3.2],"group":"我方阵位/防破片隔墙","params":{"color":"#6f6759","roughness":0.96,"sector":"PlayerLine"}},
+    {"id":"BayTraverse_E","asset":"Whitebox/Box","material":"Whitebox/Structure","pos":[4608,0,4691.2],"size":[0.65,1.55,3.2],"group":"我方阵位/防破片隔墙","params":{"color":"#6f6759","roughness":0.96,"sector":"PlayerLine"}},
+    {"id":"RearBerm_W","asset":"Whitebox/Box","material":"Whitebox/Step","pos":[4588,0,4696.4],"size":[20,1.05,1.4],"group":"我方阵位/后土坎","params":{"color":"#7a6c56","roughness":0.96,"sector":"PlayerLine"}},
+    {"id":"RearBerm_E","asset":"Whitebox/Box","material":"Whitebox/Step","pos":[4612,0,4696.4],"size":[20,1.05,1.4],"group":"我方阵位/后土坎","params":{"color":"#7a6c56","roughness":0.96,"sector":"PlayerLine"}},
+
+    {"id":"SpotterHouse_Base","asset":"Whitebox/Box","material":"Whitebox/Structure","pos":[4573.5,0,4685.5],"size":[5.6,3.05,5.2],"group":"我方阵位/观察破屋","params":{"color":"#78746c","roughness":0.94,"sector":"PlayerLine"}},
+    {"id":"SpotterHouse_ParapetN","asset":"Whitebox/Box","material":"Whitebox/Structure","pos":[4573.5,3.05,4683.15],"size":[5.6,0.75,0.42],"group":"我方阵位/观察破屋","params":{"color":"#6a6760","roughness":0.95,"sector":"PlayerLine"}},
+    {"id":"SpotterHouse_ParapetW","asset":"Whitebox/Box","material":"Whitebox/Structure","pos":[4570.9,3.05,4685.5],"size":[0.42,1.15,5.2],"group":"我方阵位/观察破屋","params":{"color":"#6a6760","roughness":0.95,"sector":"PlayerLine"}},
+    {"id":"AmmoCrate_Pickup","asset":"Whitebox/Box","material":"Whitebox/Step","pos":[4602.5,0,4688.85],"size":[0.92,0.48,0.56],"group":"我方阵位/弹药箱","params":{"color":"#5e4f3a","roughness":0.92,"sector":"PlayerLine"}},
+
+    {"id":"MidBerm_Lmg","asset":"Whitebox/Box","material":"Whitebox/Step","pos":[4611,0,4630.2],"size":[8.5,1.15,1.6],"group":"中段/敌轻机枪土坎","params":{"color":"#7c6f59","roughness":0.96,"sector":"Midfield"}},
+    {"id":"MidBerm_Intro","asset":"Whitebox/Box","material":"Whitebox/Step","pos":[4598,0,4613.2],"size":[12.0,1.65,2.2],"group":"中段/背坡土坎","params":{"color":"#7a6d56","roughness":0.96,"sector":"Midfield"}},
+    {"id":"MidWall_ForwardDitch","asset":"Whitebox/Box","material":"Whitebox/Structure","pos":[4614,0,4620.4],"size":[9.6,1.25,0.65],"group":"中段/前沿残墙","params":{"color":"#7d7a72","roughness":0.94,"sector":"Midfield"}},
+
+    {"id":"Landmark_WillowWallMain","asset":"Whitebox/Box","material":"Whitebox/Structure","pos":[4581.5,0,4600.8],"size":[12.5,1.72,0.65],"group":"地标/秃柳孤墙","params":{"color":"#858178","roughness":0.94,"sector":"Landmarks"}},
+    {"id":"Landmark_WillowWallSide","asset":"Whitebox/Box","material":"Whitebox/Structure","pos":[4575.6,0,4597.5],"size":[0.65,2.25,6.8],"group":"地标/秃柳孤墙","params":{"color":"#7d7970","roughness":0.94,"sector":"Landmarks"}},
+    {"id":"Landmark_WillowBerm","asset":"Whitebox/Box","material":"Whitebox/Step","pos":[4583,0,4602.0],"size":[9.0,0.95,1.4],"group":"地标/秃柳孤墙","params":{"color":"#7c6f58","roughness":0.96,"sector":"Landmarks"}},
+
+    {"id":"Landmark_GableBase","asset":"Whitebox/Box","material":"Whitebox/Structure","pos":[4606,0,4576.2],"size":[11.0,2.55,0.72],"group":"地标/塌房山墙","params":{"color":"#878279","roughness":0.93,"sector":"Landmarks"}},
+    {"id":"Landmark_GableMid","asset":"Whitebox/Box","material":"Whitebox/Structure","pos":[4606,2.55,4576.2],"size":[7.2,1.15,0.68],"group":"地标/塌房山墙","params":{"color":"#878279","roughness":0.93,"sector":"Landmarks"}},
+    {"id":"Landmark_GablePeak","asset":"Whitebox/Box","material":"Whitebox/Structure","pos":[4606,3.7,4576.2],"size":[3.4,0.95,0.62],"group":"地标/塌房山墙","params":{"color":"#8d887e","roughness":0.93,"sector":"Landmarks"}},
+    {"id":"Landmark_GableWingE","asset":"Whitebox/Box","material":"Whitebox/Structure","pos":[4611.2,0,4572.4],"size":[0.65,2.1,7.5],"group":"地标/塌房山墙","params":{"color":"#7b776e","roughness":0.94,"sector":"Landmarks"}},
+    {"id":"Landmark_GableWingW","asset":"Whitebox/Box","material":"Whitebox/Structure","pos":[4600.8,0,4573.2],"size":[0.65,1.65,5.8],"group":"地标/塌房山墙","params":{"color":"#7b776e","roughness":0.94,"sector":"Landmarks"}},
+
+    {"id":"Landmark_BermGapL","asset":"Whitebox/Box","material":"Whitebox/Step","pos":[4619.5,0,4594.5],"size":[9.0,1.55,2.2],"group":"地标/东土埂缺口","params":{"color":"#7b6e58","roughness":0.96,"sector":"Landmarks"}},
+    {"id":"Landmark_BermGapR","asset":"Whitebox/Box","material":"Whitebox/Step","pos":[4633.5,0,4594.5],"size":[10.0,1.65,2.2],"group":"地标/东土埂缺口","params":{"color":"#7b6e58","roughness":0.96,"sector":"Landmarks"}},
+
+    {"id":"GullyBank_SouthW","asset":"Whitebox/Box","material":"Whitebox/Step","pos":[4584,0,4564.8],"size":[32,1.88,3.2],"group":"北侧地隙/前土堤","params":{"color":"#766852","roughness":0.96,"sector":"Gully"}},
+    {"id":"GullyBank_SouthE","asset":"Whitebox/Box","material":"Whitebox/Step","pos":[4620,0,4564.8],"size":[32,1.88,3.2],"group":"北侧地隙/前土堤","params":{"color":"#766852","roughness":0.96,"sector":"Gully"}},
+    {"id":"GullyBank_North","asset":"Whitebox/Box","material":"Whitebox/Step","pos":[4600,0,4551.5],"size":[82,2.15,3.4],"group":"北侧地隙/后土堤","params":{"color":"#70624d","roughness":0.96,"sector":"Gully"}},
+
+    {"id":"FarRidge_Berm","asset":"Whitebox/Box","material":"Whitebox/Step","pos":[4595,0,4541.5],"size":[34,2.05,2.8],"group":"远端背坡/反压阵位","params":{"color":"#6f624e","roughness":0.96,"sector":"FarRidge"}},
+
+    {"id":"Boundary_West","asset":"Whitebox/Box","material":"Whitebox/Structure","pos":[4520.6,0,4615],"size":[1.2,2.4,220],"tag":"testFixture","group":"围墙","params":{"color":"#5f5a51","roughness":0.96,"sector":"Bounds"}},
+    {"id":"Boundary_East","asset":"Whitebox/Box","material":"Whitebox/Structure","pos":[4679.4,0,4615],"size":[1.2,2.4,220],"tag":"testFixture","group":"围墙","params":{"color":"#5f5a51","roughness":0.96,"sector":"Bounds"}},
+    {"id":"Boundary_North","asset":"Whitebox/Box","material":"Whitebox/Structure","pos":[4600,0,4505.6],"size":[160,2.4,1.2],"tag":"testFixture","group":"围墙","params":{"color":"#5f5a51","roughness":0.96,"sector":"Bounds"}},
+    {"id":"Boundary_South","asset":"Whitebox/Box","material":"Whitebox/Structure","pos":[4600,0,4724.4],"size":[160,2.4,1.2],"tag":"testFixture","group":"围墙","params":{"color":"#5f5a51","roughness":0.96,"sector":"Bounds"}}
+  ]
+}

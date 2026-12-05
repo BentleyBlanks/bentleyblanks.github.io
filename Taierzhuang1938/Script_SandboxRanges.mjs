@@ -34,6 +34,7 @@ const PLUGIN_LOADERS = Object.freeze({
   hair: () => import("./Script_SandboxPlugin_Hair.mjs").then((m) => m.CreatePlugin()),
   tracks: () => import("./Script_SandboxPlugin_Tracks.mjs").then((m) => m.CreatePlugin()),
   destruction: () => import("./Script_SandboxPlugin_Destruction.mjs").then((m) => m.CreatePlugin()),
+  mortar: () => import("./Script_SandboxPlugin_Type89Mortar.mjs").then((m) => m.CreatePlugin()),
 });
 
 /** 已按需加载好的插件实例缓存（id → plugin）。 */

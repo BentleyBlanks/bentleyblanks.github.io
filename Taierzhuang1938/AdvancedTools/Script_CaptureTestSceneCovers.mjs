@@ -55,6 +55,7 @@ const WATCH_PATTERNS = Object.freeze({
   hair: [/Scenes\/TestHair\//i, /HairRange/i, /Script_SandboxPlugin_Hair/i],
   tracks: [/Scenes\/TestVehicleTracks\//i, /VehicleTrack/i, /TerrainTrail/i, /Script_SandboxPlugin_Tracks/i],
   destruction: [/Scenes\/TestDestruction\//i, /Destruction/i, /Script_SandboxPlugin_Destruction/i],
+  mortar: [/Scenes\/TestType89Mortar\//i, /Type89Mortar/i, /Script_SandboxPlugin_Type89Mortar/i],
 });
 
 // 各测试场的实机干净取景配置（全分辨率 quality=high，不带 scale=small，推帧让模型/阴影/风场/烟尘稳定后截取）
@@ -217,6 +218,21 @@ const SHOT_PRESETS = Object.freeze({
       T.StepFrames(8, 1 / 60, true);
     },
   },
+  mortar: {
+    query: "mortar=1&shot=1&manual=1&quality=high&audio=0",
+    frames: 35,
+    Stage: () => {
+      const T = window.Taierzhuang;
+      const api = T.Debug.Type89Mortar;
+      api?.SetMode?.("playerStrike");
+      api?.Emplace?.("center");
+      api?.SetKnobRange?.(110);
+      api?.SetPeeking?.(true);
+      T.player.yaw = 0.04;
+      T.player.pitch = -0.14;
+      T.StepFrames(20, 1 / 60, true);
+    },
+  },
 });
 
 /** 校验全部 10 张实机封面是否存在且格式、尺寸合规（纯 Node，供测试调用）。 */
@@ -299,7 +315,7 @@ async function CaptureIds(ids) {
           "#boot", "#menu", "#hud", "#edRoot", "#settingsRoot",
           "#movementRangePanel", "#weaponRangeHud", ".weaponRangeHud",
           ".explosionLab", ".shellImpactLab", ".goreLab", ".clothLab", ".hairLab",
-          ".meleeLab", ".rangePanel", ".uiProfiler", "[data-lab-panel]",
+          ".meleeLab", ".mortarLab", ".mortarGaugeHud", ".rangePanel", ".uiProfiler", "[data-lab-panel]",
         ];
         for (const sel of hideSelectors) {
           for (const el of document.querySelectorAll(sel)) el.style.display = "none";

@@ -54,6 +54,9 @@ export const SOLDIER_COMPONENTS = Object.freeze({
       "grenades", "lastGrenadeAt", "triggerDrySince", "targetFireAt", "shooting",
       // 2026-11-02 普查收进表的后挂字段
       "muzzleAimYaw", "muzzleClipped",
+      // 2026-12-02 八九式掷弹筒曲射状态、三发校射与护卫接手（Step 1 共用基建）
+      "mortarAmmo", "mortarBracketCount", "mortarLastTargetX", "mortarLastTargetZ",
+      "mortarBackupWeapon", "mortarGuardingId", "mortarCooldownUntil", "mortarFireAge",
     ]),
   }),
   aiming: Object.freeze({

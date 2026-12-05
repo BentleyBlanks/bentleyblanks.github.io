@@ -27,6 +27,7 @@ const CARD_META = Object.freeze({
   hair: { glyph: "发", cover: "./Covers/Texture_TestSceneCover_Hair.webp" },
   tracks: { glyph: "痕", cover: "./Covers/Texture_TestSceneCover_Tracks.webp" },
   destruction: { glyph: "破", cover: "./Covers/Texture_TestSceneCover_Destruction.webp" },
+  mortar: { glyph: "筒", cover: "./Covers/Texture_TestSceneCover_Mortar.webp" },
 });
 
 function MenuMetaFor(sandboxId) {
