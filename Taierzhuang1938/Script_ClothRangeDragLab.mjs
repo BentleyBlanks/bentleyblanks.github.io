@@ -177,6 +177,7 @@ export class ClothRangeDragLab {
     this._prevDongguaWorld = null;
     this._clothMaxStepAll216Mm = 0;
     this._clothDragReversalMm = 0;
+    this._pushInwardS = 0;
     this._prevHandL = new THREE.Vector3();
     this._prevHandR = new THREE.Vector3();
     this._hasPrevHands = false;
@@ -674,6 +675,21 @@ export class ClothRangeDragLab {
     const isSwapped = swapped < direct;
     const headL = (isSwapped ? this.worldHandR : this.worldHandL).clone();
     const headR = (isSwapped ? this.worldHandL : this.worldHandR).clone();
+
+    // 硬护栏：被抓的两只被角始终位于冬瓜头沿前方（沿单被 +Z 轴 >= 0.78 m）且左右不跨中线反拧，
+    // 数学上杜绝前走或大角度旋转时把被头倒折盖回冬瓜躯干造成布料自穿模
+    const GuardCorner = (pt, sideSign) => {
+      const rx = pt.x - dx, rz = pt.z - dz;
+      const fwd = rx * bFx + rz * bFz;
+      const lat = rx * bLx + rz * bLz;
+      const clampedFwd = Math.max(0.78, fwd);
+      const clampedLat = sideSign > 0 ? Math.max(0.14, lat) : Math.min(-0.14, lat);
+      pt.x = dx + bFx * clampedFwd + bLx * clampedLat;
+      pt.z = dz + bFz * clampedFwd + bLz * clampedLat;
+    };
+    GuardCorner(headL, 1);
+    GuardCorner(headR, -1);
+
     return { headL, headR, isSwapped, facingD, faceBlend, curEye };
   }
 
@@ -875,13 +891,18 @@ export class ClothRangeDragLab {
     };
     const preTuned = TunePrivateCloth();
 
-    // 随冬瓜刚体位移预平流（88% 共动）：拖动时布料不再每帧被落下拉扯 16 mm 再撞进身体胶囊弹跳，保留 12% 自然拖曳滞后
+    // 随冬瓜刚体平移 + 旋转 SE(2) 预平流：大角度转向拖行时布料随身体一起转，绝不滞后拧麻花或自穿模
+    let prevWx = winterPose.wx, prevWz = winterPose.wz;
     let ddx = 0, ddz = 0;
+    const dYaw = resetCloth ? 0 : this.dongguaDeltaYaw;
     if (this._prevDongguaWorld && !resetCloth) {
-      ddx = winterPose.wx - this._prevDongguaWorld[0];
-      ddz = winterPose.wz - this._prevDongguaWorld[1];
+      prevWx = this._prevDongguaWorld[0];
+      prevWz = this._prevDongguaWorld[1];
+      ddx = winterPose.wx - prevWx;
+      ddz = winterPose.wz - prevWz;
     }
     this._prevDongguaWorld = [winterPose.wx, winterPose.wz];
+    const cosY = Math.cos(dYaw), sinY = Math.sin(dYaw);
     if (preTuned?.labCloth?.ready && !resetCloth && (Math.abs(ddx) > 1e-6 || Math.abs(ddz) > 1e-6)) {
       const lc = preTuned.labCloth;
       const advX = ddx * 0.88, advZ = ddz * 0.88;
@@ -954,11 +975,13 @@ export class ClothRangeDragLab {
             prevLD[o] = 0; prevLD[o + 1] = 0; prevLD[o + 2] = 0;
             continue;
           }
-          // 在冬瓜随动局部坐标系中计算布料相对残余位移（剥离整体平移），
-          // 保留同向平滑拖曳褶皱，专门抹平反向来回抽搐（dot < 0）与单帧硬跳变
-          const baseX = this._prevClothX[o] + ddx;
+          // 在冬瓜 SE(2) 随动平移 + 旋转局部坐标系中计算布料相对残余位移，
+          // 既保留大角度转向时的自然跟转与同向拖曳褶皱，又抹平高频反向抽搐
+          const rxPrev = this._prevClothX[o] - prevWx;
+          const rzPrev = this._prevClothX[o + 2] - prevWz;
+          const baseX = prevWx + rxPrev * cosY + rzPrev * sinY + ddx;
           const baseY = this._prevClothX[o + 1];
-          const baseZ = this._prevClothX[o + 2] + ddz;
+          const baseZ = prevWz - rxPrev * sinY + rzPrev * cosY + ddz;
           let ldx = x[o] - baseX, ldy = x[o + 1] - baseY, ldz = x[o + 2] - baseZ;
           const ld = Math.hypot(ldx, ldy, ldz);
           const dot = ldx * prevLD[o] + ldy * prevLD[o + 1] + ldz * prevLD[o + 2];
@@ -987,6 +1010,10 @@ export class ClothRangeDragLab {
           prevLD[o] = x[o] - baseX;
           prevLD[o + 1] = x[o + 1] - baseY;
           prevLD[o + 2] = x[o + 2] - baseZ;
+        }
+        if (this.dragging && (Math.abs(dYaw) > 0.0005 || this.dongguaSpeedMps > 0.05)) {
+          labCloth.PreventFlip(winterPose.wx, winterPose.wz, winterPose.yaw, 0.028, 10);
+          labCloth.ApplySupportBed(blanketEnv.supportBed, true);
         }
         clothRig.Apply();
         this._clothMaxStepAll216Mm = +(maxLocalD * 1000).toFixed(3);
@@ -1083,14 +1110,35 @@ export class ClothRangeDragLab {
     let nextPx = Clamp(this.playerPos.x + this.playerVel.x * stepDt, this.cfg.boundsMinX, this.cfg.boundsMaxX);
     let nextPz = Clamp(this.playerPos.z + this.playerVel.z * stepDt, this.cfg.boundsMinZ, this.cfg.boundsMaxZ);
 
-    // 防止玩家直接踩进冬瓜头部身体内部（最近保持 1.04 m，位于单被头沿前方）
+    // 防止玩家直接踩进冬瓜头部身体内部；若玩家主动朝冬瓜方向往前迈入（距中心 < 1.16 m），自动顺手松开被角，
+    // 既符合直觉，又从机制上彻底杜绝向前推挤把被头倒折盖到冬瓜身上造成自穿模
     if (this.dragging) {
       const ddx = nextPx - this.dongguaPos[0], ddz = nextPz - this.dongguaPos[1];
       const dd = Math.hypot(ddx, ddz);
-      if (dd > 1e-4 && dd < 1.04) {
-        nextPx = this.dongguaPos[0] + (ddx / dd) * 1.04;
-        nextPz = this.dongguaPos[1] + (ddz / dd) * 1.04;
+      const uFromDx = dd > 1e-4 ? ddx / dd : 0, uFromDz = dd > 1e-4 ? ddz / dd : 1;
+      const inwardSpd = -(this.playerVel.x * uFromDx + this.playerVel.z * uFromDz);
+      if (inwardSpd > 0.12 && dd < 1.18) {
+        this._pushInwardS += stepDt;
+        if (this._pushInwardS >= 0.14 || dd < 1.08) {
+          this.lockGrab = false;
+          this.dragging = false;
+          this._pushInwardS = 0;
+          this.dongguaVel = [0, 0];
+          this.dongguaSpeedMps = 0;
+          this.rawTension = 0;
+          this.stictionBroken = false;
+          this.host.audio?.Play?.("impactDirt", { volume: 0.45, pitch: 0.78 });
+          this.onChange?.();
+        }
+      } else {
+        this._pushInwardS = Math.max(0, this._pushInwardS - stepDt * 3);
       }
+      if (this.dragging && dd > 1e-4 && dd < 1.10) {
+        nextPx = this.dongguaPos[0] + uFromDx * 1.10;
+        nextPz = this.dongguaPos[1] + uFromDz * 1.10;
+      }
+    } else {
+      this._pushInwardS = 0;
     }
     this.playerPos.set(nextPx, this.GroundAt(nextPx, nextPz), nextPz);
 
@@ -1163,13 +1211,23 @@ export class ClothRangeDragLab {
           this.dongguaPos[1] += (rz / rDist) * pullExtra;
         }
 
-        const wantedYaw = Math.atan2(-ux, -uz);
-        const moved = Math.hypot(this.dongguaPos[0] - prevDx, this.dongguaPos[1] - prevDz);
-        const turnScale = Math.min(1, 0.35 + moved / Math.max(1e-4, 1.1 * stepDt));
-        this.dongguaYaw = ApproachAngle(this.dongguaYaw, wantedYaw, this.cfg.turnRateRadS * turnScale * stepDt);
       } else {
         vx *= Math.exp(-stepDt * 12);
         vz *= Math.exp(-stepDt * 12);
+      }
+      // 全程角向随动：无论后退、横移还是大角度绕转，冬瓜与单被头端始终顺滑转向玩家（最大偏角硬限 ±18°），
+      // 彻底杜绝玩家绕到冬瓜侧面把单被头角横拖穿模翻转
+      if (tDist > 0.2) {
+        const wantedYaw = Math.atan2(-ux, -uz);
+        const yawErr = WrapAngle(wantedYaw - this.dongguaYaw);
+        const maxAngularLagRad = 0.32; // ≈ 18.3°
+        if (Math.abs(yawErr) > maxAngularLagRad) {
+          this.dongguaYaw = WrapAngle(wantedYaw - Math.sign(yawErr) * maxAngularLagRad);
+        } else if (Math.abs(yawErr) > 0.02) {
+          const moved = Math.hypot(this.dongguaPos[0] - prevDx, this.dongguaPos[1] - prevDz);
+          const turnScale = Math.min(1, 0.55 + moved / Math.max(1e-4, 0.9 * stepDt));
+          this.dongguaYaw = ApproachAngle(this.dongguaYaw, wantedYaw, this.cfg.turnRateRadS * turnScale * stepDt);
+        }
       }
       this.dongguaVel = [vx, vz];
       this.dongguaSpeedMps = Math.hypot(this.dongguaPos[0] - prevDx, this.dongguaPos[1] - prevDz) / stepDt;
