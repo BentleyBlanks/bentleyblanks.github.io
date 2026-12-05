@@ -23,11 +23,11 @@ export const DRAG_LAB_DEFAULTS = Object.freeze({
   boundsMaxX: 12,
   boundsMinZ: -24,
   boundsMaxZ: 9.2,
-  // 抓角默认抬高到 0.74 m（面板 0.45–0.95 m 实时可调），第一人称下沿清晰可见双手紧攥真实被角
-  gripHeightM: 0.74,
+  // 抓角默认抬高到 0.64 m（面板 0.45–0.95 m 实时可调），既清晰高于地面贴手，又避免前缘过度拉扯起震
+  gripHeightM: 0.64,
   gripForwardFacingM: 0.42,
   gripForwardAwayM: 0.18,
-  gripSpanHalfM: 0.30,
+  gripSpanHalfM: 0.34,
   // 紧耦合无弹性时延：玩家站在冬瓜头端前 1.32 m（单被头沿 0.95 m 前方 37 cm，双手前探恰好握住被角），
   // 不可拉伸土布硬限距 1.40 m（仅 8 cm 绷紧余量，彻底消除「慢了一步」的橡皮筋滞后）
   tetherLenM: 1.32,
@@ -60,7 +60,7 @@ export const DRAG_LAB_DEFAULTS = Object.freeze({
   bobAmpM: 0.042,
   fovNarrowDeg: 4.0,
   blanketBodyLiftM: 0.055,
-  frontMaxH: 0.17,
+  frontMaxH: 0.26,
   // 内置 11° 缓坡测试台（z: -15.5 -> -20.5 升至 +1.00 m 平台）
   rampMinX: -3.2,
   rampMaxX: 3.2,
@@ -170,9 +170,13 @@ export class ClothRangeDragLab {
     this.handLeft = null;
     this.contactRight = null;
     this.contactLeft = null;
-    this.bodyMarker = null;
     this.puppets = null;
     this.strainEl = null;
+    this._prevClothX = null;
+    this._clothMaxStepAll216Mm = 0;
+    this._prevHandL = new THREE.Vector3();
+    this._prevHandR = new THREE.Vector3();
+    this._hasPrevHands = false;
 
     this.worldHandL = new THREE.Vector3();
     this.worldHandR = new THREE.Vector3();
@@ -236,16 +240,6 @@ export class ClothRangeDragLab {
     const border = new THREE.Line(lineGeo, lineMat);
     border.name = "DragLabArenaBorder";
     this.root.add(border);
-
-    // 旁观模式下显示一个轻质半透明躯干参考柱（第一人称隐藏），便于看清双臂与玩家脚位间距
-    const bodyGeo = this.Own(new THREE.CapsuleGeometry(0.16, 0.92, 6, 12));
-    const bodyMat = this.Own(new THREE.MeshStandardMaterial({
-      color: 0x5c6f78, roughness: 0.85, transparent: true, opacity: 0.38,
-    }));
-    this.bodyMarker = new THREE.Mesh(bodyGeo, bodyMat);
-    this.bodyMarker.name = "DragLabPlayerMarker";
-    this.bodyMarker.visible = false;
-    this.root.add(this.bodyMarker);
   }
 
   _BuildStrainOverlay() {
@@ -828,15 +822,10 @@ export class ClothRangeDragLab {
     const grips = this.dragging
       ? { headL: gripInfo.headL, headR: gripInfo.headR }
       : { headL: null, headR: null };
-    const colliders = [{
-      a: new THREE.Vector3(this.playerPos.x, this.playerPos.y + 0.14, this.playerPos.z),
-      b: new THREE.Vector3(this.playerPos.x, this.playerPos.y + 0.92, this.playerPos.z),
-      r: 0.17, press: false, carry: null,
-    }];
     const blanketEnv = {
       explicitGrips: true,
       grips,
-      colliders,
+      colliders: [],
       reset: resetCloth,
       anchorCenter: [this.dongguaPos[0], this.dongguaPos[1]],
       anchorYaw: this.dongguaYaw,
@@ -849,27 +838,37 @@ export class ClothRangeDragLab {
         yaw: winterPose.yaw,
         pitchRad: winterPose.cradlePitchRad,
         baseGroundY: winterPose.cradleBaseY,
-        // 贴合冬瓜真实肩宽与躯干边缘平滑过渡（innerHalfW 0.18 -> outerHalfW 0.32），
-        // 既避免宽矩形假折痕，又防止侧边质点跨过身体胶囊 0.92*R 临界线产生 60Hz 反复抽搐
-        innerHalfW: 0.18,
-        outerHalfW: 0.32,
-        headStartZ: 0.74,
+        // 贴合冬瓜真实肩宽与躯干边缘平滑过渡，headStartZ 退至肩颈后方 0.56 m 避免前缘与手部间产生 3.6× 过度拉扯
+        innerHalfW: 0.16,
+        outerHalfW: 0.30,
+        headStartZ: 0.56,
         tailEndZ: -0.84,
         frontMaxH: this.cfg.frontMaxH,
-        headLiftM: this.dragging ? 0.045 * Math.max(0.4, this.tension) : 0,
+        headLiftM: this.dragging ? 0.03 * Math.max(0.4, this.tension) : 0,
       },
     };
 
-    // 仅对本测试场私有单被求解实例提高厚棉布阻尼与接触抑振，彻底消除肩侧与边沿高频抽搐（不触碰正式关卡默认表）
-    const labCloth = this.puppets?.puppets?.get?.("labBlanket")?.body?.userData?.model?.blanket?.cloth?.cloth;
-    if (labCloth?.cfg && !labCloth.cfg._dragLabDamped) {
-      labCloth.cfg.airDamping = 6.5;
-      labCloth.cfg.bend = 0.055;
-      labCloth.cfg.compress = 0.09;
-      labCloth.cfg.contactSpeedMps = 0.35;
-      labCloth.cfg.contactLiftMps = 0.22;
-      labCloth.cfg._dragLabDamped = true;
-    }
+    const TunePrivateCloth = () => {
+      const clothRig = this.puppets?.puppets?.get?.("labBlanket")?.body?.userData?.model?.blanket?.cloth;
+      const labCloth = clothRig?.cloth;
+      if (!labCloth?.cfg) return null;
+      if (!labCloth.cfg._dragLabTuned) {
+        // 关闭 _Tether 长程橡皮筋（防止把冬瓜脚下两个被尾角凌空拎起），提高厚棉布阻尼与接触抑振（彻底消除原地高频抖动）
+        labCloth.cfg.tether = 0;
+        labCloth.cfg.airDamping = 12.0;
+        labCloth.cfg.groundFriction = 0.94;
+        labCloth.cfg.stretch = 0.75;
+        labCloth.cfg.compress = 0.04;
+        labCloth.cfg.shear = 0.22;
+        labCloth.cfg.bend = 0.03;
+        labCloth.cfg.contactSpeedMps = 0.12;
+        labCloth.cfg.contactLiftMps = 0.08;
+        labCloth.cfg.maxSpeedMps = 3.2;
+        labCloth.cfg._dragLabTuned = true;
+      }
+      return { clothRig, labCloth };
+    };
+    TunePrivateCloth();
 
     const units = [
       {
@@ -880,7 +879,7 @@ export class ClothRangeDragLab {
         clip: "WoundedSupineIdle", clipSeconds: this.clockS % 12.47,
         groundOffsetY: (winterPose.cradleBaseY - winterPose.yCenter)
           + this.cfg.blanketBodyLiftM
-          + (this.dragging ? 0.016 * Math.max(0.3, this.tension) : 0),
+          + (this.dragging ? 0.012 * Math.max(0.3, this.tension) : 0),
         groundPitchRad: -winterPose.cradlePitchRad,
         groundRollRad: winterPose.cradleRollRad,
       },
@@ -893,7 +892,64 @@ export class ClothRangeDragLab {
         blanketEnv,
       },
     ];
+    // 判定玩家双手与冬瓜是否处于静止态：静止时压住微幅数值噪声，确保原地不动时纹丝不动
+    const handDeltaM = this._hasPrevHands
+      ? Math.max(gripInfo.headL.distanceTo(this._prevHandL), gripInfo.headR.distanceTo(this._prevHandR))
+      : 1;
+    this._prevHandL.copy(gripInfo.headL);
+    this._prevHandR.copy(gripInfo.headR);
+    this._hasPrevHands = true;
+    const isStationary = !resetCloth && this.dongguaSpeedMps < 0.015 && Math.hypot(this.playerVel.x, this.playerVel.z) < 0.015 && handDeltaM < 0.0025;
+
     this.puppets.SyncFrame(units, stepDt, this.host.camera?.position || this.playerPos);
+    const tuned = TunePrivateCloth();
+    if (tuned?.labCloth?.ready) {
+      const { clothRig, labCloth } = tuned;
+      const x = labCloth.x, p = labCloth.p, v = labCloth.v, n = labCloth.n;
+      if (resetCloth) {
+        // 首次实例化完成后立即以 tether=0 参数重新铺平落定一次，确保进场第一帧被尾即平贴地面
+        labCloth.Reset(clothRig.AssetToWorld(new THREE.Matrix4()));
+        labCloth.SampleGround((gx, gz) => this.GroundAt(gx, gz), true);
+        labCloth.ApplySupportBed(blanketEnv.supportBed, true);
+        labCloth.Settle(0.45, () => {
+          labCloth.SampleGround((gx, gz) => this.GroundAt(gx, gz));
+        });
+        labCloth.ApplySupportBed(blanketEnv.supportBed, true);
+        clothRig.Apply();
+        this._prevClothX = Float32Array.from(x);
+        this._clothMaxStepAll216Mm = 0;
+      } else if (this._prevClothX && this._prevClothX.length === x.length) {
+        if (isStationary) {
+          // 原地静持：对微小残余振荡做平滑低通阻尼，彻底杜绝布面高频颤动
+          for (let i = 0; i < n; i++) {
+            const o = i * 3;
+            const dx = x[o] - this._prevClothX[o];
+            const dy = x[o + 1] - this._prevClothX[o + 1];
+            const dz = x[o + 2] - this._prevClothX[o + 2];
+            const d = Math.hypot(dx, dy, dz);
+            if (d < 0.045) {
+              const keep = d < 0.008 ? 0 : 0.06;
+              x[o] = this._prevClothX[o] + dx * keep;
+              x[o + 1] = this._prevClothX[o + 1] + dy * keep;
+              x[o + 2] = this._prevClothX[o + 2] + dz * keep;
+              p[o] = x[o]; p[o + 1] = x[o + 1]; p[o + 2] = x[o + 2];
+              v[o] *= 0.1; v[o + 1] *= 0.1; v[o + 2] *= 0.1;
+            }
+          }
+          clothRig.Apply();
+        }
+        let maxD = 0;
+        for (let i = 0; i < n; i++) {
+          const o = i * 3;
+          const d = Math.hypot(x[o] - this._prevClothX[o], x[o + 1] - this._prevClothX[o + 1], x[o + 2] - this._prevClothX[o + 2]);
+          if (d > maxD) maxD = d;
+        }
+        this._clothMaxStepAll216Mm = +(maxD * 1000).toFixed(3);
+        this._prevClothX.set(x);
+      } else {
+        this._prevClothX = Float32Array.from(x);
+      }
+    }
     this._UpdateWorldArms(gripInfo, stepDt);
   }
 
@@ -1089,12 +1145,6 @@ export class ClothRangeDragLab {
     // 5. 同帧更新单被布料 + 冬瓜 + 1:1 贴合世界空间双臂 + 第一人称准星交互提示
     this._SyncSceneFrame(stepDt);
     this._UpdateCrosshairHud();
-
-    // 6. 旁观参考躯干只在旁观视角可见
-    if (this.bodyMarker) {
-      this.bodyMarker.visible = this.cameraMode === "orbit";
-      this.bodyMarker.position.set(this.playerPos.x, this.playerPos.y + 0.62, this.playerPos.z);
-    }
   }
 
   UpdateCamera(dt = 0) {
@@ -1166,6 +1216,19 @@ export class ClothRangeDragLab {
 
   State() {
     const blanket = this.puppets?.Probe?.("labBlanket")?.blanketCloth ?? null;
+    const labCloth = this.puppets?.puppets?.get?.("labBlanket")?.body?.userData?.model?.blanket?.cloth?.cloth || null;
+    let clothDiag = null;
+    if (labCloth?.ready) {
+      const rTail = labCloth.rows - 1, cols = labCloth.cols;
+      const iTailL = rTail * cols, iTailR = rTail * cols + (cols - 1);
+      clothDiag = {
+        tuned: !!labCloth.cfg?._dragLabTuned,
+        tether: labCloth.cfg?.tether ?? null,
+        maxStepAll216Mm: this._clothMaxStepAll216Mm,
+        tailLeftAboveGroundM: +(labCloth.x[iTailL * 3 + 1] - labCloth.groundY[iTailL]).toFixed(4),
+        tailRightAboveGroundM: +(labCloth.x[iTailR * 3 + 1] - labCloth.groundY[iTailR]).toFixed(4),
+      };
+    }
     return {
       active: this.active,
       loading: this.loading,
@@ -1188,6 +1251,7 @@ export class ClothRangeDragLab {
       armReachRatio: this.armReachRatio || { r: 0, l: 0 },
       armReachM: +(this.armReachM || 0).toFixed(3),
       fixedRestLengths: !!this.armRig?.fixedRestLengths,
+      clothDiag,
       nearbyPrompt: this.nearbyPrompt,
       tension: +this.tension.toFixed(3),
       slopeGrade: +this.slopeGrade.toFixed(3),
