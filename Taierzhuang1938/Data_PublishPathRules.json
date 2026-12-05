@@ -11,6 +11,7 @@
     { "path": "Taierzhuang1938/Texture/Texture_CommandRoom*Image.*", "format": "png", "maxSize": 2048 },
     { "path": "Taierzhuang1938/Texture/Texture_CommandRoomLightingImage.*", "format": "png", "maxSize": 2048, "colorSpace": "srgb" },
     { "path": "Taierzhuang1938/Texture/OxCart/**", "format": "png", "maxSize": 2048 },
+    { "path": "Taierzhuang1938/Texture/Texture_SingleBlanketScheme4Base.webp", "format": "webp-lossless", "maxSize": 1024, "colorSpace": "srgb" },
     { "path": "Taierzhuang1938/Texture/Texture_Terrain*", "format": "png", "maxSize": 2048 },
     { "path": "Taierzhuang1938/Texture/Texture_TerrainDitch*Base.webp", "format": "webp-lossless", "maxSize": 1024 },
     { "path": "Taierzhuang1938/Texture/Texture_TerrainDitch*Normal.webp", "format": "webp-lossless", "maxSize": 512, "colorSpace": "linear" },
