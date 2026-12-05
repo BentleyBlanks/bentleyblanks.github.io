@@ -224,6 +224,9 @@ try {
         if (tool === "tripo_create_image_upload_grant") return { upload_grant: { required_headers: {}, object_key: "input-key", upload_url: "https://fixture.invalid/upload" } };
         if (tool === "tripo_image_to_model") {
           assert.equal(args.image_key, "input-key");
+          assert.equal(args.family, "hd");
+          assert.equal(args.model_version, "v3.5-20261108");
+          assert.equal(args.quad, false);
           assert.equal(args.idempotency_key, "fixture-intent");
           throw new Error("Simulated timeout after admission");
         }

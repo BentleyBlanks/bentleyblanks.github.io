@@ -7,11 +7,12 @@ import { pipeline } from "node:stream/promises";
 import { createWriteStream } from "node:fs";
 import { setTimeout as Delay } from "node:timers/promises";
 import { SpawnAppServer } from "./Script_EncounterCodexRunner.mjs";
+import { DecodeTripoGlb, meshoptCompression } from "./Script_TripoGlb.mjs";
 
 const imageLimit = 20 * 1024 * 1024;
 const modelLimit = 256 * 1024 * 1024;
 const imageTypes = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" };
-const modelSettings = { family: "hd", model_version: "v3.1-20260211", texture: true, texture_quality: "standard", pbr: true };
+const modelSettings = { family: "hd", model_version: "v3.5-20261108", quad: false, texture: true, texture_quality: "standard", pbr: true };
 
 async function Connect(cwd, signal) {
   signal.throwIfAborted();
@@ -133,21 +134,26 @@ async function Download(request, url, output, signal) {
       }
     }, createWriteStream(temporary), { signal });
     const file = await fs.open(temporary, "r");
+    let model, jsonLength;
     try {
       const header = Buffer.alloc(20);
       const read = await file.read(header);
-      const length = header.readUInt32LE(12);
+      jsonLength = header.readUInt32LE(12);
       if (read.bytesRead !== 20 || header.toString("ascii", 0, 4) !== "glTF" || header.readUInt32LE(4) !== 2
-          || header.readUInt32LE(8) !== bytes || header.toString("ascii", 16, 20) !== "JSON" || length > bytes - 20
-          || length > 16 * 1024 * 1024) throw new Error("Tripo 返回的 GLB 文件不完整");
-      const json = Buffer.alloc(length);
-      await file.read(json, 0, length, 20);
-      const model = JSON.parse(json.toString("utf8"));
+          || header.readUInt32LE(8) !== bytes || header.toString("ascii", 16, 20) !== "JSON" || jsonLength > bytes - 20
+          || jsonLength > 16 * 1024 * 1024) throw new Error("Tripo 返回的 GLB 文件不完整");
+      const json = Buffer.alloc(jsonLength);
+      const jsonRead = await file.read(json, 0, jsonLength, 20);
+      if (jsonRead.bytesRead !== jsonLength) throw new Error("Tripo 返回的 GLB 文件不完整");
+      model = JSON.parse(json.toString("utf8"));
       if (!model.meshes?.some(mesh => mesh.primitives?.some(primitive => Number.isInteger(primitive.attributes?.POSITION)))
           || [...(model.images || []), ...(model.buffers || [])].some(item => item.uri && !item.uri.startsWith("data:"))) {
         throw new Error("Tripo GLB 需要包含网格和内嵌资源");
       }
     } finally { await file.close(); }
+    if (model.bufferViews?.some(view => view.extensions?.[meshoptCompression])) {
+      await DecodeTripoGlb(temporary, model, jsonLength, modelLimit);
+    }
     await fs.rename(temporary, output);
   } finally { await fs.rm(temporary, { force: true }); }
 }
@@ -229,7 +235,7 @@ export async function GenerateTripoModel({ views, output, key, cwd, signal, prog
     const { model } = await call("tripo_get_model_asset", { model_id: modelId });
     if (!model?.model_url) throw new Error("Tripo 模型缺少 GLB 下载地址");
     await Download(request, model.model_url, output, signal);
-    await Save({ taskId, modelId });
+    await Save({ taskId, modelId, modelVersion: model.model_version || task.model_version });
     return { taskId, modelId };
   } finally { client?.close(); }
 }
