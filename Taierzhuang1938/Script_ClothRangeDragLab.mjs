@@ -421,7 +421,8 @@ export class ClothRangeDragLab {
   _InitWorldArms() {
     if (this.armRig) return;
     const vm = this.host.viewmodel;
-    const sourceRig = vm?.armRigs?.default || vm?.riggedArms || null;
+    // 优先复用已修复袖口与固定骨长的 HanYang 精模双臂，杜绝旧版默认双臂 1.60× 前臂/袖口拉伸
+    const sourceRig = vm?.armRigs?.HanYang || vm?.armRigs?.default || vm?.riggedArms || null;
     if (!sourceRig?.gltf) return;
     this.armAnchor = new THREE.Group();
     this.armAnchor.name = "DragLabWorldArmAnchor";
@@ -433,14 +434,28 @@ export class ClothRangeDragLab {
     this.root.add(this.armAnchor);
 
     this.armRig = new FpsArmRig(sourceRig.gltf, sourceRig.materialLibrary);
+    // 强制锁死 Blender bind 原始骨长（禁用 FpsArmRig 旧版 Forearm/Hand 1.60× 拉伸）
+    this.armRig.fixedRestLengths = true;
     this.armRig.SetGripProfile("pistol");
-    // 基于 Blender 实测 Model_HeYoutianViewArms 骨链（上臂 0.229 m + 前臂 0.270 m = 0.499 m）与袖口开口边界：
-    // 肩点后移至相机平面之后（z = +0.11 m），彻底杜绝低头视角底部露出敞开的肩部袖口切面；肘极向下外展开保持自然臂形
-    this.armRig.videoBody = {
-      shoulders: { right: [0.21, -0.25, 0.11], left: [-0.21, -0.25, 0.11] },
-      elbowPoles: { right: [0.44, -0.78, 0.20], left: [-0.44, -0.78, 0.20] },
-    };
     this.armRig.Attach(this.armAnchor, this.handRight, this.handLeft, this.contactRight, this.contactLeft, [], null);
+
+    // 读取骨架在 1:1 原始骨长下的真实肩宽与总臂长，保证左右锁骨偏移为 0（绝不撕裂肩部袖口）
+    const shR = this.armRig._InAnchor(this.armRig.bones.r.upperArm, new THREE.Vector3());
+    const shL = this.armRig._InAnchor(this.armRig.bones.l.upperArm, new THREE.Vector3());
+    const naturalHalfX = Clamp(Math.abs(shR.x - shL.x) * 0.5, 0.175, 0.215);
+    const lenR = this.armRig.armLength?.r;
+    this.armReachM = lenR ? (lenR.upper + lenR.lower) : 0.50;
+    this.armShoulderLocal = { halfX: naturalHalfX, y: -0.32, z: 0.06 };
+
+    this.armRig.videoBody = {
+      shoulders: {
+        right: [naturalHalfX, this.armShoulderLocal.y, this.armShoulderLocal.z],
+        left: [-naturalHalfX, this.armShoulderLocal.y, this.armShoulderLocal.z],
+      },
+      elbowPoles: { right: [0.36, -0.82, 0.18], left: [-0.36, -0.82, 0.18] },
+    };
+    this.armRig._PlaceShoulders();
+    this.armRig._MeasureArms();
     this.armRig.root.visible = false;
     this.armRig.root.traverse((o) => {
       if (!o.isMesh) return;
@@ -618,10 +633,12 @@ export class ClothRangeDragLab {
     const swayLat = Math.sin(heaveRad) * 0.025 * this.exertion;
     const stanceDrop = this.crouched ? -0.14 : 0;
 
-    // 手臂世界肩高：随蹲姿与拖行重心下沉同步变化
+    // 手臂世界肩高：与 armRig.videoBody.shoulders 严格同口径
+    const shCfg = this.armShoulderLocal || { halfX: 0.18, y: -0.32, z: 0.06 };
+    const maxArmReach = (this.armReachM || 0.50) * 0.88;
     const baseEye = this.crouched ? this.cfg.eyeCrouchM : this.cfg.eyeStandM;
     const curEye = baseEye - this.eyeDropCur;
-    const shoulderY = py + curEye - 0.34;
+    const shoulderY = py + curEye + shCfg.y;
     const desiredGripY = py + this.cfg.gripHeightM + stanceDrop + heaveLift;
 
     const { fx: bFx, fz: bFz, lx: bLx, lz: bLz } = BlanketBasis(this.dongguaYaw);
@@ -634,13 +651,13 @@ export class ClothRangeDragLab {
       let gz = pz + hzFwd * (fwdDist + altZ) + sideZ * (sign * span + swayLat);
       const gyFloor = Math.min(this.GroundAt(gx, gz), Math.max(py, winterPose.cradleBaseY) + 0.25);
       let gy = Math.max(gyFloor + 0.32, desiredGripY);
-      // 约束在真实手臂物理可达半径内（Blender 实测总臂长 0.499 m，肩点后移 +0.11 m 后限距 0.48 m，杜绝 IK 过伸脱手或反关节）
-      const shX = px + camRx * (sign * 0.21) - camFx * 0.11;
-      const shZ = pz + camRz * (sign * 0.21) - camFz * 0.11;
+      // 约束在真实未拉伸臂长的 88% 以内，保持自然微屈肘部，绝不触发锁骨拉扯撕裂或小臂拉直变形
+      const shX = px + camRx * (sign * shCfg.halfX) - camFx * shCfg.z;
+      const shZ = pz + camRz * (sign * shCfg.halfX) - camFz * shCfg.z;
       const rdx = gx - shX, rdy = gy - shoulderY, rdz = gz - shZ;
       const rDist = Math.hypot(rdx, rdy, rdz);
-      if (rDist > 0.48) {
-        const k = 0.48 / rDist;
+      if (rDist > maxArmReach) {
+        const k = maxArmReach / rDist;
         gx = shX + rdx * k;
         gy = shoulderY + rdy * k;
         gz = shZ + rdz * k;
@@ -741,16 +758,46 @@ export class ClothRangeDragLab {
     this.armAnchor.updateWorldMatrix(true, true);
     this.armRig.Update(0);
 
-    // 紧握被角指姿叠加：沿 Script_FpsAnatomy 标定的解剖卷曲轴自然握拳包住布角
+    // 紧握被角指姿叠加：使用与 Script_FpsAnatomy 同源的解剖标定（反扇形展指 + 分节递增屈曲 + 拇指对掌扣压），
+    // 形成紧实自然的握拳包住布角，杜绝半开蟹爪与手指外撇
+    const DEG = Math.PI / 180;
+    const FIST_SPLAY_R = [0, -4.5, 4.7, 12.3, 23.6];
+    const FIST_CURLS = [
+      [0, 44, 30],   // 拇指（CMC 对掌，PIP/DIP 紧扣压实布边）
+      [78, 98, 60],  // 食指
+      [82, 100, 60], // 中指
+      [84, 102, 60], // 无名指
+      [86, 102, 60], // 小指
+    ];
     for (const side of ["r", "l"]) {
-      const curls = this.armRig.anatomy?.[side]?.curls;
-      if (!curls) continue;
-      for (const c of curls) {
-        const name = c.bone.name.toLowerCase();
-        const isThumb = name.includes("finger0");
-        const curlRad = isThumb ? 0.56 : 0.94;
-        this._qYawInv.setFromAxisAngle(c.axis, curlRad);
+      const anatomy = this.armRig.anatomy?.[side];
+      if (!anatomy?.curls) continue;
+      const mirror = side === "r" ? 1 : -1;
+      for (const c of anatomy.curls) {
+        c.bone.position.copy(c.position);
+        const match = c.bone.name.match(/finger(\d)(\d)?$/i);
+        if (!match) continue;
+        const finger = Number(match[1]);
+        const segment = Number(match[2] || 0);
+        if (finger === 0 && segment === 0) {
+          // 拇指 CMC 对掌：平贴压向食指外侧扣紧被角，杜绝 "OK 圈" 缝隙
+          const thumbTarget = this._vTmp2.set(0.14 * mirror, -0.32, 0.94).normalize()
+            .applyQuaternion(anatomy.frame.quaternion);
+          c.bone.quaternion.setFromUnitVectors(c.direction, thumbTarget).multiply(c.rest);
+          this._qYawInv.setFromAxisAngle(thumbTarget, 22 * mirror * DEG);
+          c.bone.quaternion.premultiply(this._qYawInv);
+          continue;
+        }
+        const deg = FIST_CURLS[finger]?.[segment] ?? 60;
+        this._qYawInv.setFromAxisAngle(c.axis, deg * DEG);
         c.bone.quaternion.copy(c.rest).multiply(this._qYawInv);
+        if (segment === 0) {
+          const splay = (FIST_SPLAY_R[finger] || 0) * mirror;
+          if (splay) {
+            this._qYawInv.setFromAxisAngle(c.spreadAxis, splay * DEG);
+            c.bone.quaternion.premultiply(this._qYawInv);
+          }
+        }
       }
     }
     this.armRig.root.updateWorldMatrix(true, true);
@@ -762,6 +809,10 @@ export class ClothRangeDragLab {
     this.wristBendDeg = {
       r: +(this.armRig.wristBend?.r || 0).toFixed(1),
       l: +(this.armRig.wristBend?.l || 0).toFixed(1),
+    };
+    this.armReachRatio = {
+      r: +(this.armRig.reachRatio?.r || 0).toFixed(3),
+      l: +(this.armRig.reachRatio?.l || 0).toFixed(3),
     };
   }
 
@@ -1118,6 +1169,9 @@ export class ClothRangeDragLab {
       lagDistM: +this.lastLagDistM.toFixed(3),
       handToCornerGapM: +this.handToCornerGapM.toFixed(4),
       wristBendDeg: this.wristBendDeg || { r: 0, l: 0 },
+      armReachRatio: this.armReachRatio || { r: 0, l: 0 },
+      armReachM: +(this.armReachM || 0).toFixed(3),
+      fixedRestLengths: !!this.armRig?.fixedRestLengths,
       nearbyPrompt: this.nearbyPrompt,
       tension: +this.tension.toFixed(3),
       slopeGrade: +this.slopeGrade.toFixed(3),

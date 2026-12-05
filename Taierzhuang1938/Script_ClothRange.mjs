@@ -16,21 +16,25 @@ import { ClothRangeDragLab } from './Script_ClothRangeDragLab.mjs';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const Version = '20261025ClothLab4';
 const Style = `
-#cloth-range-panel{position:fixed;left:14px;top:14px;bottom:50px;width:276px;z-index:24;background:rgba(22,26,26,.92);color:#ece7d8;border:1px solid rgba(130,136,118,.55);border-radius:10px;box-shadow:0 10px 28px #0006;font:12.5px/1.35 system-ui,sans-serif;overflow:auto;pointer-events:auto;padding:12px;box-sizing:border-box;backdrop-filter:blur(6px)}
-#cloth-range-panel *{box-sizing:border-box}#cloth-range-panel h2{font-size:15px;margin:0;font-weight:700;letter-spacing:.02em}#cloth-range-panel h3{font-size:11px;color:#b4b3a3;font-weight:600;letter-spacing:.06em;margin:10px 0 6px;text-transform:uppercase}
-#cloth-range-panel button,#cloth-range-panel select{background:#313836;border:1px solid #565f56;color:#ece7d8;border-radius:6px;font:inherit;padding:5px 8px;cursor:pointer;transition:background .12s,border-color .12s}#cloth-range-panel button:hover{background:#434c44}#cloth-range-panel button[aria-pressed=true]{background:#d6c284;color:#1e221b;border-color:#d6c284;font-weight:600}#cloth-range-panel button:disabled{opacity:.38;cursor:not-allowed}
-#cloth-range-panel .cloth-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-#cloth-range-panel .cloth-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#191d1c;padding:3px;border-radius:8px;border:1px solid #424943;margin-bottom:8px}#cloth-range-panel .cloth-seg button{border:none;background:transparent;padding:6px 4px;font-size:12px}#cloth-range-panel .cloth-seg button[aria-pressed=true]{background:#d6c284;color:#1d211a}
-#cloth-range-panel .cloth-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px}#cloth-range-panel .cloth-bar button{padding:5px 4px;font-size:11.5px;text-align:center}
-#cloth-range-panel .cloth-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:6px 0 8px}#cloth-range-panel .cloth-tabs button{text-align:left;font-size:12px;padding:5px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#cloth-range-panel .cloth-buttons{display:flex;flex-wrap:wrap;gap:4px}#cloth-range-panel .cloth-buttons button{font-size:11.5px;padding:5px 7px}
-#cloth-range-panel select{width:100%;margin-bottom:4px}#cloth-range-panel .cloth-control{display:grid;grid-template-columns:1fr auto;gap:2px 6px;margin:6px 0;align-items:center;font-size:11.5px}#cloth-range-panel output{color:#dfd096;text-align:right;font-variant-numeric:tabular-nums;font-size:11px}#cloth-range-panel input[type=range]{grid-column:1/3;width:100%;margin:2px 0;accent-color:#d2be80;cursor:pointer}
-#cloth-range-panel details{border-top:1px solid #3f463f;padding-top:6px;margin-top:8px}#cloth-range-panel summary{cursor:pointer;font-size:11.5px;font-weight:600;color:#cfc9b4;list-style:none;display:flex;align-items:center;justify-content:space-between;padding:2px 0}#cloth-range-panel summary::after{content:'▾';opacity:.65}#cloth-range-panel details:not([open]) summary::after{content:'▸'}
-#cloth-range-panel .cloth-blood summary{color:#e2b2a0}#cloth-range-panel .cloth-blood button[aria-pressed=true]{background:#b66456;color:#fff;border-color:#db9e8c}#cloth-range-panel .cloth-blood input[type=range]{accent-color:#c17b68}#cloth-range-panel [data-blood-stats]{font-size:10.5px;color:#cfb5aa;margin:5px 0 0}
-#cloth-range-panel .cloth-drag-lab{border:1px solid rgba(214,194,132,.45);background:rgba(38,44,38,.75);border-radius:8px;padding:8px;margin:6px 0 8px}#cloth-range-panel [data-drag-lab-stats],#cloth-range-panel [data-cloth-stats]{font:10.5px/1.4 ui-monospace,monospace;color:#b9bda9;margin:8px 0 0;padding-top:6px;border-top:1px solid #3a403a}
-#cloth-range-toggle{position:fixed;left:14px;bottom:14px;z-index:25;background:rgba(28,34,30,.9);color:#ece4cc;border:1px solid #777c68;border-radius:6px;padding:6px 11px;font:12px system-ui;cursor:pointer}#cloth-range-hint{position:fixed;right:14px;bottom:14px;z-index:23;background:rgba(22,28,24,.78);color:#eee8d5;padding:6px 12px;border-radius:6px;font:11.5px system-ui;pointer-events:none}
-#cloth-range-labels{position:fixed;inset:0;z-index:22;pointer-events:none}#cloth-range-labels button{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;background:#202823e0;color:#eee8d5;border:1px solid #9b9f83;border-radius:5px;padding:4px 8px;white-space:nowrap;font:11.5px system-ui;cursor:pointer}
-@media(max-width:700px){#cloth-range-panel{width:244px;left:8px;top:8px;bottom:46px;padding:10px}#cloth-range-hint{max-width:48%;font-size:10px;right:8px}#cloth-range-toggle{left:8px;bottom:8px}}
+#cloth-range-panel{position:fixed;left:12px;top:12px;max-height:calc(100vh - 60px);width:286px;z-index:24;background:rgba(20,24,24,.90);color:#ece7d8;border:1px solid rgba(130,136,118,.48);border-radius:10px;box-shadow:0 8px 24px #0006;font:12px/1.3 system-ui,sans-serif;overflow-y:auto;overflow-x:hidden;pointer-events:auto;padding:10px;box-sizing:border-box;backdrop-filter:blur(8px);scrollbar-width:thin;scrollbar-color:rgba(214,194,132,.35) transparent}
+#cloth-range-panel::-webkit-scrollbar{width:5px}#cloth-range-panel::-webkit-scrollbar-thumb{background:rgba(214,194,132,.35);border-radius:3px}#cloth-range-panel::-webkit-scrollbar-track{background:transparent}
+#cloth-range-panel *{box-sizing:border-box}#cloth-range-panel h2{font-size:14px;margin:0;font-weight:700;letter-spacing:.02em}#cloth-range-panel h3{font-size:10.5px;color:#9fa394;font-weight:600;letter-spacing:.05em;margin:8px 0 4px}
+#cloth-range-panel button,#cloth-range-panel select{background:#2d3432;border:1px solid #4c554d;color:#ece7d8;border-radius:5px;font:inherit;padding:4px 6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .12s,border-color .12s}#cloth-range-panel button:hover{background:#3e4740}#cloth-range-panel button[aria-pressed=true]{background:#d6c284;color:#1b1f18;border-color:#d6c284;font-weight:600}#cloth-range-panel button:disabled{opacity:.36;cursor:not-allowed}
+#cloth-range-panel .cloth-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}
+#cloth-range-panel .cloth-seg{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:#171b1a;padding:3px;border-radius:7px;border:1px solid #3c433d;margin-bottom:7px}#cloth-range-panel .cloth-seg button{border:none;background:transparent;padding:5px 4px;font-size:11.5px}#cloth-range-panel .cloth-seg button[aria-pressed=true]{background:#d6c284;color:#1b1f18}
+#cloth-range-panel .cloth-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:0 0 7px}#cloth-range-panel .cloth-tabs button{text-align:center;font-size:11px;padding:4px 3px}
+#cloth-range-panel .cloth-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin-bottom:4px}#cloth-range-panel .cloth-bar button{padding:4px 2px;font-size:11px;text-align:center}
+#cloth-range-panel .cloth-cam{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin-bottom:6px}#cloth-range-panel .cloth-cam button{padding:4px 2px;font-size:10.5px;text-align:center}
+#cloth-range-panel .cloth-buttons{display:flex;flex-wrap:wrap;gap:3px}#cloth-range-panel .cloth-buttons button{font-size:11px;padding:4px 6px}
+#cloth-range-panel .cloth-row{display:flex;gap:4px;align-items:center;margin:4px 0}#cloth-range-panel .cloth-row select{flex:1;min-width:0;padding:4px 5px;font-size:11px}#cloth-range-panel .cloth-row button{font-size:11px;padding:4px 6px}
+#cloth-range-panel .cloth-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;margin-top:4px}
+#cloth-range-panel .cloth-control{display:grid;grid-template-columns:1fr auto;gap:1px 4px;margin:0;align-items:center;font-size:10.5px;color:#d6d2c4}#cloth-range-panel .cloth-control span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#cloth-range-panel output{color:#dfd096;text-align:right;font-variant-numeric:tabular-nums;font-size:10px}#cloth-range-panel input[type=range]{grid-column:1/3;width:100%;height:14px;margin:0;accent-color:#d2be80;cursor:pointer}
+#cloth-range-panel details{border-top:1px solid #383f38;padding-top:5px;margin-top:6px}#cloth-range-panel summary{cursor:pointer;font-size:11px;font-weight:600;color:#cfc9b4;list-style:none;display:flex;align-items:center;justify-content:space-between;padding:1px 0}#cloth-range-panel summary::after{content:'▾';opacity:.6}#cloth-range-panel details:not([open]) summary::after{content:'▸'}
+#cloth-range-panel .cloth-blood summary{color:#e2b2a0}#cloth-range-panel .cloth-blood button[aria-pressed=true]{background:#b66456;color:#fff;border-color:#db9e8c}#cloth-range-panel .cloth-blood input[type=range]{accent-color:#c17b68}#cloth-range-panel .cloth-blood-btns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:4px 0}#cloth-range-panel .cloth-blood-btns button{font-size:10.5px;padding:4px 2px;text-align:center}#cloth-range-panel [data-blood-stats]{font-size:10px;color:#cfb5aa;margin:4px 0 0}
+#cloth-range-panel .cloth-drag-lab{border:1px solid rgba(214,194,132,.4);background:rgba(36,42,36,.72);border-radius:7px;padding:7px;margin-bottom:7px}#cloth-range-panel .cloth-drag-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-top:4px}#cloth-range-panel .cloth-drag-row button{font-size:11px;padding:4px 3px;text-align:center}#cloth-range-panel [data-drag-lab-stats],#cloth-range-panel [data-cloth-stats]{font:10px/1.35 ui-monospace,monospace;color:#b2b7a2;margin:6px 0 0;padding-top:5px;border-top:1px solid #363c36}
+#cloth-range-toggle{position:fixed;left:12px;bottom:12px;z-index:25;background:rgba(24,30,26,.9);color:#ece4cc;border:1px solid #6b705e;border-radius:6px;padding:5px 10px;font:11.5px system-ui;cursor:pointer}#cloth-range-hint{position:fixed;right:12px;bottom:12px;z-index:23;background:rgba(20,25,22,.78);color:#eee8d5;padding:5px 10px;border-radius:6px;font:11px system-ui;pointer-events:none}
+#cloth-range-labels{position:fixed;inset:0;z-index:22;pointer-events:none}#cloth-range-labels button{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;background:#202823e0;color:#eee8d5;border:1px solid #9b9f83;border-radius:5px;padding:4px 8px;white-space:nowrap;font:11px system-ui;cursor:pointer}
+@media(max-width:700px){#cloth-range-panel{width:240px;left:8px;top:8px;max-height:calc(100vh - 54px);padding:8px}#cloth-range-hint{max-width:48%;font-size:10px;right:8px}#cloth-range-toggle{left:8px;bottom:8px}}
 `;
 
 export class ClothRange {
@@ -611,13 +615,12 @@ export class ClothRange {
   BloodButton(id, label = id) { return `<button type="button" data-blood-action="${id}">${T(`cloth.blood.${label}`)}</button>`; }
   BloodPanel(item) {
     return `<details class="cloth-blood" open><summary>${T('cloth.blood.title')}</summary>
-      <div class="cloth-buttons" style="margin-top:6px">${['inject', 'feed', 'stop', 'place', 'clear', 'compare'].map(id => this.BloodButton(id)).join('')}</div>
-      <div class="cloth-buttons" style="margin-top:4px">${this.BloodButton('replay')}${this.BloodButton('advance')}</div>
-      <label class="cloth-control"><span>${T('cloth.blood.timeline')}</span><output data-blood-time-value></output><input aria-label="${T('cloth.blood.timeline')}" data-blood-time type="range" min="0" max="0.1" step="0.1" value="0"></label>
-      ${CLOTH_BLOOD_CONTROLS.map(control => `<label class="cloth-control"><span>${T(`cloth.blood.${control.key}`)}</span><output data-blood-value="${control.key}"></output><input aria-label="${T(`cloth.blood.${control.key}`)}" data-blood-param="${control.key}" type="range" min="${control.min}" max="${control.max}" step="${control.step}" value="${item.blood.params[control.key]}"></label>`).join('')}
+      <div class="cloth-blood-btns">${['inject', 'feed', 'stop', 'place', 'clear', 'compare', 'replay', 'advance'].map(id => this.BloodButton(id)).join('')}</div>
+      <label class="cloth-control" style="margin:4px 0"><span>${T('cloth.blood.timeline')}</span><output data-blood-time-value></output><input aria-label="${T('cloth.blood.timeline')}" data-blood-time type="range" min="0" max="0.1" step="0.1" value="0"></label>
+      <div class="cloth-grid2">${CLOTH_BLOOD_CONTROLS.map(control => `<label class="cloth-control"><span>${T(`cloth.blood.${control.key}`)}</span><output data-blood-value="${control.key}"></output><input aria-label="${T(`cloth.blood.${control.key}`)}" data-blood-param="${control.key}" type="range" min="${control.min}" max="${control.max}" step="${control.step}" value="${item.blood.params[control.key]}"></label>`).join('')}</div>
       <details><summary>UV / ${T('cloth.blood.side')}</summary>
-        ${['u', 'v'].map(key => `<label class="cloth-control"><span>${key.toUpperCase()}</span><output data-blood-source-value="${key}"></output><input aria-label="${T(`cloth.blood.source${key.toUpperCase()}`)}" data-blood-source="${key}" type="range" min="0.05" max="0.95" step="0.01" value="${item.bloodSource[key]}"></label>`).join('')}
-        <select data-blood-side aria-label="${T('cloth.blood.side')}"><option value="1">${T('cloth.blood.front')}</option><option value="-1">${T('cloth.blood.back')}</option></select>
+        <div class="cloth-grid2">${['u', 'v'].map(key => `<label class="cloth-control"><span>${key.toUpperCase()}</span><output data-blood-source-value="${key}"></output><input aria-label="${T(`cloth.blood.source${key.toUpperCase()}`)}" data-blood-source="${key}" type="range" min="0.05" max="0.95" step="0.01" value="${item.bloodSource[key]}"></label>`).join('')}</div>
+        <select data-blood-side aria-label="${T('cloth.blood.side')}" style="width:100%;margin-top:4px"><option value="1">${T('cloth.blood.front')}</option><option value="-1">${T('cloth.blood.back')}</option></select>
       </details>
       <p data-blood-stats></p></details>`;
   }
@@ -634,14 +637,18 @@ export class ClothRange {
     ];
     return `<section class="cloth-drag-lab">
       ${dl.loading ? `<p role="status">${T('cloth.dragLab.loading')}</p>` : st?.ready ? `
-        <div class="cloth-buttons">
+        <div class="cloth-seg" style="margin-bottom:4px">
           <button type="button" data-drag-lab-action="fp" aria-pressed="${st.cameraMode === 'firstPerson'}">${T('cloth.dragLab.fp')}</button>
           <button type="button" data-drag-lab-action="orbit" aria-pressed="${st.cameraMode === 'orbit'}">${T('cloth.dragLab.orbit')}</button>
-          <button type="button" data-drag-lab-action="lockGrab" aria-pressed="${st.lockGrab}">${T('cloth.dragLab.lockGrab')}</button>
+        </div>
+        <div class="cloth-drag-row">
+          <button type="button" data-drag-lab-action="lockGrab" aria-pressed="${st.lockGrab}" title="${T('cloth.dragLab.lockGrab')}">锁定抓角</button>
           <button type="button" data-drag-lab-action="autoDemo" aria-pressed="${st.autoDemo}">${T('cloth.dragLab.autoDemo')}</button>
           <button type="button" data-drag-lab-action="reset">${T('cloth.dragLab.reset')}</button>
         </div>
-        ${controls.map(c => `<label class="cloth-control"><span>${T(`cloth.dragLab.${c.key}`)}</span><output data-drag-lab-value="${c.key}">${st.cfg[c.key].toFixed(2)} ${c.unit}</output><input aria-label="${T(`cloth.dragLab.${c.key}`)}" data-drag-lab-param="${c.key}" type="range" min="${c.min}" max="${c.max}" step="${c.step}" value="${st.cfg[c.key]}"></label>`).join('')}
+        <details><summary>拖行调参</summary>
+          <div class="cloth-grid2">${controls.map(c => `<label class="cloth-control"><span>${T(`cloth.dragLab.${c.key}`)}</span><output data-drag-lab-value="${c.key}">${st.cfg[c.key].toFixed(2)} ${c.unit}</output><input aria-label="${T(`cloth.dragLab.${c.key}`)}" data-drag-lab-param="${c.key}" type="range" min="${c.min}" max="${c.max}" step="${c.step}" value="${st.cfg[c.key]}"></label>`).join('')}</div>
+        </details>
         <p data-drag-lab-stats></p>
       ` : ''}</section>`;
   }
@@ -667,24 +674,29 @@ export class ClothRange {
     if (!this.panel || this.disposed) return;
     const item = this.Current();
     const inFps = !!this.dragLab?.active;
-    this.panel.innerHTML = `<div class="cloth-head"><h2>${T('cloth.title')}</h2><span data-cloth-playback style="font-size:10.5px;color:#b8b09c"></span></div>
+    const sampleTabs = `<div class="cloth-tabs">${CLOTH_LAB_ASSETS.map(spec => `<button type="button" data-cloth-select="${spec.id}" aria-pressed="${!inFps && spec.id === this.selected}" title="${T(`cloth.${spec.id}`)}">${T(`cloth.${spec.id}`)}</button>`).join('')}</div>`;
+    this.panel.innerHTML = `<div class="cloth-head"><h2>${T('cloth.title')}</h2><span data-cloth-playback style="font-size:10px;color:#b8b09c"></span></div>
       <div class="cloth-seg">
         <button type="button" data-drag-lab-action="exitFps" aria-pressed="${!inFps}">👁 环绕观察</button>
-        <button type="button" data-drag-lab-action="enterFps" aria-pressed="${inFps}">🚶 第一人称漫游</button>
+        <button type="button" data-drag-lab-action="enterFps" aria-pressed="${inFps}">🚶 第一人称</button>
       </div>
-      ${this.DragLabPanel()}
-      <div class="cloth-tabs">${CLOTH_LAB_ASSETS.map(spec => `<button type="button" data-cloth-select="${spec.id}" aria-pressed="${!inFps && spec.id === this.selected}">${T(`cloth.${spec.id}`)}</button>`).join('')}</div>
-      ${!this.ready ? `<p role="status">${T(this.error ? 'cloth.error' : 'cloth.loading')}</p>` : `
-      <div class="cloth-bar">${this.Button('pause')}${this.Button('step')}${this.Button('wireframe')}${this.Button('reset')}</div>
-      <div class="cloth-buttons">${this.Button('focus')}${this.Button('front')}${this.Button('back')}${this.Button('overview')}${this.Button('compare')}</div>
-      <h3>${T('cloth.actions')}</h3><div class="cloth-buttons">${(this.selected === 'quilt' ? ['drape', 'lift', 'drop'] : item?.spec.bloodSample ? ['lift', 'drop', 'hang'] : this.selected === 'curtain' ? ['push', 'gust', 'hang'] : ['gust', 'hang']).map(id => this.Button(id)).join('')}${this.Button('flat')}${this.Button('fold')}${this.Button('slide')}${this.Button('preview')}</div>
-      <details open><summary>${T('cloth.parameters')}</summary>
-        <div style="margin-top:6px"><select data-cloth-preset aria-label="${T('cloth.presets')}">${Object.keys(CLOTH_LAB_PRESETS).map(id => `<option value="${id}">${T(`cloth.${['thin', 'cotton'].includes(id) ? id : `preset.${id}`}`)}</option>`).join('')}<option value="custom" disabled>${T('cloth.custom')}</option></select></div>
-        ${CLOTH_LAB_CONTROLS.map(control => `<label class="cloth-control"><span>${T(`cloth.${control.key}`)}</span><output data-cloth-value="${control.key}"></output><input aria-label="${T(`cloth.${control.key}`)}" data-cloth-param="${control.key}" type="range" min="${control.min}" max="${control.max}" step="${control.step}" value="${item?.cfg[control.key] ?? control.min}"></label>`).join('')}
-        <div class="cloth-buttons" style="margin-top:6px">${this.Button('restore')}${this.Button('export')}</div>
-      </details>
-      ${item ? this.BloodPanel(item) : ''}
-      <div data-cloth-stats></div>`}`;
+      ${inFps ? `
+        ${this.DragLabPanel()}
+        <h3>展厅瞬移</h3>
+        ${sampleTabs}
+      ` : `
+        ${sampleTabs}
+        ${!this.ready ? `<p role="status">${T(this.error ? 'cloth.error' : 'cloth.loading')}</p>` : `
+        <div class="cloth-bar">${this.Button('pause')}${this.Button('step')}${this.Button('wireframe')}${this.Button('reset')}</div>
+        <div class="cloth-cam">${this.Button('focus')}${this.Button('front')}${this.Button('back')}${this.Button('overview')}${this.Button('compare')}</div>
+        <div class="cloth-buttons">${(this.selected === 'quilt' ? ['drape', 'lift', 'drop'] : item?.spec.bloodSample ? ['lift', 'drop', 'hang'] : this.selected === 'curtain' ? ['push', 'gust', 'hang'] : ['gust', 'hang']).map(id => this.Button(id)).join('')}${this.Button('flat')}${this.Button('fold')}${this.Button('slide')}${this.Button('preview')}</div>
+        <details open><summary>${T('cloth.parameters')}</summary>
+          <div class="cloth-row"><select data-cloth-preset aria-label="${T('cloth.presets')}">${Object.keys(CLOTH_LAB_PRESETS).map(id => `<option value="${id}">${T(`cloth.${['thin', 'cotton'].includes(id) ? id : `preset.${id}`}`)}</option>`).join('')}<option value="custom" disabled>${T('cloth.custom')}</option></select>${this.Button('restore')}${this.Button('export')}</div>
+          <div class="cloth-grid2">${CLOTH_LAB_CONTROLS.map(control => `<label class="cloth-control"><span>${T(`cloth.${control.key}`)}</span><output data-cloth-value="${control.key}"></output><input aria-label="${T(`cloth.${control.key}`)}" data-cloth-param="${control.key}" type="range" min="${control.min}" max="${control.max}" step="${control.step}" value="${item?.cfg[control.key] ?? control.min}"></label>`).join('')}</div>
+        </details>
+        ${item ? this.BloodPanel(item) : ''}
+        <div data-cloth-stats></div>`}
+      `}`;
     this.PaintValues(); this.PaintStats(); this.PaintDragLabStats();
   }
   PaintValues() {
