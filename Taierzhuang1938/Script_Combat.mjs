@@ -565,6 +565,7 @@ export class CombatSystem {
 
   Update(dt, ctx) {
     this.host.battlefield.breakableTrees?.Update(dt);
+    this.host.battlefield.destruction?.Update(dt);
     this.time += dt;
     if (this.mortarCooldown > 0) this.mortarCooldown -= dt;
     if (this.runnerCooldown > 0) this.runnerCooldown -= dt;
@@ -798,6 +799,8 @@ export class CombatSystem {
     // 摆点层摆下的可炸物件（弹药箱等，Script_BlastTargets）认领这一次爆炸。
     // 场景几何破坏系统 2026-10-31 已删，这是它原来 Blast 里留给玩法的那一行。
     BLAST_TARGETS.Blast(position, radius, damage, kind);
+    // 通用可破坏村庄：先解算建筑破损并一次性同步 Rapier 碰撞与局部导航，再结算墙后人员遮挡与炮坑形变
+    this.host.battlefield.destruction?.Blast(position, radius, damage, kind, explosiveId, { incoming: options?.incoming ?? null });
     this.host.battlefield.deformation?.ApplyBlast(position, explosiveId, { incoming: options?.incoming ?? null });
     this.host.battlefield.breakableTrees?.Blast(position, radius, damage);
     const waterDepthFn = this.host.battlefield?.WaterDepth;

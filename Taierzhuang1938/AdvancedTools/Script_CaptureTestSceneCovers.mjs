@@ -54,6 +54,7 @@ const WATCH_PATTERNS = Object.freeze({
   cloth: [/Scenes\/TestCloth\//i, /ClothRange/i, /Script_SandboxPlugin_Cloth/i],
   hair: [/Scenes\/TestHair\//i, /HairRange/i, /Script_SandboxPlugin_Hair/i],
   tracks: [/Scenes\/TestVehicleTracks\//i, /VehicleTrack/i, /TerrainTrail/i, /Script_SandboxPlugin_Tracks/i],
+  destruction: [/Scenes\/TestDestruction\//i, /Destruction/i, /Script_SandboxPlugin_Destruction/i],
 });
 
 // 各测试场的实机干净取景配置（全分辨率 quality=high，不带 scale=small，推帧让模型/阴影/风场/烟尘稳定后截取）
@@ -194,6 +195,25 @@ const SHOT_PRESETS = Object.freeze({
       api.Pause(true);
       api.SetWetness(1.3);
       api.Camera("overview");
+      T.StepFrames(8, 1 / 60, true);
+    },
+  },
+  destruction: {
+    query: "destruction=1&shot=1&manual=1&quality=high&audio=0",
+    frames: 30,
+    Stage: () => {
+      const T = window.Taierzhuang;
+      const api = T.Debug.DestructionRange;
+      if (T.viewmodel?.root) T.viewmodel.root.visible = false;
+      // 炸开东青砖院南墙破口 + 西夯土院门前落弹，飞溅真实砖土瓦块与烟尘，再以街口高机位俯拍双院
+      api?.FireOrdnance?.("Shell82", { x: 4208.2, y: 1.4, z: 4214.8 });
+      T.StepFrames(20, 1 / 60, false);
+      api?.FireOrdnance?.("Shell82", { x: 4192.2, y: 1.4, z: 4214.8 });
+      T.StepFrames(14, 1 / 60, false);
+      T.player.position.set(4200, 4.2, 4233);
+      T.player.body?.Teleport?.(4200, 4.2, 4233);
+      T.player.yaw = 0;
+      T.player.pitch = -0.14;
       T.StepFrames(8, 1 / 60, true);
     },
   },

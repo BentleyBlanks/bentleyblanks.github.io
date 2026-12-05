@@ -321,6 +321,14 @@ function GroundedBlock(block, groundAt) {
     ...(Number.isFinite(block.metalness) ? { metalness: block.metalness } : {}),
     ...(typeof block.sector === "string" ? { sector: block.sector } : {}),
     ...(typeof block.surface === "string" ? { surface: block.surface } : {}),
+    ...(typeof block.group === "string" ? { group: block.group } : {}),
+    ...(block.room && typeof block.room === "object" ? { room: block.room } : {}),
+    ...(typeof block.roomId === "string" ? { roomId: block.roomId } : {}),
+    ...(block.house !== undefined ? { house: block.house } : {}),
+    ...(block.destructible !== undefined ? { destructible: block.destructible } : {}),
+    ...(typeof block.destructionMaterial === "string" ? { destructionMaterial: block.destructionMaterial } : {}),
+    ...(block.destructionPolicy !== undefined ? { destructionPolicy: block.destructionPolicy } : {}),
+    ...(typeof block.destructionRole === "string" ? { destructionRole: block.destructionRole } : {}),
   };
 }
 

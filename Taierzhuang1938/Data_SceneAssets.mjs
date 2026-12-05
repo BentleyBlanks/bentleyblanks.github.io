@@ -62,6 +62,8 @@ export const SCENE_LIST = Object.freeze([
     note: "五排胸像台座与三档发丝/发片/头发壳对比（?hair=1）" }),
   Object.freeze({ id: "TestVehicleTracks", title: "测试场景 · 车辆车辙印测试场", style: "formal", category: "test", runParam: "tracks",
     note: "八九式、九四式、驴车并排实时压痕 + 静态交叉车辙与真 3D 凹陷对比（?tracks=1）" }),
+  Object.freeze({ id: "TestDestruction", title: "测试场景 · 村庄破坏测试场", style: "whitebox", category: "test", runParam: "destruction",
+    note: "鲁南青砖四合院 + 夯土农舍 + 剧情阶段锁庙宇 + 避难洞；分层破坏、承重塌房与 AI 穿洞（?destruction=1）" }),
 ]);
 
 /** 场景 id → 清单里那一项（没有返回 null）。 */

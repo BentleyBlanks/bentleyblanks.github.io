@@ -719,6 +719,37 @@ export class PhysicsWorld {
     return body;
   }
 
+  /**
+   * 一块被炸飞或倒塌的建筑碎块（砖块 / 夯土块 / 梁木 / 瓦片板块）。
+   * 碰撞组为 GROUP.DEBRIS（只撞静态世界 / 临时碎块地面 / 其他碎块 / 尸体，不推活人胶囊）。
+   * 调用方负责在碎块静止休眠后 RemoveBody，把零动态刚体归还物理世界。
+   */
+  MakeBoxBody({ position, quaternion = null, velocity = null, angularVelocity = null,
+    halfExtents = [0.25, 0.2, 0.2], mass = 25,
+    friction = 0.88, restitution = 0.1, linearDamping = 0.22, angularDamping = 0.55 } = {}) {
+    const hx = Math.max(0.03, halfExtents[0]);
+    const hy = Math.max(0.03, halfExtents[1]);
+    const hz = Math.max(0.03, halfExtents[2]);
+    const desc = R.RigidBodyDesc.dynamic()
+      .setTranslation(position.x, position.y, position.z)
+      .setLinearDamping(linearDamping)
+      .setAngularDamping(angularDamping)
+      .setCcdEnabled(true);
+    if (quaternion) desc.setRotation({ x: quaternion.x, y: quaternion.y, z: quaternion.z, w: quaternion.w });
+    if (velocity) desc.setLinvel(velocity.x, velocity.y, velocity.z);
+    if (angularVelocity) desc.setAngvel(angularVelocity);
+    const body = this.world.createRigidBody(desc);
+    this.world.createCollider(
+      R.ColliderDesc.cuboid(hx, hy, hz)
+        .setMass(Math.max(0.4, mass))
+        .setRestitution(restitution)
+        .setFriction(friction)
+        .setCollisionGroups(InteractionGroups(GROUP.DEBRIS, GROUP.WORLD | GROUP.DEBRIS | GROUP.RAGDOLL)),
+      body);
+    this.dynamics.add(body);
+    return body;
+  }
+
   RemoveBody(body) {
     if (!body || this.disposed) return;
     this.dynamics.delete(body);

@@ -2305,6 +2305,7 @@ async function Boot() {
   // 所以 AiDirector 要拿得到 combat。与上面的 meleeCombat 同一条接线方式：
   // 构造 AiDirector 时 combat 还不存在，只能事后补挂。
   ai.ctx.combat = combat;
+  battlefield.destruction?.AttachHost({ physics, navGrid, ai, vfx, audio, audioWiring, player, combat });
 
   // F 通用交互。槽位与弹仓的账在装配层手里（state.slots / state.mags），
   // 所以规则在 Script_Interact，改状态的那三下通过 hooks 交回这里。
@@ -3342,8 +3343,9 @@ async function BuildField(phase, setStep, base, span, yieldFrame = NextFrame) {
   // 炮坑材质在这里就编译：第一颗手榴弹落地那一帧才建 program 会冻 400 ms。
   new TerrainDeformationView(battlefield, scene, library).Warm(renderer, camera,
     (group) => CompileAsRendered(group, "craters"));
-  // 炸断的树（焦黑树桩 / 倒下的树冠）同理，第一次炸树不现编。
+  // 炸断的树（焦黑树桩 / 倒下的树冠）与可破坏村庄（受损簇 / 废墟批）同理，第一次爆炸不现编。
   battlefield.breakableTrees?.Warm();
+  battlefield.destruction?.Warm();
   BuildPhysics();
 }
 
@@ -3654,6 +3656,7 @@ async function EnterLevel(index, { initial = false, stageJump = null } = {}) {
     combat.host.battlefield = battlefield;
     combat.host.physics = physics;
     combat.host.audioWiring = audioWiring;
+    battlefield.destruction?.AttachHost({ physics, navGrid, ai, vfx, audio, audioWiring, player, combat });
     // 探针缓存里存的是**上一张地图的墙**，火焰点声源挂的是上一关的烟源。
     // 不清的话换关之后头几百毫秒的遮挡判断全是错的，而且四条火声会一直挂着。
     audioWiring.Reset();
@@ -7841,6 +7844,7 @@ const SURFACE_BY_TAG = {
   // dirt 出土灰，硬面火星（Data_Tuning_BulletVisual）永远触发不了。tag 这一层只能按最常见的
   // 墙体算砖；同一个 whiteboxWall 底下的沙袋墙与木料由碰撞盒自带的 surface 分开（ImpactSurface）。
   whiteboxWall: "brick", whiteboxGate: "wood", whiteboxCeiling: "wood", missionTank: "metal", encounterTank: "metal",
+  destructibleWall: "brick", destructibleRoof: "brick",
 };
 
 /**
@@ -8250,6 +8254,7 @@ function TryFire(dt, returningGrenade = false) {
     const tag = shot.wall.box?.tag;
     const tankHit = tag === "missionTank" || tag === "encounterTank";
     vfx.Impact(_hitPoint, n, surface, { weaponKind: weapon.kind, hardSparks: tankHit });
+    battlefield.destruction?.BulletHit(_hitPoint, n, weapon, shot.wall.box);
     // 打在第一关战车或遭遇战九四式上：火花 + 叮当照旧（metal 面），再告诉战车大脑（关观察窗 / 被牵注意 / 甩塔反压）。
     if (tag === "missionTank") missionRuntime?.OnTankHit?.(_hitPoint.clone(), player.position.clone());
     else if (tag === "encounterTank") sandbox?.OnTankHit?.(shot.wall.box.tankId, _hitPoint.clone(), player.position.clone());
@@ -8317,6 +8322,7 @@ function FireVehicleBullet(from,direction,{weaponId="Type11",damageScale=1,sourc
     const normal=new THREE.Vector3(...result.wall.normal),surface=ImpactSurface(result.wall.box,"dirt");
     // hardSparks：砖墙、铁件上溅一簇火星（土、沙包、木头照旧只出屑）。声音与架设机枪那条同口径。
     vfx.Impact(end,normal,surface,{weaponKind:weapon.kind,hardSparks:true,incoming:direction});
+    battlefield.destruction?.BulletHit(end, normal, weapon, result.wall.box);
     audio.Play(IMPACT_CUE[surface]||"impactDirt",{position:end.clone(),volume:.5});
     audioWiring.Ricochet(end,surface,state.frame);
   }

@@ -160,6 +160,7 @@ Check(IsMenuStartup(new URLSearchParams("")), "什么都不带进正式菜单");
     cloth: "Script_SandboxPlugin_Cloth.mjs",
     hair: "Script_SandboxPlugin_Hair.mjs",
     tracks: "Script_SandboxPlugin_Tracks.mjs",
+    destruction: "Script_SandboxPlugin_Destruction.mjs",
   };
   for (const plugin of SANDBOX_PLUGINS) {
     const body = fs.readFileSync(path.join(dirHere, pluginSourceFile[plugin.id]), "utf8");

@@ -360,17 +360,92 @@ export class NavGrid {
   }
 
   /**
+   * 局部脏矩形增量刷新（对应 UE5 Dynamic NavMesh Dirty Area）。
+   * 单栋房或单面墙被炸开时，只重刷 [minX..maxX, minZ..maxZ] 这几百个格点（实测 <0.3 ms），
+   * 不再全图重刷几十万格；连通分量按 spread 分帧更新。
+   */
+  RefreshRect(battlefield, minX, maxX, minZ, maxZ, { spread = true } = {}) {
+    if (!battlefield) return null;
+    const t0 = performance.now();
+    // 若上一次有全图跨帧栅格任务未跑完，先让它让位，避免旧缓冲覆盖本次局部刷新
+    this.rasterJob = null;
+    const gx0 = Math.max(0, this._Cx(minX));
+    const gx1 = Math.min(this.width - 1, this._Cx(maxX));
+    const gz0 = Math.max(0, this._Cz(minZ));
+    const gz1 = Math.min(this.height - 1, this._Cz(maxZ));
+    if (gx1 < gx0 || gz1 < gz0) return null;
+
+    const blocked = this.blocked;
+    const width = this.width;
+    let prevBlocked = 0;
+    for (let gz = gz0; gz <= gz1; gz += 1) {
+      const row = gz * width;
+      for (let gx = gx0; gx <= gx1; gx += 1) {
+        if (blocked[row + gx]) prevBlocked += 1;
+        blocked[row + gx] = 0;
+      }
+    }
+
+    const margin = this.margin;
+    const extra = this.climb ? margin + CENTRE_RASTER_EXTRA_M : margin;
+    const wx0 = this.minX + gx0 * this.cell - extra;
+    const wx1 = this.minX + (gx1 + 1) * this.cell + extra;
+    const wz0 = this.minZ + gz0 * this.cell - extra;
+    const wz1 = this.minZ + (gz1 + 1) * this.cell + extra;
+    const all = battlefield.colliders || [];
+    const local = [];
+    for (let i = 0; i < all.length; i += 1) {
+      const b = all[i];
+      if (!b || b.tag === "airWall" || !b.min || !b.max) continue;
+      if (b.max[0] < wx0 || b.min[0] > wx1 || b.max[2] < wz0 || b.min[2] > wz1) continue;
+      local.push(b);
+    }
+
+    this._Rasterize(battlefield, local, 0, blocked, Infinity, { gx0, gx1, gz0, gz1 });
+
+    let nextBlocked = 0;
+    for (let gz = gz0; gz <= gz1; gz += 1) {
+      const row = gz * width;
+      for (let gx = gx0; gx <= gx1; gx += 1) {
+        if (blocked[row + gx]) nextBlocked += 1;
+      }
+    }
+    this.openCells = Math.max(0, (this.openCells || 0) + (prevBlocked - nextBlocked));
+    this.fieldCache.clear();
+    this.localFields?.clear();
+    this.pending = null;
+    this.pumpSpentMs = 0;
+    if (spread && this.component?.length === blocked.length) this._BeginComponents();
+    else this._BuildComponents();
+    this.revisions += 1;
+
+    const info = {
+      cells: (gx1 - gx0 + 1) * (gz1 - gz0 + 1),
+      colliders: local.length,
+      ms: +(performance.now() - t0).toFixed(3),
+      gx0, gx1, gz0, gz1,
+      minX, maxX, minZ, maxZ,
+    };
+    this.lastRectRefresh = info;
+    return info;
+  }
+
+  /**
    * 栅格化。不逐格去查碰撞盒（那要几万次空间散列），而是反过来把每个盒子刷进格子里。
    * 「挡不挡路」的判据照抄 AiDirector.Blocked：盒顶比地面高出 stepOver 以上才算墙，
    * 矮的东西（沙袋边、门槛、瓦砾）能跨过去，不许把街面刷成死路。
    * 从 start 起刷，超过 budgetMs 就停（每 32 个盒子看一次表）。
    * @returns {number} 下一个要刷的下标（= colliders.length 表示刷完）
    */
-  _Rasterize(battlefield, colliders, start, blocked, budgetMs) {
+  _Rasterize(battlefield, colliders, start, blocked, budgetMs, clip = null) {
     const margin = this.margin;
     const stepOver = this.stepOver;
     const t0 = budgetMs === Infinity ? 0 : performance.now();
     const Ground = battlefield.BaseGroundHeight || battlefield.GroundHeight;
+    const minGx = clip ? clip.gx0 : 0;
+    const maxGx = clip ? clip.gx1 : this.width - 1;
+    const minGz = clip ? clip.gz0 : 0;
+    const maxGz = clip ? clip.gz1 : this.height - 1;
     let i = start;
     for (; i < colliders.length; i += 1) {
       if (budgetMs !== Infinity && ((i - start) & 31) === 31 && performance.now() - t0 > budgetMs) return i;
@@ -399,11 +474,11 @@ export class NavGrid {
       const obb = this.climb && box.c && box.h && box.ry ? box : null;
       const oc = obb ? Math.cos(obb.ry) : 1, os = obb ? Math.sin(obb.ry) : 0;
       const om = margin + CENTRE_RASTER_EXTRA_M;
-      for (let gz = z0; gz <= z1; gz += 1) {
-        if (gz < 0 || gz >= this.height) continue;
+      const gzStart = Math.max(minGz, z0), gzEnd = Math.min(maxGz, z1);
+      const gxStart = Math.max(minGx, x0), gxEnd = Math.min(maxGx, x1);
+      for (let gz = gzStart; gz <= gzEnd; gz += 1) {
         const row = gz * this.width;
-        for (let gx = x0; gx <= x1; gx += 1) {
-          if (gx < 0 || gx >= this.width) continue;
+        for (let gx = gxStart; gx <= gxEnd; gx += 1) {
           if (obb) {
             const dx = this._CellCenterX(gx) - obb.c[0], dz = this._CellCenterZ(gz) - obb.c[2];
             if (Math.abs(dx * oc - dz * os) > obb.h[0] + om || Math.abs(dx * os + dz * oc) > obb.h[2] + om) continue;

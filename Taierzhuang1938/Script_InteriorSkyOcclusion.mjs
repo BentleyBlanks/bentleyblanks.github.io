@@ -71,6 +71,23 @@ export function InteriorVolumeStats() {
   return { rooms: state.roomCount, portals: state.portalCount, ids: state.volumes.map((v) => v.id) };
 }
 
+/**
+ * 动态破坏联动：墙体轰出破口或屋顶坍塌时，实时抬升该屋子的室内天光可见度（零额外 pass / 零采样器）。
+ * 迁移 UE5 后此函数自动退休，由 Lumen 实时全局光照接管。
+ */
+export function SetInteriorRoomSkyBoost(roomId, openFraction = 1) {
+  const f = Math.max(0, Math.min(1, Number(openFraction) || 0));
+  for (let i = 0; i < state.volumes.length && i < ROOMS; i += 1) {
+    const room = state.volumes[i];
+    if (room.id !== roomId) continue;
+    const baseDark = room.dark ?? 0.25;
+    state.roomMin[i * 4 + 3] = baseDark + (1 - baseDark) * f;
+    state.roomMax[i * 4 + 3] = (room.bounce ?? 1) * (1 - f);
+    return true;
+  }
+  return false;
+}
+
 // 与 Data_FirstLevelInteriors.InteriorSkyVisibility **逐项同式**（纯 Node 门禁拿那份量读数）。
 const FRAG = /* glsl */`
 uniform sampler2D uAo;

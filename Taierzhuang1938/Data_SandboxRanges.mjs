@@ -72,6 +72,8 @@ export const SANDBOX_RANGES = Object.freeze([
   RANGE({ id: "tracks", phaseId: "VehicleTrackRange", sceneId: "TestVehicleTracks",
     bootLabel: "boot.start.trackRange", invincible: true, externalProps: false, trimProps: false,
     tightBounds: true, muteAudio: true, ownsFrame: true }),
+  RANGE({ id: "destruction", phaseId: "DestructionRange", sceneId: "TestDestruction",
+    bootLabel: "boot.start.destructionRange", invincible: true, externalProps: false, trimProps: false }),
 ]);
 
 /** 测试场的网址开关名（开机路由用）。 */

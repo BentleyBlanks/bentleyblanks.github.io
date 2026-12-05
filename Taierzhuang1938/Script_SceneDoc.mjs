@@ -317,6 +317,7 @@ export function SceneObjectToBlock(obj) {
     ...(obj.noClimb === true ? { noClimb: true } : {}),
     ...(obj.standOn === true ? { standOn: true } : {}),
     ...(obj.bindId ? { bindId: obj.bindId } : {}),
+    ...(typeof obj.group === "string" && obj.group ? { group: obj.group } : {}),
     ...(obj.cover ? { cover: { ...obj.cover } } : {}),
     ...(obj.meta || {}),
   };

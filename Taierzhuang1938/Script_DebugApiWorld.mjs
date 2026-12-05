@@ -225,5 +225,17 @@ export function WorldDebugApi(ctx) {
         ctx.CountOpenDirections(x, z, ctx.battlefield.GroundHeight(x, z), probeM, count),
       /** 3A 物理水面取证与热切口（档位、编辑/试玩门禁、折射拷贝与交互波纹；保留 Debug.Water 给玩家涉水探针）。 */
       WaterSurface: ctx.Water,
+      /** 通用可破坏村庄取证与驱动口（对齐 UE5 Chaos Field / GameplayTag / Snapshot）。 */
+      Destruction: {
+        State: () => ctx.battlefield?.destruction?.State?.() ?? null,
+        ApplyField: (field) => ctx.battlefield?.destruction?.ApplyField?.(field) ?? null,
+        ForceCollapse: (buildingId) => ctx.battlefield?.destruction?.ForceCollapseBuilding?.(buildingId) ?? null,
+        NotifySignal: (signalId) => ctx.battlefield?.destruction?.NotifySignal?.(signalId) ?? [],
+        SetKeepStubs: (on) => ctx.battlefield?.destruction?.core?.SetKeepStubs?.(on) ?? null,
+        SetDebugOverlay: (opts) => ctx.battlefield?.destruction?.SetDebugOverlay?.(opts) ?? null,
+        Snapshot: () => ctx.battlefield?.destruction?.Snapshot?.() ?? null,
+        Restore: (snap) => ctx.battlefield?.destruction?.Restore?.(snap) ?? false,
+        Reset: () => ctx.battlefield?.destruction?.Reset?.() ?? false,
+      },
   };
 }

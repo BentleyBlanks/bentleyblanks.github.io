@@ -112,6 +112,8 @@ export const testDefs = {
   AllyGaitMissionTest: {file:"Script_AllyGaitMissionTest.mjs",timeoutMs:900000,desc:"Ordinary 06–07 escort: real cast selects carry, dialogue palm contact and fire priority"},
   AllyGaitBrowserTest: {file:"Script_AllyGaitBrowserTest.mjs",timeoutMs:300000,desc:"Real NRA rigs and weapons: crouched ready/carry, free left hand, threat transition and rendered review"},
   BreakableTreesTest: {file:"Script_BreakableTreesTest.mjs",desc:"Seeded tree clearance, blast falloff and shipped split GLB budget"},
+  DestructionCoreTest: {file:"Script_DestructionCoreTest.mjs",desc:"通用可破坏村庄纯核心：数据契约、确定性编译、分级损伤、承重塌顶、剧情策略与北沙河真实场景基准"},
+  DestructionRangeBrowserTest: {file:"Script_DestructionRangeBrowserTest.mjs",timeoutMs:360000,desc:"村庄破坏测试场（?destruction=1）：真实渲染、枪弹/炮火破口、碰撞体与局部导航刷新、屋顶坍塌、剧情锁、碎片休眠与秒级复原"},
   FirstLevelPropDressingTest: {file:"Script_FirstLevelPropDressingTest.mjs",desc:"第一关平色道具盒换模型：替换表块都在、外观与碰撞盒误差、资产已登记；碎砖瓦撒点禁区与确定性（纯 Node）"},
   WardPropsTest: {file:"Script_WardPropsTest.mjs",desc:"接收院 M15/M16：正式模型、PBR、开放盆腔与桌腿、药架朝向、占位隐藏及尺寸审计"},
   FirstLevelVegetationTest: {file:"Script_FirstLevelVegetationTest.mjs",desc:"第一关植被撒点：不进路线/锚点/实体/沟底/路面、高卡视线门槛、实例上限、确定性、图集卡片表与烘焙记录一致（纯 Node）"},
@@ -712,6 +714,7 @@ export const browserTests = new Set([
   "AllyGaitBrowserTest",
   "AllyGaitMissionTest",
   "BreakableTreesBrowserTest",
+  "DestructionRangeBrowserTest",
   "ParticleBrowserTest",
   "ParticleVolumeBrowserTest",
   "ParticleChannelsTest",
@@ -841,6 +844,7 @@ export const tier0Fast = [
   "FpsElbowArcTest",
   "TextureImportTest",
   "BreakableTreesTest",
+  "DestructionCoreTest",
   "FirstLevelPropDressingTest",
   "WardPropsTest",
   "FirstLevelVegetationTest",
@@ -997,6 +1001,7 @@ export const domains = {
   advancedTools: { label: "高级工具拆分：控制中心 / 独立工具宿主 / 拆分边界 / 线上剔除", tests: ["CameraProfileTest", "EnvironmentProfileTest", "AdvancedToolsTest", "AdvancedToolsBrowserTest", "PropLibraryBrowserTest", "AssetStandardsTest", "AssetStandardsSaveTest", "AssetStandardsBrowserTest", "DevToolsIsolationTest", "ToolsHomeTest", "ModuleGraphTest", "TextTest"], tier2Tests: ["ToolStudioParityBrowserTest"] },  graphicsProfile: { label: "画质档与白盒材质", tests: ["CameraProfileTest", "EnvironmentProfileTest", "GraphicsProfileTest", "WhiteboxMaterialTest", "WhiteboxShaderWarmTest", "SamplerBudgetTest"] },
   allyGait: {label:"First-level crouch and carry locomotion",tests:["AllyGaitTest","AllyGaitBrowserTest","ActorLocomotionTest","FirstLevelP012ActorTest","FirstLevelMissionTest","AllyGaitMissionTest","ModuleGraphTest"]},
   breakableTrees: {label:"Destructible tree scenery",tests:["BreakableTreesTest","BreakableTreesBrowserTest","ModelFacingTest","AssetStandardsTest"]},
+  destruction: {label:"通用可破坏村庄（UE5 对齐核心 + Three/Rapier 适配 + 破坏测试场）",tests:["DestructionCoreTest","DestructionRangeBrowserTest","NavRefreshSpreadTest","SamplerBudgetTest","MotionVectorContractTest","ModuleGraphTest"]},
   firstLevelDressing: {label:"第一关道具换模型、碎砖瓦与植被",tests:["FirstLevelPropDressingTest","WardPropsTest","FirstLevelVegetationTest","FirstLevelWhiteboxBrowserTest","SamplerBudgetTest","MotionVectorContractTest","ModuleGraphTest"]},
   particles: {label:"Modular particles and agent API",tests:["TracerLifetimeTest","ParticleModulesTest","FallingSoilTest","FallingSoilBrowserTest","ParticleVolumeTest","ParticleVolumeBrowserTest","ParticleBrowserTest","ParticleChannelsTest","ParticleEditorControlsTest","ParticleEditorTest","FirstLevelSmokeOriginsTest"]},
   distantSmoke: {label:"First-level distant smoke composition",tests:["FirstLevelDistantSmokeTest","FirstLevelSmokeOriginsTest","FirstLevelDistantSmokeBrowserTest"]},
@@ -1028,7 +1033,7 @@ export const domains = {
   animation: { label: '独立动画资产验收', tests: ['ProneCrawlTest','ActorLocomotionTest','BackRifleRunTest','RelaxedGaitTest','IjaAlertGaitTest','RifleHoldRunTest','RifleShoulderMarchTest','MeleeAnimationTest','DadaoSwingTest','GrenadeThrowTest','InfantryAnimationTest','DeathCollapseTest','HitReactionTest','HitReactionBrowserTest'] },
   explosives: { label: "爆炸白盒与通用地形形变/返掷/炮击扬尘测试场/人物战场反应测试场", tests: ["ExplosionRulesTest", "SceneCratersTest", "DustFlowTest", "ExplosionRangeTest", "CraterSurfaceTest", "ShellImpactRangeTest", "ShellImpactRangeBrowserTest", "BlastReactionTest", "BlastStunTest", "BlastKnockbackTest", "BattleReactionRangeBrowserTest"] },
   // 测试场插件（Script_SandboxRanges）、玩法时钟、开机路由：改了就把九个测试场的入口各开一遍。
-  sandboxRanges: { label: "测试场登记表 / 插件 / 玩法时钟 / 开机路由", tests: ["SandboxRangesTest", "MovementRangeTest", "WeaponRangeTest", "WeaponRangeStartupBrowserTest", "RangeTest", "ExplosionRangeTest", "MeleeQteTest", "MeleeLabVariantsBrowserTest", "GoreRangeTest", "ShellImpactRangeBrowserTest", "BattleReactionRangeBrowserTest", "ClothRangeBrowserTest", "MenuStartupTest", "BrowserBundleTest"] },
+  sandboxRanges: { label: "测试场登记表 / 插件 / 玩法时钟 / 开机路由", tests: ["SandboxRangesTest", "MovementRangeTest", "WeaponRangeTest", "WeaponRangeStartupBrowserTest", "RangeTest", "ExplosionRangeTest", "DestructionRangeBrowserTest", "MeleeQteTest", "MeleeLabVariantsBrowserTest", "GoreRangeTest", "ShellImpactRangeBrowserTest", "BattleReactionRangeBrowserTest", "ClothRangeBrowserTest", "MenuStartupTest", "BrowserBundleTest"] },
   // 大文件直接进 Git（没开 LFS）：改到模型 / 贴图 / 音视频就量一遍体积。
   repoSize: { label: "仓库体积闸门（GitHub 单文件上限）", tests: ["RepoSizeGateTest"] },
   terrain: {
@@ -1383,6 +1388,7 @@ const changedDomainRules = [
   { domain: "ai", pattern: /FirstLevelP012(ShellShot|BackRifle|TrainColumn|March|Family|Resting|Arrival|VillageLife|StageZero|Cast)/i },
   // 近爆的人物反应与耳朵模型（BlastExposure / BlastFlinch / AudioEarTrauma / BattleReaction*）、冲击波推人（BlastKnockback / PlayerKnockback）、
   // 眨眼的眼皮遮罩（EyelidMask，合成与白盒输出共用）、被推倒时枪脱手（LooseGun）：同挂 explosives。
+  { domain: "destruction", pattern: /(Destruction|TestDestruction|SandboxPlugin_Destruction)/i },
   { domain: "explosives", pattern: /(BlastExposure|BlastFlinch|BlastStun|PostStunTrail|BlastReaction|BattleReaction|EarTrauma|BlastKnockback|PlayerKnockback|EyelidMask|LooseGun)/i },
   { domain: "explosives", pattern: /(Explosion|Explosives|ShellImpact|DustFlow|DustField|DustOcclusion|GroundImpact|CraterSurface|CraterDebris|CraterScorched|BakeCraterSoil|GrenadeReturn|TerrainDeformation|ShellVisual|Script_Combat|Script_Physics|Script_Vfx)/i },
   // Trench：壕沟样条管线（Script_TrenchPlan / Script_TrenchSpline /

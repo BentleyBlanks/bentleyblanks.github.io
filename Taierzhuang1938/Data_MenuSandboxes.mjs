@@ -218,4 +218,21 @@ export const MENU_SANDBOX_ENTRIES = Object.freeze([
       { id: "CrossingPad", name: "静态交叉压痕区" },
     ],
   },
+  {
+    id: "DestructionRange",
+    sandbox: true,
+    sandboxKey: "destruction",
+    sandboxGlyph: "破",
+    date: "村庄破坏",
+    label: "村庄破坏测试场",
+    place: "鲁南双院 · 局破 · 承重塌房 · AI 穿洞",
+    brief: [
+      "东青砖四合院、西夯土农舍、北街剧情阶段锁关帝庙与南侧避难洞并列布置，接入对齐 UE5 Chaos 思路的通用分层破坏核心。",
+      "左键实射步枪/机枪打穿木窗与街垒，G/H 投掷木柄弹与集束弹炸开锯齿墙洞，左侧面板可向准心呼叫各口径炮火、查看承重骨架与局部导航脏框、解锁剧情庙并按需秒级复原。",
+    ],
+    objectives: ["实机试炸青砖院与夯土农舍，验收破口、塌房、透光与 AI 穿洞"],
+    mechanic: "测试场：玩家无敌，按 Alt 释放鼠标操作左侧面板，点复原或 Shift+R 秒复原整村。",
+    minutes: 600,
+    zones: [{ id: "DestructionTest", name: "村庄破坏测试场" }],
+  },
 ]);

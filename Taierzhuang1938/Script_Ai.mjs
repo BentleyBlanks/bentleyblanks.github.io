@@ -1442,6 +1442,31 @@ export class AiDirector {
   }
 
   /**
+   * 场景破坏事件通知（对应 UE5 Dynamic Cover / EQS Invalidation）：
+   * 立即重建掩体表，并催促受影响区域内原有掩体消失或高度降级的士兵当帧重选掩体。
+   */
+  NotifyDestructionInBounds(bounds) {
+    const covers = this.ctx.battlefield?.covers;
+    if (covers) {
+      this.coversSource = covers;
+      this.covers.Rebuild(covers);
+    }
+    if (!bounds || bounds.length < 6) return 0;
+    let affected = 0;
+    for (const s of this.soldiers) {
+      if (!s.alive) continue;
+      const px = s.position.x, pz = s.position.z;
+      const near = px >= bounds[0] - 4 && px <= bounds[3] + 4 && pz >= bounds[2] - 4 && pz <= bounds[5] + 4;
+      const coverLost = s.cover && !this.covers.index?.has(s.cover.id);
+      if (!near && !coverLost) continue;
+      if (coverLost) this.ReleaseCover(s);
+      s.coverPickAt = -99;
+      affected += 1;
+    }
+    return affected;
+  }
+
+  /**
    * 每秒给每个战斗组做一次真正的「队级意图」。
    *
    * 旧版虽然给人写了 squadId，却仍是每名士兵各自挑目标、各自把 goal 摆到几百米外

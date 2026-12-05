@@ -1195,6 +1195,27 @@ body:has(.mnRoot:not(.off)) .goreLab,body:has(.mnRoot:not(.off)) .goreLab+.mlGui
 .explosionLab .siBtn:disabled{opacity:.38;cursor:not-allowed}
 .explosionLab .exControls{font-size:10.5px;line-height:1.4;color:#bcb9a8;margin-top:4px;padding:5px 7px}
 .explosionLab .exRead{font-size:10.5px;line-height:1.45;padding:5px 7px}
+
+/* 村庄破坏测试场（?destruction=1）：与主菜单 / 设置页统一（深炭冷灰底、象牙字、橄榄细线、克制旧金左选中条、横向选择栏）。 */
+.destructionLab{top:14px;left:14px;width:308px;max-height:calc(100dvh - 28px);background:var(--ui-panel,rgba(13,16,17,.96));border-color:var(--ui-line,#c4c6bb33);border-left:2px solid var(--ui-gold,#dfbd68);color:var(--ui-text,#d6d9d1)}
+.destructionLab .siHead{padding:12px 14px 9px;border-bottom-color:var(--ui-line,#c4c6bb33)}
+.destructionLab .siHead b{color:var(--ui-bright,#eeefec);letter-spacing:.08em}
+.destructionLab .siHead span{color:var(--ui-muted,#a3aaa4);letter-spacing:.12em}
+.destructionLab .siBody{padding:2px 14px 4px}
+.destructionLab h3{margin:11px 0 5px;color:var(--ui-muted,#a3aaa4);border-bottom-color:var(--ui-line,#c4c6bb33);letter-spacing:.18em}
+.destructionLab h3:first-child{margin-top:8px}
+.destructionLab .siRow{padding:4px 9px;border-left-width:3px;color:var(--ui-text,#d6d9d1);border-bottom-color:#c4c6bb18;letter-spacing:.06em}
+.destructionLab .siRow:hover{background:var(--ui-selection,linear-gradient(90deg,#b6b8a92b,#9ea0920d 72%,transparent));color:var(--ui-bright,#eeefec)}
+.destructionLab .siRow.selected{border-left-color:var(--ui-gold,#dfbd68);background:linear-gradient(90deg,#d8d4c326,#bbb7a90a 78%,transparent);color:var(--ui-gold,#dfbd68)}
+.destructionLab .drActionRow{gap:6px;margin:7px 0 3px}
+.destructionLab .siBtn{padding:5px 8px;font-size:11.5px;background:rgba(16,19,20,.65);border-color:var(--ui-line,#c4c6bb33);color:var(--ui-text,#d6d9d1);letter-spacing:.06em;white-space:nowrap}
+.destructionLab .siBtn:hover{border-color:#dfbd6888;color:var(--ui-gold,#dfbd68);background:linear-gradient(90deg,#d8d4c31c,#bbb7a906)}
+.destructionLab .siBtn.active{border-color:var(--ui-gold,#dfbd68);border-left:3px solid var(--ui-gold,#dfbd68);color:var(--ui-gold,#dfbd68);background:linear-gradient(90deg,#d8d4c326,#bbb7a90a)}
+.destructionLab .siSwitch{margin:4px 0;padding:5px 9px;font-size:11.5px;border-color:var(--ui-line,#c4c6bb33);color:var(--ui-muted,#a3aaa4);letter-spacing:.04em}
+.destructionLab .siSwitch:hover{color:var(--ui-bright,#eeefec);border-color:#dfbd6866}
+.destructionLab .siSwitch[aria-checked="true"]{color:var(--ui-gold,#dfbd68);border-color:#dfbd6866;border-left:3px solid var(--ui-gold,#dfbd68);background:linear-gradient(90deg,#d8d4c318,transparent)}
+.destructionLab .drRead{margin-top:4px;font-size:11px;line-height:1.55;padding:7px 9px;background:rgba(255,255,255,.03);border-left:2px solid var(--ui-line,#c4c6bb33);color:var(--ui-text,#d6d9d1)}
+body:has(.mnRoot:not(.off)) .destructionLab{display:none!important}
 .timedFuseHud{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:26;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;width:96px;height:96px}
 .timedFuseHud[hidden]{display:none}
 .timedFuseHud .tfRing{width:88px;height:88px;transform:rotate(-90deg);overflow:visible}
