@@ -131,6 +131,6 @@
     { "path": "Taierzhuang1938/Model/DugoutAidOpenFields/Model_DugoutAidOpenFields.glb#image/29", "format": "webp", "maxSize": 1024, "quality": 95 },
     { "path": "Taierzhuang1938/Model/DugoutAidOpenFields/Model_DugoutAidOpenFields.glb#image/31", "format": "webp", "maxSize": 512, "quality": 95 },
     { "path": "Taierzhuang1938/Model/DugoutAidOpenFields/Model_DugoutAidOpenFields.glb#image/32", "format": "webp", "maxSize": 512, "quality": 95 },
-    { "path": "Taierzhuang1938/Model/HanYang173R/Model_HanYang173R.glb", "format": "ktx2-bc7", "maxSize": 4096, "quality": 40 }
+    { "path": "Taierzhuang1938/Model/HanYang173R/Model_HanYang173R.glb", "format": "ktx2-bc7", "maxSize": 4096, "quality": 40, "modelZstdLevel": 16 }
   ]
 }

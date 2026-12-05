@@ -528,6 +528,8 @@ The two user-supplied Tripo meshes from photographs 3 and 4 show a broad wooden 
 
 Run `python Taierzhuang1938/_import/Script_HanYangUpperTimberCrest.py <R88-directory> <staged-output> <3jpg.glb> <4jpg.glb> <SurfaceScans-directory>`. The two Tripo inputs are identified by their source hashes in the geometry report.
 
+The model's Pages rule sets `modelZstdLevel` to 16. The publication build tries stronger lossless compression on its encoded KTX2 mip levels and checks the decompressed GPU blocks before adopting a smaller payload.
+
 ### Rebuild and inspect
 
 The archived R40 review opens on `Review_StockFlank` with the packed materials, studio world and scene lights enabled. Use `Review_Band` to inspect the front band. Use `Review_Receiver` for the wood-to-steel junction, `Review_ForeWood` and `Review_UnderWood` for the feedback regions, or `Review_Side` for the full silhouette. `gameAssetSha256` identifies the inspected GLB. The band relief and broken finish are an interpretation of visible wear, not a recovered serial number. The Te Papa close-up is the material reference; the [National Museum of China catalogue photograph](https://www.chnmuseum.cn/zp/zpml/gmww/202104/t20210402_249522.shtml) is an additional specimen, not a colour standard or a template for its wear marks.

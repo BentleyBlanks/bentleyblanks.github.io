@@ -13,7 +13,11 @@ import {CachedFiles, Hash, Within} from './Script_PublishCache.mjs';
 import {read as ReadKtx} from './vendor/three/examples/jsm/libs/ktx-parse.module.js';
 import {BuildMobileAssets} from './Script_PublishMobileAssets.mjs';
 import {BuildStrictTextures} from './Script_StrictTexturePublish.mjs';
-export {BuildStrictTextures as BuildPublishAssets};
+import {RepackPublishedModels} from './Script_PublishModelTransport.mjs';
+export async function BuildPublishAssets(projectDir,outputDir,options){
+  const report=await BuildStrictTextures(projectDir,outputDir,options);
+  return RepackPublishedModels(outputDir,report);
+}
 import {LoadPathRules, ResolvePathRule, DiscoverPublishInputs, ExpectedPublishInputs, IsPublishModel, ReadPublishModel, LocalModelImage} from './Script_PublishAssetPaths.mjs';
 
 const require = createRequire(import.meta.url);
@@ -330,6 +334,6 @@ export async function BuildLegacyPublishFixture(projectDir, outputDir, {cacheDir
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const Arg = key => {const i=process.argv.indexOf(key);return i<0?null:process.argv[i+1];};
   if (!Arg('--output-dir')) throw Error('Required: --output-dir <staging>/Taierzhuang1938');
-  const report=await BuildStrictTextures(ownDir,Arg('--output-dir'),{cacheDir:Arg('--cache-dir')});
+  const report=await BuildPublishAssets(ownDir,Arg('--output-dir'),{cacheDir:Arg('--cache-dir')});
   console.log(JSON.stringify({summary:report.summary,cache:report.cache,unprocessedImages:report.summary.unprocessedImages}));
 }

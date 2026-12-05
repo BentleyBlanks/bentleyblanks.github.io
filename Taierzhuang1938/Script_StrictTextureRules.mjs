@@ -13,10 +13,12 @@ export async function ReadStrictRules(projectDir){
   const formats=['ktx2-bc7','ktx2-bc3','ktx2-bc1','ktx2-uastc','ktx2-etc1s','png','webp','webp-lossless','jpeg','hdr'];
   for(const rule of doc.rules){
     PathPattern(rule.path);
-    if(Object.keys(rule).some(key=>!['path','format','maxSize','quality','colorSpace'].includes(key)))throw Error('Unknown texture rule field');
+    if(Object.keys(rule).some(key=>!['path','format','maxSize','quality','colorSpace','modelZstdLevel'].includes(key)))throw Error('Unknown texture rule field');
     if(!formats.includes(rule.format)||!Number.isInteger(rule.maxSize)||rule.maxSize<4||rule.maxSize>16384)throw Error('Every path rule requires an explicit format and positive maximum size');
     if(rule.quality!==undefined&&(!Number.isInteger(rule.quality)||rule.quality<0||rule.quality>100))throw Error('Invalid texture quality');
     if(rule.colorSpace!==undefined&&!['srgb','linear'].includes(rule.colorSpace))throw Error('Invalid texture color space');
+    if(rule.modelZstdLevel!==undefined&&(!Number.isInteger(rule.modelZstdLevel)||rule.modelZstdLevel<1||rule.modelZstdLevel>22||
+      !/\.glb$/i.test(rule.path)||!rule.format.startsWith('ktx2-')))throw Error('Invalid GLB Zstandard packing rule');
   }
   return doc;
 }
