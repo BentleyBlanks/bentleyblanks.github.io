@@ -33,6 +33,17 @@ void main() {
 }
 """
 
+UPPER_CREST_MASK = """#version 330
+in vec3 position;
+uniform vec2 lengthRange, heightRange;
+out vec2 coverage;
+void main() {
+    float along = (-position.z-lengthRange.x)/(lengthRange.y-lengthRange.x);
+    float height = (position.y-heightRange.x)/(heightRange.y-heightRange.x);
+    coverage = vec2((1.-smoothstep(.075,.175,along))*smoothstep(.32,.58,height),1.);
+}
+"""
+
 
 def PaddedSamples(fields, padding=18):
     """Find the nearest occupied texel *of any island* before testing the feather mask."""
@@ -56,7 +67,7 @@ def PaddedSamples(fields, padding=18):
     return y, x, sy, sx, weight.astype('f4') / 255.
 
 
-def BakeStock(doc, blocks, node, slot, streams, indices, report, scans):
+def BakeStock(doc, blocks, node, slot, streams, indices, report, scans, *, upperCrest=False):
     material = doc['materials'][slot]
     pbr = material['pbrMetallicRoughness']
     images = [AtlasImage(doc, use) for use in (
@@ -67,9 +78,15 @@ def BakeStock(doc, blocks, node, slot, streams, indices, report, scans):
     context = moderngl.create_standalone_context(require=330)
     textures = []
     try:
-        program = context.program(vertex_shader=MASK_VERTEX, fragment_shader=MASK_FRAGMENT)
+        program = context.program(vertex_shader=MASK_VERTEX, fragment_shader=UPPER_CREST_MASK if upperCrest else MASK_FRAGMENT)
         try:
             inputs = {'uv':streams['TEXCOORD_0'], 'point':streams['POSITION']}
+            if upperCrest:
+                points = streams['POSITION']
+                lengthRange = (float(-points[:, 2].max()), float(-points[:, 2].min()))
+                heightRange = (float(points[:, 1].min()), float(points[:, 1].max()))
+                program['lengthRange'] = lengthRange
+                program['heightRange'] = heightRange
             fields, = Bake(context, program, size, (2,), [(inputs, indices)])
         finally:
             program.release()
@@ -77,9 +94,15 @@ def BakeStock(doc, blocks, node, slot, streams, indices, report, scans):
         faces = indices.reshape(-1, 3)
         corners = streams['POSITION'][faces]
         along = -corners[:, :, 2]
-        selected = (along.max(1) >= .0049) & (along.min(1) <= .1701) & (corners[:, :, 1].max(1) >= .0029)
+        if upperCrest:
+            selected = along.min(1) <= lengthRange[0] + .176*(lengthRange[1]-lengthRange[0])
+        else:
+            selected = (along.max(1) >= .0049) & (along.min(1) <= .1701) & (corners[:, :, 1].max(1) >= .0029)
         shader = Path(__file__).with_name('Shader_HanYangMaterial.frag').read_text(encoding='utf8')
-        shader = shader.replace('#version 330', '#version 330\n#define LONGITUDINAL_STOCK_GRAIN', 1)
+        defines = '#version 330\n#define LONGITUDINAL_STOCK_GRAIN'
+        if upperCrest:
+            defines += '\n#define UPPER_TIMBER_END_GRAIN'
+        shader = shader.replace('#version 330', defines, 1)
         textures = TimberTextures(context, scans, report['materialMatch']['sourceAssets'])
         count = len(streams['POSITION'])
         pigment, orm, normal, _, _ = WoodBake(

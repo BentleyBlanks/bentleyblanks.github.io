@@ -522,6 +522,12 @@ The walnut scans follow the length of the stock and wrap continuously around its
 
 Run `python Taierzhuang1938/_import/Script_HanYangRearContactFinish.py <R87-directory> <staged-output> --scans <SurfaceScans-directory>` from the repository root. Use the walnut inputs declared in the R87 material report. The sculpt layer belongs to the subdivided static cover and verifies its input mesh hash before applying.
 
+### R89 upper timber crest
+
+The two user-supplied Tripo meshes from photographs 3 and 4 show a broad wooden crown with a short rolled end. The R89 bake takes the visible wooden skyline from each mesh, blends those two curves across the upper handguard, and feathers the sculpt into the original wood. The new end grain and flank detail use the project's walnut scans. The complete game model has 80,400 triangles. This revision covers the upper timber portion of the marked areas.
+
+Run `python Taierzhuang1938/_import/Script_HanYangUpperTimberCrest.py <R88-directory> <staged-output> <3jpg.glb> <4jpg.glb> <SurfaceScans-directory>`. The two Tripo inputs are identified by their source hashes in the geometry report.
+
 ### Rebuild and inspect
 
 The archived R40 review opens on `Review_StockFlank` with the packed materials, studio world and scene lights enabled. Use `Review_Band` to inspect the front band. Use `Review_Receiver` for the wood-to-steel junction, `Review_ForeWood` and `Review_UnderWood` for the feedback regions, or `Review_Side` for the full silhouette. `gameAssetSha256` identifies the inspected GLB. The band relief and broken finish are an interpretation of visible wear, not a recovered serial number. The Te Papa close-up is the material reference; the [National Museum of China catalogue photograph](https://www.chnmuseum.cn/zp/zpml/gmww/202104/t20210402_249522.shtml) is an additional specimen, not a colour standard or a template for its wear marks.

@@ -1,6 +1,6 @@
 {
   "sourceSha256": "3f380317c1930c7c141f6f0c0abb415a336354e25b78f24cc7bb9aa8c650a38c",
-  "gameSha256": "9d8e875a248128704028406383ce5c6b80b97edaf27d7ca319030961dd39c0b0",
+  "gameSha256": "fb2cb91f6b2cef136ad1ebd50e0093f144002cca559bea60e25c5ba7f673a799",
   "triangles": 80400,
   "repairedTangents": 45491,
   "parts": [
@@ -973,30 +973,30 @@
     {
       "name": "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront_BaseColor",
       "mimeType": "image/webp",
-      "sha256": "a368a3a57cf32af5b82a4eb08d7d8225983ab8fd73739f0a648c4ffc57f088c6",
-      "sourceSha256": "eb34049c8b7c722186ab9d59669b62041b738f40276c3c4fa6f6095dc64a4afa",
+      "sha256": "dc6bda611aebfbe14f4e51e0191d3e58c6b6aeef71576e3448d0a198f8b5c064",
+      "sourceSha256": "253bd0df3c45c710ccd8745e3f4c6d9285c932abff1cb8b9c0accb2441001c67",
       "islandCoverage": 0.32717,
       "rebake": true
     },
     {
       "name": "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront_ORM",
       "mimeType": "image/webp",
-      "sha256": "bbf6a2fcc232a0bebe129096c507e17b749d9a10a241e867a41ffe27cc994cb1",
-      "sourceSha256": "5281fc365b1dcd463c63beff498b6da66f5b5d20189b4399b3adfdb613186623",
+      "sha256": "17c20db666efaad341e43fa05362f503cb7e68ef11f9ee3f9210ea75b598f003",
+      "sourceSha256": "4409506520ea30e489ddea92d1151a9847a702246fb27b41e4961f17239dd0e3",
       "islandCoverage": 0.32717,
       "rebake": true
     },
     {
       "name": "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront_Normal",
       "mimeType": "image/webp",
-      "sha256": "f709570f9336d0f1f863b9266cc6e1442a613f0ab550afccc7fd0f0bbd2d5d84",
-      "sourceSha256": "f8b8803bb53451a60ea84809cb5d00c2ec3d45b05695bcd636b60b696097b783",
+      "sha256": "9fe9bd1c080ac1f04241873c61e35ef0491494d760a8ac6620a95a80149995ee",
+      "sourceSha256": "1d15ee312ec59a653184d18a8a80dd0b6e0dc1dc8a4159d63866a25773ede582",
       "islandCoverage": 0.32717,
       "rebake": true
     }
   ],
   "textureFill": "Closest occupied atlas texel, independently per part, using the rasterized UV mask; lossless WebP. sourceSha256 hashes the final decoded RGB.",
-  "rebake": "R88 photo-guided static cover and longitudinal walnut grain at the rear crest",
+  "rebake": "R89 rolled upper timber crest and local walnut end grain",
   "surfaceRepair": {
     "band": {
       "maximumDisplacementMm": 8.83437220917257,
@@ -1264,7 +1264,7 @@
     ]
   },
   "materialMatch": {
-    "version": "173R-20261205R88",
+    "version": "173R-20261206R89",
     "woodParts": [
       "FrontWood_ContinuousOval",
       "MainWood_ContinuousLowerShoulder",
@@ -1471,7 +1471,7 @@
   },
   "runtimeLosslessPacking": "Per-image WebP lossless; round-trip RGB equality checked.",
   "exteriorFinish": {
-    "version": "173R-20261205R88",
+    "version": "173R-20261206R89",
     "baseline": "6f302b5dd315a7cec8b5bcebfcf0421302740de45609b2768afcdde4133c068d",
     "newCharts": [
       "ButtCap_LimitedProfileBlend",
@@ -3067,6 +3067,67 @@
           "MainWood_ContinuousLowerShoulder_BaseColor": 937244,
           "MainWood_ContinuousLowerShoulder_ORM": 918702,
           "MainWood_ContinuousLowerShoulder_Normal": 945941
+        }
+      }
+    },
+    "upperTimberCrest": {
+      "part": "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront",
+      "baseSha256": "9d8e875a248128704028406383ce5c6b80b97edaf27d7ca319030961dd39c0b0",
+      "movedVertices": 856,
+      "stations": [
+        0.0,
+        0.0125,
+        0.025,
+        0.05,
+        0.08,
+        0.12,
+        0.17,
+        0.24,
+        0.35,
+        0.5,
+        0.75,
+        1.0
+      ],
+      "visibleWoodRoll": {
+        "near": [
+          0.0814,
+          0.0596,
+          0.0437,
+          0.0231,
+          0.0135,
+          0.0081,
+          0.0051,
+          0.0022,
+          0.0,
+          0.0,
+          0.0019,
+          0.0072
+        ],
+        "opposite": [
+          0.065,
+          0.0368,
+          0.0282,
+          0.0175,
+          0.0102,
+          0.0052,
+          0.0019,
+          0.0002,
+          0.0,
+          0.0002,
+          0.0,
+          0.0168
+        ]
+      },
+      "referenceSha256": {
+        "near": "185188967d39dc1a7cdc47fe2e7960b17ae3d49c8c43af83cf74e3c0eafb78ed",
+        "opposite": "49d3c7f39a93a7a0c9c98031c7ef52da48f4973128cc62cc61a29cd183ef7b12"
+      },
+      "grain": {
+        "sampledTexels": 194925,
+        "changedTexels": {
+          "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront_BaseColor": 160724,
+          "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront_ORM": 169387,
+          "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront_Normal": 162588
         }
       }
     }

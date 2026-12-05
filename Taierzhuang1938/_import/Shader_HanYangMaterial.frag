@@ -320,10 +320,23 @@ ScanSample SampleScan(sampler2D colorMap,sampler2D properties,sampler2D normals,
  return result;
 }
 
+#ifdef UPPER_TIMBER_END_GRAIN
+vec2 TimberSection(vec3 p){
+ if(handguard)return vec2(p.y,p.z-mix(heightRange.x,heightRange.y,.10));
+ return vec2(p.y-.001,p.z-.018);
+}
+#endif
+
 vec3 TimberFrame(vec3 p){
 #ifdef LONGITUDINAL_STOCK_GRAIN
  // Sample a continuous set of fibres through both flanks and across the crest.
+#ifdef UPPER_TIMBER_END_GRAIN
+ vec2 section=TimberSection(p);
+ float radius=handguard?.95*(heightRange.y-heightRange.x):.023;
+ float arc=radius*atan(section.x,section.y);
+#else
  float arc=.023*atan(p.y-.001,p.z-.018);
+#endif
  float phase=.082+.70710678*arc+.00008*sin(29.*p.x);
  return vec3(p.x,phase,phase);
 #else
@@ -369,7 +382,11 @@ void main(){
   float oldRough=0.;
   vec3 oldPigment=vec3(0.);
 #ifdef LONGITUDINAL_STOCK_GRAIN
+#ifdef UPPER_TIMBER_END_GRAIN
+  vec2 section=TimberSection(p);
+#else
   vec2 section=vec2(p.y-.001,p.z-.018);
+#endif
   vec3 arcDirection=vec3(0.,section.y,-section.x)/max(length(section),.001);
 #endif
   for(int plane=0;plane<3;plane++){
@@ -534,6 +551,19 @@ void main(){
   float raisedFilm=.73*burnishedLip;
   if(foreEnd)raisedFilm*=smoothstep(.10,.34,finishMask.r);
   finishMask.r=max(finishMask.r,raisedFilm);
+#ifdef UPPER_TIMBER_END_GRAIN
+  if(handguard){
+   // The rolled end exposes cross-cut pores as the long grain turns out of view.
+   float face=smoothstep(.13,.68,abs(normal.x));
+   vec2 cut=p.yz*2100.;
+   float pore=softNoise(cut), rings=softNoise(vec2(length(section)*430.,.8));
+   vec3 endPigment=vec3(.167,.107,.062)*(.86+.18*rings+.13*pore);
+   visible=mix(visible,endPigment,.93*face);
+   vec3 poreslope=across*(softNoise(cut+vec2(.2,0.))-pore)+up*(softNoise(cut+vec2(0.,.2))-pore);
+   gradient=mix(gradient,.14*(poreslope-normal*dot(normal,poreslope)),.92*face);
+   rough=mix(rough,.49+.08*pore,.82*face);
+  }
+#endif
  }else{
   vec3 weights=pow(abs(normal),vec3(4.));
   weights/=max(dot(weights,vec3(1.)),.0001);

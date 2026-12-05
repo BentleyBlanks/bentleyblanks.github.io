@@ -133,19 +133,29 @@ for(const part of report.parts){
   assert(delta.fromR2M>.0045&&delta.fromR2M<.0056&&delta.toR2M<.0055,'the visible timber shoulder is deliberately lowered');
   const timber=doc.nodes.find(node=>node.name===part.part),attributes=doc.meshes[timber.mesh].primitives[0].attributes;
   const coords=Read(attributes.POSITION);
-  const crown=Math.max(...coords.filter(point=>-point[2]<.277).map(point=>point[1]));
-  assert(crown>.058&&crown<.0595,'few-millimetre shoulder transition, not an abrupt raised block');
   const bounds=doc.accessors[attributes.POSITION];
-  const ends=coords.map((point,index)=>[index,(bounds.max[2]-point[2])/(bounds.max[2]-bounds.min[2])])
-    .filter(([,length])=>length<.305||length>.85).map(([index])=>index);
-  assert.equal(ends.length,4411);
-  const endFrames=createHash('sha256');
-  for(const [semantic,stride] of [['POSITION',12],['NORMAL',12],['TANGENT',16]]){
-   const bytes=Payload(doc.accessors[attributes[semantic]].bufferView);
-   for(const index of ends)endFrames.update(bytes.subarray(index*stride,(index+1)*stride));
+  const stations=coords.map(point=>(bounds.max[2]-point[2])/(bounds.max[2]-bounds.min[2]));
+  const crestAt=end=>(Math.max(...coords.filter((point,i)=>stations[i]<end).map(point=>point[1]))-bounds.min[1])/(bounds.max[1]-bounds.min[1]);
+  assert(crestAt(.004)<.74&&crestAt(.025)>.95&&crestAt(.025)<.98,'the wooden rim rolls up to the crown within the reviewed end region');
+  for(const [select,count,digest] of [
+   [t=>t<.305||t>.85,4411,'46b87c198a3300abe0379ede8f0d7b21e9f57e5e4f1d442cc2ca3766ccf4e682'],
+   [t=>t>=.20,4393,'e9ece20b41882a40d11b012ccee82d65f74865bf9c1517599ff2774c056df089'],
+  ]){
+   const indices=stations.flatMap((station,i)=>select(station)?[i]:[]);
+   assert.equal(indices.length,count);
+   const frames=createHash('sha256');
+   for(const [semantic,stride] of [['POSITION',12],['NORMAL',12],['TANGENT',16]]){
+    const bytes=Payload(doc.accessors[attributes[semantic]].bufferView);
+    for(const index of indices)frames.update(bytes.subarray(index*stride,(index+1)*stride));
+   }
+   assert.equal(frames.digest('hex'),digest,'reviewed timber crest and original frames beyond the sculpt');
   }
-  assert.equal(endFrames.digest('hex'),'0260517a1fde34d107531f44698bdf8dc0751b562edf829b3e872f7e5ef01a7c',
-    'the original end positions and tangent frames are exact on both sides of the mid-crown fit');
+  const maps=createHash('sha256');
+  for(const channel of ['BaseColor','ORM','Normal']){
+   const image=doc.images.find(row=>row.name===part.part+'_'+channel);
+   maps.update(Payload(image.bufferView));
+  }
+  assert.equal(maps.digest('hex'),'c3a791a4887921692f171ac80e19d5c1a243290ffb4084ab3be70fe0a3a4aab0','reviewed upper timber finish');
   continue;
  }
  if(part.part==='RearOuterCover_RoundedSideReturn')continue;
