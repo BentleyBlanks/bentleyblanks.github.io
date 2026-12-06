@@ -1,6 +1,6 @@
 {
   "sourceSha256": "3f380317c1930c7c141f6f0c0abb415a336354e25b78f24cc7bb9aa8c650a38c",
-  "gameSha256": "3e9db01eaaf9e255fb2e4f62791f0cd38962e9bdac9bc0553039f965f86347e8",
+  "gameSha256": "d8c3b07d2b737ec42a0ce4c97e4d74c5196e62c5bf8ce9c13cc99d9e001625fb",
   "triangles": 80399,
   "repairedTangents": 45491,
   "parts": [
@@ -804,8 +804,8 @@
     },
     {
       "name": "HanYang173R_boltBody_Atlas6_Normal",
-      "sha256": "422c5211357cf41f0d6775302049ac861eeff31ebfbe5d06a6821041a33c7e8a",
-      "sourceSha256": "f6b7799fd19175c0495b180a98f4b947ff4c3e1065b838947ddfceab0aa15cb2",
+      "sha256": "cb0c7748ae7999b24bfc218ed34c96316303b5c26affad0ec258abb2aefc85f1",
+      "sourceSha256": "33f38b6b244727a7309dc327b957a62c86b955fed2fa173ef331190cf3932c5c",
       "mimeType": "image/webp",
       "islandCoverage": 0.634682,
       "rebake": true
@@ -996,7 +996,7 @@
     }
   ],
   "textureFill": "Closest occupied atlas texel, independently per part, using the rasterized UV mask; lossless WebP. sourceSha256 hashes the final decoded RGB.",
-  "rebake": "R92 short rolled timber end and broad shoulder with reprojected walnut",
+  "rebake": "R93 flared exterior shoulder, shared highlight transition and local surface marks",
   "surfaceRepair": {
     "band": {
       "maximumDisplacementMm": 8.83437220917257,
@@ -1264,7 +1264,7 @@
     ]
   },
   "materialMatch": {
-    "version": "173R-20261206R92",
+    "version": "173R-20261206R93",
     "woodParts": [
       "FrontWood_ContinuousOval",
       "MainWood_ContinuousLowerShoulder",
@@ -1471,7 +1471,7 @@
   },
   "runtimeLosslessPacking": "Per-image WebP lossless; round-trip RGB equality checked.",
   "exteriorFinish": {
-    "version": "173R-20261206R92",
+    "version": "173R-20261206R93",
     "baseline": "6f302b5dd315a7cec8b5bcebfcf0421302740de45609b2768afcdde4133c068d",
     "newCharts": [
       "ButtCap_LimitedProfileBlend",
@@ -3168,6 +3168,12 @@
           "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront_Normal": 137394
         }
       }
+    },
+    "shoulderArtwork": {
+      "baseSha256": "3e9db01eaaf9e255fb2e4f62791f0cd38962e9bdac9bc0553039f965f86347e8",
+      "triangles": 796,
+      "capShadingVertices": 267,
+      "normalTexels": 1787
     }
   },
   "batching": {

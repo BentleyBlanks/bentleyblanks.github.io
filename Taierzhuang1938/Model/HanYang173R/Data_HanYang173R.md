@@ -548,6 +548,12 @@ The visible exterior wood patches selected from the two Tripo meshes contain 921
 
 Run `python Taierzhuang1938/_import/Script_HanYangVisibleTimber.py <R91-directory> <staged-output> <SurfaceScans>` to apply the reviewed wood sculpt and bake its finish.
 
+### R93 exterior shoulder
+
+The exposed stem widens into the upper block and carries its highlight through the shoulder. Three repainted bands reuse the 796 triangles of the R92 stem. The artist-authored normal detail breaks up the flat reflection on the top face. The complete game asset has 80,399 triangles.
+
+Run `python Taierzhuang1938/_import/Script_HanYangPaintedShoulder.py <R92-directory> <staged-output>` to apply the reviewed artwork.
+
 ### Rebuild and inspect
 
 The archived R40 review opens on `Review_StockFlank` with the packed materials, studio world and scene lights enabled. Use `Review_Band` to inspect the front band. Use `Review_Receiver` for the wood-to-steel junction, `Review_ForeWood` and `Review_UnderWood` for the feedback regions, or `Review_Side` for the full silhouette. `gameAssetSha256` identifies the inspected GLB. The band relief and broken finish are an interpretation of visible wear, not a recovered serial number. The Te Papa close-up is the material reference; the [National Museum of China catalogue photograph](https://www.chnmuseum.cn/zp/zpml/gmww/202104/t20210402_249522.shtml) is an additional specimen, not a colour standard or a template for its wear marks.

@@ -435,7 +435,7 @@ for(const node of doc.nodes.filter(node=>node.mesh!==undefined)){
  }
 
 }
-assert.equal(baselineSurface.digest('hex'),'0525f76100b7f370c424c44c410cb6f0a7385956748e7d48c0de290f03b9f235','the mesh streams include the reviewed cast crown and lower decorative edging');
+assert.equal(baselineSurface.digest('hex'),'b33ab5f08f2a9357ff4b1751759545fd1605ef11f76201748b5bb75992b97e1b','the mesh streams include the reviewed shoulder, crown and lower decorative edging');
 assert.deepEqual(new Set(Object.keys(report.exteriorFinish.inspectionBevels)),bevelParts);
 const coverAddedTriangles=report.exteriorFinish.rearContourFit.addedCoverTriangles;
 assert.equal(coverAddedTriangles,88,'local cover refinement uses the allocated triangles');
@@ -460,6 +460,12 @@ for(const [i,source] of [957,1068,1078].entries()){
  assert.deepEqual(panelPositions[duplicate],panelPositions[source],'the panel reveal shares one physical edge');
  assert(Math.hypot(...panelNormals[source].map((v,k)=>v-panelNormals[duplicate][k]))>.05,'the two facets have distinct shading frames');
 }
+const shoulder=report.exteriorFinish.shoulderArtwork;
+assert.equal(shoulder.triangles,796);
+assert.equal(shoulder.capShadingVertices,267);
+assert.equal(shoulder.normalTexels,1787);
+assert.equal(report.texturePayloads.find(row=>row.name==='HanYang173R_boltBody_Atlas6_Normal').sha256,
+ 'cb0c7748ae7999b24bfc218ed34c96316303b5c26affad0ec258abb2aefc85f1','the reviewed steel normal map includes the local top detail');
 const crown=report.exteriorFinish.castCrownArtwork;
 assert.equal(crown.upperFaces,194);
 assert.equal(crown.triangleDelta,-1);
