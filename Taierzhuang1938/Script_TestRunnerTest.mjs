@@ -107,7 +107,7 @@ Check(inferred.domains.includes("render") && inferred.domains.includes("perf"), 
 Check(inferred.domains.includes("render"), "灯光文件自动映射 render");
 const hairDomains = InferDomains(["Taierzhuang1938/Script_HairRangeBrowserTest.mjs"]);
 Check(hairDomains.domains.includes("hair") && !hairDomains.domains.includes("combat"), "毛发测试场的 Range 不误选战斗域");
-const sceneTestDomains = InferDomains(["Taierzhuang1938/Script_SceneFormalBrowserTest.mjs"]);
+const sceneTestDomains = InferDomains(["Taierzhuang1938/Script_SceneEditorBrowserTest.mjs"]);
 Check(sceneTestDomains.domains.includes("editor") && !sceneTestDomains.domains.includes("render"), "已登记测试只按其领域归类，不按文件名误选渲染域");
 assert.deepEqual(inferred.unmatchedProjectFiles, ["Taierzhuang1938/Unknown_NewModule.mjs"]);
 checks += 1;
@@ -146,10 +146,10 @@ for (const gate of ["FirstPersonEmbodimentTest", "ShadowSkipTest", "MotionVector
   Check(firstPersonShadowPrepush.includes(gate), `全身影子改动推送前选中 ${gate}`);
 }
 const missionQuick = ResolveSelection(ParseArgs(["--changed=origin/master"]), missionChange.domains, missionChange);
-Check(missionQuick.includes("MissionSetpiecesTest"), "任务摆点编辑循环跑纯 Node 专项");
+Check(missionQuick.includes("TimelineDirectorTest"), "任务摆点编辑循环跑纯 Node 专项");
 const missionPrepush = ResolveSelection(ParseArgs(["--changed=origin/master", "--profile=prepush"]), missionChange.domains, missionChange);
 // 2026-09-06：整局通关测试随第一关到终章的废弃删除，推送前不再有 PlayTest 门禁。
-Check(missionPrepush.includes("MissionSetpiecesTest") && !missionPrepush.includes("PlayTest"), "任务摆点推送前跑领域专项，不再追加已删除的整局门禁");
+Check(missionPrepush.includes("TimelineDirectorTest") && !missionPrepush.includes("PlayTest"), "任务摆点推送前跑领域专项，不再追加已删除的整局门禁");
 
 const textureChange = InferDomains(["Taierzhuang1938/Texture/Texture_BrickWallBase.webp"]);
 // 2026.09.19 第二波：近景刚体道具的被测对象从军列车厢里的腊肉/背包换成 12/13

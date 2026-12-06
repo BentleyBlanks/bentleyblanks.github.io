@@ -57,7 +57,6 @@ export const DATA_SOURCE_RULES = Object.freeze([
   RULE("Data_DebugApiKeys.json", "generated", ["Script_DebugApiTest.mjs"], "调试口名字登记（--write）"),
   RULE("Data_SoldierForeignWrites.json", "generated", ["Script_SoldierComponentsTest.mjs"], "士兵字段主人以外的直接写入旧账（--write）"),
   RULE("Data_EncounterArchitectureBaseline.json", "generated", ["Script_EncounterArchitectureTest.mjs"], "遭遇运行时与场景过程脚本节拍硬编码旧账基线（--shrink，只减不增）"),
-  RULE("Data_FirstLevelSpaceSouthFingerprint.json", "generated", ["Script_FirstLevelSpaceTest.mjs"], "第一关南段空间指纹"),
   RULE("Data_HistoryLedgerSync.json", "generated", ["Script_HistoryLedgerAudit.mjs"], "资料馆史实对照的同步记录"),
   RULE("Data_TextureImportSettings.json", "source", ["Script_TextureImportServer.mjs"], "贴图导入设置：贴图管理页里逐张定"),
   RULE("Data_ActorLocomotion.mjs", "generated", ["_import/Script_LocomotionProfileBake.mjs"], "人物步态曲线（从 GLB 采样）"),
@@ -72,6 +71,7 @@ export const DATA_SOURCE_RULES = Object.freeze([
 /** 退役：已经删掉的数据文件，不许再出现（删的时候在这里记一行：路径、哪天、为什么）。 */
 export const DATA_RETIRED = Object.freeze([
   {file:'Model/HempRifleSlingV2/Data_RifleSlingHempV2.json',why:'2026-11-05 用户澄清麻绳仅指低回弹手感，撤销圆绳外形，改用扁平枪带 V3'},
+  {file:'Data_FirstLevelSpaceSouthFingerprint.json',why:'2026-12-06 随旧 18 阶段 FirstLevelMission 空间指纹历史测试一并清理退役'},
 ]);
 
 /** 门禁扫哪些文件：数据模块、JSON（这些目录与根目录），不扫第三方、导入工作区、取证输出。 */

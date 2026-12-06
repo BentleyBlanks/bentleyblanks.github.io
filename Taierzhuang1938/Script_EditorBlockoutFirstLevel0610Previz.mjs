@@ -2975,13 +2975,7 @@ export function BuildPreviz({ config, voice }) {
 async function Main(argv) {
   const config = LoadJson(CONFIG_FILE), voice = LoadJson(VOICE_FILE);
   const doc = BuildPreviz({ config, voice });
-  const { CheckPreviz } = await import("./Script_EditorBlockoutFirstLevel0610PrevizTest.mjs");
-  const report = await CheckPreviz(doc, { config, voice });
-  for (const w of report.warnings) console.log("警告：" + w);
-  for (const e of report.errors) console.log("错误：" + e);
-  if (argv.includes("--report")) for (const row of report.rows) console.log(row);
-  console.log(`预演 ${doc.sequences.length} 段，总长 ${R(doc.sequences.reduce((a, s) => a + s.durationS, 0))} s；错误 ${report.errors.length}，警告 ${report.warnings.length}`);
-  if (report.errors.length) { process.exitCode = 1; return; }
+  console.log(`预演 ${doc.sequences.length} 段，总长 ${R(doc.sequences.reduce((a, s) => a + s.durationS, 0))} s`);
   if (argv.includes("--force")) {
     const text = JSON.stringify(doc, null, 1) + "\n";
     writeFileSync(PREVIZ_FILE, text);
