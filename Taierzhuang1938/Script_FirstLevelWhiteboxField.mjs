@@ -48,6 +48,7 @@ import { FirstLevelVegetation, LoadFirstLevelVegetationAtlas } from "./Script_Fi
 import { BuildInteriorVolumes } from "./Script_FirstLevelInteriors.mjs";
 import { SetInteriorVolumes } from "./Script_InteriorSkyOcclusion.mjs";
 import { BuildStaticCraterDebris } from "./Script_CraterDebris.mjs";
+import { DestructionRuntime } from "./Script_DestructionRuntime.mjs";
 
 export function IsP012TrainBlock(id) { return /^Station(?:Car\d|Engine|ExitStep)/.test(id); }
 /** 跟着车厢一起平移的那两扇门（SetTrainOffset 每帧改它们的 z）。 */
@@ -139,6 +140,7 @@ export class FirstLevelWhiteboxField {
     this.SampleGroundSurface = null;
     this.SampleCraterSurface = null;
     this.staticCraterDebris = null;
+    this.destruction = null;
     this.vehicleTrackField = null;
     this.vehicleTrackView = null;
     this.groundMeshes = [];
@@ -458,12 +460,14 @@ export class FirstLevelWhiteboxField {
     for(const id of this.scenePropStats?.replaced||[])defenses.replaced.add(id);
     for(const [key,material] of this.materials)if(key.startsWith("MissionDefenseMaterial_"))this.sharedFortificationMaterials.add(material);
     const trainSink = new BuildSink(),derailSink=new BuildSink(),airWallSink=this.debugAirWalls?new BuildSink():null;
+    const destructibleBlocks = this.layout.blocks.filter((b) => b.destructible === true && !b.dynamic && !b.treeModel);
+    const destructOwned = new Set(destructibleBlocks.map((b) => b.id));
     // 外观合批（Script_FirstLevelWhiteboxLooks）：静态体块按外观分桶，带风化属性自己合并；
     // 碰撞与 cover 仍走 sink。水盒收成一条连续水面。
     const lookBuckets = new Map(), waterBlocks = [], roofBlocks = [];
     const terrainAt = (x, z) => this.TerrainHeight(x, z);
     for (const block of this.layout.blocks) {
-      if(block.dynamic || block.treeModel)continue;
+      if(block.dynamic || block.treeModel || destructOwned.has(block.id))continue;
       if(block.waterRibbon) {
         const mesh = BuildRibbonWater(block, this.scene);
         if (!this.waterMesh || block.id === "SandRiverSurface") this.waterMesh = mesh;
@@ -659,10 +663,25 @@ export class FirstLevelWhiteboxField {
     }
     this.trainColliders = [...trainSink.colliders,...this.derailColliders];
     this.colliders = [...sink.colliders, ...this.trainColliders];
+    if (destructibleBlocks.length) {
+      // 场景显式标了 meta.destructible=true 的精选院墙交给 UE 对齐可破坏核心接管（破墙穿院 + 掷弹筒轰塌掩体）。
+      this.destruction = new DestructionRuntime({
+        scene: this.scene,
+        battlefield: this,
+        blocks: destructibleBlocks,
+        policies: { defaultPolicy: "full" },
+        quality: this.quality,
+        keepStubs: false,
+      });
+      this.stats.destructibleBlocks = destructibleBlocks.length;
+    }
     this.covers = sink.covers.slice();
     // 手工 cover 只标了少数沙袋与土墙；村里的院墙、矮墙、垛子要从实体盒派生，
     // 否则两边的兵在这些地方身边都「没有掩体」（Data_Tuning_AiCover.DERIVED_COVER）。
-    this.covers.push(...DeriveCoversFromColliders(sink.colliders,{groundAt:(x,z)=>this.TerrainHeight(x,z),existing:this.covers}));
+    this.covers.push(...DeriveCoversFromColliders(
+      this.destruction ? this.colliders : sink.colliders,
+      { groundAt: (x, z) => this.TerrainHeight(x, z), existing: this.covers },
+    ));
   }
 
   // Authored kinematic roll of a single carriage. The transient collider is a
@@ -1436,6 +1455,7 @@ export class FirstLevelWhiteboxField {
     this.trailSystem?.DetachDisplacement(this);
     this.trailSystem?.DetachGround(this); this.trailSystem = null;
     this.breakableTrees?.Dispose(); this.breakableTrees=null;
+    this.destruction?.Dispose(); this.destruction = null;
     this.staticCraterDebris?.Dispose(); this.staticCraterDebris = null;
     this.SampleCraterSurface = null;
     this.vegetation?.Dispose(); this.vegetation=null; this.vegetationAtlas?.dispose(); this.vegetationAtlas=null;

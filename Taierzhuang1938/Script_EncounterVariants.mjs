@@ -28,7 +28,7 @@ import { Clamp, Distance, SampleBeatRoute } from "./Scenes/FirstLevelEncounter/S
 import { BeishaheSurfaceAt } from "./Scenes/FirstLevelEncounter/Script_LevelFlowBeishahe.mjs";
 import {
   MERGED_SOURCE, MERGED_STAGES, MERGED_BEATS, MERGED_WAVES, MERGED_DIALOGUE,
-  MERGED_PLAY_GATES, MERGED_GUIDANCE, MERGED_SIGNALS, MERGED_STEALTH, MERGED_CINEMATICS, MERGED_MISSION_AREAS, MERGED_MUSIC, MERGED_ARTILLERY,
+  MERGED_PLAY_GATES, MERGED_GUIDANCE, MERGED_SIGNALS, MERGED_STEALTH, MERGED_CINEMATICS, MERGED_MISSION_AREAS, MERGED_MUSIC, MERGED_ARTILLERY, MERGED_REARGUARD,
 } from "./Scenes/FirstLevelMerged/Data_LevelFlowMerged.mjs";
 import {
   MergedActors, ApplyMergedSurfaces, MergedEffects, MergedSignals, MergedSurfaceAt,
@@ -135,6 +135,7 @@ function CompileMergedVariant(spec) {
       ...(spec.overrides?.missionAreas || {}),
     },
     signals: [...frontSignals, ...mergedPlaySignals],
+    rearguard: MERGED_REARGUARD,
     music: {
       ...Object.fromEntries(Object.entries(BASE_PLAY_CONFIG.music).filter(([st]) => Number(st) <= 7)),
       ...MERGED_MUSIC,
@@ -218,13 +219,19 @@ function CompileMergedVariant(spec) {
     const dialogue = inFront
       ? SampleFlowDialogue(beat, time, actors)
       : SampleFlowDialogue(beat, time, actors, MERGED_DIALOGUE);
-    const stealthActive = MERGED_STEALTH.beats.includes(beat.id);
+    const stealthActive = (MERGED_STEALTH.beats || []).includes(beat.id);
+    const stealthSoft = (MERGED_STEALTH.softBeats || []).includes(beat.id);
     const stealth = {
       active: stealthActive,
+      soft: stealthSoft,
       noFire: stealthActive,
-      armMinZ: stealthActive ? MERGED_STEALTH.armMinZ : null,
+      armMinZ: (stealthActive || stealthSoft) ? MERGED_STEALTH.armMinZ : null,
       pulling: false,
-      objective: stealthActive ? "穿过关帝庙与西巷绕向老耿家后院，途中禁止响枪" : null,
+      objective: stealthActive
+        ? "穿过关帝庙与西巷绕向老耿家后院，途中禁止响枪"
+        : stealthSoft
+          ? "穿关帝庙与西巷绕向老耿家后院，响枪将惊动搜兵近战接敌"
+          : null,
     };
     const signals = inFront ? [] : MergedSignals(time, timeline);
     const duskStart = BeatById("12a").start, nightStart = BeatById("13e").start;
@@ -253,6 +260,7 @@ function CompileMergedVariant(spec) {
     sourceExcerpts,
     artillery,
     mortarBarrages: FLOW_MORTAR_BARRAGES,
+    rearguard: MERGED_REARGUARD,
     stealthPlan: null,
     surfaceAt: MergedSurfaceAt,
     evaluate: Evaluate,
@@ -285,6 +293,7 @@ function CompileOriginalVariant(spec) {
     sourceExcerpts: FLOW_SOURCE_EXCERPTS,
     artillery: FLOW_FRONT_ARTILLERY_SCHEDULE,
     mortarBarrages: FLOW_MORTAR_BARRAGES,
+    rearguard: null,
     stealthPlan: FLOW_VILLAGE_STEALTH,
     surfaceAt: BeishaheSurfaceAt,
     evaluate: (time, doc = defaultDocument) => EvaluateFlow(time, doc),

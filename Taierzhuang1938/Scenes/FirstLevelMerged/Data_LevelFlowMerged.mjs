@@ -3,15 +3,15 @@
 
 export const MERGED_SOURCE = {
   url: "https://app.notion.com/p/3fb60335331c81faa38dfe84c25d29f0",
-  revision: "01–07 复用 2026-11-11 定稿；08–13 北沙河重排定稿（肉盾垫沟、烟盲战车交通壕撤离、无标点单向关帝庙绕后）2026-12-01",
+  revision: "01–07 复用 2026-11-11 定稿；08–13 北沙河重排定稿（肉盾垫沟、自由穿院破墙、救护所北口焦土秦王绕柱断后与空袭突围）2026-12-06",
   coordinateSource: "FirstLevelMerged (北段 z<355 继承 FirstLevelEncounter，南段北移 ΔZ=-530m 并在村心 z=606 插入 +80m 南扩带，全村 176m×266m)",
   notice: "并村单向动线重排版 · 01–07 与基线完全共用",
 };
 
 export const MERGED_STAGES = [
   { id: "08", title: "沟口血战与入村遇阻", status: "合并测试", bounds: [20, 270, 340, 525] },
-  { id: "09", title: "关帝庙潜绕合围老耿家", status: "合并测试", bounds: [20, 265, 505, 610] },
-  { id: "10", title: "救护所抢位与空袭突围", status: "合并测试", bounds: [45, 225, 560, 765] },
+  { id: "09", title: "关帝庙穿院合围老耿家", status: "合并测试", bounds: [20, 265, 505, 610] },
+  { id: "10", title: "救护所抢位、焦土断后与空袭突围", status: "合并测试", bounds: [45, 225, 560, 765] },
   { id: "11", title: "洞里休整与经教堂出村", status: "合并测试", bounds: [40, 145, 725, 800] },
   { id: "12", title: "黄昏赶桥与路基伏击", status: "合并测试", bounds: [-85, 70, 775, 835] },
   { id: "13", title: "死守铁路桥与炸桥夜行", status: "合并测试", bounds: [-110, -35, 765, 990] },
@@ -54,25 +54,25 @@ export const MERGED_BEATS = [
     planning: "COD 零任务点空间推理核心拍：四选一排除法（北来路、南零掩体死亡主街、东塌房冒烟死路、西唯一敞通红门关帝庙）+ 刘文财前领招手。",
   },
   {
-    id: "09a", stage: "09", duration: 38, title: "刘文财领进红门关帝庙，屏息躲过北街东翼扫街兵",
+    id: "09a", stage: "09", duration: 38, title: "刘文财领进红门关帝庙，借殿堂绕过北街扫街兵",
     p: [[108.0, 514.0], [95.0, 516.0], [87.5, 518.2], [87.5, 524.0], [87.5, 530.8], [80.3, 530.8], [80.3, 527.5], [80.3, 524.5]], pose: "crouch",
-    passage: "刘文财猫腰在前三五步领路，贴北街南墙根直奔红柱山门。北街再往西早被塌墙封死，整条西街唯一的活口就是关帝庙山门！刚贴近红门，东口塌墙缝里骤然转出一队端着三八大盖的东翼日军扫街兵，皮靴哒哒自东向西搜来！刘文财一把拉低顺子指向庙门：“日他妈！东头鬼子搜上北街了——快钻进红门缩神龛课桌后头，表响枪！”两人钻入殿堂缩在泥塑关公神龛与蒙尘课桌后屏住呼吸，一墙之隔的北街上鬼子沉重皮靴与日语喝问贴墙掠过。待脚步停在西头，刘文财朝半敞透光的南殿门招手：“快，从南门溜进西胡同！”",
-    task: "禁止开火！跟前头刘文财钻进红门关帝庙殿堂，借神龛课桌躲过北街扫街兵", threat: "自东向西沿北街清扫的东翼搜兵（实墙遮挡，绝不打照面）", gate: "丁字路口分兵转入北街西段", exit: "北街扫街兵掠过庙北，准备从半敞南门溜入西胡同",
-    planning: "刘文财全程 Lead 前领 + 东头搜兵动态逼入 + 红柱高脊庙门强视觉锚点，零任务标点也能一眼认出目标并本能钻入。",
+    passage: "刘文财猫腰在前三五步领路，贴北街南墙根直奔红柱山门。北街再往西早被塌墙封死，整条西街唯一的活口就是关帝庙山门！刚贴近红门，东口塌墙缝里骤然转出一队端着三八大盖的东翼日军扫街兵，皮靴哒哒自东向西搜来！刘文财一把拉低顺子指向庙门：“日他妈！东头鬼子搜上北街了——快钻进红门缩神龛课桌后头，省得打响把街上全招来！”两人钻入殿堂缩在泥塑关公神龛与蒙尘课桌后屏住呼吸，一墙之隔的北街上鬼子沉重皮靴与日语喝问贴墙掠过。待脚步停在西头，刘文财朝半敞透光的南殿门招手：“快，从南门溜进西胡同！”",
+    task: "跟前头刘文财钻进红门关帝庙殿堂，借神龛课桌绕过北街扫街兵（响枪将惊动搜兵近战围堵）", threat: "自东向西沿北街清扫的东翼搜兵（可隐蔽避过，响枪则立即引来接敌）", gate: "丁字路口分兵转入北街西段", exit: "北街扫街兵掠过庙北，准备从半敞南门溜入西胡同",
+    planning: "取消“响枪即任务失败”的机械禁火，改以战术软隐蔽：静绕零损耗，开火直接惊动附近搜兵爆发巷战接敌。",
   },
   {
     id: "09b", stage: "09", duration: 32, title: "庙南捂住被堵西巷的妮儿，班长甩雷调走两路搜兵",
     p: [[80.3, 524.5], [80.3, 527.5], [80.3, 529.6], [79.8, 529.8], [80.3, 529.6], [81.5, 536.0]], pose: "crouch",
     passage: "刚出半敞透光的关帝庙南门，正撞见缩在墙角、手里死攥着半截灶屋布包的妮儿——她刚才半路拐回中街自家灶屋拿干粮，撞见东翼侧包鬼子冲进街口占了院子，只好顺西胡同往熟悉的关帝庙躲。中街南口紧接着传出日军搜屋兵拉栓与喝问声，听不见枪声的妮儿看见东边自家房顶冒烟急着要冲出去，顺子一把从背后箍住她、死死捂住嘴拖回庙南墙角：“别乱跑！中街全是搜屋的鬼子，出去就是送死！”危急关头，东头主街爆响罗班长与何有田连甩的两颗手榴弹和猛烈捷克式扫射——老耿家方向吹响急哨，北街与中街两路搜兵立刻收枪急撤回东头增援！顺子刚松手，满脸急泪的妮儿听不见喊话，以为这外地兵拦着不让回家，狠狠一口咬在他手背上！顺子忍痛没还手，朝中街她家方向一比划，刘文财压声招手：“鬼子全被班长炸雷调回东头了！趁西胡同空了，跟我贴墙钻老耿隔壁本家院！”",
     task: "出关帝庙南门按 F 捂住被堵在西巷的妮儿，等班长甩雷调走搜兵", threat: "中街与北街端枪戒备的东翼搜屋日军（闻主街炸雷后撤回老耿家增援）", gate: "走出关帝庙南门", exit: "两路搜兵被班长炸雷调走，准备沿封闭西胡同摸进老耿邻院",
-    planning: "砍掉违和的巷战中途屠杀戏，保留纯净高张力的战术搜屋、妮儿听障误解咬手与班长炸雷调兵；捂嘴交互点精准落在庙南墙角。",
+    planning: "保留纯净高张力的战术搜屋、妮儿听障误解咬手与班长炸雷调兵；捂嘴交互点精准落在庙南墙角。",
   },
   {
-    id: "09c", stage: "09", duration: 34, title: "穿封闭西巷进邻院，大刀摸哨、妮儿钻洞拔门闩",
+    id: "09c", stage: "09", duration: 34, title: "穿封闭西巷进邻院，摸哨破墙或待妮儿钻洞开便门",
     p: [[81.5, 536.0], [81.5, 561.0], [104.0, 559.0], [118.0, 558.0], [119.1, 562.8], [117.5, 566.5], [121.5, 564.8], [124.2, 564.8]], pose: "crouch",
-    passage: "刘文财在前领着顺子和妮儿顺左右高墙夹道的西胡同直下中街——西头塌墙死路、东头露在老耿家枪口下，眼前唯一虚掩的院门就是老耿西隔壁本家院（MA3）。三人刚溜进院，东墙后就贴耳传来哒哒哒的歪把子机枪声——封街机枪就在一墙之隔！院西墙根还留着一名背身翻查的落单鬼子，禁火令未解，顺子拔出大刀贴墙摸近一刀无声放倒。东墙通往老耿家后院的夹壁便门从里头闩死了，刘文财趴下钻墙根破狗洞卡住肩膀，低骂一句退出来。妮儿盯了顺子手背渗血的牙印一眼，明白他们是来清自家院里鬼子的，没吭声推开文财，自己钻进狗洞从里头拔开了木闩！主街正面随即响起罗班长约定的两声清脆点射——正面准备砸雷合围了！",
-    task: "禁止开枪！跟刘文财进邻院，大刀无声解决落单鬼子，等妮儿钻洞后按 F 推开夹壁便门", threat: "邻院背身搜屋的落单日军，一墙之隔便是哒哒扫射的老耿家封街机枪", gate: "两路搜兵已调回东头", exit: "落单兵被无声解决、夹壁便门打开，班长正面合围信号响起",
-    planning: "单通道西胡同 + 中街唯一虚掩邻院门 + 东墙后贴耳机枪声定位，全程零标点自明。",
+    passage: "刘文财在前领着顺子和妮儿顺左右高墙夹道的西胡同直下中街——西头塌墙死路、东头露在老耿家枪口下，眼前唯一虚掩的院门就是老耿西隔壁本家院（MA3）。三人刚溜进院，东墙后就贴耳传来哒哒哒的歪把子机枪声——封街机枪就在一墙之隔！院西墙根还留着一名背身翻查的落单鬼子，顺子既可拔大刀无声放倒，也可干脆利落放枪收拾。东墙通往老耿家后院的夹壁便门从里头闩死了，刘文财趴下钻墙根破狗洞卡住肩膀，低骂一句退出来。妮儿盯了顺子手背渗血的牙印一眼，明白他们是来清自家院里鬼子的，没吭声推开文财，自己钻进狗洞从里头拔开了木闩——若顺子手里攥着木柄手榴弹，也能直接炸通这道土坯隔墙直插老耿家后院！主街正面随即响起罗班长约定的两声清脆点射——正面准备砸雷合围了！",
+    task: "跟刘文财进邻院清除落单鬼子，按 F 推开妮儿拔开的夹壁便门（或用手榴弹炸穿东侧土坯隔墙强突）", threat: "邻院背身搜屋的落单日军，一墙之隔便是哒哒扫射的老耿家封街机枪", gate: "两路搜兵已调回东头", exit: "落单兵被清除、夹壁便门或土坯隔墙豁口打通，班长正面合围信号响起",
+    planning: "保留妮儿钻狗洞拔门闩的情感高光，同时开放 MA3_WallR_South 真实可破坏土坯墙，玩家可自由静绕或炸墙破门。",
   },
   {
     id: "09d", stage: "09", duration: 48, title: "内外合围老耿家，清灶屋、正房机枪与街东残敌",
@@ -91,15 +91,22 @@ export const MERGED_BEATS = [
   {
     id: "10b", stage: "10", duration: 34, title: "院门掀下营长皮箱，搡开勤务兵抢车位",
     p: [[101, 716], [108, 722.5], [114, 722.5], [121, 722.5]], pose: "melee",
-    passage: "院门口老耿的驴车上，二营营部勤务兵正把文件箱、皮箱和呢子铺盖往车板上码，嫌伤兵血脏：“营长的东西，天黑先跟车进城！”车板只剩角落一点地儿。顺子一声不吭，把箱子一口一口往泥地里掀；勤务兵扑上来揪领子：“你龟儿要造反？营长的东西！”顺子一把将他搡开，仍不顶嘴。军医在院门怒吼：“伤号上车！箱子全给老子塞车底下！”刚把冬瓜抬上车板，北街口传来罗班长的急哨——日军机群压下来了！",
-    task: "到院门按 F 掀下营部皮箱、推开勤务兵，把冬瓜抬上车", threat: "营部私物挤占伤员车位，敌机编队逼近", gate: "完成止血", exit: "安置冬瓜上车，空袭骤降",
+    passage: "院门口老耿的驴车上，二营营部勤务兵正把文件箱、皮箱和呢子铺盖往车板上码，嫌伤兵血脏：“营长的东西，天黑先跟车进城！”车板只剩角落一点地儿。顺子一声不吭，把箱子一口一口往泥地里掀；勤务兵扑上来揪领子：“你龟儿要造反？营长的东西！”顺子一把将他搡开，仍不顶嘴。军医在院门怒吼：“伤号上车！箱子全给老子塞车底下！”刚把冬瓜抬上车板，北口骤然炸响铁链与急哨——罗班长撕着嗓子喊：“北沟塌了！九四式铁王八带着步兵和掷弹筒碾进村了，快在救护所北口顶住！”",
+    task: "到院门按 F 掀下营部皮箱、推开勤务兵，把冬瓜抬上车", threat: "营部私物挤占伤员车位，北面突破日军战车与掷弹筒正碾进南中街", gate: "完成止血", exit: "安置冬瓜上车，立刻迎战救护所北口突破敌军",
   },
   {
-    id: "10c", stage: "10", duration: 45, title: "空袭回马枪扫射救护所，班长断后、单向冲进田嫂避难洞",
+    id: "10c", stage: "10", duration: 150, rearguard: true, title: "救护所北口焦土断后",
+    p: [[121, 722.5], [121, 706], [121, 693], [131, 688.5], [121, 684], [106.8, 683.5], [106.8, 675.2], [106.8, 683.5], [121, 684], [136.9, 682.5], [136.9, 675.0], [136.9, 682.5], [121, 684], [121, 693], [121, 722.5]], pose: "shoot",
+    passage: "驴车刚抬上冬瓜，南中街东头已轰鸣驶出突破进村的日军九四式轻装甲车，后头紧跟着步兵与伴随八九式 50mm 掷弹筒！步枪子弹打在铁王八身上只迸火星根本啃不动，死蹲在任何一个院子里站桩对射又会招来三发连砸的掷弹筒活活把土坯院墙轰塌。身后护着驴车的老耿摔碎煤油罐红着眼嘶吼：“屋烧了人活着还能垒，让铁王八碾进西南院全得喂刺刀！点！”顺子冲上北口打爆柴草大车马灯（或贴近按 F 点燃）掀翻滚浓烟火障死死逼停战车，随手把街口缴获的八九式掷弹筒交给刘文财（“老子晓得，莫抵大腿上，抵土坎上！”），再穿东西两座可破坏土坯大院踢响铁桶点着延时鞭炮、炸墙开捷径、呼文财校射压制——活活把进村日军牵制在火烟外头，逼得鬼子恼羞成怒吹哨收兵，朝天打起两颗猩红信号弹召唤空袭！",
+    task: "点火障熏盲九四式，穿双院诱偏掷弹筒并交八九式给文财（T 校射）", threat: "九四式铁壳跳弹横扫南中街；伴随掷弹筒听枪声急袭拆毁土坯院墙；东西两路步兵围压", gate: "冬瓜已抬上驴车", exit: "火障阻断战车、牵制满额逼退地面日军，红信号弹升空引来空袭",
+    planning: "方案一核心高潮：用“铁王八跳弹必须靠火烟阻断 + 听声急袭的伴随掷弹筒实拆土坯墙 + 铁桶延时鞭炮诱炮 + 刘文财 5 发缴获八九式校射”给出非站桩不可绕柱的硬理由，零纯计时过关。",
+  },
+  {
+    id: "10d", stage: "10", duration: 45, airRaid: true, title: "日军打信号弹召空袭回马枪，护冬瓜抄二丫单向冲进田嫂避难洞",
     p: [[121, 722.5], [121, 744], [108, 744], [108, 739.6], [100, 739.6]], pose: "drag",
-    passage: "头顶骤然掠过低空机影——领头日机贴着救护所房顶兜了一圈没开火，看清满院白布担架与躲避的百姓后，军医抬头变色大吼：“它看见白布担架了！”三架日机猛拉掉头俯冲，第一串机枪直接打翻院门口的驴车——黑子连车带箱子烧成火团，“跟车逃生”的路瞬间烧绝！它飞远两秒，见院里军医和伤兵刚爬起来抢人，竟然故意压低回马枪再来一趟超低空精准收割，军医扑在伤号身上倒在弹雨中！正南二十米外，田嫂冒死探出院门大喊：“大兄弟！往俺洞里冲！俺二丫吓呆在门口！”顺子和文财抬起冬瓜沿东墙根疾冲，顺手一把抄起门口的二丫，一口气单向扎进田嫂家避难洞！",
-    task: "趁空袭俯冲间隙护冬瓜抄起门口二丫，一口气冲进田嫂避难洞（按 F 进洞）", threat: "日机看清白布担架后蓄意俯冲与回马枪精准扫射，驴车焚毁", gate: "推开勤务兵安置冬瓜", exit: "全员单向冲入田嫂家避难洞",
-    planning: "以“低空兜圈看清白布担架 → 蓄意俯冲焚车 → 等伤兵爬起再来回马枪收割”展现日军蓄意残害伤兵与百姓的冷血，100% 符合史实与战局。",
+    passage: "北口两颗红信号弹刚冲上火烟顶，地面鬼子骂着吹哨收兵——紧接着头顶骤然掠过低空机影！领头日机越过火障贴着救护所房顶兜了一圈没开火，看清满院白布担架与躲避的百姓后，军医抬头变色大吼：“它看见白布担架了！”三架日机猛拉掉头俯冲，第一串机枪直接打翻院门口的驴车——黑子连车带箱子烧成火团，“跟车逃生”的路瞬间烧绝！它飞远两秒，见院里军医和伤兵刚爬起来抢人，竟然故意压低回马枪再来一趟超低空精准收割，军医扑在伤号身上倒在弹雨中！正南二十米外，田嫂冒死探出院门大喊：“大兄弟！往俺洞里冲！俺二丫吓呆在门口！”顺子和文财抬起冬瓜沿东墙根疾冲，顺手一把抄起门口的二丫，一口气单向扎进田嫂家避难洞！",
+    task: "趁空袭俯冲间隙护冬瓜抄起门口二丫，一口气冲进田嫂避难洞（按 F 进洞）", threat: "地面日军受阻发红信号弹召来日机，看清白布担架后蓄意俯冲与回马枪精准扫射，驴车焚毁", gate: "火障挡住铁王八、地面日军吹哨打信号弹后撤", exit: "全员单向冲入田嫂家避难洞",
+    planning: "红信号弹将 10c 地面焦土断后与 10d 日机回马枪因果焊死：地面打不进火线，鬼子直接摇空袭炸穿救护所。",
   },
   {
     id: "11a", stage: "11", duration: 40, title: "洞内静默，妮儿画黑子摆弹壳和解",
@@ -164,16 +171,18 @@ export const MERGED_BEATS = [
   },
 ];
 
-// 潜行禁火从 09a 转入北街西段（z >= 515）后正式生效；08e 在丁字路口仍可试射枪眼验证正面啃不动。
-export const MERGED_STEALTH = { beats: ["09a", "09b", "09c"], armMinZ: 515 };
+// 2026-12-06 方案一：取消 09a–09c「响枪即任务失败」机械禁火（beats=[]），改为战术软隐蔽（softBeats）：
+// 玩家仍可悄然穿庙绕后，若选择响枪/炸墙则立即惊动附近搜兵爆发巷战，不再弹出硬失败屏。
+export const MERGED_STEALTH = { beats: [], softBeats: ["09a", "09b", "09c"], armMinZ: 515 };
 
 export const MERGED_SIGNALS = [
   { beat: "08d", fraction: 0.72, id: "PlankBridgeRemoved" },
   { beat: "08d", fraction: 0.86, id: "GuandaoBridgeBlown" },
   { beat: "09c", fraction: 0.88, id: "SideGateOpen" },
   { beat: "09d", fraction: 0.95, id: "MgSilenced" },
-  { beat: "10c", fraction: 0.15, id: "RaidAftermath" },
-  { beat: "10c", fraction: 0.25, id: "AidCartBurned" },
+  { beat: "10c", fraction: 0.52, id: "VillageScorched" },
+  { beat: "10d", fraction: 0.15, id: "RaidAftermath" },
+  { beat: "10d", fraction: 0.25, id: "AidCartBurned" },
   { beat: "11a", fraction: 0.25, id: "NierDrawing" },
   { beat: "11c", fraction: 0.35, id: "MatHomeCovered" },
   { beat: "12b", fraction: 0.85, id: "ChargesSet" },
@@ -204,6 +213,19 @@ export const MERGED_TANK3_KEYS = [
   ["08e", 0.0, 115.0, 465.8],
   ["08e", 0.75, 115.0, 456.0],
   ["09a", 1.0, 115.0, 456.0],
+];
+
+// 10c 突破入村的九四式轻装甲车（tank4）：自东主街实墙全遮挡段 [173.5, 636] 沿南中街碾向救护所北口；
+// 步枪命中全跳弹，仅点燃北口/东口柴草火障（VillageScorched）方能烟盲逼停并使其倒车退离。
+export const MERGED_TANK4_KEYS = [
+  ["10c", 0.00, 173.5, 636.0],
+  ["10c", 0.08, 173.5, 658.0],
+  ["10c", 0.18, 171.0, 679.0],
+  ["10c", 0.30, 156.0, 684.0],
+  ["10c", 0.44, 142.0, 687.5],
+  ["10c", 0.52, 136.0, 688.0],
+  ["10c", 0.68, 141.0, 687.6],
+  ["10c", 1.00, 148.0, 686.0],
 ];
 
 // 角色关键帧轨数据化（移出 Script_LevelFlowMerged.mjs，保持纯 JSON 且降低脚本节拍字面量）
@@ -401,6 +423,41 @@ export const MERGED_WAVES = [
     trigger: { mode: "time", delay: 16 }, repeat: "东翼突破口分流沿东胡同北上，自东向西沿北街贴关帝庙北墙扫街；闻09b主街手榴弹爆炸后沿原路东撤增援老耿家东侧",
   },
   {
+    id: "MergedRearguardLead", beat: "10c", until: "10c", label: "救护所北口·东街伴随步兵组",
+    source: [174, 622], areaSize: [3.2, 3.2],
+    route: [[174, 622], [174, 650], [172, 678], [158, 683], [145, 685.5], [136, 684.5]],
+    spawnOffsets: [[0, 0], [-1.0, -1.5], [1.0, -2.0], [-0.8, -3.2], [0.8, -3.8]],
+    memberPlans: [
+      { delay: 0.0, route: [[174, 650], [172, 678], [158, 683], [145, 685.5], [136.5, 684.5]] },
+      { delay: 1.0, route: [[174, 650], [172, 678], [158, 683], [146, 686.5], [139.0, 686.0]] },
+      { delay: 2.2, route: [[174, 650], [172, 678], [158, 683], [148, 684.0], [143.0, 684.0]] },
+      { delay: 16.0, route: [[174, 650], [172, 678], [158, 683], [149, 686.0], [144.5, 685.5]] },
+      { delay: 18.0, route: [[174, 650], [172, 678], [158, 683], [152, 684.5], [147.0, 684.2]] },
+    ],
+    count: 5, interval: 1.5, maxAlive: 4, lifetime: 145, speed: 3.3, behavior: "bounds", lastFall: 148,
+    coverWaitSeconds: 2.2, weapon: "machineGun", grenadeInterval: 14,
+    firingArea: { shape: "rect", center: [144, 685], size: [26, 12] },
+    fireCycle: { seconds: 5.0, active: 2.5, offset: 0.3 },
+    trigger: { mode: "time", delay: 2 }, repeat: "自东主街实墙后遮挡生成，随突破九四式沿南中街西压救护所北口",
+  },
+  {
+    id: "MergedRearguardFlank", beat: "10c", until: "10c", label: "救护所北口·西翼穿插步兵组",
+    source: [104, 661.5], areaSize: [3.0, 2.4],
+    route: [[104, 661.5], [120, 661.5], [120, 674], [118, 683]],
+    spawnOffsets: [[0, 0], [-1.2, 0.4], [1.2, -0.4], [0, -1.0]],
+    memberPlans: [
+      { delay: 0.0, route: [[120, 661.5], [120, 674], [118.2, 682.8]] },
+      { delay: 1.6, route: [[120, 661.5], [120, 674], [121.5, 681.5]] },
+      { delay: 20.0, route: [[120, 661.5], [120, 674], [117.5, 680.0]] },
+      { delay: 22.0, route: [[120, 661.5], [120, 674], [122.0, 679.2]] },
+    ],
+    count: 4, interval: 2.0, maxAlive: 3, lifetime: 132, speed: 3.2, behavior: "flank", target: "player", lastFall: 146,
+    grenadeInterval: 16,
+    firingArea: { shape: "rect", center: [119.5, 678], size: [12, 18] },
+    fireCycle: { seconds: 5.2, active: 2.4, offset: 0.8 },
+    trigger: { mode: "time", delay: 14 }, repeat: "自 S2_MCW_5 北墙外完全遮挡位绕中巷切入东西双院之间，迫使顺子借双院与炸墙破口秦王绕柱",
+  },
+  {
     id: "MergedRailAmbush", beat: "12a", until: "12b", label: "铁路路基截击组",
     source: [-89, 775], areaSize: [4, 4],
     route: [[-89, 775], [-84, 775], [-73.5, 778.6]],
@@ -475,8 +532,8 @@ export const MERGED_DIALOGUE = {
   ],
   "09a": [
     { actor: "liu", text: "跟紧我！看见前头高屋顶和红柱庙门没？北街西头堵死了，只有关帝庙能钻进去！", at: 2, duration: 7 },
-    { actor: "liu", text: "操！东头鬼子搜兵摸上北街了——快钻进红门缩神龛课桌后头，屏住气！", at: 13, duration: 7 },
-    { actor: "liu", text: "嘘——皮靴声贴着北墙过来了，别动也别响枪！", at: 24, duration: 7 },
+    { actor: "liu", text: "操！东头鬼子搜兵摸上北街了——快钻进红门缩神龛课桌后头，省得打响招来一窝！", at: 13, duration: 7 },
+    { actor: "liu", text: "嘘——皮靴声贴着北墙过来了，能绕过去就别平白拼子弹！", at: 24, duration: 7 },
     { actor: "liu", text: "过去了！南门透着亮，跟我溜进西胡同！", at: 32, duration: 5 },
   ],
   "09b": [
@@ -488,8 +545,8 @@ export const MERGED_DIALOGUE = {
   ],
   "09c": [
     { actor: "liu", text: "西胡同到底就这一道虚掩院门——听见东墙后头哒哒哒的机枪声没？就在隔壁！", at: 2, duration: 7 },
-    { actor: "liu", text: "嘘——院西墙根还剩个落单鬼子翻东西，表响枪，大刀摸掉他！", at: 10, duration: 6 },
-    { actor: "liu", text: "便门从里头闩死了，日他妈狗洞太窄卡住老子肩膀了……哎哟，女娃子自己钻过去了！", at: 18, duration: 8 },
+    { actor: "liu", text: "嘘——院西墙根还剩个落单鬼子翻东西，摸刀放倒，嫌慢开枪收拾也行！", at: 10, duration: 6 },
+    { actor: "liu", text: "便门从里头闩死了，这土坯隔墙薄——要不手榴弹直接炸穿，要不等女娃子钻狗洞拔闩！", at: 18, duration: 8 },
     { actor: "luo", text: "顺儿！便门开了没？老子正面砸雷帮你们压窗口，准备动手！", at: 27, duration: 6 },
   ],
   "09d": [
@@ -508,10 +565,18 @@ export const MERGED_DIALOGUE = {
     { actor: "batman", text: "你龟儿要造反？营长的箱子天黑先跟车进城！", at: 6, duration: 6 },
     { actor: "medic", text: "伤号上车！箱子全给老子塞车底下！", at: 14, duration: 6 },
     { actor: "winter", text: "……顺儿，这下好。", at: 22, duration: 4 },
-    { actor: "luo", text: "抬头！北头来了三架鬼子飞机，贴着救护所房顶压下来了！", at: 27, duration: 6 },
+    { actor: "luo", text: "不好！北沟让鬼子冲塌了，九四式铁王八带步兵和掷弹筒碾进南中街了——顶住北口！", at: 27, duration: 6 },
   ],
   "10c": [
-    { actor: "medic", text: "它第一圈没开火——日他妈它看见院里白布担架了！隐蔽！", at: 1, duration: 4.5 },
+    { actor: "geng", text: "屋烧了人活着还能垒，让铁王八碾进西南院全得喂刺刀！俺把油摔车上了——顺儿快点！", at: 2, duration: 7 },
+    { actor: "luo", text: "子弹打铁王八全是跳弹！打爆北口柴草车上那盏红马灯，要不冲过去按 F 点火熏盲它！", at: 11, duration: 7 },
+    { actor: "liu", text: "顺儿！街口这具缴获的八九式掷弹筒按 F 递给我——莫死蹲一个院子，鬼子掷弹筒听枪声拆墙！", at: 20, duration: 8 },
+    { actor: "liu", text: "东西两个院里都有铁桶！踢响点延时鞭炮再穿院换位，让狗日的自己把空院炸烂！", at: 36, duration: 7 },
+    { actor: "he", text: "火障挡住铁王八了！顺儿盯准东西院口，打侧翼步兵再叫文财按 T 砸他！", at: 78, duration: 7 },
+    { actor: "luo", text: "鬼子吹哨打红信号弹退了！不好——红弹是叫飞机！全撤回救护所院门！", at: 140, duration: 8 },
+  ],
+  "10d": [
+    { actor: "medic", text: "它越过火障了！第一圈没开火——日他妈它看见院里白布担架了！隐蔽！", at: 1, duration: 4.5 },
     { actor: "medic", text: "驴车炸着了！快往南隔壁洞里撤——狗日的拉起掉头又回马枪扫下来了！", at: 8, duration: 6 },
     { actor: "luo", text: "幺娃架住北街口！给顺儿他们抢出进洞的空子！", at: 15, duration: 5.5 },
     { actor: "tian", text: "大兄弟！往俺洞里冲！俺二丫吓呆在院门口！", at: 21, duration: 6 },
@@ -585,7 +650,8 @@ export const MERGED_PLAY_GATES = {
   "09d": { clear: ["MergedKitchenGuard", "MergedMidScout", "MergedHouseGun", "MergedMainStFlank"], signals: ["MgSilenced"] },
   "10a": { action: "holdWinter" },
   "10b": { action: "pushBatman" },
-  "10c": { action: "shelterEscape", signals: ["RaidAftermath", "AidCartBurned"] },
+  "10c": { fact: "rearguardHeld", signals: ["VillageScorched"] },
+  "10d": { action: "shelterEscape", signals: ["RaidAftermath", "AidCartBurned"] },
   "11a": { action: "watchDrawing", signals: ["NierDrawing"] },
   "11b": { action: "liftWinter" },
   "11c": { area: true, signals: ["MatHomeCovered"] },
@@ -603,13 +669,14 @@ export const MERGED_GUIDANCE = {
   "08c": { actor: "luo", text: "狗日的逼本村老乡扛门板当肉盾！绕开老乡点死押送兵，把沟北步兵与机枪组全清干净！" },
   "08d": { actor: "battalion", text: "沟北步兵清光了！按 F 撤门板桥、点杂木烟盲铁王八，交防后钻中央交通壕进村！" },
   "08e": { actor: "luo", text: "顺中央交通壕跟全班抵村北丁字路口，主街被机枪死封，准备跟刘文财绕西头关帝庙！" },
-  "09a": { actor: "liu", text: "表开枪！跟我贴北街钻进红柱山门关帝庙，缩神龛课桌后躲过北街扫街兵！" },
+  "09a": { actor: "liu", text: "跟我贴北街钻进红柱山门关帝庙，借神龛课桌绕过北街扫街兵（响枪会招来近战围堵）！" },
   "09b": { actor: "liu", text: "出庙南按 F 捂住被堵在西巷的妮儿，等班长主街甩雷调走两路搜兵！" },
-  "09c": { actor: "liu", text: "别开枪！跟进邻院用大刀无声解决落单鬼子，等妮儿钻洞按 F 推开夹壁便门！" },
+  "09c": { actor: "liu", text: "进邻院清除落单鬼子，等妮儿钻洞按 F 推开便门——也能用手榴弹直接炸穿东侧土坯墙！" },
   "09d": { actor: "liu", text: "趁班长正面手榴弹压制，清光老耿家灶屋、院内增援、正房机枪组与街东残敌！" },
   "10a": { actor: "medic", text: "跟刘文财过大槐树石碾顺主街直抵西南救护所，按 F 替冬瓜止血！" },
   "10b": { actor: "medic", text: "到院门口按 F 掀下营长皮箱、推开勤务兵，把冬瓜抬上车！" },
-  "10c": { actor: "tian", text: "日机看清白布担架俯冲回马枪扫射！护冬瓜抄起门口二丫一口气冲进田嫂避难洞（按 F）！" },
+  "10c": { actor: "geng", text: "打爆柴草车红马灯（或按F点火）熏盲铁王八！穿院踢铁桶诱炮，按F交八九式给文财（T校射）！" },
+  "10d": { actor: "tian", text: "日军红信号弹召来敌机俯冲回马枪！护冬瓜抄起门口二丫一口气冲进田嫂避难洞（按 F）！" },
   "11a": { actor: "liu", text: "在洞里歇口气，看妮儿画黑子摆弹壳（按 F 继续）。" },
   "11b": { actor: "luo", text: "接回城令，盖好老耿棉袄，按 F 抬起冬瓜出发！" },
   "11c": { actor: "liu", text: "抬着冬瓜经过席子洞那家与德国教堂，踏上北岸土路！" },
@@ -662,7 +729,7 @@ export const MERGED_MISSION_AREAS = {
   },
   "09c": {
     polygons: [
-      { id: "WestLaneToNeighborYard", points: [[76, 526], [93, 526], [93, 554], [126, 554], [126, 578], [112, 578], [112, 565], [76, 565]] },
+      { id: "WestLaneToNeighborYard", points: [[76, 526], [93, 526], [93, 554], [133, 554], [133, 578], [112, 578], [112, 565], [76, 565]] },
     ],
   },
   "09d": {
@@ -681,6 +748,11 @@ export const MERGED_MISSION_AREAS = {
     ],
   },
   "10c": {
+    polygons: [
+      { id: "AidRearguardDualYardArena", points: [[82, 658], [178, 658], [178, 698], [130, 704], [130, 746], [82, 746]] },
+    ],
+  },
+  "10d": {
     polygons: [
       { id: "AidToTianShelterDash", points: [[82, 686], [130, 686], [130, 752], [82, 752]] },
     ],
@@ -873,3 +945,161 @@ export const MERGED_ARTILLERY = [
     playTrigger: { minBeatS: 11.0, nearM: 25, maxBehindZ: 14 },
   },
 ];
+
+// 方案一（2026-12-06）：09c 破墙替代通道 + 10c 救护所北口焦土秦王绕柱断后全数据表（纯 JSON，零函数）
+export const MERGED_REARGUARD = {
+  softStealthAlert: "枪声惊动了附近日军搜兵，准备接战！",
+  breachHooks: {
+    "09c": {
+      blockIds: ["MA3_WallR_South"],
+      grantAction: "openGate",
+      signals: ["SideGateOpen"],
+      hint: "土坯隔墙已炸穿！顺豁口直插老耿家后院！",
+      speech: { actorId: "liu", name: "刘文财", text: "炸通了！不用等门闩，顺豁口直插老耿家后院！" },
+    },
+  },
+  arenas: {
+    "10c": {
+      completionFact: "rearguardHeld",
+      scorchedSignal: "VillageScorched",
+      tankId: "tank4",
+      evacTarget: 100,
+      enemyGroups: ["MergedRearguardLead", "MergedRearguardFlank"],
+      destructibleWallIds: [
+        "S2_MCW_5_WallN", "S2_MCW_5_WallS_1", "S2_MCW_5_WallS_2", "S2_MCW_5_WallW", "S2_MCW_5_WallE", "S2_MCW_5_SplitWall_Mid",
+        "S2_MCE_5_WallN", "S2_MCE_5_WallS_1", "S2_MCE_5_WallS_2", "S2_MCE_5_WallW", "S2_MCE_5_WallE",
+      ],
+      maxScoredWallBreaches: 3,
+      points: {
+        fireBarricade: 35,
+        fooledMortar: 22,
+        allyMortarHit: 15,
+        wallBreach: 10,
+        enemyKill: 8,
+      },
+      yards: [
+        { id: "west", label: "西院", bounds: [93.2, 112.0, 666.0, 680.5], center: [106.8, 674.0], wallTargets: [[102.6, 672.8], [106.8, 678.9], [111.4, 672.6]] },
+        { id: "east", label: "东院", bounds: [127.2, 141.2, 664.6, 678.5], center: [134.2, 672.0], wallTargets: [[133.9, 665.2], [131.9, 677.7], [127.8, 671.6]] },
+        { id: "street", label: "北口街面", bounds: [114.0, 146.0, 681.5, 696.0], center: [126.0, 688.5], wallTargets: [[127.8, 676.0], [111.5, 677.0]] },
+      ],
+      fireBarricades: [
+        {
+          id: "RearguardFire_West",
+          label: "点燃北口柴草车火障",
+          pos: [131.0, 688.5],
+          yawDeg: 18,
+          holdSeconds: 1.0,
+          reachM: 3.4,
+          lanternOffset: [0.0, 2.08, 0.0],
+          lanternRadiusM: 0.65,
+          burnRadiusM: 5.5,
+          tankHaltPos: [139.0, 687.8],
+          speech: { actorId: "geng", name: "老耿", text: "着了！烧吧！屋烧了人活着还能垒，铁王八过不来了！" },
+        },
+        {
+          id: "RearguardFire_East",
+          label: "点燃东口麦秸柴垛火障",
+          pos: [152.0, 683.5],
+          yawDeg: -14,
+          holdSeconds: 1.0,
+          reachM: 3.4,
+          lanternOffset: [0.0, 2.08, 0.0],
+          lanternRadiusM: 0.65,
+          burnRadiusM: 5.5,
+          tankHaltPos: [159.5, 682.5],
+          speech: { actorId: "luo", name: "罗班长", text: "好一把大火！铁王八瞎在浓烟外头了，穿东西两院逗死它！" },
+        },
+      ],
+      decoyBuckets: [
+        {
+          id: "RearguardDecoy_West",
+          yardId: "west",
+          label: "踢响西院铁桶并点延时鞭炮诱炮",
+          pos: [106.8, 675.2],
+          reachM: 2.9,
+          delaySeconds: 4.5,
+          cooldownS: 10.0,
+          noiseRadiusM: 42,
+        },
+        {
+          id: "RearguardDecoy_East",
+          yardId: "east",
+          label: "踢响东院铁桶并点延时鞭炮诱炮",
+          pos: [134.0, 675.0],
+          reachM: 2.9,
+          delaySeconds: 4.5,
+          cooldownS: 10.0,
+          noiseRadiusM: 42,
+        },
+      ],
+      enemyMortar: {
+        pitPos: [152.0, 620.0],
+        spotterPos: [150.0, 676.0],
+        shotHeat: 36,
+        grenadeHeat: 65,
+        decoyHeat: 110,
+        heatThreshold: 100,
+        heatDecayPerS: 12,
+        whistleLeadS: 1.4,
+        flightS: 2.8,
+        salvoRounds: 3,
+        salvoIntervalS: 1.35,
+        bracketOffsetM: 3.4,
+        cooldownS: 9.0,
+        blastRadiusM: 5.4,
+        blastDamage: 46,
+        fooledMinDistM: 8.5,
+        spotterHint: "前哨急哨！日军八九式已锁定该院，快穿院换位！",
+        fooledHint: "戏耍成功！日军掷弹筒砸空院拆了自家掩体（牵制 +{pts}%）",
+      },
+      allyMortar: {
+        crateId: "RearguardMortarCrate",
+        pos: [118.6, 696.2],
+        liuPos: [119.5, 697.5],
+        reachM: 3.2,
+        shells: 5,
+        relayDelayS: 1.25,
+        flightS: 2.5,
+        cooldownS: 3.5,
+        minRangeM: 12,
+        maxRangeM: 85,
+        blastRadiusM: 6.2,
+        blastDamage: 78,
+        igniteBarricadeRadiusM: 7.0,
+        pickupLabel: "将缴获八九式掷弹筒交给刘文财（5发）",
+        callKeyLabel: "T",
+        callPromptLabel: "呼刘文财掷弹筒校射（余 {left} 发）",
+        pickupSpeech: { actorId: "liu", name: "刘文财", text: "老子晓得，莫抵大腿上，抵土坎上！顺儿指哪老子砸哪——还剩五发！" },
+        callSpeech: { actorId: "liu", name: "刘文财", text: "收到！标尺压稳——放！" },
+        emptyHint: "刘文财手头五发掷弹筒已打光！",
+        tooCloseHint: "落点太近（至少 12 m），把准星抬远再按 T！",
+      },
+      flares: [
+        { from: [156.0, 682.0], at: [148.0, 672.0], delayS: 0.0 },
+        { from: [154.0, 678.0], at: [140.0, 670.0], delayS: 0.55 },
+      ],
+      retreatSpeech: { actorId: "luo", name: "罗班长", text: "鬼子吹哨打红信号弹退了！不好——红弹是叫飞机！快退回救护所院门！" },
+      retreatDelayS: 2.8,
+      ui: {
+        needFireTank: "九四式铁壳跳弹！打爆柴草车红马灯或按 F 点火熏盲它",
+        tankStalledBadge: "九四式已被火烟熏盲",
+        tankActiveBadge: "九四式逼近（打灯/按F点火）",
+        evacProgressFmt: "断后牵制 {pct}%",
+        mortarBadgeFmt: "刘文财八九式 {left}/{max}（按T校射）",
+        mortarPickupHint: "按F将缴获八九式交刘文财",
+        delayedFuseFmt: "延时鞭炮滋滋作响（{sec}s 后假枪响诱炮，快换院！）",
+        wallBreachedFmt: "土墙炸通穿院捷径（牵制 +{pts}%）",
+        decoyClankHint: "铁桶响动引去敌军注意，延时鞭炮即将炸响，快穿院换位！",
+        retreatBanner: "日军受阻吹哨打红信号弹——敌机即将来袭！",
+        softStealthAlert: "枪声惊动了附近日军搜兵，准备接战！",
+        igniteSourceLabels: {
+          shot: "击碎马灯",
+          mortar: "炮击引燃",
+          blast: "爆破引燃",
+          interact: "纵火成障",
+        },
+        igniteBannerFmt: "{badge}（{source}）",
+      },
+    },
+  },
+};

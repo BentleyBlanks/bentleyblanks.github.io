@@ -2,7 +2,7 @@
 // 任意正向/反向拖动时间轴均可确定性还原同一帧人物、桥面、肉盾老乡、燃烟遮盲战车、前领带路与合围状态。
 
 import {
-  MERGED_SIGNALS, MERGED_SURFACES, MERGED_DIALOGUE, MERGED_TANK3_KEYS, MERGED_TRACKS,
+  MERGED_SIGNALS, MERGED_SURFACES, MERGED_DIALOGUE, MERGED_TANK3_KEYS, MERGED_TANK4_KEYS, MERGED_TRACKS,
 } from "./Data_LevelFlowMerged.mjs";
 import { Clamp, Distance, Lerp, SampleBeatRoute, SampleRoute } from "../FirstLevelEncounter/Script_LevelFlowGeometry.mjs";
 import { ResolveScriptedSquadConfig, SampleDeterministicGaze } from "../../Script_FirstLevelSquadSpline.mjs";
@@ -11,6 +11,7 @@ import { HashString } from "../../Script_ProceduralGaze.mjs";
 const villageEscortCfg = ResolveScriptedSquadConfig("VillageEscortCore");
 const ditchEvacueeCfg = ResolveScriptedSquadConfig("WalkingWounded");
 const MERGED_TANK3_ROUTE = MERGED_TANK3_KEYS.map(([, , x, z]) => [x, z]);
+const MERGED_TANK4_ROUTE = MERGED_TANK4_KEYS.map(([, , x, z]) => [x, z]);
 
 function Actor(id, name, side, kind, p, pose = "stand", extra = {}) {
   return { id, name, side, kind, p: [...p], pose, ...extra };
@@ -130,7 +131,8 @@ export function MergedActors(beat, time, player, progress, timeline) {
   const is09d = beat.id === "09d";
   const is10a = beat.id === "10a";
   const is10b = beat.id === "10b";
-  const is10c = beat.id === "10c";
+  const isRearguard = !!beat.rearguard;
+  const isAirRaid = !!beat.airRaid;
   const is11a = beat.id === "11a";
   const is11b = beat.id === "11b";
   const is11c = beat.id === "11c";
@@ -149,7 +151,10 @@ export function MergedActors(beat, time, player, progress, timeline) {
   const t09b = At("09b");
   const t10a = At("10a");
   const t10b = At("10b");
-  const t10c = At("10c");
+  const rearguardBeat = timeline.find((entry) => entry.rearguard);
+  const airRaidBeat = timeline.find((entry) => entry.airRaid);
+  const tRearguard = rearguardBeat ? rearguardBeat.start : (airRaidBeat ? airRaidBeat.start : At("11a"));
+  const tAirRaid = airRaidBeat ? airRaidBeat.start : At("11a");
   const t11a = At("11a");
   const t11c = At("11c");
   const t13aEnd = At("13a", 1);
@@ -161,7 +166,7 @@ export function MergedActors(beat, time, player, progress, timeline) {
   const playerPose = is09c && progress >= 0.45 && progress <= 0.62 ? "melee" : beat.cover ? "kneel" : beat.pose;
   const actors = [Actor("player", "顺子", "player", "person", player, playerPose, { lookAt: beat.lookAt })];
 
-  // 老耿驴车：08a 抵沟口 → 08b 妮儿牵过板桥 → 08c 前 62% 沿主街抢先抵达西南救护所 → 10c 空袭焚毁
+  // 老耿驴车：08a 抵沟口 → 08b 妮儿牵过板桥 → 08c 前 62% 沿主街抢先抵达西南救护所 → 10d 空袭焚毁
   const cartEnd = At("08c", 0.62);
   let cart = [122.3, 719];
   let nextCart = cart;
@@ -179,7 +184,7 @@ export function MergedActors(beat, time, player, progress, timeline) {
     nextCart = SampleRoute(CART_MAIN_STREET, Clamp(streetT + 0.02, 0, 1));
   }
   const heading = Distance(cart, nextCart) > 0.01 ? Math.atan2(nextCart[0] - cart[0], -(nextCart[1] - cart[1])) : Math.PI;
-  const burned = time >= At("10c", 0.25);
+  const burned = airRaidBeat ? time >= airRaidBeat.start + airRaidBeat.duration * 0.25 : false;
   if (!burned) {
     actors.push(Actor("cart", "老耿的车", "civilian", "cart", cart, "stand", { heading }));
     const donkey = is08b && progress < 0.35 ? [99, 468]
@@ -193,8 +198,8 @@ export function MergedActors(beat, time, player, progress, timeline) {
     winter = Track(MERGED_TRACKS.winter, time, timeline);
     winterExtra = {};
   }
-  if (time >= t10c && time < t11c) {
-    winter = is10c ? SampleRoute(SHELTER_DASH, Clamp((progress - 0.2) / 0.8, 0, 1)) : [100, 739.6];
+  if (time >= tAirRaid && time < t11c) {
+    winter = isAirRaid ? SampleRoute(SHELTER_DASH, Clamp((progress - 0.2) / 0.8, 0, 1)) : [100, 739.6];
     winterExtra = {};
   }
   if (time >= t11c) {
@@ -222,7 +227,7 @@ export function MergedActors(beat, time, player, progress, timeline) {
   const leaderNext = time < t08b ? Follow(2.7) : Track(MERGED_TRACKS.leader, time + 0.08, timeline);
   const leaderMoving = time >= t08b && Distance(leader, leaderNext) > 0.01;
   const pinningMainStreet = isStealthBeat || (is09d && progress < 0.62) || (is08e && progress >= 0.75);
-  const rearguardHolding = is10b || is10c || is11c || beat.stage === "12" || (is11a && progress < 0.35);
+  const rearguardHolding = is10b || isRearguard || isAirRaid || is11c || beat.stage === "12" || (is11a && progress < 0.35);
   const ditchHolding = is08c || (is08d && progress < 0.72);
   const leaderCovering = ditchHolding || pinningMainStreet || rearguardHolding;
 
@@ -307,15 +312,21 @@ export function MergedActors(beat, time, player, progress, timeline) {
     liu = Lead(3.2, beat.end - 0.05);
   } else if (is10a) {
     liu = Lead(3.0, beat.end - 0.05);
+  } else if (isRearguard) {
+    liu = progress < 0.08
+      ? SampleRoute([[121, 722.5], [121, 706], [119.5, 697.5]], progress / 0.08)
+      : progress <= 0.90
+        ? [119.5, 697.5]
+        : SampleRoute([[119.5, 697.5], [121, 706], [121, 722.5]], (progress - 0.90) / 0.10);
   } else {
     liu = Follow(0.95);
   }
   actors.push(Actor("liu", "刘文财", "friend", "person", liu,
-    carrying ? "carry" : beat.cover ? "shoot" : isStealthBeat || is08e ? "crouch" : "walk",
+    carrying ? "carry" : isRearguard ? "kneel" : beat.cover ? "shoot" : isStealthBeat || is08e ? "crouch" : "walk",
     {
-      firing: beat.cover === true || is09d,
+      firing: beat.cover === true || is09d || isRearguard,
       leadGuide: liuLeading,
-      status: liuLeading ? "走在前方领路，转角与门洞回身招手" : undefined,
+      status: isRearguard ? "卡住北口土坎接过八九式掷弹筒待命校射" : liuLeading ? "走在前方领路，转角与门洞回身招手" : undefined,
     }));
 
   // 老耿
@@ -331,7 +342,13 @@ export function MergedActors(beat, time, player, progress, timeline) {
     gengP = [104, 716];
   } else if (is10b) {
     gengP = [121.2, 721];
-  } else if (is10c) {
+  } else if (isRearguard) {
+    gengP = progress < 0.08
+      ? SampleRoute([[121.2, 721], [120.5, 704.0]], progress / 0.08)
+      : progress <= 0.90
+        ? [120.5, 704.0]
+        : SampleRoute([[120.5, 704.0], [121.2, 721]], (progress - 0.90) / 0.10);
+  } else if (isAirRaid) {
     gengP = SampleRoute(SHELTER_DASH, Clamp(progress / 0.82, 0, 1));
   } else if (time < t11c) {
     gengP = [99.2, 740.5];
@@ -339,7 +356,7 @@ export function MergedActors(beat, time, player, progress, timeline) {
     gengP = time >= t13aEnd && !is13e ? [-93, 886] : Follow(3.2);
   }
   actors.push(Actor("geng", "老耿", "civilian", "person", gengP,
-    (beat.stage === "11" && !is11c) || (time >= t13aEnd && !is13e) ? "kneel" : "walk"));
+    (beat.stage === "11" && !is11c) || (time >= t13aEnd && !is13e) ? "kneel" : isRearguard ? "crouch" : "walk"));
 
   // 妮儿（方案B）：08c 拐进老耿家灶屋拿干粮遇东翼鬼子撤西巷 → 09a 末摸到关帝庙南檐下 → 09b 捂嘴与咬手 → 09c 随行进邻院钻洞开便门
   const nierSplitTime = t08c + (cartEnd - t08c) * NIER_CART_SPLIT_RATIO;
@@ -401,9 +418,9 @@ export function MergedActors(beat, time, player, progress, timeline) {
     if (is09d && progress >= 0.5) nierStatus = "灶屋清敌后抢回干粮包袱";
   } else if (is10a) {
     nierP = Follow(2.2);
-  } else if (is10b) {
+  } else if (is10b || isRearguard) {
     nierP = [120.5, 722];
-  } else if (is10c) {
+  } else if (isAirRaid) {
     nierP = SampleRoute(SHELTER_DASH, Clamp(progress / 0.72, 0, 1));
   } else if (time < t11c) {
     nierP = [100.6, 740.5];
@@ -456,15 +473,15 @@ export function MergedActors(beat, time, player, progress, timeline) {
   // 救护所与田嫂、二丫
   if (time >= cartEnd) {
     let tian = is10a ? [113, 719.6]
-      : is10b ? [109, 743.5]
-      : is10c ? SampleRoute([[109, 743.5], [108, 739.6], [101, 739.6]], Clamp(progress / 0.7, 0, 1))
+      : (is10b || isRearguard) ? [109, 743.5]
+      : isAirRaid ? SampleRoute([[109, 743.5], [108, 739.6], [101, 739.6]], Clamp(progress / 0.7, 0, 1))
       : [101, 739.6];
     if (time >= t11c) tian = time >= t13aEnd && !is13e ? [-94, 886] : Follow(5.5);
     actors.push(Actor("tian", "田嫂", "civilian", "person", tian,
       (beat.stage === "11" && !is11c) || (time >= t13aEnd && !is13e) ? "kneel" : "stand"));
 
     let girl = [114, 744];
-    if (is10c && progress >= 0.45) girl = [player[0], player[1]];
+    if (isAirRaid && progress >= 0.45) girl = [player[0], player[1]];
     if (time >= t11a) girl = [100.7, 740.1];
     if (time >= t11c) girl = tian;
     const eryaShelteringSouth = time >= t13aEnd && !is13e;
@@ -472,14 +489,14 @@ export function MergedActors(beat, time, player, progress, timeline) {
       eryaShelteringSouth ? "kneel" : time >= t11c ? "carry" : "kneel",
       { elevation: !eryaShelteringSouth && time >= t11c ? 0.8 : 0 }));
 
-    const medicDead = time >= At("10c", 0.35);
+    const medicDead = airRaidBeat ? time >= airRaidBeat.start + airRaidBeat.duration * 0.35 : false;
     const medic = is10a ? [102, 715] : [105, 720];
     if (time < t11c) {
       actors.push(Actor("medic", "军医", "friend", "person", medic, medicDead ? "dead" : "kneel",
         { status: medicDead ? "扑回救护所挡伤号时被日机回马枪扫倒" : "抢救腹部重伤员" }));
       actors.push(Actor("orderly", "后送卫生兵", "friend", "person", [104, 717], "kneel"));
     }
-    if (time >= t10a && time < t10c) {
+    if (time >= t10a && time < tRearguard) {
       actors.push(Actor("batman", "营部勤务兵", "friend", "person", [123.5, 722.5], is10b ? "melee" : "stand"));
     }
     if (time < t11c) {
@@ -558,6 +575,28 @@ export function MergedActors(beat, time, player, progress, timeline) {
     }));
   }
 
+  // 10c 突破入村的九四式轻装甲车（tank4）：自东主街实墙后驶入南中街逼近救护所北口；点燃柴草火障后烟盲倒车受阻
+  if (isRearguard) {
+    const tank4 = Track(MERGED_TANK4_KEYS, time, timeline);
+    const ahead4 = Track(MERGED_TANK4_KEYS, time + 0.25, timeline);
+    const moving4 = Distance(tank4, ahead4) > 0.01;
+    const smokeBlinded4 = progress >= 0.52;
+    const heading4 = moving4 && !smokeBlinded4
+      ? Math.atan2(ahead4[0] - tank4[0], -(ahead4[1] - tank4[1]))
+      : -Math.PI * 0.5;
+    const turret4 = Math.atan2(121 - tank4[0], -(693 - tank4[1]));
+    actors.push(Actor("tank4", "九四式 · 南中街突破车", "enemy", "tank", tank4, "stand", {
+      surface: "ground",
+      heading: heading4,
+      turret: turret4,
+      smokeBlinded: smokeBlinded4,
+      route: MERGED_TANK4_ROUTE,
+      status: smokeBlinded4
+        ? "被救护所北口火障浓烟熏盲，倒车退离街口"
+        : "碾进南中街逼近救护所北口，步枪子弹跳弹",
+    }));
+  }
+
   if (beat.stage === "13") {
     actors.push(
       Actor("officer", "三营军官", "friend", "person", [-88, 880], "kneel"),
@@ -631,6 +670,8 @@ export function MergedEffects(beat, time, progress, actors, timeline) {
     if (progress < 0.75) {
       EmitFriendlyFire(["luo", "he", "yao"], 42, (e) => ["MergedHouseGun", "MergedMainStFlank", "MergedWestSearch"].includes(e.groupId) && e.p[0] < 155);
     }
+  } else if (beat.rearguard) {
+    EmitFriendlyFire(["player", "liu", "luo", "he", "yao"], 75, (e) => e.p[1] >= 640 && e.p[1] <= 705);
   } else if (id === "12b") {
     EmitFriendlyFire(["player", "liu"], 78, (e) => e.groupId === "MergedRailAmbush");
   } else if (id === "13b" || id === "13c" || id === "13d") {
@@ -647,6 +688,14 @@ export function MergedEffects(beat, time, progress, actors, timeline) {
       { kind: "smokeScreen", id: "DitchSmokeW", p: [111.5, 474.6] },
       { kind: "smokeScreen", id: "DitchSmokeE", p: [116.0, 474.6] },
     );
+  }
+  // 10c 突破车 tank4：驶入南中街后压制北口，火障点起后烟盲停火并在北口留烟幕（延续至空袭段）
+  const tank4 = actors.find((actor) => actor.id === "tank4");
+  if (beat.rearguard && tank4 && !tank4.smokeBlinded && tank4.p[1] >= 675) {
+    effects.push({ kind: "fire", a: tank4.p, b: [121, 693], side: "enemy", heavy: true, phase: (time * 6) % 1 });
+  }
+  if ((beat.rearguard && tank4?.smokeBlinded) || beat.airRaid) {
+    effects.push({ kind: "smokeScreen", id: "RearguardFireW", p: [131.0, 688.5] });
   }
 
   // 罗班长与何有田在主街投掷手榴弹：09b 调走两路搜兵、09d 正面震撼老耿家窗口
@@ -665,9 +714,9 @@ export function MergedEffects(beat, time, progress, actors, timeline) {
   EmitLuoGrenade("09d", 0.5, [131.6, 571.2]);
   EmitLuoGrenade("09d", 13.5, [132.4, 571.5]);
 
-  // 10c 空袭：先低空兜圈看清白布担架（前 5.2s 无爆点），随后蓄意俯冲打翻驴车 + 回马枪二次收割扫射
-  if (id === "10c") {
-    const local = time - Beat("10c").start;
+  // 10d 空袭：先低空兜圈看清白布担架（前 5.2s 无爆点），随后蓄意俯冲打翻驴车 + 回马枪二次收割扫射
+  if (beat.airRaid) {
+    const local = time - beat.start;
     const target = [108, 722];
     if (local < 5.2) {
       // 第一圈低空侦察掠过，不开火

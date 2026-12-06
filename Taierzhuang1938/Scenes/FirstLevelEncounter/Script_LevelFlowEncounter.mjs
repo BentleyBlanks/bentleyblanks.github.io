@@ -983,6 +983,13 @@ export function UpgradeEncounterDocument(input,defaults) {
       } else if (["2026-11-27-camp-tactics-1", "2026-12-01-beishahe-redesign-1"].includes(input.revision)) {
         UpgradeStage1Redesign(cloned, defaults);
       }
+      for (const group of defaults.groups) {
+        if (/^MergedRearguard/.test(group.id) && !cloned.groups.some((g) => g.id === group.id)) {
+          cloned.groups.push(structuredClone(group));
+          const trg = defaults.triggers.find((t) => t.id === group.triggerId);
+          if (trg && !cloned.triggers.some((t) => t.id === trg.id)) cloned.triggers.push(structuredClone(trg));
+        }
+      }
     }
     cloned.id=defaults.id;
     cloned.revision=defaults.revision;

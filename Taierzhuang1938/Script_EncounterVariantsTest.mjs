@@ -112,7 +112,7 @@ assert.notEqual(ENCOUNTER_VARIANTS[0].storageKey, ENCOUNTER_VARIANTS[1].storageK
 const original = CompileEncounterVariant("L1_Original");
 const merged = CompileEncounterVariant("L1_BeishaheMerged");
 assert.equal(original.duration, 3154, "基线双村版全程为 52:34（3154s，含 05–06 紧凑五幕反坦克重排）");
-assert.equal(merged.duration, 1850, "单村合并重排版全程为 30:50（1850s，共享 01–07 紧凑五幕重排）");
+assert.equal(merged.duration, 2000, "单村合并重排版全程为 33:20（2000s，共享 01–07 紧凑五幕重排并含 10c 救护所北口焦土断后 150s）");
 
 // 2. 01–07 共用段编排 100% 零分叉一致
 const frontBeats = original.timeline.filter((b) => Number(b.stage) <= 7);
@@ -526,10 +526,11 @@ assert.ok(f08e.effects.some((e) => e.kind === "smokeScreen"), "08e 沟南杂木�
 const f09aLead = merged.evaluate(merged.BeatById("09a").start + 8);
 assert.ok(f09aLead.actors.find((a) => a.id === "liu")?.leadGuide, "09a 刘文财处于前方领路态（Lead）");
 const f09b = merged.evaluate(merged.BeatById("09b").start + 26);
-assert.ok(f09b.stealth.noFire, "09b 处于关帝庙西巷禁火潜行态");
+assert.equal(f09b.stealth.noFire, false, "方案一：09a–09c 取消机械禁火失败，允许自由响枪或破墙突入");
+assert.equal(f09b.stealth.soft, true, "方案一：09b 处于战术软隐蔽态，开火仅惊动附近搜兵");
 const b09a = merged.BeatById("09a");
-assert.ok(b09a.p[0][1] < f09b.stealth.armMinZ && b09a.p.at(-1)[1] >= f09b.stealth.armMinZ, "09a 在丁字路口分兵起点禁火未生效，转入西街后立即生效");
-for (const id of ["09b", "09c"]) assert.ok(merged.BeatById(id).p.every((p) => p[1] >= f09b.stealth.armMinZ), `${id} 全程处于禁火区`);
+assert.ok(b09a.p[0][1] < f09b.stealth.armMinZ && b09a.p.at(-1)[1] >= f09b.stealth.armMinZ, "09a 在丁字路口分兵起点软隐蔽未武装，转入西街后立即生效");
+for (const id of ["09b", "09c"]) assert.ok(merged.BeatById(id).p.every((p) => p[1] >= f09b.stealth.armMinZ), `${id} 全程处于村内软隐蔽区`);
 assert.ok(f09b.dialogue.some((d) => d.actorId === "player" && d.text.includes("老子是救你")), "09b 包含妮儿咬手误解冲突");
 // 验证妮儿方案B因果闭环：08b 老耿埋半路拿干粮伏笔 → 08c 妮儿半路拐进老耿家灶屋后被东翼日军逼退西巷 → 09a→09b 平滑碰头（零提前干等与瞬移）→ 09b/09d 对白说破并闭环
 const f08bPlanB = merged.evaluate(merged.BeatById("08b").start + 20);
@@ -547,8 +548,16 @@ const f09dPayoff = merged.evaluate(merged.BeatById("09d").start + 26);
 assert.ok(f09dPayoff.dialogue.some((d) => d.actorId === "liu" && d.text.includes("干粮包袱")), "09d 清灶屋后收回妮儿干粮包袱形成闭环");
 const f10b = merged.evaluate(merged.BeatById("10b").start + 10);
 assert.ok(f10b.dialogue.some((d) => d.actorId === "batman" && d.text.includes("营长的箱子")), "10b 包含营部勤务兵抢车位冲突");
-const f10c = merged.evaluate(merged.BeatById("10c").start + 18);
-assert.ok(f10c.signals.includes("RaidAftermath") && f10c.signals.includes("AidCartBurned"), "10c 处于空袭单向突围信号态");
+const f10cEarly = merged.evaluate(merged.BeatById("10c").start + 18);
+const f10cTankEarly = f10cEarly.actors.find((a) => a.id === "tank4");
+assert.ok(f10cTankEarly && !f10cTankEarly.smokeBlinded, "10c 前段突破战车 tank4 正在南中街压向救护所北口");
+assert.ok(f10cEarly.actors.some((a) => a.id === "cart"), "10c 断后期间老耿驴车尚未焚毁");
+const f10cLate = merged.evaluate(merged.BeatById("10c").start + 95);
+assert.ok(f10cLate.signals.includes("VillageScorched"), "10c 后段火障点燃后写入 VillageScorched 信号");
+assert.ok(f10cLate.actors.find((a) => a.id === "tank4")?.smokeBlinded, "10c 火障点燃后突破战车 tank4 被烟盲逼停");
+const f10d = merged.evaluate(merged.BeatById("10d").start + 18);
+assert.ok(f10d.signals.includes("RaidAftermath") && f10d.signals.includes("AidCartBurned") && f10d.signals.includes("VillageScorched"), "10d 空袭单向突围携带 RaidAftermath/AidCartBurned 且保留 VillageScorched");
+assert.equal(resolved.doc.objects.filter((o) => o.meta?.destructible === true).length, 12, "合并场景标注 12 处可破坏土坯院墙（09c 邻院隔墙 + 10c 东西双院墙体）");
 const f13d = merged.evaluate(merged.BeatById("13d").start + 15);
 assert.ok(f13d.signals.includes("BridgeBlown"), "13d 后半拍触发炸毁铁路桥高潮信号");
 
@@ -610,6 +619,13 @@ while (!plan.completed && safety++ < 200) {
     plan.Interact();
     for (const sig of gate.signals || []) {
       assert.ok(EncounterSceneSignals(plan.Frame(), plan.facts, merged).has(sig), `${plan.beat.id} 交互写入信号 ${sig}`);
+    }
+  }
+  if (gate.fact && !plan.facts.has(gate.fact)) {
+    const factBundle = [gate.fact, ...(gate.signals || [])];
+    plan.Step(0.5, target, new Set(), { facts: factBundle });
+    for (const sig of gate.signals || []) {
+      assert.ok(EncounterSceneSignals(plan.Frame(), plan.facts, merged).has(sig), `${plan.beat.id} 事实推进写入信号 ${sig}`);
     }
   }
   for (const groupId of gate.clear || []) {
@@ -699,7 +715,7 @@ const solidObjects = resolved.doc.objects.filter((o) =>
   o.pos && o.size && o.solid !== false && o.layer !== "backdrop" && o.tag !== "airWall" && !o.showOn);
 
 const mergedEnemyGroups = merged.defaultDocument.groups.filter((g) => g.side === "enemy" && g.id.startsWith("Merged"));
-assert.equal(mergedEnemyGroups.length, 11, "检查全部 11 组新增合并版敌军波次（含东翼掩护、街坊院暴行、邻院落单兵）");
+assert.equal(mergedEnemyGroups.length, 13, "检查全部 13 组新增合并版敌军波次（含东翼掩护、邻院落单兵与 10c 救护所北口两路突破兵）");
 for (const group of mergedEnemyGroups) {
   const beat = merged.BeatById(group.beat);
   const playerAtEntry = beat.p[0];
@@ -708,6 +724,15 @@ for (const group of mergedEnemyGroups) {
     check.occluded,
     `敌军波次 ${group.id}（${group.beat}）在玩家进拍点 [${playerAtEntry}] 处未遮挡！生成中心 [${group.area.center}]`,
   );
+}
+// 10c 突破战车 tank4 在救护所进拍点与北口观察位均须完全遮挡生成
+{
+  const t10cStart = merged.evaluate(merged.BeatById("10c").start + 0.05).actors.find((a) => a.id === "tank4");
+  assert.ok(t10cStart && Array.isArray(t10cStart.route) && t10cStart.route.length >= 6, "10c 起手 tank4 携带完整南中街推进折线");
+  for (const obs of [[121, 722.5], [121, 693], [131, 688.5], [106.8, 682]]) {
+    const occ = SegmentOccluded(obs, t10cStart.p, groundAt, solidObjects);
+    assert.ok(occ.occluded, `10c 起手 tank4 (${t10cStart.p}) 从观察位 ${obs} 未被遮挡`);
+  }
 }
 
 // 方案 A：北街搜兵由东翼突破口分流沿东胡同北上再自东向西扫街，出生遮挡、全程无穿墙净空、炸雷后向东回援老耿家且不原地倒死。
@@ -995,7 +1020,7 @@ for (const spec of ENCOUNTER_VARIANTS) {
   const forbiddenBeats = new Set([
     "01a", "01b", "01c", "01d", "01e", "02a", "02b", "02c", "02d", "02e", "02f", "02g", "02h", "02i",
     "03d", "06b", "06c", "06d", "06e", "06f", "06g", "06h", "07a", "07b", "07c",
-    "09a", "09b", "09c", "09d", "10b", "10c", "11a", "11b", "11c", "13c", "13d", "13e",
+    "09a", "09b", "09c", "09d", "10b", "10c", "10d", "11a", "11b", "11c", "13c", "13d", "13e",
   ]);
   let dodgeCount = 0, suppressCount = 0;
   for (const strike of mergedArt) {

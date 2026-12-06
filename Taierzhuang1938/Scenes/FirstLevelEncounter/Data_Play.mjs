@@ -3,7 +3,7 @@ import { BEISHAHE_PLAY_GATES, BEISHAHE_GUIDANCE } from "./Data_LevelFlowBeishahe
 export const ENCOUNTER_PLAY = {
   scene:"FirstLevelEncounter", schema:"tengxian-encounter-play/1",
   ui:{"stop":"■ 停止 Play","loadFailed":"Play 加载失败","dead":"顺子阵亡","complete":"本段试玩完成","retry":"R · 从当前关键帧重来，也可点击 ▶","interact":"F · 完成当前交互","clear":"清除当前目标","reach":"前往目标","drag":"拖冬瓜到掩体","dragHoldTitle":"拖冬瓜","dragActiveTitle":"松开举枪","dragReturnTitle":"回去拖冬瓜","dragWorldTag":"拖冬瓜","stealthAlarm":"日军正在示警，后送通道暴露","stealthRetry":"R · 从检查点重来，也可点击 ▶","stealthSuspicion":"有人往这边看，缩回掩体","stealthPull":"低头，贴住侧墙","stealthWait":"保持隐蔽，等搜查兵走远","stealthNoFire":"禁止开火、投弹","stealthNoFireAhead":"进村后禁止开火、投弹","event":"等待交互结果","escort":"掩护担架通过","departure":"等待敌军离开","templeExit":"跟着文财和妮儿出庙，接回西巷","waitParty":"等文财和妮儿跟上"},
-  actionLabels:{"findWinter":"看冬瓜","bandageWinter":"勒伤口铺被","returnGrenade":"甩回手榴弹","loadTrunk":"抬皮箱上车","locateBundle":"记住手榴弹位置","chockCart":"皮箱垫轮并取第二捆","plantFirst":"放第一捆","plantSecond":"放第二捆","rollCall":"应声报数"},
+  actionLabels:{"findWinter":"看冬瓜","bandageWinter":"勒伤口铺被","returnGrenade":"甩回手榴弹","loadTrunk":"抬皮箱上车","locateBundle":"记住手榴弹位置","chockCart":"皮箱垫轮并取第二捆","plantFirst":"放第一捆","plantSecond":"放第二捆","rollCall":"应声报数","letCartPass":"护车过桥接防","removePlanks":"撤板桥点杂木","muffleNier":"捂住妮儿","openGate":"推开夹壁便门","holdWinter":"按住冬瓜止血","pushBatman":"掀皮箱搡开勤务兵","shelterEscape":"冲进田嫂避难洞","watchDrawing":"看妮儿画黑子","liftWinter":"抬起冬瓜出发","detonateRailBridge":"掩护工兵炸桥"},
   reachM:3, routeReachM:1.2, orderEveryS:0.15, corpseKeepM:100,
   // 编排里没写 heading 的木偶（老耿、妮儿等平民）按实际位移转向：慢于 minSpeedMps 保持原朝向，单帧跳变超过 teleportM 视为瞬移不转，转身角速度上限 turnRateRadS。
   puppetFacing:{minSpeedMps:0.3, teleportM:4, turnRateRadS:9},
