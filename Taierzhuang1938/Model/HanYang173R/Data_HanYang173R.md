@@ -542,6 +542,12 @@ The visible top of the handle-side block has a shallow crown and a rolled perime
 
 Run `python Taierzhuang1938/_import/Script_HanYangCastLipFinish.py <R90-directory> <staged-output>`. The artwork is tied to the R90 game mesh. The Tripo model and photograph are visual review references.
 
+### R92 visible upper timber
+
+The visible exterior wood patches selected from the two Tripo meshes contain 921 triangles on the photo 3 side and 2,586 on the photo 4 side. Their surface curvature guides the shorter end roll and broader upper shoulders. The sculpt moves 2,002 game vertices. The colour, roughness and normal detail of the walnut are projected onto the finished shoulder from the project's scans.
+
+Run `python Taierzhuang1938/_import/Script_HanYangVisibleTimber.py <R91-directory> <staged-output> <SurfaceScans>` to apply the reviewed wood sculpt and bake its finish.
+
 ### Rebuild and inspect
 
 The archived R40 review opens on `Review_StockFlank` with the packed materials, studio world and scene lights enabled. Use `Review_Band` to inspect the front band. Use `Review_Receiver` for the wood-to-steel junction, `Review_ForeWood` and `Review_UnderWood` for the feedback regions, or `Review_Side` for the full silhouette. `gameAssetSha256` identifies the inspected GLB. The band relief and broken finish are an interpretation of visible wear, not a recovered serial number. The Te Papa close-up is the material reference; the [National Museum of China catalogue photograph](https://www.chnmuseum.cn/zp/zpml/gmww/202104/t20210402_249522.shtml) is an additional specimen, not a colour standard or a template for its wear marks.

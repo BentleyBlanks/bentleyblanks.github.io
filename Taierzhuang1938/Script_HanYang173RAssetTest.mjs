@@ -136,9 +136,15 @@ for(const part of report.parts){
   const bounds=doc.accessors[attributes.POSITION];
   const stations=coords.map(point=>(bounds.max[2]-point[2])/(bounds.max[2]-bounds.min[2]));
   const crestAt=end=>(Math.max(...coords.filter((point,i)=>stations[i]<end).map(point=>point[1]))-bounds.min[1])/(bounds.max[1]-bounds.min[1]);
-  assert(crestAt(.004)<.74&&crestAt(.025)>.95&&crestAt(.025)<.98,'the wooden rim rolls up to the crown within the reviewed end region');
+  const woodArt=report.exteriorFinish.visibleTimberArtwork;
+  assert.equal(woodArt.part,part.part);
+  assert.equal(woodArt.movedVertices,2002);
+  assert.deepEqual(woodArt.referenceFaces,{near:921,opposite:2586});
+  assert.equal(woodArt.grain.sampledTexels,194925);
+  assert(crestAt(.002)<.72&&crestAt(.004)>.74&&crestAt(.004)<.77
+    &&crestAt(.015)>.95&&crestAt(.025)<.98,'the shortened end rounds into the broader timber crown');
   for(const [select,count,digest] of [
-   [t=>t<.305||t>.85,4411,'46b87c198a3300abe0379ede8f0d7b21e9f57e5e4f1d442cc2ca3766ccf4e682'],
+   [t=>t<.305||t>.85,4411,'ff70cfc63fc003efca6297d17e51f83e19583582cc48e72e09d33c3f03172a7c'],
    [t=>t>=.20,4393,'e9ece20b41882a40d11b012ccee82d65f74865bf9c1517599ff2774c056df089'],
   ]){
    const indices=stations.flatMap((station,i)=>select(station)?[i]:[]);
@@ -155,7 +161,7 @@ for(const part of report.parts){
    const image=doc.images.find(row=>row.name===part.part+'_'+channel);
    maps.update(Payload(image.bufferView));
   }
-  assert.equal(maps.digest('hex'),'c3a791a4887921692f171ac80e19d5c1a243290ffb4084ab3be70fe0a3a4aab0','reviewed upper timber finish');
+  assert.equal(maps.digest('hex'),'c11750bcac03cda8d09ad2bfb4c0af2aa38696a3b6a4098d73361dd409e4112b','reviewed upper timber finish');
   continue;
  }
  if(part.part==='RearOuterCover_RoundedSideReturn')continue;

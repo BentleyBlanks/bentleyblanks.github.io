@@ -1,6 +1,6 @@
 {
   "sourceSha256": "3f380317c1930c7c141f6f0c0abb415a336354e25b78f24cc7bb9aa8c650a38c",
-  "gameSha256": "994a8f3c57cc9c1814c35734064fc9fcdec5c8d0c52040df44b4570083117280",
+  "gameSha256": "3e9db01eaaf9e255fb2e4f62791f0cd38962e9bdac9bc0553039f965f86347e8",
   "triangles": 80399,
   "repairedTangents": 45491,
   "parts": [
@@ -973,30 +973,30 @@
     {
       "name": "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront_BaseColor",
       "mimeType": "image/webp",
-      "sha256": "dc6bda611aebfbe14f4e51e0191d3e58c6b6aeef71576e3448d0a198f8b5c064",
-      "sourceSha256": "253bd0df3c45c710ccd8745e3f4c6d9285c932abff1cb8b9c0accb2441001c67",
+      "sha256": "7558b35802917bc26caa655588b4fc48b0049a010bbdcce45c571bcd3a9aaf49",
+      "sourceSha256": "ddd005b5472c4ddec666451aa3c5c24a550f5ecf0ae7bd13f819e004af491f5c",
       "islandCoverage": 0.32717,
       "rebake": true
     },
     {
       "name": "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront_ORM",
       "mimeType": "image/webp",
-      "sha256": "17c20db666efaad341e43fa05362f503cb7e68ef11f9ee3f9210ea75b598f003",
-      "sourceSha256": "4409506520ea30e489ddea92d1151a9847a702246fb27b41e4961f17239dd0e3",
+      "sha256": "0b3ed8c9ad8fd77109496e2e129257c20f7bf040347fa5b6bc43a4dcab9fb9e8",
+      "sourceSha256": "434b27d7e5c7647df6b5af62b3803d1095642b787452b93902962b5d30ec98c5",
       "islandCoverage": 0.32717,
       "rebake": true
     },
     {
       "name": "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront_Normal",
       "mimeType": "image/webp",
-      "sha256": "9fe9bd1c080ac1f04241873c61e35ef0491494d760a8ac6620a95a80149995ee",
-      "sourceSha256": "1d15ee312ec59a653184d18a8a80dd0b6e0dc1dc8a4159d63866a25773ede582",
+      "sha256": "74abc21be46b173ac1eb84eb46d7ff58200c6eefd7b681665584e78d80b74ff7",
+      "sourceSha256": "8b6670f75a67ab4b84d9e404f1d3cdd435cf717c73652f796f7680504c66cf16",
       "islandCoverage": 0.32717,
       "rebake": true
     }
   ],
   "textureFill": "Closest occupied atlas texel, independently per part, using the rasterized UV mask; lossless WebP. sourceSha256 hashes the final decoded RGB.",
-  "rebake": "R91 rolled display crown and blended steel reflection on the near side",
+  "rebake": "R92 short rolled timber end and broad shoulder with reprojected walnut",
   "surfaceRepair": {
     "band": {
       "maximumDisplacementMm": 8.83437220917257,
@@ -1264,7 +1264,7 @@
     ]
   },
   "materialMatch": {
-    "version": "173R-20261206R91",
+    "version": "173R-20261206R92",
     "woodParts": [
       "FrontWood_ContinuousOval",
       "MainWood_ContinuousLowerShoulder",
@@ -1471,7 +1471,7 @@
   },
   "runtimeLosslessPacking": "Per-image WebP lossless; round-trip RGB equality checked.",
   "exteriorFinish": {
-    "version": "173R-20261206R91",
+    "version": "173R-20261206R92",
     "baseline": "6f302b5dd315a7cec8b5bcebfcf0421302740de45609b2768afcdde4133c068d",
     "newCharts": [
       "ButtCap_LimitedProfileBlend",
@@ -3147,6 +3147,27 @@
       "triangleDelta": -1,
       "neckShadingVertices": 217,
       "roughnessTexels": 22918
+    },
+    "visibleTimberArtwork": {
+      "part": "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront",
+      "baseSha256": "994a8f3c57cc9c1814c35734064fc9fcdec5c8d0c52040df44b4570083117280",
+      "movedVertices": 2002,
+      "referenceFaces": {
+        "near": 921,
+        "opposite": 2586
+      },
+      "referenceSha256": {
+        "near": "185188967d39dc1a7cdc47fe2e7960b17ae3d49c8c43af83cf74e3c0eafb78ed",
+        "opposite": "49d3c7f39a93a7a0c9c98031c7ef52da48f4973128cc62cc61a29cd183ef7b12"
+      },
+      "grain": {
+        "sampledTexels": 194925,
+        "changedTexels": {
+          "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront_BaseColor": 153254,
+          "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront_ORM": 143946,
+          "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront_Normal": 137394
+        }
+      }
     }
   },
   "batching": {
