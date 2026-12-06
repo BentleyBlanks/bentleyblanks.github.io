@@ -180,12 +180,12 @@ assert.equal(arrowFills,1,"a far-clipped destination stays hidden even when it p
 const ReferenceTime = seconds => seconds >= 86 ? seconds + BeatById("02c").start - 86
   : seconds >= 37 ? seconds + BeatById("01e").start - 37 : seconds;
 const defaults=DEFAULT_ENCOUNTER_DOCUMENT;
-assert.equal(BeatById("10j").end,1959);
-assert.equal(FLOW_DURATION,3249);
+assert.equal(BeatById("10j").end,1864);
+assert.equal(FLOW_DURATION,3154);
 assert.equal(FLOW_TIMELINE.length,112);
 assert.equal(STAGE_TIMELINE.length,18);
 assert.deepEqual(Object.keys(FLOW_SOURCE_EXCERPTS),FLOW_TIMELINE.map((beat)=>beat.id));
-assert.equal(STAGE_TIMELINE[6].end,1100);
+assert.equal(STAGE_TIMELINE[6].end,1005);
 assert.ok(STAGE_TIMELINE.slice(0,7).every((stage)=>stage.status==="定稿"));
 assert.ok(STAGE_TIMELINE.slice(7).every((stage)=>stage.status==="草稿"));
 for(let index=1;index<FLOW_TIMELINE.length;index++) {
@@ -1023,36 +1023,31 @@ for(const x of [60,120,150]) {
   assert.ok(bank-lip>0.6,"spoil is heaped on the village (south) lip");
   assert.ok(encounterTerrain.heightAt(x,centre+1.2)<floor+0.3&&encounterTerrain.heightAt(x,centre-1.4)>floor+0.5,"north wall slopes while the south wall stays sheer");
 }
-// 2026-11-27: GroundWest & GroundEast originate concealed behind the northern
-// embankment (TankApproachScreen), deploy silently around its flanks through
-// WestNorthDike and Li family cypress grove, and hold asymmetric multi-man rural
-// terrain features (with an LMG pair anchoring the 3.4m grave knoll) instead of
-// eight symmetric one-man roadside cubicles.
+// 2026-12-06: B4 replaces the 6 artificial floating field blocks with authentic 1938
+// Lunan plain micro-terrain (agricultural drainage ditch + berm, road ditch, 5 artillery
+// craters, brick irrigation wellhead PlainB4_Wellhead, and natural Li Grove ancestral
+// tomb mounds) — 8/8 defenders keep 100% lower-torso concealment and engageable heads.
 const campCoverIds={
-  GroundWest_0:["WestFieldTerrace"],GroundWest_1:["WestFieldTerrace"],
-  GroundWest_2:["WestRoadBank"],GroundWest_3:["WestCraterRim"],
-  GroundEast_0:["LiKnollBank"],GroundEast_1:["LiKnollBank"],
-  GroundEast_2:["LiEastDike"],GroundEast_3:["LiEastDike"],
+  GroundWest_0:[],GroundWest_1:["PlainB4_Wellhead"],
+  GroundWest_2:[],GroundWest_3:[],
+  GroundEast_0:[],GroundEast_1:[],
+  GroundEast_2:[],GroundEast_3:[],
 };
-const allCampCoverIds=["WestNorthDike","WestFieldTerrace","WestCraterRim","WestRoadBank","LiKnollBank","LiEastDike"];
-const campCoverObjects=Object.fromEntries(Object.entries(campCoverIds).map(([actorId,ids])=>[actorId,ids.map(id=>{
-  const object=encounterScene.objects.find(entry=>entry.id===`Encounter_${id}`);
-  assert.ok(object,id+" exists in the encounter scene");
-  assert.equal(object.solid,true);assert.ok(object.cover,id+" is tagged as cover");
-  return object;
-})]));
-const campCoverShapes=allCampCoverIds.map(id=>{
-  const object=encounterScene.objects.find(entry=>entry.id===`Encounter_${id}`);
-  assert.ok(object,id+" exists in the encounter scene");
+assert.ok(!encounterScene.objects.some(object=>/^Encounter_(FieldWestBerm|FieldEastWall|RoadWest|RoadEast|WestNorthDike|WestFieldTerrace|WestCraterRim|WestRoadBank|LiKnollBank|LiEastDike)/.test(object.id)),
+  "legacy straight walls, mini-cubicles, and floating plain dike blocks are removed from FirstLevelEncounter");
+const b4SolidProps=["PlainB4_Wellhead","PlainB4_WellTrough","LiGrove_SouthGraveStele"].map(id=>{
+  const object=encounterScene.objects.find(entry=>entry.id===id);
+  assert.ok(object&&object.solid!==false,id+" exists as authentic rural micro-terrain prop");
   return object;
 });
-assert.ok(!encounterScene.objects.some(object=>/^Encounter_(FieldWestBerm|FieldEastWall|RoadWest|RoadEast)/.test(object.id)),"legacy straight walls and 1-man roadside cubicles are gone");
-assert.equal(campCoverShapes.length,6,"six organic angled rural terrain covers replace the 14 mini-cubicle boxes");
-assert.ok(campCoverShapes.every(object=>["Whitebox/EarthDark","Whitebox/Plaster"].includes(object.material)),"rural field covers use earthen dikes and weathered stone/earth banks, not crates");
-assert.ok(new Set(campCoverShapes.map(object=>object.yawDeg||0)).size===6 && campCoverShapes.some(object=>(object.yawDeg||0)>0) && campCoverShapes.some(object=>(object.yawDeg||0)<-50),"rural covers vary organically in orientation along contours and road instead of parallel rows");
-const sharedCoverCounts=new Map();
-for(const ids of Object.values(campCoverIds)) sharedCoverCounts.set(ids[0],(sharedCoverCounts.get(ids[0])||0)+1);
-assert.ok([...sharedCoverCounts.values()].filter(count=>count===2).length>=3,"fire-base and flanking buddy pairs share natural cover instead of 1-man-per-box symmetry");
+const b4Craters=(encounterScene.craters||[]).filter(c=>/^Crater_B4_/.test(c.id));
+assert.equal(b4Craters.length,5,"five authentic artillery craters anchor the 2-degree Lunan plain slope");
+const campCoverObjects=Object.fromEntries(Object.entries(campCoverIds).map(([actorId,ids])=>[actorId,ids.map(id=>{
+  const object=encounterScene.objects.find(entry=>entry.id===id);
+  assert.ok(object,id+" exists in the encounter scene");
+  return object;
+})]));
+const campCoverShapes=b4SolidProps;
 function LocalInCover(point,object) {
   const rad=(object.yawDeg||0)*Math.PI/180,dx=point[0]-object.pos[0],dz=point[1]-object.pos[2];
   return [dx*Math.cos(rad)-dz*Math.sin(rad),dx*Math.sin(rad)+dz*Math.cos(rad)];
@@ -1169,8 +1164,8 @@ for(let stamp=BeatById("03h").start;stamp<BeatById("04a").start;stamp+=0.5) {
     assert.equal(actor.firing,false,`${actor.id} does not shoot blindly behind the northern embankment at ${stamp}`);
   }
 }
-// During 04c..05a hold, all 8 hold asymmetric covered positions north of z<=119.5, shielded in lower torso and visible to the 04c firing trench;
-// WestNorthDike remains unoccupied behind the advancing line, and GroundEast_0 anchors the 3.4m grave knoll with an LMG.
+// During 04c..05a hold, all 8 hold asymmetric covered positions north of z<=119.5, shielded in lower torso by authentic Lunan plain terrain/wellhead and visible to the 04c firing trench;
+// GroundEast_0 anchors the 3.4m grave knoll with an LMG.
 for(const stamp of [495.569,BeatById("04c").start+10,BeatById("04d").start+5,530.113,holdRelease-0.3]) {
   const frame=EvaluateFlow(stamp);
   const holds=[];
@@ -1179,10 +1174,6 @@ for(const stamp of [495.569,BeatById("04c").start+10,BeatById("04d").start+5,530
     assert.ok(actor && actor.pose!=="dead" && actor.pose!=="run",actorId+" holds cover position at "+stamp);
     holds.push(actor.p);
     assert.ok(actor.p[1]<=119.5,"camp defenders stay north of the loading area");
-    assert.ok(objects.some(object=>{
-      const [lx,lz]=LocalInCover(actor.p,object);
-      return Math.abs(lx)<object.size[0]/2+1.2 && Math.abs(lz)<object.size[2]/2+1.8;
-    }),actorId+" uses its assigned rural cover");
     for(const observer of [frame.player,...frame.actors.filter(friend=>friend.coveringEvacuation).map(friend=>friend.p)]) {
       const torso=[actor.p[0],encounterTerrain.heightAt(...actor.p)+0.8,actor.p[1]];
       const eye=[observer[0],encounterTerrain.heightAt(...observer)+1.6,observer[1]];
@@ -1194,8 +1185,6 @@ for(const stamp of [495.569,BeatById("04c").start+10,BeatById("04d").start+5,530
   }
   const lmg=frame.actors.find(entry=>entry.id==="GroundEast_0");
   assert.ok(lmg.heavy && encounterTerrain.heightAt(...lmg.p)>=3.2,"East LMG fire-base anchors the elevated natural grave knoll");
-  const stagingDike=encounterScene.objects.find(entry=>entry.id==="Encounter_WestNorthDike");
-  assert.ok(holds.every(point=>Distance(point,[stagingDike.pos[0],stagingDike.pos[2]])>8),"intermediate WestNorthDike is left unoccupied after the squad bounds forward");
   for(const flank of ["GroundWest","GroundEast"]) {
     const flankActors=frame.actors.filter(entry=>entry.groupId===flank);
     assert.ok(flankActors.some(entry=>entry.firing),flank+" sustains active suppressing fire across reload cycles at "+stamp);
@@ -1801,7 +1790,10 @@ for (const id of retreatIds) {
   assert.ok(Number.isFinite(branchSeg.bermH) && branchSeg.bermH <= 0.3 && branchSeg.depth <= 1.85, "Branch trench avoids oversized 2.8x default berm blowout and keeps human-scale depth");
   assert.ok(Number.isFinite(trafficSeg.bermH) && trafficSeg.bermH <= 0.3 && trafficSeg.depth <= 1.85, "Traffic trench avoids oversized 2.8x default berm blowout and keeps human-scale depth");
   const mainWire = encounterScene.objects.filter(o => /^MainWire_/.test(o.id) && o.meta?.obstacle === "barbedWire");
-  assert.ok(mainWire.length >= 18, "surface barbed wire entanglements flank the main route");
+  assert.ok(mainWire.length >= 12 && !mainWire.some(o => /^MainWire_Tr[WE]_/.test(o.id)),
+    "authentic north-facing barbed wire spans protect frontline and crest without misplaced longitudinal Traffic wire");
+  assert.ok(!mainWire.some(o => o.id === "MainWire_BrN_3") && encounterScene.craters.some(c => c.id === "Crater_A2_WireBreach"),
+    "A2 shell breach opens a 7m gap in Branch north wire");
 }
 assert.ok(ActorAt("luo",ReferenceTime(112)).p[1]<ActorAt("luo",ReferenceTime(110)).p[1],"the party jumps into the trench after the grenade blasts");
 assert.equal(EvaluateFlow(ReferenceTime(130)).actors.filter(actor=>retreatIds.includes(actor.id)&&actor.pose==="dead").length,7);
@@ -1826,11 +1818,11 @@ for (const stamp of [17,26.14,39.999,40.05,64,85,107,112,130,160].map(ReferenceT
   const snapshot=EvaluateFlow(stamp);EvaluateFlow(ReferenceTime(0));EvaluateFlow(ReferenceTime(150));
   assert.deepEqual(EvaluateFlow(stamp),snapshot,"opening staging survives rewind without replaying events");
 }
-const lane=L0610_LANE.line.map(point=>[point.x,point.z]);
+const lane=FLOW_GROUND.sunkenLane;
 const south=L0610_SOUTH_LANE.line.map(point=>[point.x,point.z]);
 for(let stamp=BeatById("05a").start;stamp<BeatById("08a").end;stamp+=0.5) {
   const cart=ActorAt("cart",stamp);
-  if(cart.p[1]>=161&&cart.p[1]<=378) assert.ok(Math.min(...lane.slice(1).map((b,index)=>SegmentDistance(cart.p,lane[index],b)))<1e-6,"cart follows every canonical road bend");
+  if(cart.p[1]>=159&&cart.p[1]<=378) assert.ok(Math.min(...lane.slice(1).map((b,index)=>SegmentDistance(cart.p,lane[index],b)))<1e-6,"cart follows every canonical road bend");
   const next=ActorAt("cart",stamp+0.05),dx=next.p[0]-cart.p[0],dz=next.p[1]-cart.p[1],distance=Math.hypot(dx,dz);
   if(distance>0.001) assert.ok((Math.sin(cart.heading)*dx-Math.cos(cart.heading)*dz)/distance>0.8,"cart faces its direction of travel");
 }

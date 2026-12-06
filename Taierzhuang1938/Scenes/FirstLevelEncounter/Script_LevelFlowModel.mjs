@@ -96,42 +96,43 @@ const winterKeys = Keys([
   ["03h",0.02,23.4,67.6], ["03h",0.06,23.9,71], ["03h",0.1,26,75], ["03h",0.22,30,84], ["03h",0.32,30,84], ["03h",0.5,32.5,99], ["03h",0.6,32.5,99],
   ["03h",0.68,35,114], ["03h",0.86,35,129], ["03h",1,35,140],
   ["04a",1,48,150], ["04b",1,48,150], ["04c",1,48,150],
-  ["04d",1,60,157], ["05a",0.2,72,158.6], ["05a",0.45,83,163],
-  ["05a",0.7,83,194], ["05a",1,86,225], ["05b",1,87,245], ["05c",1,89,264],
-  ["06a",1,92,280], ["06b",0.25,92,280], ["06b",1,94,280], ["06c",1,94,280],
-  ["06d",0.25,92,247], ["06d",0.5,87,261], ["06d",0.75,93,277], ["06d",1,97,292],
-  ["06h",1,97,292], ["06i",0.6,97.5,300], ["06i",1,96,314],
-  ["07a",1,95,328], ["07b",1,97,338], ["07c",1,100,352],
+  ["04d",1,60,157], ["05a",0.2,69,159], ["05a",0.45,74.5,173],
+  ["05a",0.7,72.5,192], ["05a",1,88.5,220], ["05b",1,91.0,238], ["05c",1,89.5,255],
+  ["06a",1,90.8,278], ["06b",0.25,90.8,278], ["06b",1,90.5,276], ["06c",1,90.5,276],
+  ["06d",0.25,90.5,278], ["06d",0.5,91.8,282], ["06d",0.75,93.8,286], ["06d",1,95.5,290],
+  ["06h",1,95.5,290], ["06i",0.6,98.5,304], ["06i",1,96.5,315],
+  ["07a",1,95.3,327], ["07b",1,97.3,338], ["07c",1,100,352],
   ["08a",1,115,380], ["09j",1,115,380],
   ["10a",1,109,380], ["10b",1,100,430], ["10c",1,100,462],
   ["10d",0.25,111,465], ["10d",0.6,109,493], ["10d",1,113.25,505],
   ["10e",1,117,527], ["10f",1,117,545], ["10j",1,117,552],
 ]);
-const cartRoute=[[55,155],...L0610_LANE.line.map(point=>[point.x,point.z]),[104.6,379.3],
+const SUNKEN_LANE_PTS = FLOW_GROUND.sunkenLane || L0610_LANE.line.map((point) => [point.x, point.z]);
+const cartRoute=[[55,155],...SUNKEN_LANE_PTS,[104.6,379.3],
   [100,380],[100,385],[100,458],[105,465],...L0610_SOUTH_LANE.line.map(point=>[point.x,point.z]),[117,552]];
 const cartLengths=[0];
 for(let index=1;index<cartRoute.length;index++) cartLengths.push(cartLengths.at(-1)+Distance(cartRoute[index-1],cartRoute[index]));
 
 function LaneAtZ(z) {
-  const line=L0610_LANE.line;
-  for(let index=1;index<line.length;index++) if(line[index].z>=z) {
-    const a=line[index-1],b=line[index],fraction=Clamp((z-a.z)/Math.max(0.001,b.z-a.z),0,1);
-    return [Lerp(a.x,b.x,fraction),z];
+  const line=SUNKEN_LANE_PTS;
+  for(let index=1;index<line.length;index++) if(line[index][1]>=z) {
+    const a=line[index-1],b=line[index],fraction=Clamp((z-a[1])/Math.max(0.001,b[1]-a[1]),0,1);
+    return [Lerp(a[0],b[0],fraction),z];
   }
-  return [line.at(-1).x,z];
+  return [line.at(-1)[0],z];
 }
 
 const cartKeys = Keys([
-  ["01a",0,55,155], ["04d",0,55,155], ["04d",1,64,158],
-  ["05a",0.3,80,159], ["05a",0.6,83,203], ["05a",1,86,240],
-  ["05b",1,87,260], ["05c",1,91,280], ["06a",1,97,292],
-  ["06b",1,97,292], ["06h",1,97,292], ["06i",0.6,97.5,300],
-  ["06i",1,96,314], ["07a",1,95,328], ["07b",1,97,338], ["07c",1,100,352],
+  ["01a",0,55,155], ["04d",0,55,155], ["04d",1,66,158.4],
+  ["05a",0.3,74.5,173], ["05a",0.6,81.5,208], ["05a",1,90.2,232],
+  ["05b",1,89.5,252], ["05c",1,90.8,278], ["06a",1,95.5,290],
+  ["06b",1,95.5,290], ["06h",1,95.5,290], ["06i",0.6,98.5,304],
+  ["06i",1,96.5,315], ["07a",1,95.3,327], ["07b",1,97.3,338], ["07c",1,100,352],
   ["08a",1,104.6,379.3], ["09j",1,104.6,379.3],
   ["10a",1,100,385], ["10b",1,100,430], ["10c",1,103,462.2],
   ["10d",0.25,109,470], ["10d",0.6,109,493], ["10d",1,113.25,505],
   ["10e",1,117,527], ["10f",1,117,545], ["10j",1,117,552],
-]).map(([time,x,z])=>[time,...(z>=161&&z<=378?LaneAtZ(z):[x,z])]);
+]).map(([time,x,z])=>[time,...(z>=159&&z<=378?LaneAtZ(z):[x,z])]);
 // Project authored timing anchors to a forward-only arc length. Interpolation
 // then follows every road bend instead of drawing chords between time keys.
 let previousCartDistance=0;
@@ -171,7 +172,7 @@ function CartFollower(time,side,forward) {
 }
 const loadingCart=CartAt(BeatById("06d").start),loadingStart=Track(winterKeys,BeatById("06c").start);
 const winterLoadingRoute=[loadingStart,LaneAtZ(loadingStart[1]),
-  ...L0610_LANE.line.filter(point=>point.z>loadingStart[1]&&point.z<loadingCart.point[1]).map(point=>[point.x,point.z]),
+  ...SUNKEN_LANE_PTS.filter(point=>point[1]>loadingStart[1]&&point[1]<loadingCart.point[1]),
   [loadingCart.point[0]-Math.sin(loadingCart.heading)*0.1,loadingCart.point[1]+Math.cos(loadingCart.heading)*0.1]];
 const tankKeys = Keys(FLOW_TANK_TRACKS.tank1);
 const secondTankKeys = Keys(FLOW_TANK_TRACKS.tank2);
@@ -637,7 +638,7 @@ function EvacuationActors(actors,time) {
   const Offset=(state,side,forward)=>[state.point[0]+Math.cos(state.heading)*side+Math.sin(state.heading)*forward,
     state.point[1]+Math.sin(state.heading)*side-Math.cos(state.heading)*forward];
   const Withdraw=(actor,origin,destination,delay)=>{
-    const route=[origin,LaneAtZ(origin[1]),...L0610_LANE.line.filter(point=>point.z>origin[1]&&point.z<destination[1]).map(point=>[point.x,point.z]),LaneAtZ(destination[1]),destination];
+    const route=[origin,LaneAtZ(origin[1]),...SUNKEN_LANE_PTS.filter(point=>point[1]>origin[1]&&point[1]<destination[1]),LaneAtZ(destination[1]),destination];
     const length=RouteLength(route),distance=Math.max(0,time-start-delay)*1.15;
     Object.assign(actor,{p:SampleRoute(route,distance/length),pose:distance<length?"walk":"kneel",firing:false,
       status:distance<length?"沿凹路南撤，先去后方沟弯":"已到后方沟弯，隐蔽等后送车"});
@@ -654,7 +655,7 @@ function EvacuationActors(actors,time) {
   const returnToCart=BeatById("06b").start,cartSide=CartFollower(returnToCart+30,-0.95,1.2);
   const keys=[[start,...CartFollower(start,-0.95,1.2)],[start+30,...shelter],
     [returnToCart,...shelter],[returnToCart+30,...cartSide],[returnStart,...cartSide],
-    [returnStart+6,96,289],[returnStart+18,96,289],[finish,...CartFollower(finish,-0.95,1.2)]];
+    [returnStart+6,94.5,289],[returnStart+18,94.5,289],[finish,...CartFollower(finish,-0.95,1.2)]];
   geng.p=Track(keys,time);
   geng.pose=Distance(geng.p,Track(keys,time+0.02))>0.001?"walk":"kneel";
   geng.status=time<returnToCart?"护送老乡过南弯":time<returnToCart+30?"折回照看冬瓜和驴车":time<returnStart?"照看冬瓜，垫轮备弹":"从车箱递第二捆";
@@ -760,7 +761,7 @@ function CoreActors(beat, time, player, progress, tankStart=BeatById("05a").star
     actors.push(Actor("carrier1", "抬担架的老乡", "civilian", "person", [winter[0]+ux*1.7,winter[1]+uz*1.7], pose));
     actors.push(Actor("carrier2", "抬担架的老乡", "civilian", "person", [winter[0]-ux*1.7,winter[1]-uz*1.7], pose));
   }
-  if (beat.id === "06c") actors.push(Actor("veteran", "抱捆老兵", "friend", "person", SampleRoute([[94,264],[96,263],[101,263],[101,257]], Math.min(1,progress*2)), progress > 0.5 ? "dead" : "run"));
+  if (beat.id === "06c") actors.push(Actor("veteran", "抱捆老兵", "friend", "person", SampleRoute([[90.5,270],[93.2,269],[96.6,269],[98.2,272]], Math.min(1,progress*2)), progress > 0.5 ? "dead" : "run"));
   if(beat.stage === "10") {
     for(let index=0;index<12;index++) {
       const cross=stretcherCrossings[index];

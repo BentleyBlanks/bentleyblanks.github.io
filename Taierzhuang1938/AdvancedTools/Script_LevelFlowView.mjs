@@ -73,7 +73,7 @@ export function EncounterSignals(frame) {
   if(frame.beat.id>="04c") signals.add("L1TrunkLoaded");
   if(frame.beat.id>="05a") signals.add("CartDeparted");
   if(frame.beat.id>="06a") signals.add("Stage0105Done");
-  if(frame.beat.id>="06e") signals.add("L1TrunkTossed");
+  if(frame.beat.id>="06h") signals.add("L1TrunkTossed");
   if(frame.beat.id>="06i") signals.add("L1SunkenRoadBlocked");
   if(!frame.customSignals) {
     if(frame.beat.id>="09i") signals.add("SideGateOpen");

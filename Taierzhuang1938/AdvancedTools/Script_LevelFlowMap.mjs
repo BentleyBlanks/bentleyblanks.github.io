@@ -114,12 +114,21 @@ export function BuildEncounterMap(scene, options = {}) {
     trenches.push({ id: "BeishaheAtDitch", points: line.map(Point), width: 4 });
   trenches.push({ id: "Gully", points: front.L0105_GULLY.line.map(Point), width: 8 });
   trenches.push({ id: "GullyBranch", points: front.L0105_GULLY.branch.map(Point), width: 6 });
-  const sunkenLanePoints = village.L0610_LANE.line.map(Point);
+  const sunkenLanePoints = (scene.surface && FLOW_GROUND.sunkenLane)
+    ? FLOW_GROUND.sunkenLane
+    : village.L0610_LANE.line.map(Point);
   trenches.push({
     id: "SunkenLane",
     points: hasGengjiazhuang ? sunkenLanePoints : sunkenLanePoints.filter(([, z]) => z <= FRONT_SHARED_SPLIT_Z + 1),
     width: 5.5,
   });
+  if (scene.surface) {
+    trenches.push({
+      id: "EastFlankDitch",
+      points: [[103.0, 285.5], [108.5, 277.5], [110.5, 266.0], [107.0, 256.5], [102.0, 255.0]],
+      width: 2.8,
+    });
+  }
   if (hasGengjiazhuang) trenches.push({ id: "VillageDitch", points: [[36, 380], [125, 380]], width: 3 });
   trenches.push({ id: "PitEntry", points: [[0, -7], [0, 0]], width: 2.6 });
   trenches.push({ id: "PlatoonEntry", points: [[12.695652, 28], [17, 28]], width: 1.2 });

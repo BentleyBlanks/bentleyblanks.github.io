@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { BeatById, DEFAULT_ENCOUNTER_DOCUMENT, EvaluateFlow, FLOW_TIMELINE, Distance } from "./AdvancedTools/Script_LevelFlowModel.mjs";
 import { UpgradeEncounterDocument, ValidateEncounterDocument } from "./AdvancedTools/Script_LevelFlowEncounter.mjs";
-import { FLOW_PREVIOUS_AMBUSH, FLOW_PREVIOUS_INFANTRY_TANK } from "./AdvancedTools/Data_LevelFlowAmbushBaseline.mjs";
+import { FLOW_PREVIOUS_AMBUSH, FLOW_PREVIOUS_INFANTRY_TANK, FLOW_PREVIOUS_STAGE1_REDESIGN } from "./AdvancedTools/Data_LevelFlowAmbushBaseline.mjs";
 import { FLOW_GROUND } from "./AdvancedTools/Data_LevelFlow.mjs";
 import { SampleBeatRoute, SegmentDistance } from "./AdvancedTools/Script_LevelFlowGeometry.mjs";
 
@@ -85,8 +85,8 @@ for(let time=BeatById("06a").start+0.25;time<BeatById("07c").end;time+=0.25) {
   }
 }
 for(const id of evacuees) {
-  assert.ok(ActorAt(id,720.8119).p[1]>=345,"annotated 06C civilians have cleared the battlefield");
-  assert.ok(Distance(ActorAt(id,655).p,ActorAt(id,665).p)>10,"evacuation continues past the old thirty-second hold");
+  assert.ok(ActorAt(id,BeatById("06c").start+10.8).p[1]>=345,"annotated 06C civilians have cleared the battlefield");
+  assert.ok(Distance(ActorAt(id,BeatById("06a").start+25).p,ActorAt(id,BeatById("06a").start+35).p)>10,"evacuation continues past the old thirty-second hold");
   assert.ok(Distance(ActorAt(id,BeatById("08a").start-0.001).p,ActorAt(id,BeatById("08a").start+0.001).p)<0.05,"rear rendezvous rejoins the cart continuously");
 }
 for(const [beatId,targetId] of [["06f","tank1"],["06h","tank2"]]) {
@@ -111,10 +111,10 @@ assert.ok(Distance(secondPlant.player,secondPlant.actors.find(actor=>actor.id===
 for(let time=BeatById("06a").start+0.5;time<BeatById("06i").end;time+=0.5) {
   assert.ok(ActorAt("tank2",time).p[1]>=ActorAt("tank2",time-0.5).p[1]-1e-6,"rear tank never reverses");
 }
-const doubleWreck=EvaluateFlow(1011.8142);
+const doubleWreck=EvaluateFlow(BeatById("06i").start+16.8);
 assert.equal(doubleWreck.actors.filter(actor=>actor.kind==="tank"&&actor.pose==="burn").length,2);
-EvaluateFlow(0);EvaluateFlow(1100);
-assert.deepEqual(EvaluateFlow(1011.8142),doubleWreck,"both annotated wrecks survive backward seeking");
+EvaluateFlow(0);EvaluateFlow(BeatById("07c").end);
+assert.deepEqual(EvaluateFlow(BeatById("06i").start+16.8),doubleWreck,"both annotated wrecks survive backward seeking");
 const oldOutcome=structuredClone(defaults);oldOutcome.revision="2026-11-14-tank-approach-1";
 const oldArrival=oldOutcome.triggers.find(trigger=>trigger.id==="Arrival_06h");
 oldArrival.area={shape:"circle",center:[101,281],size:[6,6]};oldArrival.label="老耿递第二捆，摸到车头";
@@ -185,5 +185,22 @@ for (const bid of ["05a", "05b", "05c"]) {
   assert.equal(upgraded.groups.find(g => g.id === "GroundWest").count, 6, "custom count survives tactics upgrade");
   assert.deepEqual(upgraded.groups.find(g => g.id === "TankEscort").route, [[137, 53], [101, 260]], "custom escort route survives tactics upgrade");
   assert.ok(!upgraded.groups.some(g => g.id === "TankRearScreen"), "deleted TankRearScreen stays deleted");
+}
+{
+  const prevStage1 = structuredClone(defaults);
+  prevStage1.revision = FLOW_PREVIOUS_STAGE1_REDESIGN.revision;
+  for (const old of FLOW_PREVIOUS_STAGE1_REDESIGN.groups) {
+    Object.assign(prevStage1.groups.find(entry => entry.id === old.id), structuredClone(old));
+  }
+  for (const old of FLOW_PREVIOUS_STAGE1_REDESIGN.triggers) {
+    Object.assign(prevStage1.triggers.find(entry => entry.id === old.id), structuredClone(old));
+  }
+  assert.deepEqual(UpgradeEncounterDocument(prevStage1, defaults), defaults, "untouched 2026-11-27-camp-tactics-1 drafts upgrade cleanly to Stage 1 redesign");
+  const editedStage1 = structuredClone(prevStage1);
+  editedStage1.groups.find(g => g.id === "TankReinforce").count = 7;
+  editedStage1.groups.find(g => g.id === "GroundWest").route = [[110, 70], [92, 160]];
+  const upgradedStage1 = UpgradeEncounterDocument(editedStage1, defaults);
+  assert.equal(upgradedStage1.groups.find(g => g.id === "TankReinforce").count, 7, "custom count survives Stage 1 redesign upgrade");
+  assert.deepEqual(upgradedStage1.groups.find(g => g.id === "GroundWest").route, [[110, 70], [92, 160]], "custom GroundWest route survives Stage 1 redesign upgrade");
 }
 console.log("ok  Bend ambush: rear evacuation and rendezvous, separate tank destruction, no reversing or wreck fire, clear bomb approaches, continuity, combined-arms tactics and draft migration");

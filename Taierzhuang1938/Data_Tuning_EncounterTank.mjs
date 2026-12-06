@@ -227,11 +227,11 @@ export const ENCOUNTER_TANK = Object.freeze({
     roadZonesByTank: Object.freeze({
       tank1: Object.freeze([
         Object.freeze({ id: "bendNorthTrench", x: 90.0, z: 264.0, weight: 0.62 }),
-        Object.freeze({ id: "bendAlcove", x: 93.5, z: 277.0, weight: 0.65 }),
+        Object.freeze({ id: "bendAlcove", x: 90.8, z: 276.0, weight: 0.65 }),
       ]),
       tank2: Object.freeze([
-        Object.freeze({ id: "bendWestSlope", x: 84.0, z: 274.0, weight: 0.60 }),
-        Object.freeze({ id: "bendNorthRim", x: 89.0, z: 262.0, weight: 0.58 }),
+        Object.freeze({ id: "bendWestSlope", x: 82.0, z: 274.5, weight: 0.62 }),
+        Object.freeze({ id: "bendNorthRim", x: 89.5, z: 262.0, weight: 0.58 }),
       ]),
     }),
   }),

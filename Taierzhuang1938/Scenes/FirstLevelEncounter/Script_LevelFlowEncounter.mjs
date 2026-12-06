@@ -1,7 +1,7 @@
 import { FLOW_ZOOM } from "../../Data_Tuning_LevelFlow.mjs";
 import { FLOW_GROUND, FLOW_GROUND_FORMATIONS, FLOW_FRIEND_REINFORCEMENTS, FLOW_PREVIOUS_ENCOUNTER, FLOW_PREVIOUS_DRAG_ENCOUNTER, FLOW_PREVIOUS_BATCH_ENCOUNTER, FLOW_PREVIOUS_FLANK, FLOW_PREVIOUS_CORNER, FLOW_PREVIOUS_PURSUIT } from "./Data_LevelFlow.mjs";
 import { Clamp, Distance, EnterArea, InsideArea, Lerp, SampleRoute, SegmentDistance } from "./Script_LevelFlowGeometry.mjs";
-import { FLOW_PREVIOUS_AMBUSH, FLOW_PREVIOUS_FRONT_DEFENSE, FLOW_PREVIOUS_TANK_APPROACH, FLOW_PREVIOUS_CAMP_COVER, FLOW_PREVIOUS_CAMP_ALIGNED, FLOW_PREVIOUS_INFANTRY_TANK, FLOW_PREVIOUS_CAMP_SCATTER, FLOW_PREVIOUS_CAMP_COMBINED } from "./Data_LevelFlowAmbushBaseline.mjs";
+import { FLOW_PREVIOUS_AMBUSH, FLOW_PREVIOUS_FRONT_DEFENSE, FLOW_PREVIOUS_TANK_APPROACH, FLOW_PREVIOUS_CAMP_COVER, FLOW_PREVIOUS_CAMP_ALIGNED, FLOW_PREVIOUS_INFANTRY_TANK, FLOW_PREVIOUS_CAMP_SCATTER, FLOW_PREVIOUS_CAMP_COMBINED, FLOW_PREVIOUS_STAGE1_REDESIGN } from "./Data_LevelFlowAmbushBaseline.mjs";
 import { FLOW_STREET_DEFENSE } from "./Data_LevelFlow.mjs";
 import { FLOW_VILLAGE_STEALTH } from "./Data_LevelFlow.mjs";
 import { FLOW_PREVIOUS_STREET_DEFENSE } from "./Data_LevelFlowAmbushBaseline.mjs";
@@ -26,7 +26,7 @@ export const ENCOUNTER_CINEMATICS = ["01a","01b","01c","01e","02a","02b","02c","
 const Area = (center, width = 5, depth = width) => ({ shape: "rect", center: [...center], size: [width, depth] });
 
 export function CreateEncounterDocument(timeline, waves, options = {}) {
-  const { id: docId = "FirstLevelEncounter", revision = "2026-11-27-camp-tactics-1" } = options;
+  const { id: docId = "FirstLevelEncounter", revision = "2026-12-06-stage1-redesign-1" } = options;
   const Find = (id) => timeline.find((beat) => beat.id === id);
   const triggers = timeline.filter((beat) => beat.zone).map((beat) => ({
     id: `Arrival_${beat.id}`, label: beat.title, beat: beat.id, endBeat: beat.id,
@@ -70,8 +70,8 @@ export function CreateEncounterDocument(timeline, waves, options = {}) {
   Object.assign(pursuit,{suppressedBy:["DragGround","CrestWest","CampWestGun"],suppressionStop:[25.5,83.8],note:"北侧第二波绕过北沟工事；我军仍在阻击时守弯口沙包，不沿我军火线自杀式前进"});
   const escort=groups.find((group)=>group.id==="TankEscort");
   Object.assign(escort,{lifetime:182,speed:2.2,tankId:"tank1",grenadeInterval:12});
-  Object.assign(triggers.find((trigger)=>trigger.id===escort.triggerId),{area:Area([86,225],8,8)});
-  Add("TankRearScreen","后车行军护卫","06a","06f",[107,170],[[107,170],[105,196],[103,218],[101,249]],4,"enemy","escort","player",260);
+  Object.assign(triggers.find((trigger)=>trigger.id===escort.triggerId),{area:Area([88.5,220],8,8)});
+  Add("TankRearScreen","后车行军护卫","06a","06f",[112.0,174],[[112.0,174],[108.5,195],[103.0,208],[99.5,220],[99.5,236],[98.5,250]],4,"enemy","escort","player",260);
   triggers.pop(); // Both vehicle escort groups share the player arrival trigger.
   Object.assign(groups.at(-1),{triggerId:escort.triggerId,tankId:"tank2",speed:2.2,grenadeInterval:14});
   const reinforcement=groups.find((group)=>group.id==="TankReinforce");
@@ -148,14 +148,14 @@ export function CreateEncounterDocument(timeline, waves, options = {}) {
   const approachLead=Find("06a").start-Find("05a").start;
   for(const [id,center] of [["TankEscort",[137,53]],["TankRearScreen",[152,26]]]) {
     const group=groups.find(entry=>entry.id===id);
-    const approach=FLOW_GROUND.road.filter(point=>point[1]>=44 && point[1]<=186);
+    const approach=FLOW_GROUND.road.filter(point=>point[1]>=44 && point[1]<=195);
     if(id==="TankEscort") approach.shift();
     group.beat="05a";
     group.area.center=center;
-    group.route=[center,...approach,...group.route.slice(1)];
-    group.memberPlans=group.spawnOffsets.map((offset,index)=>({
+    group.route=[center,...approach,...group.route.slice(1).filter(point=>point[1]>195)];
+    group.memberPlans=group.spawnOffsets.map((offset)=>({
       delay:0,
-      route:[...approach.map(point=>[point[0]+offset[0],point[1]]),...group.memberPlans[index].route.filter(point=>point[1]>186)],
+      route:group.route.slice(1).map(point=>[point[0]+offset[0],point[1]]),
     }));
     group.interval=0;
     group.lifetime+=approachLead;
@@ -938,6 +938,34 @@ function UpgradeInfantryTankTactics(value, defaults) {
   return value;
 }
 
+function UpgradeStage1Redesign(value, defaults) {
+  const spatialKeys = ["area", "route", "spawnOffsets", "memberPlans"];
+  const upgradeKeys = [...spatialKeys, "speed", "coverWaitSeconds", "holdUntil", "lifetime", "note"];
+  for (const previous of FLOW_PREVIOUS_STAGE1_REDESIGN.groups) {
+    const current = value.groups.find(group => group.id === previous.id);
+    const next = defaults.groups.find(group => group.id === previous.id);
+    if (!current || !next) continue;
+    const spatialEdited = spatialKeys.some(key => JSON.stringify(current[key]) !== JSON.stringify(previous[key]));
+    for (const key of upgradeKeys) {
+      if (spatialEdited && spatialKeys.includes(key)) continue;
+      if (JSON.stringify(current[key]) === JSON.stringify(previous[key])) {
+        if (next[key] === undefined) delete current[key];
+        else current[key] = structuredClone(next[key]);
+      }
+    }
+  }
+  for (const previous of FLOW_PREVIOUS_STAGE1_REDESIGN.triggers || []) {
+    const current = value.triggers.find(trigger => trigger.id === previous.id);
+    const next = defaults.triggers.find(trigger => trigger.id === previous.id);
+    if (!current || !next) continue;
+    if (JSON.stringify(current.area) === JSON.stringify(previous.area)) current.area = structuredClone(next.area);
+    if (current.label === previous.label) current.label = next.label;
+    if (current.delay === previous.delay) current.delay = next.delay;
+  }
+  value.revision = defaults.revision;
+  return value;
+}
+
 export function UpgradeEncounterDocument(input,defaults) {
   if(defaults.id!=="FirstLevelEncounter") {
     const cloned=structuredClone(input);
@@ -952,6 +980,8 @@ export function UpgradeEncounterDocument(input,defaults) {
         UpgradeInfantryTankTactics(cloned, defaults);
       } else if (input.revision === FLOW_PREVIOUS_CAMP_COMBINED.revision) {
         UpgradeCampFromBaseline(cloned, defaults, FLOW_PREVIOUS_CAMP_COMBINED);
+      } else if (["2026-11-27-camp-tactics-1", "2026-12-01-beishahe-redesign-1"].includes(input.revision)) {
+        UpgradeStage1Redesign(cloned, defaults);
       }
     }
     cloned.id=defaults.id;
@@ -959,11 +989,14 @@ export function UpgradeEncounterDocument(input,defaults) {
     return cloned;
   }
   if(input.revision===defaults.revision) return input;
+  if(input.revision===FLOW_PREVIOUS_STAGE1_REDESIGN.revision) {
+    return UpgradeStage1Redesign(structuredClone(input),defaults);
+  }
   if(input.revision===FLOW_PREVIOUS_CAMP_COMBINED.revision) {
-    return UpgradeCampFromBaseline(structuredClone(input),defaults,FLOW_PREVIOUS_CAMP_COMBINED);
+    return UpgradeStage1Redesign(UpgradeCampFromBaseline(structuredClone(input),defaults,FLOW_PREVIOUS_CAMP_COMBINED),defaults);
   }
   if(input.revision===FLOW_PREVIOUS_CAMP_SCATTER.revision) {
-    return UpgradeInfantryTankTactics(UpgradeCampFromBaseline(structuredClone(input),defaults,FLOW_PREVIOUS_CAMP_SCATTER),defaults);
+    return UpgradeStage1Redesign(UpgradeInfantryTankTactics(UpgradeCampFromBaseline(structuredClone(input),defaults,FLOW_PREVIOUS_CAMP_SCATTER),defaults),defaults);
   }
   const value=UpgradePriorBeishaheDocument(input,defaults);
   if(value===input) return input;
@@ -974,7 +1007,7 @@ export function UpgradeEncounterDocument(input,defaults) {
   for(const trigger of defaults.triggers.filter(entry=>triggerIds.has(entry.id))) {
     if(!upgraded.triggers.some(entry=>entry.id===trigger.id)) upgraded.triggers.push(structuredClone(trigger));
   }
-  return UpgradeInfantryTankTactics(UpgradeCampFromBaseline(upgraded,defaults,FLOW_PREVIOUS_CAMP_SCATTER),defaults);
+  return UpgradeStage1Redesign(UpgradeInfantryTankTactics(UpgradeCampFromBaseline(upgraded,defaults,FLOW_PREVIOUS_CAMP_SCATTER),defaults),defaults);
 }
 
 function UpgradePriorBeishaheDocument(input,defaults) {

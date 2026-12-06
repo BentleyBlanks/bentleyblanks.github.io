@@ -111,8 +111,8 @@ assert.notEqual(ENCOUNTER_VARIANTS[0].storageKey, ENCOUNTER_VARIANTS[1].storageK
 
 const original = CompileEncounterVariant("L1_Original");
 const merged = CompileEncounterVariant("L1_BeishaheMerged");
-assert.equal(original.duration, 3249, "基线双村版全程保持 54:09 不变");
-assert.equal(merged.duration, 1945, "单村合并重排版全程 32:25（1945s）");
+assert.equal(original.duration, 3154, "基线双村版全程为 52:34（3154s，含 05–06 紧凑五幕反坦克重排）");
+assert.equal(merged.duration, 1850, "单村合并重排版全程为 30:50（1850s，共享 01–07 紧凑五幕重排）");
 
 // 2. 01–07 共用段编排 100% 零分叉一致
 const frontBeats = original.timeline.filter((b) => Number(b.stage) <= 7);
