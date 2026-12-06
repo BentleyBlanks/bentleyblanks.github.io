@@ -530,6 +530,12 @@ Run `python Taierzhuang1938/_import/Script_HanYangUpperTimberCrest.py <R88-direc
 
 The model's Pages rule sets `modelZstdLevel` to 16. The publication build tries stronger lossless compression on its encoded KTX2 mip levels and checks the decompressed GPU blocks before adopting a smaller payload.
 
+### R90 static metal relief and lower edging
+
+The raised strip on the opposite side of the prop now has a low leading face, a stepped middle and a faceted end. The local retopology uses the same 114 triangles and retains the welded outer boundary. Three shading splits separate the reflections across the narrow reveal. The two existing lower decorative strips broaden over their straight stretches and taper into their original end turns. The game model has 80,400 triangles and uses the R89 material atlases.
+
+Run `python Taierzhuang1938/_import/Script_HanYangSidePanelFinish.py <R89-directory> <staged-output>`. The sculpt is authored in the static game shell and inspected in matte and finished renders from both side and elevated views.
+
 ### Rebuild and inspect
 
 The archived R40 review opens on `Review_StockFlank` with the packed materials, studio world and scene lights enabled. Use `Review_Band` to inspect the front band. Use `Review_Receiver` for the wood-to-steel junction, `Review_ForeWood` and `Review_UnderWood` for the feedback regions, or `Review_Side` for the full silhouette. `gameAssetSha256` identifies the inspected GLB. The band relief and broken finish are an interpretation of visible wear, not a recovered serial number. The Te Papa close-up is the material reference; the [National Museum of China catalogue photograph](https://www.chnmuseum.cn/zp/zpml/gmww/202104/t20210402_249522.shtml) is an additional specimen, not a colour standard or a template for its wear marks.

@@ -429,7 +429,7 @@ for(const node of doc.nodes.filter(node=>node.mesh!==undefined)){
  }
 
 }
-assert.equal(baselineSurface.digest('hex'),'9dc27d3ddab457f602ee5c32d5e7fa9588e0c25182f175017ddec77507e3d629','the mesh streams match the approved exterior fit');
+assert.equal(baselineSurface.digest('hex'),'f7ab9436ad85224b7bd2aa4cce6db274abb164a87e5f8277d7828ecc538887cd','the mesh streams include the reviewed lower decorative edging');
 assert.deepEqual(new Set(Object.keys(report.exteriorFinish.inspectionBevels)),bevelParts);
 const coverAddedTriangles=report.exteriorFinish.rearContourFit.addedCoverTriangles;
 assert.equal(coverAddedTriangles,88,'local cover refinement uses the allocated triangles');
@@ -446,8 +446,14 @@ for(const channel of ['BaseColor','ORM','Normal']){
  const image=doc.images.find(row=>row.name==='MainWood_ContinuousLowerShoulder_'+channel);
  reviewedFinish.update(Payload(image.bufferView));
 }
-assert.equal(reviewedFinish.digest('hex'),'cbcff0fa04d9c57240de026b913507c7ab12a8932fbdca9b2cb08b51255d364d',
+assert.equal(reviewedFinish.digest('hex'),'093b306af7e51ae52a096c39ebddddf611685cc34e16e66c83f987545078cad0',
  'the reviewed cover and all three reprojected walnut maps ship together');
+const panelPositions=Read(rearPrimitive.attributes.POSITION),panelNormals=Read(rearPrimitive.attributes.NORMAL);
+for(const [i,source] of [957,1068,1078].entries()){
+ const duplicate=panelPositions.length-3+i;
+ assert.deepEqual(panelPositions[duplicate],panelPositions[source],'the panel reveal shares one physical edge');
+ assert(Math.hypot(...panelNormals[source].map((v,k)=>v-panelNormals[duplicate][k]))>.05,'the two facets have distinct shading frames');
+}
 for(const [name,{before,after,roundedFaces}] of Object.entries(report.exteriorFinish.inspectionBevels)){
  const added=name===D.stockReturn?coverAddedTriangles+reliefAddedTriangles+refinedTriangles[name]+shoulderAddedTriangles:0;
  assert(after!==before&&report.parts.find(part=>part.part===name).gameTriangles===after+added,name+' exports the rounded edges');

@@ -1,6 +1,6 @@
 {
   "sourceSha256": "3f380317c1930c7c141f6f0c0abb415a336354e25b78f24cc7bb9aa8c650a38c",
-  "gameSha256": "fb2cb91f6b2cef136ad1ebd50e0093f144002cca559bea60e25c5ba7f673a799",
+  "gameSha256": "2351dd67d4b0788edfba331a6bc18c51de8ed020c35991d3c88bda9f391222ec",
   "triangles": 80400,
   "repairedTangents": 45491,
   "parts": [
@@ -996,7 +996,7 @@
     }
   ],
   "textureFill": "Closest occupied atlas texel, independently per part, using the rasterized UV mask; lossless WebP. sourceSha256 hashes the final decoded RGB.",
-  "rebake": "R89 rolled upper timber crest and local walnut end grain",
+  "rebake": "R90 faceted cast side ornament and broader lower edging",
   "surfaceRepair": {
     "band": {
       "maximumDisplacementMm": 8.83437220917257,
@@ -1264,7 +1264,7 @@
     ]
   },
   "materialMatch": {
-    "version": "173R-20261206R89",
+    "version": "173R-20261206R90",
     "woodParts": [
       "FrontWood_ContinuousOval",
       "MainWood_ContinuousLowerShoulder",
@@ -1471,7 +1471,7 @@
   },
   "runtimeLosslessPacking": "Per-image WebP lossless; round-trip RGB equality checked.",
   "exteriorFinish": {
-    "version": "173R-20261206R89",
+    "version": "173R-20261206R90",
     "baseline": "6f302b5dd315a7cec8b5bcebfcf0421302740de45609b2768afcdde4133c068d",
     "newCharts": [
       "ButtCap_LimitedProfileBlend",
@@ -3129,6 +3129,16 @@
           "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront_ORM": 169387,
           "UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront_Normal": 162588
         }
+      }
+    },
+    "sidePanelArtwork": {
+      "baseSha256": "fb2cb91f6b2cef136ad1ebd50e0093f144002cca559bea60e25c5ba7f673a799",
+      "retopologizedFaces": 114,
+      "shadingSplits": 3,
+      "movedVertices": {
+        "HY155_ContinuousInnerEdgeTrim_Neg": 82,
+        "HY155_ContinuousInnerEdgeTrim_Pos": 82,
+        "RearOuterCover_RoundedSideReturn": 50
       }
     }
   },
