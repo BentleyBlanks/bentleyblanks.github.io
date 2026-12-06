@@ -1,7 +1,7 @@
 {
   "sourceSha256": "3f380317c1930c7c141f6f0c0abb415a336354e25b78f24cc7bb9aa8c650a38c",
-  "gameSha256": "2351dd67d4b0788edfba331a6bc18c51de8ed020c35991d3c88bda9f391222ec",
-  "triangles": 80400,
+  "gameSha256": "994a8f3c57cc9c1814c35734064fc9fcdec5c8d0c52040df44b4570083117280",
+  "triangles": 80399,
   "repairedTangents": 45491,
   "parts": [
     {
@@ -112,7 +112,7 @@
     {
       "part": "HandleRoot",
       "sourceTriangles": 164,
-      "gameTriangles": 453,
+      "gameTriangles": 452,
       "gameToSourceMaxM": 5.3618644450452435e-05,
       "sourceToGameMaxM": 6.597675944876552e-07,
       "gameplayAdaptation": null,
@@ -796,8 +796,8 @@
     },
     {
       "name": "HanYang173R_boltBody_Atlas6_ORM",
-      "sha256": "0423cc352dab77f9df049b108fcac3e1840b46f3e06e1fdbd71db89d4c016d27",
-      "sourceSha256": "2b20861e68587f3e348f90a78e2e6ad78f0c14ca2eab8412df02615db005e362",
+      "sha256": "822d1a9fd2886a08a5ee287aa763c61fec16ad9199b61b23e1d86b816da8fe94",
+      "sourceSha256": "e22ec057e9916764fd34c14bb1325e5e9d28f169ccc40018e28f6de1baca53d0",
       "mimeType": "image/webp",
       "islandCoverage": 0.634682,
       "rebake": true
@@ -996,7 +996,7 @@
     }
   ],
   "textureFill": "Closest occupied atlas texel, independently per part, using the rasterized UV mask; lossless WebP. sourceSha256 hashes the final decoded RGB.",
-  "rebake": "R90 faceted cast side ornament and broader lower edging",
+  "rebake": "R91 rolled display crown and blended steel reflection on the near side",
   "surfaceRepair": {
     "band": {
       "maximumDisplacementMm": 8.83437220917257,
@@ -1264,7 +1264,7 @@
     ]
   },
   "materialMatch": {
-    "version": "173R-20261206R90",
+    "version": "173R-20261206R91",
     "woodParts": [
       "FrontWood_ContinuousOval",
       "MainWood_ContinuousLowerShoulder",
@@ -1471,7 +1471,7 @@
   },
   "runtimeLosslessPacking": "Per-image WebP lossless; round-trip RGB equality checked.",
   "exteriorFinish": {
-    "version": "173R-20261206R90",
+    "version": "173R-20261206R91",
     "baseline": "6f302b5dd315a7cec8b5bcebfcf0421302740de45609b2768afcdde4133c068d",
     "newCharts": [
       "ButtCap_LimitedProfileBlend",
@@ -3140,6 +3140,13 @@
         "HY155_ContinuousInnerEdgeTrim_Pos": 82,
         "RearOuterCover_RoundedSideReturn": 50
       }
+    },
+    "castCrownArtwork": {
+      "baseSha256": "2351dd67d4b0788edfba331a6bc18c51de8ed020c35991d3c88bda9f391222ec",
+      "upperFaces": 194,
+      "triangleDelta": -1,
+      "neckShadingVertices": 217,
+      "roughnessTexels": 22918
     }
   },
   "batching": {

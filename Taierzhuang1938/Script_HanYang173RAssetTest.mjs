@@ -51,7 +51,7 @@ for(const mesh of doc.meshes)for(const p of mesh.primitives){
   assert.equal(Math.abs(ts[i][3]),1);
  }
 }
-assert.equal(triangles,report.triangles);assert.equal(triangles,80400);
+assert.equal(triangles,report.triangles);assert.equal(triangles,80399);
 assert.equal(doc.asset.extras.gameTriangles,triangles);
 assert.equal(report.exteriorFinish.triangleLimit,80400);assert(triangles<=report.exteriorFinish.triangleLimit);
 assert.equal(new URL(D.url,import.meta.url).searchParams.get("v"),D.version.toLowerCase());
@@ -429,7 +429,7 @@ for(const node of doc.nodes.filter(node=>node.mesh!==undefined)){
  }
 
 }
-assert.equal(baselineSurface.digest('hex'),'f7ab9436ad85224b7bd2aa4cce6db274abb164a87e5f8277d7828ecc538887cd','the mesh streams include the reviewed lower decorative edging');
+assert.equal(baselineSurface.digest('hex'),'0525f76100b7f370c424c44c410cb6f0a7385956748e7d48c0de290f03b9f235','the mesh streams include the reviewed cast crown and lower decorative edging');
 assert.deepEqual(new Set(Object.keys(report.exteriorFinish.inspectionBevels)),bevelParts);
 const coverAddedTriangles=report.exteriorFinish.rearContourFit.addedCoverTriangles;
 assert.equal(coverAddedTriangles,88,'local cover refinement uses the allocated triangles');
@@ -454,9 +454,15 @@ for(const [i,source] of [957,1068,1078].entries()){
  assert.deepEqual(panelPositions[duplicate],panelPositions[source],'the panel reveal shares one physical edge');
  assert(Math.hypot(...panelNormals[source].map((v,k)=>v-panelNormals[duplicate][k]))>.05,'the two facets have distinct shading frames');
 }
+const crown=report.exteriorFinish.castCrownArtwork;
+assert.equal(crown.upperFaces,194);
+assert.equal(crown.triangleDelta,-1);
+assert.equal(report.texturePayloads.find(row=>row.name==='HanYang173R_boltBody_Atlas6_ORM').sha256,
+ '822d1a9fd2886a08a5ee287aa763c61fec16ad9199b61b23e1d86b816da8fe94','the cast crown uses the reviewed local roughness atlas');
 for(const [name,{before,after,roundedFaces}] of Object.entries(report.exteriorFinish.inspectionBevels)){
- const added=name===D.stockReturn?coverAddedTriangles+reliefAddedTriangles+refinedTriangles[name]+shoulderAddedTriangles:0;
- assert(after!==before&&report.parts.find(part=>part.part===name).gameTriangles===after+added,name+' exports the rounded edges');
+ const coverDelta=name===D.stockReturn?coverAddedTriangles+reliefAddedTriangles+refinedTriangles[name]+shoulderAddedTriangles:0;
+ const crownDelta=name==='HandleRoot'?crown.triangleDelta:0;
+ assert(after!==before&&report.parts.find(part=>part.part===name).gameTriangles===after+coverDelta+crownDelta,name+' exports the rounded edges');
  assert(Number.isInteger(roundedFaces)&&roundedFaces>0&&roundedFaces<after,name+' identifies the faces used to bake edge wear');
 }
 assert.deepEqual(report.exteriorFinish.closedFittings,{RearBand_ExternalAttachmentBridge:{before:18,after:76},RearStock_ExternalAttachmentBridge:{before:18,after:68}});

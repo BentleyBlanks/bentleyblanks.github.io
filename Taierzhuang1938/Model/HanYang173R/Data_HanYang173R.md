@@ -536,6 +536,12 @@ The raised strip on the opposite side of the prop now has a low leading face, a 
 
 Run `python Taierzhuang1938/_import/Script_HanYangSidePanelFinish.py <R89-directory> <staged-output>`. The sculpt is authored in the static game shell and inspected in matte and finished renders from both side and elevated views.
 
+### R91 near-side cast appearance
+
+The visible top of the handle-side block has a shallow crown and a rolled perimeter. Its 194 upper triangles form a continuous display surface. The neck receives a softer shading transition, and the original steel atlas has a local roughness adjustment along the roll. R91 has 80,399 triangles.
+
+Run `python Taierzhuang1938/_import/Script_HanYangCastLipFinish.py <R90-directory> <staged-output>`. The artwork is tied to the R90 game mesh. The Tripo model and photograph are visual review references.
+
 ### Rebuild and inspect
 
 The archived R40 review opens on `Review_StockFlank` with the packed materials, studio world and scene lights enabled. Use `Review_Band` to inspect the front band. Use `Review_Receiver` for the wood-to-steel junction, `Review_ForeWood` and `Review_UnderWood` for the feedback regions, or `Review_Side` for the full silhouette. `gameAssetSha256` identifies the inspected GLB. The band relief and broken finish are an interpretation of visible wear, not a recovered serial number. The Te Papa close-up is the material reference; the [National Museum of China catalogue photograph](https://www.chnmuseum.cn/zp/zpml/gmww/202104/t20210402_249522.shtml) is an additional specimen, not a colour standard or a template for its wear marks.
