@@ -560,6 +560,12 @@ The static exterior ornament now has a broader top shelf and a rounded raised de
 
 Run `python Taierzhuang1938/_import/Script_HanYangFlankDetail.py <R93-directory> <staged-output> <R35-GLB> <SurfaceScans>`. Commit `e483420af` contains the original R35 model used for the contact atlas.
 
+### R95 near-side walnut impression
+
+The long, tapered mark on the rear wooden flank is visible in photograph 3 and on the same side of the Tripo model made from it. The artwork uses that mesh's local depth after subtracting the smooth surrounding wood. The photograph guides the position and curve of the impression. Colour, pore shading and oil-film wear follow the local relief. The opposite face retains its own wear pattern. The sculpt adds 292 triangles and recovers the same number by retriangulating flat wood chart interiors.
+
+Run `python Taierzhuang1938/_import/Script_HanYangWalnutImpression.py <R94-directory> <staged-output>` to apply the registered artwork and bake its finish.
+
 ### Rebuild and inspect
 
 The archived R40 review opens on `Review_StockFlank` with the packed materials, studio world and scene lights enabled. Use `Review_Band` to inspect the front band. Use `Review_Receiver` for the wood-to-steel junction, `Review_ForeWood` and `Review_UnderWood` for the feedback regions, or `Review_Side` for the full silhouette. `gameAssetSha256` identifies the inspected GLB. The band relief and broken finish are an interpretation of visible wear, not a recovered serial number. The Te Papa close-up is the material reference; the [National Museum of China catalogue photograph](https://www.chnmuseum.cn/zp/zpml/gmww/202104/t20210402_249522.shtml) is an additional specimen, not a colour standard or a template for its wear marks.

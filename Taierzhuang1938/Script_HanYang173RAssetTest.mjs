@@ -435,7 +435,7 @@ for(const node of doc.nodes.filter(node=>node.mesh!==undefined)){
  }
 
 }
-assert.equal(baselineSurface.digest('hex'),'0b170efffe70d2a59b9ba3dfa609aa5847ec6ed546bb73dc2bbda1b405fbc908','the mesh streams include the reviewed timber chart joins and exterior finish');
+assert.equal(baselineSurface.digest('hex'),'22db6203963b549c15ac7f73004579ba27f2111bd8eb545f8601834c7e7a115b','the mesh streams include the reviewed walnut impression and chart joins');
 assert.deepEqual(new Set(Object.keys(report.exteriorFinish.inspectionBevels)),bevelParts);
 const coverAddedTriangles=report.exteriorFinish.rearContourFit.addedCoverTriangles;
 assert.equal(coverAddedTriangles,88,'local cover refinement uses the allocated triangles');
@@ -452,8 +452,15 @@ for(const channel of ['BaseColor','ORM','Normal']){
  const image=doc.images.find(row=>row.name==='MainWood_ContinuousLowerShoulder_'+channel);
  reviewedFinish.update(Payload(image.bufferView));
 }
-assert.equal(reviewedFinish.digest('hex'),'9ba0f2cb712ac6a7940fe2f2550b5a2656e51b67b423099e94734e43fd3a3ca3',
- 'the reviewed side detail and pore shading ship with the matching walnut maps');
+assert.equal(reviewedFinish.digest('hex'),'40a24747883e5b080a74708851d570e9ed4ae577d21187f0e61013080789dfa1',
+ 'the reviewed side detail and walnut impression ship with the matching wood maps');
+const wristWear=report.exteriorFinish.wristImpression;
+assert.equal(wristWear.woodPart,'MainWood_ContinuousLowerShoulder');
+assert.equal(wristWear.donorSha256,'185188967d39dc1a7cdc47fe2e7960b17ae3d49c8c43af83cf74e3c0eafb78ed');
+assert.equal(wristWear.sourceFaces,5);
+assert.equal(wristWear.reliefTrianglesAdded,292);
+assert.equal(wristWear.flatTrianglesRemoved,wristWear.reliefTrianglesAdded);
+assert.deepEqual(wristWear.changedTexels,{color:571,occlusion:616,film:37});
 const flank=report.exteriorFinish.flankArtwork;
 assert.equal(flank.panelTrianglesAdded,194);
 assert.equal(flank.panelVerticesAdded,97);

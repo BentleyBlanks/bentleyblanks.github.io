@@ -1,6 +1,6 @@
 {
   "sourceSha256": "3f380317c1930c7c141f6f0c0abb415a336354e25b78f24cc7bb9aa8c650a38c",
-  "gameSha256": "5e06df3ba547eb548864c521d2e07459e295c589c5896a2a39a1354d3af0b400",
+  "gameSha256": "3be7a763f61d756bbaf62d6e5efb14187e9690bdb21ff547173a812b8000056a",
   "triangles": 80400,
   "repairedTangents": 45491,
   "parts": [
@@ -917,16 +917,16 @@
     {
       "name": "MainWood_ContinuousLowerShoulder_BaseColor",
       "mimeType": "image/webp",
-      "sha256": "fff84173e575c133655962f29693ec715122d8ab8231dab550d35a311011a1e5",
-      "sourceSha256": "a9618fcdf3e3967b5b4ed0669a58d414ed1c962ddb7dec47f789ec3f609c7c75",
+      "sha256": "c177039d6f20ef5b3c253a18608576a511fdd157a1328bf8fa24687389c30829",
+      "sourceSha256": "e923e212fa7580652849e3bc4a0e0a663aa460bbc818fe5d0b761357a25af0d4",
       "islandCoverage": 0.175897,
       "rebake": true
     },
     {
       "name": "MainWood_ContinuousLowerShoulder_ORM",
       "mimeType": "image/webp",
-      "sha256": "5b01f49c3b83ae857893465948da23770788781a150285f2a53035496784c3b8",
-      "sourceSha256": "2da6f523fefa9465d04cd3943d8acc3d596fac88ce09bd5af7f2ec09b8177c34",
+      "sha256": "75c5131826b275b259a055c8abd32eb29def619cd199e61431197b396e9f2b5c",
+      "sourceSha256": "000e3852c2f792292fe99b80b5a3db80e43785813db2d5d1d0be111d34054658",
       "islandCoverage": 0.175897,
       "rebake": true
     },
@@ -941,8 +941,8 @@
     {
       "name": "MainWood_ContinuousLowerShoulder_OilFilm",
       "mimeType": "image/webp",
-      "sha256": "8172ef232ecb7bdacf7fa8b26f16e17f5e8ee1f116fad0d532aecbc988dff7a9",
-      "sourceSha256": "1a5e04c2cce22caf196643d0768de645af3e32f71dacea60746ce0eeb68f40d4",
+      "sha256": "b5e49008f108e04fb2373750f473b2633cf351322789e9070fbc6872955c5eef",
+      "sourceSha256": "36f4504bd091ebe4da19081c942d121ea0184cad3de6e0cae09c1dab413980a0",
       "islandCoverage": 0.175897,
       "rebake": true
     },
@@ -996,7 +996,7 @@
     }
   ],
   "textureFill": "Closest occupied atlas texel, independently per part, using the rasterized UV mask; lossless WebP. sourceSha256 hashes the final decoded RGB.",
-  "rebake": "R94 raised exterior side detail, stitched timber and longitudinal pore shading",
+  "rebake": "R95 near-side wood impression from the visible Tripo surface of photograph 3",
   "surfaceRepair": {
     "band": {
       "maximumDisplacementMm": 8.83437220917257,
@@ -1264,7 +1264,7 @@
     ]
   },
   "materialMatch": {
-    "version": "173R-20261206R94",
+    "version": "173R-20261206R95",
     "woodParts": [
       "FrontWood_ContinuousOval",
       "MainWood_ContinuousLowerShoulder",
@@ -1471,7 +1471,7 @@
   },
   "runtimeLosslessPacking": "Per-image WebP lossless; round-trip RGB equality checked.",
   "exteriorFinish": {
-    "version": "173R-20261206R94",
+    "version": "173R-20261206R95",
     "baseline": "6f302b5dd315a7cec8b5bcebfcf0421302740de45609b2768afcdde4133c068d",
     "newCharts": [
       "ButtCap_LimitedProfileBlend",
@@ -3182,6 +3182,19 @@
       "woodStitchTrianglesAdded": 5,
       "woodFlatTrianglesRemoved": 198,
       "woodPoreTexels": 168755
+    },
+    "wristImpression": {
+      "baseSha256": "5e06df3ba547eb548864c521d2e07459e295c589c5896a2a39a1354d3af0b400",
+      "donorSha256": "185188967d39dc1a7cdc47fe2e7960b17ae3d49c8c43af83cf74e3c0eafb78ed",
+      "woodPart": "MainWood_ContinuousLowerShoulder",
+      "sourceFaces": 5,
+      "reliefTrianglesAdded": 292,
+      "flatTrianglesRemoved": 292,
+      "changedTexels": {
+        "color": 571,
+        "occlusion": 616,
+        "film": 37
+      }
     }
   },
   "batching": {
