@@ -554,6 +554,12 @@ The exposed stem widens into the upper block and carries its highlight through t
 
 Run `python Taierzhuang1938/_import/Script_HanYangPaintedShoulder.py <R92-directory> <staged-output>` to apply the reviewed artwork.
 
+### R94 opposite-side panel and timber
+
+The static exterior ornament now has a broader top shelf and a rounded raised detail. Five new triangles join the neighbouring walnut chart boundaries below it. Retriangulating 99 flat chart interiors recovered 198 triangles. The finished model has 80,400 triangles. The wood's local pore shading follows the finished surface and preserves the original R35 contact shadow field.
+
+Run `python Taierzhuang1938/_import/Script_HanYangFlankDetail.py <R93-directory> <staged-output> <R35-GLB> <SurfaceScans>`. Commit `e483420af` contains the original R35 model used for the contact atlas.
+
 ### Rebuild and inspect
 
 The archived R40 review opens on `Review_StockFlank` with the packed materials, studio world and scene lights enabled. Use `Review_Band` to inspect the front band. Use `Review_Receiver` for the wood-to-steel junction, `Review_ForeWood` and `Review_UnderWood` for the feedback regions, or `Review_Side` for the full silhouette. `gameAssetSha256` identifies the inspected GLB. The band relief and broken finish are an interpretation of visible wear, not a recovered serial number. The Te Papa close-up is the material reference; the [National Museum of China catalogue photograph](https://www.chnmuseum.cn/zp/zpml/gmww/202104/t20210402_249522.shtml) is an additional specimen, not a colour standard or a template for its wear marks.

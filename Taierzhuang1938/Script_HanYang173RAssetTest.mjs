@@ -51,7 +51,7 @@ for(const mesh of doc.meshes)for(const p of mesh.primitives){
   assert.equal(Math.abs(ts[i][3]),1);
  }
 }
-assert.equal(triangles,report.triangles);assert.equal(triangles,80399);
+assert.equal(triangles,report.triangles);assert.equal(triangles,80400);
 assert.equal(doc.asset.extras.gameTriangles,triangles);
 assert.equal(report.exteriorFinish.triangleLimit,80400);assert(triangles<=report.exteriorFinish.triangleLimit);
 assert.equal(new URL(D.url,import.meta.url).searchParams.get("v"),D.version.toLowerCase());
@@ -435,7 +435,7 @@ for(const node of doc.nodes.filter(node=>node.mesh!==undefined)){
  }
 
 }
-assert.equal(baselineSurface.digest('hex'),'b33ab5f08f2a9357ff4b1751759545fd1605ef11f76201748b5bb75992b97e1b','the mesh streams include the reviewed shoulder, crown and lower decorative edging');
+assert.equal(baselineSurface.digest('hex'),'0b170efffe70d2a59b9ba3dfa609aa5847ec6ed546bb73dc2bbda1b405fbc908','the mesh streams include the reviewed timber chart joins and exterior finish');
 assert.deepEqual(new Set(Object.keys(report.exteriorFinish.inspectionBevels)),bevelParts);
 const coverAddedTriangles=report.exteriorFinish.rearContourFit.addedCoverTriangles;
 assert.equal(coverAddedTriangles,88,'local cover refinement uses the allocated triangles');
@@ -452,11 +452,17 @@ for(const channel of ['BaseColor','ORM','Normal']){
  const image=doc.images.find(row=>row.name==='MainWood_ContinuousLowerShoulder_'+channel);
  reviewedFinish.update(Payload(image.bufferView));
 }
-assert.equal(reviewedFinish.digest('hex'),'093b306af7e51ae52a096c39ebddddf611685cc34e16e66c83f987545078cad0',
- 'the reviewed cover and all three reprojected walnut maps ship together');
+assert.equal(reviewedFinish.digest('hex'),'9ba0f2cb712ac6a7940fe2f2550b5a2656e51b67b423099e94734e43fd3a3ca3',
+ 'the reviewed side detail and pore shading ship with the matching walnut maps');
+const flank=report.exteriorFinish.flankArtwork;
+assert.equal(flank.panelTrianglesAdded,194);
+assert.equal(flank.panelVerticesAdded,97);
+assert.equal(flank.woodStitchTrianglesAdded,5);
+assert.equal(flank.woodFlatTrianglesRemoved,198);
+assert.equal(flank.woodPoreTexels,168755);
 const panelPositions=Read(rearPrimitive.attributes.POSITION),panelNormals=Read(rearPrimitive.attributes.NORMAL);
 for(const [i,source] of [957,1068,1078].entries()){
- const duplicate=panelPositions.length-3+i;
+ const duplicate=panelPositions.length-flank.panelVerticesAdded-3+i;
  assert.deepEqual(panelPositions[duplicate],panelPositions[source],'the panel reveal shares one physical edge');
  assert(Math.hypot(...panelNormals[source].map((v,k)=>v-panelNormals[duplicate][k]))>.05,'the two facets have distinct shading frames');
 }
@@ -472,7 +478,7 @@ assert.equal(crown.triangleDelta,-1);
 assert.equal(report.texturePayloads.find(row=>row.name==='HanYang173R_boltBody_Atlas6_ORM').sha256,
  '822d1a9fd2886a08a5ee287aa763c61fec16ad9199b61b23e1d86b816da8fe94','the cast crown uses the reviewed local roughness atlas');
 for(const [name,{before,after,roundedFaces}] of Object.entries(report.exteriorFinish.inspectionBevels)){
- const coverDelta=name===D.stockReturn?coverAddedTriangles+reliefAddedTriangles+refinedTriangles[name]+shoulderAddedTriangles:0;
+ const coverDelta=name===D.stockReturn?coverAddedTriangles+reliefAddedTriangles+refinedTriangles[name]+shoulderAddedTriangles+flank.panelTrianglesAdded:0;
  const crownDelta=name==='HandleRoot'?crown.triangleDelta:0;
  assert(after!==before&&report.parts.find(part=>part.part===name).gameTriangles===after+coverDelta+crownDelta,name+' exports the rounded edges');
  assert(Number.isInteger(roundedFaces)&&roundedFaces>0&&roundedFaces<after,name+' identifies the faces used to bake edge wear');
@@ -903,7 +909,7 @@ for(const name of ['RearOuterCover_RoundedSideReturn','HandleSphere','RearSmallC
  for(let index=2;index<data.length;index+=info.channels){if(data[index]>204)brightSteel++;maskCount++;}
  assert(brightSteel/maskCount>.5,`${name}: most exposed steel retains a metallic response`);
 }
-assert.equal(report.parts.find(p=>p.part==='MainWood_ContinuousLowerShoulder').gameTriangles,32211+refinedTriangles.MainWood_ContinuousLowerShoulder,'retain the clean wood and add the fitted shoulder samples');
+assert.equal(report.parts.find(p=>p.part==='MainWood_ContinuousLowerShoulder').gameTriangles,32211+refinedTriangles.MainWood_ContinuousLowerShoulder+flank.woodStitchTrianglesAdded-flank.woodFlatTrianglesRemoved,'stitched timber with the reviewed flat UV charts retriangulated');
 assert.equal(report.parts.find(p=>p.part==='UpperWood_Rebuilt_ShortRearShoulder_ContinuousFront').gameTriangles,12107);
 assert(report.surfaceRepair.band.maximumDisplacementMm>1&&report.surfaceRepair.band.maximumDisplacementMm<22,'the band is deliberately fitted to the timber profile');
 const bandNode=doc.nodes.find(n=>n.name==='RearBand_ControlledCrown');

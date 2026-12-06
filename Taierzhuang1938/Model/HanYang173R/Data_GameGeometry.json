@@ -1,7 +1,7 @@
 {
   "sourceSha256": "3f380317c1930c7c141f6f0c0abb415a336354e25b78f24cc7bb9aa8c650a38c",
-  "gameSha256": "d8c3b07d2b737ec42a0ce4c97e4d74c5196e62c5bf8ce9c13cc99d9e001625fb",
-  "triangles": 80399,
+  "gameSha256": "5e06df3ba547eb548864c521d2e07459e295c589c5896a2a39a1354d3af0b400",
+  "triangles": 80400,
   "repairedTangents": 45491,
   "parts": [
     {
@@ -292,7 +292,7 @@
     {
       "part": "MainWood_ContinuousLowerShoulder",
       "sourceTriangles": 183704,
-      "gameTriangles": 32363,
+      "gameTriangles": 32170,
       "gameToSourceMaxM": 0.00442307221625145,
       "sourceToGameMaxM": 0.00441012807032521,
       "gameplayAdaptation": null,
@@ -427,7 +427,7 @@
     {
       "part": "RearOuterCover_RoundedSideReturn",
       "sourceTriangles": 2936,
-      "gameTriangles": 1428,
+      "gameTriangles": 1622,
       "gameToSourceMaxM": 0.023654422015105342,
       "sourceToGameMaxM": 0.009502370089390194,
       "gameplayAdaptation": null,
@@ -925,8 +925,8 @@
     {
       "name": "MainWood_ContinuousLowerShoulder_ORM",
       "mimeType": "image/webp",
-      "sha256": "295084fc7be0b552a873fb483e3c536b3102571a01a4844943793bd58c5627d3",
-      "sourceSha256": "90d161854d131b226d74136cccdfe8e9e370bbbb5f375ee712c08ca7919301a3",
+      "sha256": "5b01f49c3b83ae857893465948da23770788781a150285f2a53035496784c3b8",
+      "sourceSha256": "2da6f523fefa9465d04cd3943d8acc3d596fac88ce09bd5af7f2ec09b8177c34",
       "islandCoverage": 0.175897,
       "rebake": true
     },
@@ -996,7 +996,7 @@
     }
   ],
   "textureFill": "Closest occupied atlas texel, independently per part, using the rasterized UV mask; lossless WebP. sourceSha256 hashes the final decoded RGB.",
-  "rebake": "R93 flared exterior shoulder, shared highlight transition and local surface marks",
+  "rebake": "R94 raised exterior side detail, stitched timber and longitudinal pore shading",
   "surfaceRepair": {
     "band": {
       "maximumDisplacementMm": 8.83437220917257,
@@ -1264,7 +1264,7 @@
     ]
   },
   "materialMatch": {
-    "version": "173R-20261206R93",
+    "version": "173R-20261206R94",
     "woodParts": [
       "FrontWood_ContinuousOval",
       "MainWood_ContinuousLowerShoulder",
@@ -1471,7 +1471,7 @@
   },
   "runtimeLosslessPacking": "Per-image WebP lossless; round-trip RGB equality checked.",
   "exteriorFinish": {
-    "version": "173R-20261206R93",
+    "version": "173R-20261206R94",
     "baseline": "6f302b5dd315a7cec8b5bcebfcf0421302740de45609b2768afcdde4133c068d",
     "newCharts": [
       "ButtCap_LimitedProfileBlend",
@@ -3174,6 +3174,14 @@
       "triangles": 796,
       "capShadingVertices": 267,
       "normalTexels": 1787
+    },
+    "flankArtwork": {
+      "baseSha256": "d8c3b07d2b737ec42a0ce4c97e4d74c5196e62c5bf8ce9c13cc99d9e001625fb",
+      "panelTrianglesAdded": 194,
+      "panelVerticesAdded": 97,
+      "woodStitchTrianglesAdded": 5,
+      "woodFlatTrianglesRemoved": 198,
+      "woodPoreTexels": 168755
     }
   },
   "batching": {
