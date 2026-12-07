@@ -66,6 +66,8 @@ export const SCENE_LIST = Object.freeze([
     note: "鲁南青砖四合院 + 夯土农舍 + 剧情阶段锁庙宇 + 避难洞；分层破坏、承重塌房与 AI 穿洞（?destruction=1）" }),
   Object.freeze({ id: "TestType89Mortar", title: "测试场景 · 八九式掷弹筒攻防测试场", style: "whitebox", category: "test", runParam: "mortar",
     note: "双模式验证场：日军轻机枪+掷弹筒三发校射压制 vs 玩家缴获有限弹药无小地图盲射与队友口语校射（?mortar=1）" }),
+  Object.freeze({ id: "TestTelegraph", title: "测试场景 · 王铭章绝笔电报发报玩法", style: "whitebox", category: "test", runParam: "telegraph",
+    note: "滕县城内临时师部电台屋：亲手按黄铜电键发完王铭章史实绝笔电报、报码纸逐句显影与炮击震松接头长按重连（?telegraph=1）" }),
 ]);
 
 /** 场景 id → 清单里那一项（没有返回 null）。 */

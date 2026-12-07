@@ -1317,3 +1317,102 @@ body:has(.mnRoot:not(.off)) .destructionLab{display:none!important}
 body.mortarGuideOn .mortarGaugeHud,body.mortarGuideOn .mortarThumbBar{top:96px}
 body.mortarGuideDiagram .mortarGaugeHud,body.mortarGuideDiagram .mortarThumbBar{top:182px}
 body.mortarGuideOn #hud .hudMissionGuide{opacity:1!important;z-index:28}
+
+/* 王铭章绝笔电报发报测试场（?telegraph=1）：左侧测试面板 + 右侧民国报码纸 + 下中点划节拍带 + 发毕成文卡 */
+body.telegraphLabActive #hud .hudCrosshair,
+body.telegraphLabActive #hud .hudCombat,
+body.telegraphLabActive #hud .hudVitals{opacity:0;pointer-events:none}
+.telegraphLab .tgLabLabel{margin:7px 0 3px;font-size:10.5px;letter-spacing:.08em;color:#a9a594;text-transform:uppercase}
+.telegraphLab .tgLabLabel:first-child{margin-top:0}
+.telegraphLab .tgSegBar{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.telegraphLab .tgMetrics{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px}
+.telegraphLab .tgMetrics>span{display:flex;align-items:center;justify-content:space-between;padding:4px 7px;background:#13140b55;border:1px solid #c1bdab24;font-size:11px;color:#deddd2}
+.telegraphLab .tgMetrics i{font-style:normal;color:#9c9d92}
+.telegraphLab .tgMetrics b{font-weight:600;color:#f0ead7;font-variant-numeric:tabular-nums}
+.telegraphLab .tgMetrics b.warn{color:#f0785a}
+.telegraphLab .tgMetrics b.ok{color:#9fd89a}
+
+/* 右侧 1938 民国发报底稿纸（避开右上角原生设置齿轮） */
+.tgPaperCard{position:fixed;top:62px;right:16px;width:296px;z-index:22;pointer-events:auto;padding:11px 13px 10px;background:linear-gradient(180deg,rgba(232,221,196,.94),rgba(215,201,170,.93));color:#2a2219;border:1px solid rgba(138,48,36,.48);box-shadow:0 12px 32px rgba(0,0,0,.52),inset 0 0 0 1px rgba(255,248,230,.35);font-family:var(--ui-font,serif)}
+.tgPaperCard[hidden]{display:none}
+.tgPaperHead{display:flex;align-items:baseline;justify-content:space-between;padding-bottom:6px;margin-bottom:6px;border-bottom:1.5px solid rgba(140,46,35,.55)}
+.tgPaperTag{font-size:12px;font-weight:700;letter-spacing:.08em;color:#82251a}
+.tgPaperTo{font-size:11px;color:#4a3c2d}
+.tgPaperList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.tgPaperRow{display:grid;grid-template-columns:16px 68px 1fr;align-items:baseline;gap:6px;padding:4px 5px;border-bottom:1px dashed rgba(138,48,36,.22);font-size:12.5px;transition:background 160ms,opacity 160ms}
+.tgPaperRow:last-child{border-bottom:none}
+.tgPaperMark{display:inline-block;width:13px;height:13px;border:1px solid rgba(122,42,32,.48);position:relative;top:2px;background:rgba(255,252,242,.4)}
+.tgPaperRow.done .tgPaperMark{border-color:#8a2319;background:rgba(138,35,25,.12)}
+.tgPaperRow.done .tgPaperMark::after{content:"";position:absolute;left:2px;top:1px;width:7px;height:4px;border-left:2px solid #8a2319;border-bottom:2px solid #8a2319;transform:rotate(-45deg)}
+.tgPaperCode{font-family:var(--ui-latin,monospace);font-size:10.5px;color:#6c5c4a;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.tgPaperText{font-weight:500;color:rgba(42,34,25,.42);letter-spacing:.03em;line-height:1.35}
+.tgPaperRow.active{background:rgba(196,136,46,.22);border-left:2.5px solid #962b1f;padding-left:6px}
+.tgPaperRow.active .tgPaperCode{color:#7c2116;font-weight:700}
+.tgPaperRow.active .tgPaperText{color:#261a12;font-weight:700}
+.tgPaperRow.done .tgPaperText{color:#1d1711;font-weight:600}
+.tgPaperFoot{margin-top:6px;padding-top:5px;border-top:1px solid rgba(138,48,36,.32);font-size:10px;color:#5a4b3a;letter-spacing:.03em}
+
+/* 下中紧凑点划节拍带与实时按压时长标尺 */
+.tgKeyRibbon{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);min-width:380px;max-width:490px;z-index:24;pointer-events:none;padding:8px 15px 7px;background:linear-gradient(180deg,rgba(21,22,15,.88),rgba(14,15,10,.92));border:1px solid rgba(222,193,128,.45);box-shadow:0 10px 28px rgba(0,0,0,.58)}
+.tgKeyRibbon[hidden]{display:none}
+.tgRibbonHead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:7px}
+.tgRibbonCode{font-family:var(--ui-latin,monospace);font-size:11.5px;color:#d6b977;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+.tgRibbonChars{font-size:15px;font-weight:700;color:#f5efd9;letter-spacing:.12em}
+.tgRibbonCue{font-size:11.5px;color:#f0cf84;font-weight:600}
+.tgSymbolTrack{display:flex;align-items:center;justify-content:center;gap:10px;min-height:24px;margin-bottom:8px}
+.tgBead{display:inline-block;height:11px;border-radius:6px;background:rgba(202,194,172,.26);border:1px solid rgba(202,194,172,.42);transition:transform 90ms ease,background 100ms ease,box-shadow 100ms ease}
+.tgBead.dit{width:13px;border-radius:50%}
+.tgBead.dah{width:38px}
+.tgBead.done{background:#94c48b;border-color:#bde4b6;box-shadow:0 0 8px rgba(148,196,139,.45)}
+.tgBead.active{background:#f0cc7a;border-color:#fff2c6;transform:scale(1.18);box-shadow:0 0 12px rgba(240,204,122,.72)}
+.tgBead.holding{background:#ffe59d;transform:scale(1.28);box-shadow:0 0 16px rgba(255,229,157,.95)}
+.tgBead.err{background:#df5b43;border-color:#ff9e8b;box-shadow:0 0 12px rgba(223,91,67,.75)}
+.tgBeadGroup{padding:3px 14px;height:auto;font-family:var(--ui-latin,monospace);font-size:13px;color:#f3e6c2;letter-spacing:.12em}
+
+.tgHoldMeter{display:grid;grid-template-columns:36px 1fr 38px;align-items:center;gap:8px;margin-bottom:6px}
+.tgHoldMeter[hidden]{display:none}
+.tgHoldTag{font-size:10.5px;color:#b8b29e;text-align:center}
+.tgHoldBar{position:relative;height:8px;background:rgba(255,255,255,.08);border:1px solid rgba(208,196,162,.28);overflow:hidden}
+.tgHoldFill{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#d8b66c,#f5d88e);transition:background 80ms}
+.tgHoldFill.dah{background:linear-gradient(90deg,#e09a47,#ffca6e);box-shadow:0 0 10px rgba(255,202,110,.65)}
+.tgHoldSplit{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff4d2;box-shadow:0 0 6px rgba(255,244,210,.8)}
+.tgRibbonMsg{text-align:center;font-size:11.5px;color:#cdc6b1;letter-spacing:.03em}
+.tgRibbonMsg.err{color:#ff9a82;font-weight:600}
+
+/* 断线警报与重接进度条 */
+.tgRibbonBroken{padding:2px 0}
+.tgRibbonBroken[hidden]{display:none}
+.tgBrokenHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;color:#ff9578;font-size:13px}
+.tgBrokenPct{font-family:var(--ui-latin,monospace);font-weight:700;color:#ffe2b3;font-variant-numeric:tabular-nums}
+.tgBrokenDesc{font-size:11.5px;color:#f2dfcb;margin-bottom:7px}
+.tgReconnectBar{height:8px;background:rgba(255,112,78,.16);border:1px solid rgba(255,134,98,.52);overflow:hidden}
+.tgReconnectFill{display:block;height:100%;width:0;background:linear-gradient(90deg,#e67e3c,#f7cf79);transition:width 50ms linear}
+.tgRibbonStanding{text-align:center;font-size:12px;color:#ded6c0;padding:4px 0}
+.tgRibbonStanding[hidden]{display:none}
+
+/* 前两封电报底稿弹层 */
+.tgDraftModal{position:fixed;inset:0;z-index:34;display:flex;align-items:center;justify-content:center;background:rgba(8,9,6,.68);pointer-events:auto}
+.tgDraftModal[hidden]{display:none}
+.tgDraftBox{width:min(520px,90vw);padding:18px 20px;background:#ded1b0;color:#271f16;border:1.5px solid #7d2a1e;box-shadow:0 20px 54px rgba(0,0,0,.68)}
+.tgDraftBox header{display:flex;align-items:center;justify-content:space-between;padding-bottom:8px;margin-bottom:10px;border-bottom:1.5px solid rgba(125,42,30,.5);color:#782218;font-size:14px}
+.tgDraftList{display:flex;flex-direction:column;gap:10px}
+.tgDraftItem{padding:10px 12px;background:rgba(255,250,236,.42);border-left:3px solid #8a2c1e}
+.tgDraftItem h4{margin:0 0 4px;font-size:13px;color:#6c2218}
+.tgDraftItem p{margin:0 0 4px;font-size:12.5px;line-height:1.55;color:#241c14}
+.tgDraftItem small{font-size:11px;color:#5a4c3b}
+.tgDraftBox footer{margin-top:12px;text-align:right;font-size:11px;color:#5f4d3a}
+
+/* 「发毕」绝笔成文卡 */
+.tgDoneOverlay{position:fixed;inset:0;z-index:36;display:flex;align-items:center;justify-content:center;background:rgba(9,9,7,.72);pointer-events:auto}
+.tgDoneOverlay[hidden]{display:none}
+.tgDoneBox{width:min(560px,92vw);padding:24px 28px 20px;background:linear-gradient(180deg,#e4d8ba,#d5c59f);color:#221b14;border:1.5px solid #7d261b;box-shadow:0 24px 64px rgba(0,0,0,.74),inset 0 0 0 1px rgba(255,250,234,.4);text-align:center}
+.tgDoneKicker{font-size:11px;letter-spacing:.18em;color:#78281d;margin-bottom:4px}
+.tgDoneTitle{margin:0;font-size:30px;font-weight:700;letter-spacing:.28em;color:#20160f}
+.tgDoneSub{margin:6px 0 12px;font-size:12.5px;color:#504132}
+.tgDoneMeta{display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:#4a3b2c;padding:6px 0;border-top:1px solid rgba(125,38,27,.3);border-bottom:1px solid rgba(125,38,27,.3)}
+.tgDoneQuote{margin:14px 0;padding:12px 14px;background:rgba(255,251,240,.52);border-left:3px solid #8a2419;border-right:3px solid #8a2419;font-size:18px;font-weight:700;line-height:1.72;letter-spacing:.08em;color:#1d140d}
+.tgDoneStats{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 16px;margin:10px 0 12px;font-size:11.5px;color:#3f3225;font-variant-numeric:tabular-nums}
+.tgDoneSource{margin:0 0 16px;font-size:11px;line-height:1.55;color:#5a4b3a;text-align:left;padding:8px 10px;background:rgba(40,30,20,.06);border:1px solid rgba(125,38,27,.2)}
+.tgDoneActions{display:flex;justify-content:center;gap:10px}
+.tgDoneActions .siBtn{min-width:120px;padding:7px 14px;background:#2a251e;color:#f3ebd6;border-color:#695843}
+.tgDoneActions .siBtn.active{background:#7d261b;border-color:#b24334;color:#fff5e0}

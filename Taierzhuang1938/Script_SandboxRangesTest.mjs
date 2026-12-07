@@ -141,6 +141,7 @@ Check(IsMenuStartup(new URLSearchParams("")), "什么都不带进正式菜单");
     impacts: ["ScaleDt", "CapturesInput", "ApplyCamera"],
     reactions: ["ScaleDt"], gore: ["ScaleDt", "CapturesInput", "ApplyCamera"],
     mortar: ["CapturesInput", "ApplyCamera"],
+    telegraph: ["CapturesInput", "ApplyCamera"],
   };
   const pluginSourceFile = {
     encounterPlay: "Script_SandboxPlugin_EncounterPlay.mjs",
@@ -163,6 +164,7 @@ Check(IsMenuStartup(new URLSearchParams("")), "什么都不带进正式菜单");
     tracks: "Script_SandboxPlugin_Tracks.mjs",
     destruction: "Script_SandboxPlugin_Destruction.mjs",
     mortar: "Script_SandboxPlugin_Type89Mortar.mjs",
+    telegraph: "Script_SandboxPlugin_Telegraph.mjs",
   };
   for (const plugin of SANDBOX_PLUGINS) {
     const body = fs.readFileSync(path.join(dirHere, pluginSourceFile[plugin.id]), "utf8");

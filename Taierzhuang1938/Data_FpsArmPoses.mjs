@@ -160,6 +160,36 @@ export const FPS_HAND_SHAPES = Freeze({
     thumbRoll: 12,
     fingerSplay: Freeze([0, 0, 0, 0, 0]),
   }),
+  // 发报电键持握姿势（右手食指/中指搭在黄铜电键圆钮上方、拇指轻扣侧缘，用于 ?telegraph=1）
+  telegraphKeyReady: Freeze({
+    side: "r",
+    fingers: Freeze([V(0, 22, 14), V(18, 28, 18), V(22, 34, 22), V(52, 68, 40), V(58, 74, 44)]),
+    thumbDirection: V(-0.42, -0.45, 0.78),
+    thumbRoll: -18,
+    fingerSplay: Freeze([0, -6, 2, 8, 16]),
+  }),
+  telegraphKeyDown: Freeze({
+    side: "r",
+    fingers: Freeze([V(0, 28, 18), V(34, 46, 26), V(38, 52, 30), V(62, 78, 44), V(66, 82, 48)]),
+    thumbDirection: V(-0.48, -0.52, 0.72),
+    thumbRoll: -22,
+    fingerSplay: Freeze([0, -5, 2, 8, 16]),
+  }),
+  // 发报左手按纸 / 握住电源接头插回（用于 ?telegraph=1）
+  telegraphLeftPaper: Freeze({
+    side: "l",
+    fingers: Freeze([V(0, 14, 10), V(12, 18, 12), V(14, 20, 12), V(18, 24, 14), V(22, 28, 16)]),
+    thumbDirection: V(0.55, -0.32, 0.76),
+    thumbRoll: 14,
+    fingerSplay: Freeze([0, 6, 2, -4, -10]),
+  }),
+  telegraphLeftPlug: Freeze({
+    side: "l",
+    fingers: Freeze([V(0, 34, 22), V(56, 72, 40), V(60, 76, 44), V(64, 80, 46), V(68, 84, 48)]),
+    thumbDirection: V(0.45, -0.52, 0.72),
+    thumbRoll: 24,
+    fingerSplay: Freeze([0, 4, 0, -4, -8]),
+  }),
   bolt: Freeze({ side: "r", palmOffset: V(0.026,-0.035455,-0.00535), rotation: V(0.538599,2.871593,1.493996), fingers: Freeze([V(0,41.625,60),V(63.8,90,26.155),V(55.384,91.2,24.465),V(45,65,40),V(45,65,40)]), thumbDirection: V(-0.1,-0.533,-0.15), thumbRoll: -75, fingerSplay: Freeze([0,3.15,-10.5,0,0]) }),
   clip: Freeze({ side: "r", palmOffset: V(0.03075,-0.00139,-0.00392), rotation: V(-0.3048,3.296393,1.498796), fingers: Freeze([V(0,0,48.56),V(69.552,37.1,48.515),V(42.448,64.6,36.945),V(44.56,66,40),V(48.08,90,41.105)]), thumbDirection: V(0.466,-0.714,0.996), thumbRoll: -30, fingerSplay: Freeze([0,19.39,2.625,-4.34,0]) }),
   press: Freeze({ side: "r", palmOffset: V(0.035235,-0.023,-0.0354), rotation: V(-0.0868,3.127193,1.534796), fingers: Freeze([V(0,44.17,33.38),V(45,65,40),V(45,65,40),V(38.84,69.5,40),V(9.448,64.6,41.365)]), thumbDirection: V(0.241,-0.887,0.49), thumbRoll: -26.16, fingerSplay: Freeze([0,0,0,0.77,-29.61]) }),

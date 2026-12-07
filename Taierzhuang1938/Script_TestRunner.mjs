@@ -189,6 +189,7 @@ export const testDefs = {
   BackRifleRunTest: { file: 'Script_BackRifleRunTest.mjs', desc: '独立背枪跑步 GLB：原骨架、循环接缝、真实蒙皮接地、速度与挂点浏览器验收' },
   ExplosionRulesTest: { file: "Script_ExplosionRulesTest.mjs", desc: "爆炸配置、稀疏地形叠加/坡度/上限、返掷窗口与完整资产目录（纯 Node）" },
   Type89MortarRangeTest: { file: "Script_Type89MortarRangeTest.mjs", desc: "八九式掷弹筒攻防测试场与 Step 1 共用曲射规则：三发校射、换坑重置、失明衰减、护卫接手、45° 抛物线与观察手校射（纯 Node，毫秒级）" },
+  TelegraphRangeTest: { file: "Script_TelegraphRangeTest.mjs", desc: "王铭章绝笔电报发报玩法测试场：点划实按、简拍按组、四位全码、错码策略、炮击震松接头与缓退重连（纯 Node，毫秒级）" },
   SceneCratersTest: { file: "Script_SceneCratersTest.mjs", desc: "场景声明式弹坑与升级形态：漏斗平底剖面、斜射偏置、静态挖坑坡度与继承接缝零台阶（纯 Node）" },
   DismembermentTest: { file: "Script_DismembermentTest.mjs", desc: "断肢规则层：肢体表与命中体互核、顶点分类、index 三角守恒、六类来源判定与预算 FIFO（纯 Node，毫秒级）" },
   ModelFacingTest: { file: "Script_ModelFacingTest.mjs", desc: "外部模型朝向闸：飞机 GLB 机首按 noseDir 落到 -Z、战车 tzm 炮口/车头在 -Z，全部用顶点云复量（纯 Node，秒级）" },
@@ -768,6 +769,7 @@ export const tier0Fast = [
   "SoldierComponentsTest",
   "SandboxRangesTest",
   "Type89MortarRangeTest",
+  "TelegraphRangeTest",
   "RepoSizeGateTest",
   "FrameScheduleTest",
   "DebugApiTest",
@@ -852,7 +854,7 @@ export const domains = {
   animation: { label: '独立动画资产验收', tests: ['ProneCrawlTest','ActorLocomotionTest','BackRifleRunTest','RelaxedGaitTest','IjaAlertGaitTest','RifleHoldRunTest','RifleShoulderMarchTest','MeleeAnimationTest','DadaoSwingTest','GrenadeThrowTest','InfantryAnimationTest','DeathCollapseTest','HitReactionTest','HitReactionBrowserTest'] },
   explosives: { label: "爆炸白盒与通用地形形变/返掷/炮击扬尘测试场/人物战场反应测试场", tests: ["ExplosionRulesTest", "SceneCratersTest", "DustFlowTest", "ExplosionRangeTest", "CraterSurfaceTest", "ShellImpactRangeTest", "ShellImpactRangeBrowserTest", "BlastReactionTest", "BlastStunTest", "BlastKnockbackTest", "BattleReactionRangeBrowserTest"] },
   // 测试场插件（Script_SandboxRanges）、玩法时钟、开机路由：改了就把九个测试场的入口各开一遍。
-  sandboxRanges: { label: "测试场登记表 / 插件 / 玩法时钟 / 开机路由", tests: ["SandboxRangesTest", "Type89MortarRangeTest", "MovementRangeTest", "WeaponRangeTest", "WeaponRangeStartupBrowserTest", "RangeTest", "ExplosionRangeTest", "DestructionRangeBrowserTest", "MeleeQteTest", "MeleeLabVariantsBrowserTest", "GoreRangeTest", "ShellImpactRangeBrowserTest", "BattleReactionRangeBrowserTest", "ClothRangeBrowserTest", "MenuStartupTest", "BrowserBundleTest"] },
+  sandboxRanges: { label: "测试场登记表 / 插件 / 玩法时钟 / 开机路由", tests: ["SandboxRangesTest", "Type89MortarRangeTest", "TelegraphRangeTest", "MovementRangeTest", "WeaponRangeTest", "WeaponRangeStartupBrowserTest", "RangeTest", "ExplosionRangeTest", "DestructionRangeBrowserTest", "MeleeQteTest", "MeleeLabVariantsBrowserTest", "GoreRangeTest", "ShellImpactRangeBrowserTest", "BattleReactionRangeBrowserTest", "ClothRangeBrowserTest", "MenuStartupTest", "BrowserBundleTest"] },
   // 大文件直接进 Git（没开 LFS）：改到模型 / 贴图 / 音视频就量一遍体积。
   repoSize: { label: "仓库体积闸门（GitHub 单文件上限）", tests: ["RepoSizeGateTest"] },
   terrain: {

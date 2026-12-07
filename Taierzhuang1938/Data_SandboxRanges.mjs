@@ -76,6 +76,9 @@ export const SANDBOX_RANGES = Object.freeze([
     bootLabel: "boot.start.destructionRange", invincible: true, externalProps: false, trimProps: false }),
   RANGE({ id: "mortar", phaseId: "Type89MortarRange", sceneId: "TestType89Mortar",
     bootLabel: "boot.start.mortarRange", invincible: false, externalProps: false, trimProps: false }),
+  RANGE({ id: "telegraph", phaseId: "TelegraphRange", sceneId: "TestTelegraph",
+    bootLabel: "boot.start.telegraphRange", invincible: true, externalProps: false, trimProps: false,
+    identify: false, steadyView: true }),
 ]);
 
 /** 测试场的网址开关名（开机路由用）。 */

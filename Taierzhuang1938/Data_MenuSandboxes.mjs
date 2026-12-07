@@ -255,4 +255,24 @@ export const MENU_SANDBOX_ENTRIES = Object.freeze([
       { id: "MortarGully", name: "北侧地沟与背坡死角" },
     ],
   },
+  {
+    id: "TelegraphRange",
+    sandbox: true,
+    sandboxKey: "telegraph",
+    sandboxGlyph: "电",
+    date: "终章发报",
+    label: "王铭章绝笔电报测试场",
+    place: "滕县临时师部 · 亲手点划发报 · 炮击断线重连",
+    brief: [
+      "1938年3月17日午后滕县城内临时师部：坐在电台桌前，亲手按压三维黄铜电键发出王铭章致孙震的绝笔电报。短点发「·」、长按发「—」，实时侧音、毫安表指针与报码纸同步响应。",
+      "中途遭遇院外近爆震松电台电源接头，需长按 F 或 R 推紧接回后再发完「以报国家，以报知遇。职王铭章叩铣」。左侧面板可实时切换点划实按、简拍按组、四位全码与错码判定策略，按 E / WASD 可起身查看师部与前两封底稿。",
+    ],
+    objectives: ["亲手按电键发完王铭章史实绝笔电报"],
+    mechanic: "Space / 左键短点长划 · 断线后长按 F/R 重接接头 · E/WASD 起身查看前两封底稿 · Alt 调左侧面板。",
+    minutes: 600,
+    zones: [
+      { id: "HqTelegraphDesk", name: "师部发报台" },
+      { id: "HqDraftCrate", name: "前两封电报底稿" },
+    ],
+  },
 ]);
