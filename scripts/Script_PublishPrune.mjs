@@ -37,6 +37,10 @@ export const PUBLISH_EXCLUDE = Object.freeze([
   { path: "Taierzhuang1938/Model/SichuanBlanketPack/Texture_Sichuan*.png", why: "背包烘焙源图；运行时 glTF 只读 Texture_ProjectedV13_*.webp 成品" },
   { path: "Taierzhuang1938/Model/Donkey/Texture_*", why: "驴的制作贴图副本；运行时 GLB 已内嵌全部成品贴图，无外链图片" },
   { path: "Taierzhuang1938/Model/DonkeyCart/Texture_*", why: "驴车的制作贴图副本；运行时 GLB 已内嵌全部成品贴图，无外链图片" },
+  { path: "Taierzhuang1938/Animation/Mixamo/Original/", why: "Mixamo 动作修复前原版备份（约 15.1 MB），仅本地动作预览工具对比用，线上运行时不加载" },
+  { path: "Taierzhuang1938/Animation/FirstLevelTrain/", why: "已下线军列开场旧动画（约 17.9 MB），无运行时消费者" },
+  { path: "Taierzhuang1938/Animation/FirstLevelCarriage/", why: "已下线车厢过场旧动画（约 3.8 MB），无运行时消费者" },
+  { path: "Taierzhuang1938/Animation/FirstLevelAmbush/", why: "已下线旧伏击动画（约 2.7 MB），无运行时消费者" },
   { path: "**/*.blend", why: "Blender 工程文件，浏览器不读" },
 ]);
 

@@ -34,6 +34,12 @@ export class SoldierView {
   }
   SyncSkin(s,dt,state) {
     const aimWeight = Number.isFinite(state.aim) ? state.aim : (state.aim ? 1 : 0);
+    const boltDur = s.actor?.weaponData?.boltTimeS || 0.55;
+    const boltPhase = s.actor && Number.isFinite(s.actor.boltTimer) && s.actor.boltTimer > 0
+      ? Math.min(1, s.actor.boltTimer / boltDur) : null;
+    const reloadDur = s.weapon?.reloadTimeS || 3.2;
+    const reloadPhase = s.alive && s.reloadTimer > 0
+      ? Math.min(1, Math.max(0, 1 - s.reloadTimer / reloadDur)) : null;
     this.skins.get(s)?.Sync({
       mps:Number.isFinite(state.moveSpeedMps)?state.moveSpeedMps:(state.moveSpeed||0)*3.6,
       vx:Number.isFinite(state.moveVx)?state.moveVx:0,
@@ -47,6 +53,8 @@ export class SoldierView {
       downAge:s.alive?undefined:s.deadTime,
       firing:!!state.firing,
       fireSequence:Number.isFinite(state.fireSequence)?state.fireSequence:null,
+      boltPhase,
+      reloadPhase,
       throwSeconds:s.actor.characterRig?.currentId==="GrenadeThrow"?s.actor.characterRig.currentAction?.time:null,
       ...(state.clip ? { clip: state.clip, clipSeconds: state.clipTime ?? state.clipSeconds ?? 0, clipHold: !!state.clipHold } : {}),
       ...(state.talking ? { talking: true } : {}),

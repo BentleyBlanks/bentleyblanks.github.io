@@ -21,7 +21,7 @@ import { clone as CloneSkinned } from "./vendor/three/examples/jsm/utils/Skeleto
 import { XBotRetarget, RestSkeleton, ToposortBones, BoneKey, XBOT_FROM_SOLDIER } from "./Script_XBotRetarget.mjs";
 import { ApplyPatches } from "./Script_MaterialPatches.mjs";
 import { CHARACTER_LIGHT_PATCH } from "./Script_CharacterLight.mjs";
-import { XBOT_PREVIZ_CLIPS, XBOT_NATIVE, XBOT_LOCOMOTION_4WAY, XBOT_TURN_IN_PLACE, XBOT_AIM_OFFSET, XBOT_DEATHS, XBOT_DEATH_FALLS, XBOT_LOOKS, XBOT_CHARACTER_LOOKS, XBOT_CHARACTER_UNITS, XBOT_MELEE } from "./Data_BlockoutXBotClips.mjs";
+import { XBOT_PREVIZ_CLIPS, XBOT_NATIVE, XBOT_LOCOMOTION_4WAY, XBOT_TURN_IN_PLACE, XBOT_AIM_OFFSET, XBOT_DEATHS, XBOT_DEATH_BY_STANCE, XBOT_DEATH_FALLS, XBOT_LOOKS, XBOT_CHARACTER_LOOKS, XBOT_CHARACTER_UNITS, XBOT_MELEE } from "./Data_BlockoutXBotClips.mjs";
 import { AimAt, AimBandFor, PrepareRifleTrack, RifleTrackPose, DropPose, MeasureWeaponVisualOrigin } from "./Script_MixamoProps.mjs";
 import { XBOT_CHARACTERS, XBOT_FACTION_CHARACTERS, XBOT_CAST_CHARACTERS } from "./Data_XBotCharacters.mjs";
 import { CharacterGroomUrl, CharacterModelUrl, ClipForCharacter, FactionCharacterKeys } from "./Script_XBotCharacters.mjs";
@@ -740,6 +740,27 @@ export class XBotSkins {
   }
 
   /**
+   * 提纯上半身动作片段（如拉栓、桥夹装弹）的本地四元数轨道，供移动中 Layered Upper-Body 覆写而不打断双腿步态。
+   */
+  UpperBodyTracks(file) {
+    if (!this.upperBodyTrackCache) this.upperBodyTrackCache = new Map();
+    if (this.upperBodyTrackCache.has(file)) return this.upperBodyTrackCache.get(file);
+    const clip = this.loaded.get(file);
+    if (!clip) { this.Clip(file); return null; }
+    const tracks = [];
+    for (const track of clip.tracks) {
+      if (!track.name.endsWith(".quaternion")) continue;
+      const boneName = track.name.slice(0, -11);
+      if (!XBOT_ADDITIVE_FIRE_BONES.has(boneName)) continue;
+      if (track.times.length < 1 || track.values.length < 4) continue;
+      tracks.push({ boneName, times: track.times, deltas: track.values });
+    }
+    const entry = { duration: clip.duration || 0.6, tracks };
+    this.upperBodyTrackCache.set(file, entry);
+    return entry;
+  }
+
+  /**
    * 提纯 Turn-in-Place 片段里 Hips 相对第 0 帧的水平偏航曲线（模型空间 Y 轴分量，连续解缠）。
    * 播放原地转身片段时按此曲线反向抵消 Hips 旋转（Root Yaw Extraction），避免与下盘控制器双重旋转或在切回 Idle 时跳帧。
    */
@@ -774,12 +795,13 @@ export class XBotSkins {
   }
 
   /** 返回原地转身片段在归一化进度 u ∈ [0,1] 处已完成的总偏航比例，用于驱动下盘与真实迈步同拍收敛。 */
-  SampleTurnCurveFrac(file, u) {
+  SampleTurnCurveFrac(file, u, maxNorm = 1) {
     const curve = file ? this.TurnYawCurve(file) : null;
     if (!curve || !curve.values.length) return null;
-    const total = curve.values[curve.values.length - 1];
+    const endT = curve.duration * Clamp(maxNorm, 0.05, 1);
+    const total = maxNorm < 0.999 ? SampleScalarCurve(curve, endT) : curve.values[curve.values.length - 1];
     if (Math.abs(total) < 0.05) return null;
-    return Clamp(SampleScalarCurve(curve, Clamp(u, 0, 1) * curve.duration) / total, 0, 1);
+    return Clamp(SampleScalarCurve(curve, Clamp(u, 0, 1) * endT) / total, 0, 1);
   }
 
   /**
@@ -964,6 +986,8 @@ export class XBotSkin {
     this.lastFireSeq = null;
     this.prevFiring = false;
     this.last3C = null;
+    this.lastAliveStance = "stand";
+    this.deathStanceFile = null;
     this.meleeFlinch = null;
     this.inMelee = false;
     this.wounds = new CharacterWounds(this.model);
@@ -1030,6 +1054,15 @@ export class XBotSkin {
     };
   }
 
+  /** 非致命子弹命中时的上半身受击冲量（复用阻尼弹簧后仰，不锁腿、不中断开火/移动）。 */
+  ApplyBulletFlinch(direction, effectiveDamage = 25, part = "torso") {
+    const dx = Number.isFinite(direction?.x) ? direction.x : 0;
+    const dz = Number.isFinite(direction?.z) ? direction.z : 1;
+    const partScale = part === "head" ? 1.35 : part === "torso" ? 1.0 : 0.65;
+    const strength = THREE.MathUtils.clamp((0.32 + Math.max(0, effectiveDamage) / 95) * partScale, 0.28, 0.92);
+    this.ApplyMeleeFlinch(dx, dz, strength, "bullet");
+  }
+
   /** Instant state reset for in-place actor reuse (avoids tearing down XBotSkin / HairGroom shaders). */
   ResetState() {
     this.mixer.stopAllAction();
@@ -1046,6 +1079,8 @@ export class XBotSkin {
     this.prevDown = false;
     this.corpseSettled = false;
     this.deathFall = null;
+    this.deathStanceFile = null;
+    this.lastAliveStance = "stand";
     this.holdLocal = null;
     this.meleeFlinch = null;
     this.wounds?.Clear();
@@ -1119,6 +1154,10 @@ export class XBotSkin {
     // 实时战斗/AI 角色启用 3C 动作系统（预演片段 / 精确换算 / 白刃 / 倒地 / 投弹走原路不动）
     const rifle = this._RifleInHands();
     const stance = intent.stance === "prone" ? "prone" : intent.stance === "crouch" ? "crouch" : "stand";
+    if (!intent.down) {
+      this.lastAliveStance = stance;
+      this.deathStanceFile = null;
+    }
     const aimWeight = Number.isFinite(intent.aimWeight) ? Clamp(intent.aimWeight, 0, 1) : (intent.aim ? 1 : 0);
     const live3C = !intent.down && !intent.exact && !intent.melee && !intent.clip
       && !Number.isFinite(intent.throwSeconds) && Number.isFinite(intent.yaw)
@@ -1148,7 +1187,10 @@ export class XBotSkin {
       tip3c = this.tip.Update(dt, {
         yaw: intent.yaw, mps: intent.mps || 0, stance, aimWeight, rifleInHands: rifle,
         active: true, teleported,
-        sampleTurnFrac: (clipKey, u) => this.skins.SampleTurnCurveFrac(XBOT_TURN_IN_PLACE[clipKey]?.file, u),
+        sampleTurnFrac: (clipKey, u) => {
+          const te = XBOT_TURN_IN_PLACE[clipKey];
+          return this.skins.SampleTurnCurveFrac(te?.file, u, te?.maxNormalized || 1);
+        },
       });
       this.pelvisWarp = teleported ? 0 : Approach(this.pelvisWarp, loco3c.pelvisWarpRad, dt, 0.11);
       lowerYawOff = WrapAngle(tip3c.visualYawOffset + this.pelvisWarp);
@@ -1229,10 +1271,19 @@ export class XBotSkin {
     this.preOverlayValid = true;
     if (pick.death && Number.isFinite(intent.downAge)) this._FollowRigPelvis();
     this.container.updateMatrixWorld(true);
-    // 脊柱 Aim Offset（优先用 BlenderMCP 9 帧精修网格）+ 开火上半身 Additive 叠加 + 三态支撑脚锁地/收步 2-Bone Leg IK
+    // 脊柱 Aim Offset（优先用 BlenderMCP 9 帧精修网格）+ 开火/拉栓/装弹上半身叠加 + 三态支撑脚锁地/收步 2-Bone Leg IK
     if (live3C) {
       this._ApplySpineAimOffset(intent, lowerYawOff, aimWeight, stance, rifle);
       this._ApplyAdditiveFire(intent, rifle, stance);
+      if (loco3c?.moving && rifle && stance !== "prone") {
+        if (Number.isFinite(intent.reloadPhase)) {
+          const rf = (stance === "crouch" ? XBOT_NATIVE.reloadCrouch : XBOT_NATIVE.reloadStand).file;
+          this._ApplyUpperBodyActionMask(rf, intent.reloadPhase);
+        } else if (Number.isFinite(intent.boltPhase)) {
+          const bf = (stance === "crouch" ? XBOT_NATIVE.boltCrouch : XBOT_NATIVE.boltStand).file;
+          this._ApplyUpperBodyActionMask(bf, intent.boltPhase);
+        }
+      }
       const footMode = tip3c?.turning ? "turn" : (loco3c?.moving ? "move" : "idle");
       this._ApplyFootLock(dt, footMode, stance, teleported);
       this.container.updateMatrixWorld(true);
@@ -1344,6 +1395,17 @@ export class XBotSkin {
         this.downHold = true;
         return { mode: "hold" };
       }
+      // 蹲姿/卧姿起手死亡：避免蹲/趴着被击毙时先站起再播站姿倒地
+      if (!this.deathStanceFile && (this.lastAliveStance === "prone" || this.lastAliveStance === "crouch")) {
+        const stEntry = this.lastAliveStance === "prone"
+          ? XBOT_DEATH_BY_STANCE.prone
+          : (this._RifleInHands() ? XBOT_DEATH_BY_STANCE.crouchRifle : XBOT_DEATH_BY_STANCE.crouchEmpty);
+        if (stEntry?.file) this.deathStanceFile = stEntry.file;
+      }
+      if (this.deathStanceFile) {
+        const lib = skins.library.get(this.deathStanceFile);
+        return { mode: "clip", file: this.deathStanceFile, once: true, death: true, hold: lib?.rifleTrack ? lib.hold : undefined, rifleHand: lib?.rifleHand };
+      }
       // 试玩 AI 的尸体（SoldierView 给了 downAge）：按原身体这一次的倒向挑，见 XBOT_DEATH_FALLS
       const fall = Number.isFinite(intent.downAge) ? this._DeathFall() : null;
       if (fall) {
@@ -1356,7 +1418,11 @@ export class XBotSkin {
       return { mode: "clip", file: death.file, once: true, death: true, hold: lib?.rifleTrack ? lib.hold : undefined, rifleHand: lib?.rifleHand };
     }
     if (Number.isFinite(intent.throwSeconds)) {
-      const entry = this.faction === "ija" ? XBOT_NATIVE.grenadeIja : XBOT_NATIVE.grenadeNra;
+      const entry = this.faction === "ija"
+        ? XBOT_NATIVE.grenadeIja
+        : (intent.stance === "prone" ? XBOT_NATIVE.grenadeNraProne
+          : intent.stance === "crouch" ? XBOT_NATIVE.grenadeNraCrouch
+            : XBOT_NATIVE.grenadeNra);
       const source = this.rig.clipById?.get?.("GrenadeThrow")?.duration || 2.5;
       return { mode: "clip", file: entry.file, sourceSeconds: intent.throwSeconds, sourceDuration: source, once: true };
     }
@@ -1375,6 +1441,17 @@ export class XBotSkin {
       const fire = intent.stance === "prone" ? XBOT_NATIVE.fireProne : intent.stance === "crouch" ? XBOT_NATIVE.fireCrouch : XBOT_NATIVE.fireStand;
       return { mode: "clip", file: fire.file, once: true, hold: "端枪", key: "fire" };
     }
+    // 静止或卧姿的桥夹装弹与拉栓（移动中改为在 Sync 里走上半身蒙版，不锁腿）
+    if ((!ctx3c?.loco?.moving || intent.stance === "prone") && rifle) {
+      if (Number.isFinite(intent.reloadPhase)) {
+        const entry = intent.stance === "prone" ? XBOT_NATIVE.reloadProne : intent.stance === "crouch" ? XBOT_NATIVE.reloadCrouch : XBOT_NATIVE.reloadStand;
+        return { mode: "clip", file: entry.file, once: true, normalized: Clamp(intent.reloadPhase, 0, 1), hold: "端枪", key: "reload" };
+      }
+      if (Number.isFinite(intent.boltPhase)) {
+        const entry = intent.stance === "prone" ? XBOT_NATIVE.boltProne : intent.stance === "crouch" ? XBOT_NATIVE.boltCrouch : XBOT_NATIVE.boltStand;
+        return { mode: "clip", file: entry.file, once: true, normalized: Clamp(intent.boltPhase, 0, 1), hold: "端枪", key: "bolt" };
+      }
+    }
     // 3C 原地转身（Turn-in-Place）：静止超死区时播真实迈步转身片段，剔除 Hips 偏航由下盘控制器统一驱动
     if (ctx3c?.tip?.turning && ctx3c.tip.turnClipKey) {
       const turnEntry = XBOT_TURN_IN_PLACE[ctx3c.tip.turnClipKey];
@@ -1382,14 +1459,14 @@ export class XBotSkin {
         const lib = skins.library.get(turnEntry.file);
         return {
           mode: "clip", file: turnEntry.file, once: true, turnInPlace: true,
-          normalized: ctx3c.tip.turnProgress, key: "tip:" + ctx3c.tip.turnClipKey,
+          normalized: ctx3c.tip.turnProgress * (turnEntry.maxNormalized || 1), key: "tip:" + ctx3c.tip.turnClipKey,
           hold: lib?.hold || "端枪", rifleHand: lib?.rifleHand,
         };
       }
     }
-    // 3C 四向 2D Blend Space：端枪站/蹲移动时同步混合主/副方向片段
+    // 3C 四向 2D Blend Space：端枪站/蹲移动时同步混合主/副方向片段（蹲姿同样支持蹲走与蹲跑切换）
     if (ctx3c?.loco?.moving && rifle && ctx3c.stance !== "prone") {
-      const move = ctx3c.stance === "crouch" ? "Walk" : (ctx3c.loco.running ? "Run" : "Walk");
+      const move = ctx3c.loco.running ? "Run" : "Walk";
       const groupKey = `${ctx3c.stance}${move}Rifle${ctx3c.aimWeight >= 0.35 ? "Aim" : ""}`;
       const group = XBOT_LOCOMOTION_4WAY[groupKey];
       if (group) {
@@ -1819,6 +1896,30 @@ export class XBotSkin {
       if (Math.abs(rec.kickRollRad) > 1e-4) _aimQ.premultiply(_aimQ2.setFromAxisAngle(_aimFwd, rec.kickRollRad));
       RotateBoneWorld(spine2, _aimQ);
     }
+  }
+
+  /**
+   * 移动中上半身动作蒙版（Layered Upper-Body Override，用于边走边拉栓 / 桥夹装弹）：
+   * 仅作用于 XBOT_ADDITIVE_FIRE_BONES，双腿与 Hips 严格透明，首尾 12% 进度平滑淡入淡出。
+   */
+  _ApplyUpperBodyActionMask(file, normalizedPhase) {
+    const upper = this.skins.UpperBodyTracks(file);
+    if (!upper || !upper.tracks.length) return;
+    const u = Clamp(normalizedPhase, 0, 1);
+    const fadeIn = Smooth01(u / 0.12);
+    const fadeOut = Smooth01((1 - u) / 0.12);
+    const w = Math.min(fadeIn, fadeOut);
+    if (w <= 1e-3) return;
+    const t = u * upper.duration;
+    for (const tr of upper.tracks) {
+      const bone = this.H(tr.boneName);
+      if (!bone) continue;
+      SampleAdditiveTrack(tr, t, _addDelta).normalize();
+      if (bone.quaternion.dot(_addDelta) < 0) _addDelta.set(-_addDelta.x, -_addDelta.y, -_addDelta.z, -_addDelta.w);
+      if (w >= 0.999) bone.quaternion.copy(_addDelta);
+      else bone.quaternion.slerp(_addDelta, w).normalize();
+    }
+    this.container.updateMatrixWorld(true);
   }
 
   /**

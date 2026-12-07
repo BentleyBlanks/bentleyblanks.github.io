@@ -27,7 +27,7 @@ export const ACTOR_LOCOMOTION_PROFILES = {
         ]
       },
       "source": "Model/Character/Model_JapaneseSoldierYiHumanoid.glb",
-      "sha256": "0acb11411d2984cf7bd9dd578141ffcc8541e9bbe8c83b0cf3dcff76f3a2d9b1"
+      "sha256": "8306922849f653c13a4abdb4cc9ed9765d959b907057344dd8e356f3a046ed15"
     },
     "RifleCrouchAdvance": {
       "referenceMps": 0.23864468053263868
@@ -60,7 +60,7 @@ export const ACTOR_LOCOMOTION_PROFILES = {
         ]
       },
       "source": "Model/Character/Model_JapaneseSoldierAHumanoid.glb",
-      "sha256": "ab73c68de776e30c22d074fa816ac85fed3d767cf227f759188528f3bd0a0d61"
+      "sha256": "96db97aaa7abebfcac5ffbef7d930505a669a653b56c8b239922702c0994e2e8"
     },
     "RifleCrouchAdvance": {
       "referenceMps": 0.23864468053263868
@@ -93,7 +93,7 @@ export const ACTOR_LOCOMOTION_PROFILES = {
         ]
       },
       "source": "Model/Character/Model_JapaneseSoldierCHumanoid.glb",
-      "sha256": "652df6a3e31f26257754d6e7fe5bc1e5f56af6372bc0d4df2db0e753b5d8a952"
+      "sha256": "6aeb6943a06e82444576a30577606eb6233dbdeea5eea2b902bb5bc7cbcaf8e9"
     },
     "RifleCrouchAdvance": {
       "referenceMps": 0.23864468053263868
@@ -126,7 +126,7 @@ export const ACTOR_LOCOMOTION_PROFILES = {
         ]
       },
       "source": "Model/Character/Model_JapaneseSoldierJiaHumanoid.glb",
-      "sha256": "433015bec29e79fa7508b86f51f4d31bb1e669b3cc0d668745f5e202945d613e"
+      "sha256": "a552b535c5e986419a506635b86d672938e7a91b3562f3c5baa85a1dcbefd241"
     },
     "RifleCrouchAdvance": {
       "referenceMps": 0.23864468053263868
@@ -159,7 +159,7 @@ export const ACTOR_LOCOMOTION_PROFILES = {
         ]
       },
       "source": "Model/Character/Model_HeYoutianHumanoid.glb",
-      "sha256": "d6b7b88112afd64e0f41a7bbcf8746a24b5919288ef76c36f345bc367ab666de"
+      "sha256": "2ef6aa649a57b1e3d4ef4fb1d56b3681be4ba24980c2d629d90161ed069e5656"
     },
     "RifleCrouchAdvance": {
       "referenceMps": 0.2554529916490837
@@ -182,7 +182,7 @@ export const ACTOR_LOCOMOTION_PROFILES = {
         ]
       },
       "source": "Animation/BackRifleRun/Animation_BackRifleRunMotion.glb",
-      "sha256": "9a81b95623f6228d3162fc1fe72bbac162c5a0ed05ed72bc4eb5c7c5a782efd8"
+      "sha256": "3d175d911c351cde2417bfa0a2572a7c4d9c8705f43e07d971cc2de44e00b250"
     }
   },
   "TengxianNra05": {
@@ -212,7 +212,7 @@ export const ACTOR_LOCOMOTION_PROFILES = {
         ]
       },
       "source": "Model/Character/Model_SquadLeaderLuoHumanoid.glb",
-      "sha256": "0c1f2b1e822be08d0a477aaae4ca27cc34f3d66e71a1d22754dff043e5966e72"
+      "sha256": "3e88e56908061aa9203a37040ac91f3eaa182368c333b60120c1959ebc28f440"
     },
     "RifleCrouchAdvance": {
       "referenceMps": 0.2554529916490837
@@ -235,7 +235,7 @@ export const ACTOR_LOCOMOTION_PROFILES = {
         ]
       },
       "source": "Animation/BackRifleRun/Animation_BackRifleRunMotion.glb",
-      "sha256": "9a81b95623f6228d3162fc1fe72bbac162c5a0ed05ed72bc4eb5c7c5a782efd8"
+      "sha256": "3d175d911c351cde2417bfa0a2572a7c4d9c8705f43e07d971cc2de44e00b250"
     }
   },
   "TengxianNra06": {
@@ -265,7 +265,7 @@ export const ACTOR_LOCOMOTION_PROFILES = {
         ]
       },
       "source": "Model/Character/Model_InterpreterHumanoid.glb",
-      "sha256": "7d3dcde8195b3070178b31fc5184ef45808acc8306ee9bf806252d680b6ed961"
+      "sha256": "869e3d82d86e0375806185a90189680a04e868dac852b78d7b3fe9c6500a55d6"
     },
     "RifleCrouchAdvance": {
       "referenceMps": 0.2554529916490837
@@ -288,7 +288,7 @@ export const ACTOR_LOCOMOTION_PROFILES = {
         ]
       },
       "source": "Animation/BackRifleRun/Animation_BackRifleRunMotion.glb",
-      "sha256": "9a81b95623f6228d3162fc1fe72bbac162c5a0ed05ed72bc4eb5c7c5a782efd8"
+      "sha256": "3d175d911c351cde2417bfa0a2572a7c4d9c8705f43e07d971cc2de44e00b250"
     }
   }
 };

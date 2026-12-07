@@ -149,9 +149,18 @@ export const XBOT_NATIVE = Object.freeze({
   carryRear: C("StretcherRearWalk", { speedMps: 1.07 }),
   woundedWalk: M("InjuredWalk_V1", { speedMps: 0.8 }),
   talking: M("Talking_V2"),
-  // 投弹：国军木柄弹（拧盖拽火绳），日军九一式（拔销磕钢盔）
+  // 投弹：国军木柄弹（按站/蹲/卧区分），日军九一式（拔销磕钢盔）
   grenadeNra: C("StickGrenadeStand"),
+  grenadeNraCrouch: C("StickGrenadeCrouch"),
+  grenadeNraProne: C("StickGrenadeProne"),
   grenadeIja: C("Type91GrenadeThrow"),
+  // 拉栓与桥夹装弹（站/蹲/卧三态，已由 BlenderMCP 烘焙入库，运行时按上半身叠加或静止整身播放）
+  boltStand: C("RifleBoltStand"),
+  boltCrouch: C("RifleBoltKneel"),
+  boltProne: C("RifleBoltProne"),
+  reloadStand: C("StripperLoadStand"),
+  reloadCrouch: C("StripperLoadKneel"),
+  reloadProne: C("StripperLoadProne"),
   // 开枪（试玩里的日军：站/蹲走上半身 Additive 叠加，不打断双腿步态；卧姿静止时复用）
   fireStand: M("FiringRifle_V1"),
   fireCrouch: M("FireRifle_V1"),
@@ -168,8 +177,8 @@ export const XBOT_LOCOMOTION_4WAY = Object.freeze({
   standWalkRifleAim: Object.freeze({
     forward: M("Walking_V3", { speedMps: 0.64, phaseOffset: 0.97 }),
     backward: M("WalkingBackwards_V1", { speedMps: 0.75, phaseOffset: 0.12 }),
-    left: M("RunLeft_V1", { speedMps: 3.71, phaseOffset: 0.18 }),
-    right: M("RunRight_V1", { speedMps: 3.82, phaseOffset: 0.87 }),
+    left: M("CrouchWalkStrafeLeft_V1", { speedMps: 0.67, phaseOffset: 0.12 }),
+    right: M("CrouchWalkStrafeRight_V1", { speedMps: 0.33, phaseOffset: 0.88 }),
   }),
   standRunRifleAim: Object.freeze({
     forward: M("RifleRun_V1", { speedMps: 2.29, phaseOffset: 0.92 }),
@@ -197,6 +206,18 @@ export const XBOT_LOCOMOTION_4WAY = Object.freeze({
     left: M("CrouchWalkStrafeLeft_V1", { speedMps: 0.67, phaseOffset: 0.12 }),
     right: M("CrouchWalkStrafeRight_V1", { speedMps: 0.33, phaseOffset: 0.88 }),
   }),
+  crouchRunRifleAim: Object.freeze({
+    forward: M("CrouchedRun_V1", { speedMps: 2.25, phaseOffset: 0.00 }),
+    backward: M("RifleCrouchBackwardWalk_V1", { speedMps: 0.22, phaseOffset: 0.03 }),
+    left: M("CrouchWalkStrafeLeft_V1", { speedMps: 0.67, phaseOffset: 0.12 }),
+    right: M("CrouchWalkStrafeRight_V1", { speedMps: 0.33, phaseOffset: 0.88 }),
+  }),
+  crouchRunRifle: Object.freeze({
+    forward: M("CrouchedRun_V1", { speedMps: 2.25, phaseOffset: 0.00 }),
+    backward: M("RifleCrouchBackwardWalk_V1", { speedMps: 0.22, phaseOffset: 0.03 }),
+    left: M("CrouchWalkStrafeLeft_V1", { speedMps: 0.67, phaseOffset: 0.12 }),
+    right: M("CrouchWalkStrafeRight_V1", { speedMps: 0.33, phaseOffset: 0.88 }),
+  }),
 });
 
 /**
@@ -209,6 +230,7 @@ export const XBOT_TURN_IN_PLACE = Object.freeze({
   standHipLeft45: M("RifleTurn_V1", { turnDeg: 45 }),
   standHipRight45: M("RifleTurn_V2", { turnDeg: -39 }),
   crouchLeft90: M("RifleCrouchTurn_V2", { turnDeg: 90 }),
+  crouchRight90: M("RifleCrouchTurn_V1", { turnDeg: -90, maxNormalized: 0.55 }),
 });
 
 /**
@@ -248,6 +270,13 @@ export const XBOT_DEATHS = Object.freeze({
   DeathCollapseB: M("Dying_V3"),
   DeathCollapseC: M("FallingBackDeath_V1"),
   DeathCollapseD: M("StandingReactDeathForward_V1"),
+});
+
+/** 蹲姿与卧姿起手死亡：避免蹲/趴着中枪时先站起来再播站姿倒地。 */
+export const XBOT_DEATH_BY_STANCE = Object.freeze({
+  crouchRifle: M("DeathCrouchingHeadshotFront_V1"),
+  crouchEmpty: M("CrouchDeath_V1"),
+  prone: M("ProneDeath_V1"),
 });
 
 /**

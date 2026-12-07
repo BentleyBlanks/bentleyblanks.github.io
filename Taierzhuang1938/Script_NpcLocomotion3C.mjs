@@ -84,7 +84,9 @@ export function ComputeLocomotion2D({
   const moving = spd > NPC_3C.moveThresholdMps;
   const nextRunning = stance === "stand"
     ? (running ? spd > NPC_3C.runExitMps : spd > NPC_3C.runEnterMps)
-    : false;
+    : stance === "crouch"
+      ? (running ? spd > (NPC_3C.crouchRunExitMps ?? 1.05) : spd > (NPC_3C.crouchRunEnterMps ?? 1.35))
+      : false;
   const strafeCapable = hasStrafe !== null
     ? !!hasStrafe
     : (rifleInHands && stance !== "prone" && (stance === "crouch" || aimWeight >= 0.35));
@@ -681,7 +683,7 @@ export class TurnInPlaceController {
       let clipKey = null;
       if (rifleInHands) {
         if (stance === "crouch") {
-          clipKey = dir > 0 ? "crouchLeft90" : null; // 蹲姿右转走平滑下盘追随，蹲姿左转用 RifleCrouchTurn_V2
+          clipKey = dir > 0 ? "crouchLeft90" : "crouchRight90";
         } else if (aimWeight >= 0.35 || absDeg >= 65) {
           clipKey = dir > 0 ? "standAimLeft90" : "standAimRight90";
         } else {

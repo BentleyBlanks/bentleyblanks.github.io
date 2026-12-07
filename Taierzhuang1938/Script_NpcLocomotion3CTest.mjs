@@ -17,7 +17,7 @@ import {
   NPC_3C, XBOT_UPPER_BODY_TURN_MASK_BONES, WrapAngle,
   ComputeLocomotion2D, FootLockController, TurnInPlaceController, EvaluateSpineAimDistribution, EvaluateAimOffsetGridWeights, EvaluateAdditiveFireRecoil,
 } from "./Script_NpcLocomotion3C.mjs";
-import { XBOT_NATIVE, XBOT_LOCOMOTION_4WAY, XBOT_TURN_IN_PLACE, XBOT_AIM_OFFSET } from "./Data_BlockoutXBotClips.mjs";
+import { XBOT_NATIVE, XBOT_LOCOMOTION_4WAY, XBOT_TURN_IN_PLACE, XBOT_AIM_OFFSET, XBOT_DEATH_BY_STANCE } from "./Data_BlockoutXBotClips.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DEG = Math.PI / 180;
@@ -278,6 +278,17 @@ Check("XBOT_NATIVE / 4WAY / TURN_IN_PLACE 引用的每个 Mixamo GLB 文件均�
     for (const [d, v] of Object.entries(dirs)) checkFile(`XBOT_LOCOMOTION_4WAY.${g}.${d}`, v.file);
   }
   for (const [k, v] of Object.entries(XBOT_TURN_IN_PLACE)) checkFile(`XBOT_TURN_IN_PLACE.${k}`, v.file);
+  for (const [k, v] of Object.entries(XBOT_DEATH_BY_STANCE)) checkFile(`XBOT_DEATH_BY_STANCE.${k}`, v.file);
+  // 防回退：走姿瞄准侧移不得再混入 >2.5 m/s 的狂奔横移，蹲跑与蹲姿右转必须齐备
+  assert.ok(XBOT_LOCOMOTION_4WAY.standWalkRifleAim.left.speedMps < 1.5, "standWalkRifleAim.left matches walk speed");
+  assert.ok(XBOT_LOCOMOTION_4WAY.standWalkRifleAim.right.speedMps < 1.5, "standWalkRifleAim.right matches walk speed");
+  assert.ok(XBOT_LOCOMOTION_4WAY.crouchRunRifle?.forward?.file && XBOT_LOCOMOTION_4WAY.crouchRunRifleAim?.forward?.file, "crouchRun 4-way groups registered");
+  const cRun = ComputeLocomotion2D({ vx: 0, vz: -1.6, yaw: 0, stance: "crouch", running: false });
+  assert.equal(cRun.running, true, "crouch at 1.6 m/s enters crouchRun");
+  const cTip = new TurnInPlaceController();
+  cTip.Reset(0);
+  const cTurnR = cTip.Update(1 / 60, { yaw: -85 * DEG, mps: 0, stance: "crouch", aimWeight: 1, rifleInHands: true });
+  assert.equal(cTurnR.turnClipKey, "crouchRight90", "crouch right turn triggers crouchRight90");
 });
 
 // 6. 9 帧精修端枪 Aim Offset 网格权重与 BlenderMCP 烘焙资产校验

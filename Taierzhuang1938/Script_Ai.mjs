@@ -828,6 +828,7 @@ export class Soldier extends SoldierFieldAccessors {
     const hit = this.BuildHitDescriptor?.(damage, mult, part, direction, info, lethal) ?? null;
     if (lethal) return this.Kill(direction, sever, this.NeckDeathCause?.(kind, info) ?? null, hit);
     this.ApplyHitReaction?.(hit);
+    skin?.ApplyBulletFlinch?.(direction, damage * mult, part);
     // 中弹没死会喊。中日两侧各喊各的语言（side 由 Bark 侧过滤声库）。
     // 节流在引擎侧（全局 0.55 s / 同阵营同类 4.5 s）。
     const A = this.director && this.director.ctx && this.director.ctx.audio;
