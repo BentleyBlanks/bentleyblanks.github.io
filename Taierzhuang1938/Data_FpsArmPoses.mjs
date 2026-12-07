@@ -92,7 +92,7 @@ export const FPS_HAND_SHAPES = Freeze({
   // bolt body. It follows `turnFollow` of the handle's turn and, with the handle down, stands off
   // `downOffset` (fading out as it lifts) so the hooked hand clears the receiver. Fitted on the
   // live cycle; frame at boltContactReferenceRad (handle up: palm in, fingers round the front).
-  boltHook: Freeze({side:"r",palmOffset:V(.0056,-.0311,-.024),rotation:V(.3015,-2.367,1.8362),turnFollow:.749,downOffset:V(.0086,.0003,.0016),
+  boltHook: Freeze({side:"r",palmOffset:V(.0136,-.0271,-.0200),rotation:V(.3015,-2.367,1.8362),turnFollow:.749,downOffset:V(.0096,-.0020,.0016),
     fingers:Freeze([V(0.000000,39.709327,23.047939),V(50.872838,94.311449,53.623484),V(41.100000,115.000000,75.200000),V(95.000000,115.000000,85.000000),V(67.300000,104.400000,63.900000)]),
     thumbDirection:V(-0.229884,-0.858249,1.337838),thumbRoll:10.086157,fingerSplay:Freeze([0.000000,11.755108,1.900000,13.400000,36.400000])}),
   // boltHook eased open for coming onto / leaving the shank: only the thumb, index and the
@@ -106,7 +106,7 @@ export const FPS_HAND_SHAPES = Freeze({
   // forward and the handle down from there. Frame at boltContactReferenceRad.
   // Straighten the palm during the extended forward push, then roll back onto
   // the ball as the handle closes; retaining the push pitch at lock sweeps the ring finger into the bolt.
-  boltTop: Freeze({side:"r",palmOffset:V(0.012723,-0.012362,-0.023564),rotation:V(0.310254,-2.619318,0.571534),liftedRotation:V(0.190254,-2.619318,0.571534),turnFollow:0.606027,downOffset:V(0.005558,0.001321,0.007341),
+  boltTop: Freeze({side:"r",palmOffset:V(0.01672,-0.00436,-0.01856),rotation:V(0.310254,-2.619318,0.571534),liftedRotation:V(0.190254,-2.619318,0.571534),turnFollow:0.606027,downOffset:V(0.0120,0.0000,0.0025),
     fingers:Freeze([V(0.000000,34.192568,19.863324),V(50.309923,81.066013,55.071655),V(24.000000,58.000000,30.000000),V(80.800000,82.400000,54.300000),V(42.100000,49.100000,28.000000)]),
     thumbDirection:V(-0.481073,-0.515588,1.104229),thumbRoll:-2.163979,fingerSplay:Freeze([0.000000,-6.428255,5.900000,13.100000,24.400000])}),
   // Relax the fingers before settling onto / lifting off the ball; the thumb

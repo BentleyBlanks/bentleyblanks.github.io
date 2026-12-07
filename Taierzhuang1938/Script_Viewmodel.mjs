@@ -1750,6 +1750,7 @@ export class Viewmodel {
     this.onBoltStart = null;
     this.onBoltCue = null;      // (weapon, {offset, maxDuration})：逐帧拉栓的实录分段
     this.boltCycleState = null;
+    this._boltResidual = null;
 
     // --- 手 -----------------------------------------------------------------
     this.handRight = MakeHand(this.materials, 1, "hr");
@@ -2207,6 +2208,7 @@ export class Viewmodel {
     this.meleeViewFade = 0;
     this.boltOpen = false;
     this.pendingHoldOpen = false;
+    this._boltResidual = null;
     this.flashTime = 999;
     this.flash.visible = false;
     this.moveInertia?.Reset();
@@ -2615,7 +2617,16 @@ export class Viewmodel {
     // 大刀和手榴弹没有"开火"。不挡住的话大刀会喷枪焰，这种 bug 一上截图就要返工
     if (this.weapon.kind === "melee" || this.weapon.kind === "throwable") return null;
     // 闭锁完成后的回镜收尾段可直接打断开火（对标 COD / BF1 步兵栓动，不等完全贴腮）
+    // 保留残余的拉栓低位/低头量并在接下来 ~60 ms 指数回零，避免连射打断时枪身与相机单帧跳回原点。
     if (this.CanInterruptBoltToFire()) {
+      if (this.boltCycleState && this.action?.cycle) {
+        this._boltResidual = {
+          lower: this.boltCycleState.lower || 0,
+          head: this.boltCycleState.head || 0,
+          work: this.action.cycle.work,
+          headPitchRad: this.action.cycle.headPitchRad || 0,
+        };
+      }
       this.action = null;
       this.boltCycleState = null;
       this.pendingBoltAt = -1;
@@ -2807,8 +2818,16 @@ export class Viewmodel {
     const skeletal = this.skeletalAnimation?.ReloadSpec();
     if (skeletal) {
       const startS = this.boltOpen ? skeletal.openSkipS : 0;
-      this.action.skeletal = { ...skeletal, startS, blendInS: Mix(skeletal.blendInS, skeletal.adsBlendInS, Clamp01(this.adsSpring.value)) };
-      this.action.duration = this.skeletalAnimation.Clip(skeletal.clip).duration - startS;
+      const startAds = Clamp01(this.adsSpring.value);
+      const leadInS = startAds > 0.05 ? 0.26 * startAds : 0;
+      this.action.skeletal = {
+        ...skeletal,
+        startS,
+        startAds,
+        leadInS,
+        blendInS: leadInS > 0 ? skeletal.blendInS : Mix(skeletal.blendInS, skeletal.adsBlendInS, startAds),
+      };
+      this.action.duration = this.skeletalAnimation.Clip(skeletal.clip).duration - startS + leadInS;
     }
     this.action.reloadTimeline = new FirearmReloadTimeline(this.weapon,this.action);
     return true;
@@ -3044,21 +3063,30 @@ export class Viewmodel {
     // A Blender reload clip holds the rifle in its own hip-based poses throughout: aiming is
     // dropped for the whole reload (its first frames ease down from the sights) and comes back after.
     const boltAdsDrop = 1 - (FPS_BOLT_HAND.boltAdsKeep ?? 0.72);
-    const skeletalOut = this.action?.skeletal?.blendOutS > 0
-      ? Ease.InOut(Clamp01(1 - Math.max(0, (1 - this.action.t) * this.action.duration) / this.action.skeletal.blendOutS))
+    const skel = this.action?.skeletal || null;
+    const skelElapsed = skel ? this.action.t * this.action.duration : 0;
+    const skelLeadS = skel?.leadInS || 0;
+    const skelInWindow = skelLeadS > 0 ? skelLeadS * 0.80 : (skel?.blendInS || 0);
+    const skeletalIn = skel && skel.startAds > 0.01 && skelInWindow > 0
+      ? skel.startAds * (1 - Ease.InOut(Clamp01(skelElapsed / skelInWindow)))
       : 0;
+    const skeletalOut = skel?.blendOutS > 0
+      ? Ease.InOut(Clamp01(1 - Math.max(0, (1 - this.action.t) * this.action.duration) / skel.blendOutS))
+      : 0;
+    const skeletalAds = Math.max(skeletalIn, skeletalOut);
     // 空仓挂机（boltOpen === true 且不在骨骼装填尾段）时枪栓竖在机匣后方，
     // 禁止贴眼开镜与缩放，避免竖起的拉机柄直接怼在照门和屏幕正中（由情境 HUD 提示「R 装弹」）。
-    // 打完最后一发开始拉空栓（pendingHoldOpen）时，在拉栓前半段（0.05 -> 0.45）顺滑退镜，
-    // 避免整段拉栓还硬顶在镜里、收尾瞬间突然弹回腰射。
+    // 打完最后一发开始拉空栓（pendingHoldOpen）时，先放完击发上扬，再在拉栓前半段（0.14 -> 0.55）顺滑退镜，
+    // 避免一扣扳机立刻弹回腰射，也避免整段拉栓顶在镜里收尾瞬间跳回腰射。
     const openBoltExit = (this.action?.kind === "bolt" && this.pendingHoldOpen)
-      ? Ease.InOut(Ease.Seg(this.action.t, 0.05, 0.45))
+      ? Ease.InOut(Ease.Seg(this.action.t, 0.14, 0.55))
       : 0;
-    const boltClosed = (this.boltOpen && !this.action?.skeletal) ? 0 : (1 - openBoltExit);
-    this.adsSuppress = (this.action?.skeletal ? skeletalOut * (1 - this.wallLower)
+    const boltClosed = (this.boltOpen && !skel) ? 0 : (1 - openBoltExit);
+    this.adsSuppress = (skel ? skeletalAds * (1 - this.wallLower)
       : (cycle ? 1 - cycleAway : procBolt ? 1 - boltAway * boltAdsDrop : 1 - Clamp01(actionBlend * 1.4)) * (1 - this.wallLower)) * boltClosed;
     // 逐帧拉栓与程序化抵肩拉栓都保留开镜底座，避免中正式/三八式每打一发都暴力退回腰射再缩回。
-    const adsActionKeep = (cycle ? 1 - this.wallLower : procBolt ? (1 - boltAway * 0.38) * (1 - this.wallLower) : this.adsSuppress) * boltClosed;
+    const adsActionKeep = (skel ? skeletalAds * (1 - this.wallLower)
+      : cycle ? 1 - this.wallLower : procBolt ? (1 - boltAway * 0.38) * (1 - this.wallLower) : this.adsSuppress) * boltClosed;
     // 开镜意图优先于冲刺（Script_Player / 靶场开镜时均立即终止冲刺），
     // 不再用衰减中的 sprint 反压 adsInput，避免冲刺转开镜被拖慢一倍。
     const wantAdsNow = Clamp01(input.ads ?? 0);
@@ -3067,9 +3095,9 @@ export class Viewmodel {
 
     // --- 弹簧 ---------------------------------------------------------------
     const ads = Clamp(this.adsSpring.Step(step, adsInput), -0.2, 1.2);
-    // 托枪手的开镜握法与枪身共用同一套 adsSpring 刚度/阻尼，只是不跟拉栓/装填时枪临时离开瞄准线走：
-    // 这样开镜与收镜时左手与枪身严格同起同止（不会枪已停稳、左手还在护木上慢爬），同时拉栓时左手不乱转。
-    const adsGripTarget = wantAdsNow * (1 - this.wallLower) * (1 - sprintBlockAds) * boltClosed;
+    // 托枪手的开镜握法与枪身共用同一套 adsSpring 刚度/阻尼，拉栓时不跟枪临时离开瞄准线走；
+    // 但进入/退出骨骼换弹时随 skeletalAds 同步切回腰射握法，保证过渡期左手贴合护木不穿模。
+    const adsGripTarget = wantAdsNow * (skel ? skeletalAds : 1) * (1 - this.wallLower) * (1 - sprintBlockAds) * boltClosed;
     this.adsGrip = Clamp01(this.adsGripSpring.Step(step, adsGripTarget));
     // 两个阈值分开 = 迟滞。用同一个值的话，弹簧那点过冲会让右手在阈值上每帧闪一下。
     if (this.adsHideParts.length) {
@@ -3157,7 +3185,9 @@ export class Viewmodel {
     const decoupleAllowed = inertiaOn && !!this.weapon && !this.action?.skeletal && !this.meleeVideoFrame && !this._ThrowTrack();
     // Crossfade decoupling in lockstep with skeletal Idle weight so Idle -> live IK never snaps
     // in 1 frame and baked Idle hands never detach from the rifle during the 0.12 s fade.
-    const skelIdleRaw = this.skeletalAnimation?.Clip?.("Idle") ? Clamp01(this.skeletalAnimation.idleWeight ?? 0) : 0;
+    const skelIdleRaw = (this.skeletalAnimation?.Clip?.("Idle")
+      && !(ads > 0.001 || wantAdsNow > 0.001 || sprintValue > 0.001 || sprint > 0.001))
+      ? Clamp01(this.skeletalAnimation.idleWeight ?? 0) : 0;
     const skelIdleSmooth = skelIdleRaw * skelIdleRaw * (3 - 2 * skelIdleRaw);
     const decoupleTarget = decoupleAllowed ? (1 - skelIdleSmooth) : 0;
     this.inertiaDecoupleWeight += (decoupleTarget - this.inertiaDecoupleWeight) * (1 - Math.exp(-18 * step));
@@ -3312,6 +3342,7 @@ export class Viewmodel {
       const pose = this._MixPose(hip, this.adsPose, ads);
       let finalPose = this._MixPose(pose, this.sprintPose, Clamp01(sprintValue));
       if (cycle) {
+        this._boltResidual = null;
         // 开枪后的上扬左滚叠在当前持枪姿态上（腰射打折扣），再整体落到拉栓低位。
         const spec = this.action.cycle;
         finalPose = this._RisePose(finalPose, cycle.rise, spec.risePivot ?? this._AdsEyeInRig(), Mix(spec.hipRiseScale, spec.adsRiseScale ?? 1, Clamp01(ads)));
@@ -3325,6 +3356,19 @@ export class Viewmodel {
         finalPose = this._RisePose(finalPose, [0, 0, 0, spec.headPitchRad, 0, 0], null, head);
         // 相机真的低这么多头（Script_FrameStepsPlayer 压相机），上面这一转把枪留在世界里原处。
         this.headDipRad = spec.headPitchRad * head;
+      } else if (this._boltResidual) {
+        const res = this._boltResidual;
+        const decay = step > 0 ? Math.exp(-step * 28) : 1;
+        res.lower *= decay;
+        res.head *= decay;
+        if (res.lower < 1e-4 && res.head < 1e-4) {
+          this._boltResidual = null;
+        } else {
+          finalPose = this._MixPose(finalPose, this._PoseFromSpec({ mode: "fixed", ...res.work }), res.lower);
+          const head = Mix(Math.min(res.head, res.lower), res.head, Clamp01(ads));
+          finalPose = this._RisePose(finalPose, [0, 0, 0, res.headPitchRad, 0, 0], null, head);
+          this.headDipRad = res.headPitchRad * head;
+        }
       }
       this.weaponMount.position.set(finalPose.px, finalPose.py, finalPose.pz);
       this.weaponMount.rotation.set(finalPose.rx, finalPose.ry, finalPose.rz, "YXZ");
@@ -3416,7 +3460,16 @@ export class Viewmodel {
     if (!this.mount) {
       const depth = cycle && this.action?.cycle?.workDepthScale ? Mix(1, this.action.cycle.workDepthScale, cycle.lower) : 1;
       const view = this.action?.skeletal?.view, viewW = view ? this.skeletalAnimation.ReloadViewWeight() : 0;
-      this.fovRig.scale.set(this.compensation.x, this.compensation.y, this.compensation.z * depth * Mix(1, view?.depthScale ?? 1, viewW));
+      // 贴眼开镜过渡（ads≈0.72..0.95）时右手拇指会扫过 z≈-0.045 m，擦破 camera.near=0.06 m 形成右下角切面；
+      // 仅在过渡窗口绕相机原点做等比近景保护缩放（1 → 1.45 → 1），不改变任何屏幕投影 (x/z, y/z) 与稳定开镜轮廓。
+      const camAttached = this.root?.parent?.isPerspectiveCamera && this.root.position.lengthSq() < 1e-12;
+      const nearWindow = Ease.InOut(Ease.Seg(ads, 0.35, 0.72)) * (1 - Ease.InOut(Ease.Seg(ads, 0.95, 0.995)));
+      const nearGuard = camAttached && nearWindow > 0.001 ? Mix(1, 1.45, nearWindow) : 1;
+      this.fovRig.scale.set(
+        this.compensation.x * nearGuard,
+        this.compensation.y * nearGuard,
+        this.compensation.z * nearGuard * depth * Mix(1, view?.depthScale ?? 1, viewW),
+      );
     }
 
     // --- 枪焰 / 碎屑 ---------------------------------------------------------

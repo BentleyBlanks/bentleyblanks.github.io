@@ -1935,7 +1935,9 @@ class FirstPersonInspectionApp {
       this.posZ = Clamp(this.posZ - this.velForward * dt * 0.65, -0.55, 2.2);
     }
 
-    const openBoltBusy = !!(this.vm?.boltOpen || (this.vm?.action?.kind === "bolt" && this.vm?.pendingHoldOpen));
+    // 仅在空仓挂机已经停在开膛位（boltOpen）时退出开镜；最后一发拉空栓过程中交由
+    // Script_Viewmodel.openBoltExit 顺滑退镜，避免刚扣扳机第 2 帧就暴力弹回腰射。
+    const openBoltBusy = !!this.vm?.boltOpen;
     const adsWanted = HasIronSight(this.weaponId) && !openBoltBusy && (this.adsLocked || this.rmbHeld) ? 1 : 0;
     const sprintEff = adsWanted > 0.2 ? 0 : targetSprint;
     return { sprintEff, adsWanted, phaseLabel };

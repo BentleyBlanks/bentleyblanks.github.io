@@ -12,6 +12,7 @@ export async function LoadFpsSkeletalAnimations() {
 
 const Normalize=name=>name.toLowerCase().replace(/[^a-z0-9]/g,'');
 const IsLeftArmChain=name=>/l(clavicle|upperarm|forearm|hand)$/.test(Normalize(name));
+const IsLeftArmOrHand=name=>/l(clavicle|upperarm|forearm|hand|finger\d+)$/.test(Normalize(name));
 const LoopTime=(time,duration)=>((time%duration)+duration)%duration;
 const Smooth01=x=>{const t=THREE.MathUtils.clamp(x,0,1);return t*t*(3-2*t);};
 const ViewWeightAt=(view,time)=>{
@@ -149,9 +150,10 @@ export class FpsSkeletalAnimation {
   ReloadViewWeight() {
     const a=this.vm.action,s=a?.kind==='reload'?a.skeletal:null,keys=s?.view?.weight;
     if(!keys||!this.Clip(s.clip))return 0;
-    const elapsed=a.t*a.duration,clipS=s.startS+elapsed;
+    const clipElapsed=Math.max(0,a.t*a.duration-(s.leadInS||0)),clipS=s.startS+clipElapsed;
+    if(clipElapsed<=0)return 0;
     const w=ViewWeightAt(s.view,clipS);
-    const blend=s.blendInS>0?Math.min(1,elapsed/s.blendInS):1;
+    const blend=s.blendInS>0?Math.min(1,clipElapsed/s.blendInS):1;
     return w*blend*blend*(3-2*blend);
   }
 
@@ -162,25 +164,42 @@ export class FpsSkeletalAnimation {
 
   // The clip owns the arms, the rifle and its moving parts for the whole reload;
   // the procedural reload is skipped (see Viewmodel._AnimReload). A reload that
-  // starts part-way in eases in from the pose the previous frame left, and eases
-  // out over `blendOutS` into the live post-reload pose so neither the baked
-  // end-of-clip left-elbow return nor an ADS/moving exit snaps.
+  // starts from ADS first lowers to hip via live IK over `leadInS`; then every
+  // start cross-fades cleanly from the hip pose over `blendInS`, and eases out
+  // over `blendOutS` into the live post-reload pose.
   UpdateReload(dt=0,input={}) {
     const vm=this.vm,a=vm.action,s=a?.kind==='reload'?a.skeletal:null;
     const clip=s?this.Clip(s.clip):null;
     if(!s||!clip)return false;
-    const elapsed=a.t*a.duration,clipS=s.startS+elapsed;
+    const elapsed=a.t*a.duration,leadInS=s.leadInS||0;
+    if(elapsed<leadInS){
+      // Smooth ADS -> Hip lower phase driven purely by live adsSpring + live IK.
+      this.SetCameraScale(1);
+      this.idleWeight=0;
+      s.from=null;
+      return false;
+    }
+    const clipElapsed=elapsed-leadInS,clipS=s.startS+clipElapsed;
     const remaining=Math.max(0,a.duration-elapsed);
     const blendOutS=s.blendOutS||0;
     const outLinear=blendOutS>0?THREE.MathUtils.clamp(remaining/blendOutS,0,1):1;
     const outW=Smooth01(outLinear);
-    const weight=s.blendInS>0?Math.min(1,elapsed/s.blendInS):1;
+    const weight=s.blendInS>0?Math.min(1,clipElapsed/s.blendInS):1;
+    const inW=Smooth01(weight);
     const asset=this.assets[vm.weaponId];
     const {bones,objects}=this.Bindings(asset);
+    const controlNodes=s.controls.map(key=>objects[key]).filter(Boolean);
+    const useIkBlendIn=weight<1&&!(leadInS>0)&&(s.startAds||0)>0.05;
+    const useIkBlendOut=outLinear<1&&((vm.adsSpring?.value||0)>0.05||(input.ads||0)>0.05);
 
+    // Capture live Viewmodel controls (already smoothly driven by adsSpring / _ResetAnimatedParts)
+    // before the Blender clip overwrites them.
+    const liveControls=(useIkBlendIn||outLinear<1)
+      ?controlNodes.map(o=>({o,p:o.position.clone(),q:o.quaternion.clone()})):null;
+
+    // Evaluate hip-still Idle target only when blending out to hip (not ADS).
     let toTarget=null;
-    if(outLinear<1){
-      // Evaluate the live post-reload target pose (Idle if hip-still, else live IK).
+    if(outLinear<1&&!useIkBlendOut){
       const wantIdle=!(input.meleeCombat||(vm.bayonetCarry||0)>.01||(input.moveSpeed||0)>.05||vm.sprintSpring.value>.001||vm.adsSpring.value>.001||(vm.wallLower||0)>.001||vm.inertiaActive||(vm.rig?.assetVersion&&vm.boltOpen))&&!!this.Clip('Idle');
       this.SetCameraScale(1);
       if(wantIdle){
@@ -195,14 +214,15 @@ export class FpsSkeletalAnimation {
         vm.riggedArms.contactWeight.r=prevContactR;vm.riggedArms.contactWeight.l=prevContactL;
         this.idleWeight=0;
       }
-      const targetNodes=[...bones,...s.controls.map(key=>objects[key])].filter(Boolean);
+      const targetNodes=[...bones,...controlNodes];
       toTarget=targetNodes.map(o=>({o,p:o.position.clone(),q:o.quaternion.clone()}));
     }
 
-    this.SetCameraScale(THREE.MathUtils.lerp(1,s.view?.cameraScale??1,outW));
-    // Cross-fade from the pose the reload started in (held aim, open-bolt idle) to the clip.
-    if(weight<1&&!s.from){
-      s.from=[...bones,...s.controls.map(key=>objects[key])].filter(Boolean).map(o=>({o,p:o.position.clone(),q:o.quaternion.clone()}));
+    const scaleBlend=Math.min(Math.max(inW,ViewWeightAt(s.view,clipS)),outW);
+    this.SetCameraScale(THREE.MathUtils.lerp(1,s.view?.cameraScale??1,scaleBlend));
+    // For hip-based starts (e.g. open-bolt hip idle), cross-fade directly from the starting pose.
+    if(weight<1&&!useIkBlendIn&&!s.from){
+      s.from=[...bones,...controlNodes].map(o=>({o,p:o.position.clone(),q:o.quaternion.clone()}));
     }
     this.Apply(s.clip,clipS,{controls:s.controls,visible:true});
     // Clamp the baked left-arm chain before its final 5-frame return snap so `outW`
@@ -218,11 +238,46 @@ export class FpsSkeletalAnimation {
         }
       }
     }
-    if(weight<1){
-      const w=Smooth01(weight);
-      for(const {o,p,q} of s.from){o.position.lerpVectors(p,o.position,w);o.quaternion.slerpQuaternions(q,this.other.copy(o.quaternion),w);}
+    const SolveIkAndBlend=(clipBoneWeightR,clipBoneWeightL)=>{
+      // Keep the clip's evaluated bones, solve live IK on the ALREADY-BLENDED weapon controls
+      // so both hands track the moving rifle with zero FK-arc penetration, then blend into clip bones.
+      const clipBones=bones.map(b=>b?{p:b.position.clone(),q:b.quaternion.clone()}:null);
+      const prevContactR=vm.riggedArms.contactWeight.r,prevContactL=vm.riggedArms.contactWeight.l;
+      const prevOpR=vm.riggedArms.operationPose.r,prevOpL=vm.riggedArms.operationPose.l;
+      vm.riggedArms.operationPose.r=null;vm.riggedArms.operationPose.l=null;
+      vm.riggedArms.contactWeight.r=1;vm.riggedArms.contactWeight.l=1;
+      this.UpdateMatrices();
+      vm.riggedArms.Update(Math.max(dt,1/60));
+      vm.riggedArms.contactWeight.r=prevContactR;vm.riggedArms.contactWeight.l=prevContactL;
+      vm.riggedArms.operationPose.r=prevOpR;vm.riggedArms.operationPose.l=prevOpL;
+      for(let i=0;i<bones.length;i++){
+        const b=bones[i],cb=clipBones[i];
+        if(!b||!cb)continue;
+        const bw=IsLeftArmOrHand(asset.bones[i])?clipBoneWeightL:clipBoneWeightR;
+        if(bw>=1){b.position.copy(cb.p);b.quaternion.copy(cb.q);}
+        else if(bw>0){b.position.lerp(cb.p,bw);b.quaternion.slerp(cb.q,bw);}
+      }
+    };
+    if(useIkBlendIn){
+      // First blend weapon controls smoothly from live ADS-exit pose into the reload clip pose,
+      // then solve live IK onto that blended gun so hands never slice through the stock/sight/bolt.
+      for(const {o,p,q} of liveControls){o.position.lerpVectors(p,o.position,inW);o.quaternion.slerpQuaternions(q,this.other.copy(o.quaternion),inW);}
+      const rightW=Smooth01((weight-0.35)/0.65);
+      const leftW=Smooth01((weight-0.50)/0.50);
+      SolveIkAndBlend(rightW,leftW);
+      s.from=null;
+    }else if(weight<1){
+      for(const {o,p,q} of s.from){o.position.lerpVectors(p,o.position,inW);o.quaternion.slerpQuaternions(q,this.other.copy(o.quaternion),inW);}
     }else s.from=null;
-    if(toTarget){
+    if(useIkBlendOut){
+      // Returning to ADS: blend weapon controls smoothly from reload clip -> rising ADS pose,
+      // and hand arms over to live IK early so hands stay locked on the rising rifle.
+      const blendToLive=1-outW;
+      for(const {o,p,q} of liveControls){o.position.lerp(p,blendToLive);o.quaternion.slerp(q,blendToLive);}
+      const clipKeep=1-Smooth01(blendToLive/0.55);
+      SolveIkAndBlend(clipKeep,clipKeep);
+      this.idleWeight=0;
+    }else if(toTarget){
       const blendToLive=1-outW;
       for(const {o,p,q} of toTarget){o.position.lerp(p,blendToLive);o.quaternion.slerp(q,blendToLive);}
     }
@@ -265,11 +320,13 @@ export class FpsSkeletalAnimation {
       this.Apply(preview.name,preview.time,{visible:true});
       for(const side of ['r','l'])arms.operationPose[side]=arms.contactWeight[side]<.999?{source:'BlenderMCP'}:null;
     }else{
-      // The bake knows nothing of the wall carry pivot: lowered against a wall
-      // the hands must follow the gun through IK, not hold the empty air.
-      // Weapon inertia (`vm.inertiaActive`) is handled via `CanUseIdle` so the
-      // Idle -> live IK transition crossfades smoothly instead of snapping in 1 frame.
-      if(vm.action||vm.flashTime<.6||input.meleeCombat||(vm.bayonetCarry||0)>.01||(vm.wallLower||0)>.001||(vm.rig?.assetVersion&&vm.boltOpen)){
+      // The bake knows nothing of the wall carry pivot or live ADS/sprint poses:
+      // blending baked hip `Idle` weaponMount/bones on top of a rising ADS or sprint
+      // pose drags both hands off the rifle and slices the right hand into the near plane.
+      // Weapon inertia (`vm.inertiaActive`) at hip still crossfades via `CanUseIdle`.
+      if(vm.action||vm.flashTime<.6||input.meleeCombat||(vm.bayonetCarry||0)>.01||(vm.wallLower||0)>.001
+        ||(vm.adsSpring?.value||0)>.001||(input.ads||0)>.001||(vm.sprintSpring?.value||0)>.001||(input.sprint||0)>.001
+        ||(vm.rig?.assetVersion&&vm.boltOpen)){
         this.idleWeight=0;
         return false;
       }

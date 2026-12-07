@@ -37,9 +37,9 @@ export class FirearmReloadTimeline {
     if (clip) {
       // Clip seconds -> this reload's normalized time; a reload that starts part-way
       // (bolt already open) has neither the opening beats nor their sounds.
-      const {startS} = action.skeletal;
+      const {startS, leadInS = 0} = action.skeletal;
       this.events = clip.filter(event => event.atS >= startS && (!event.partialOnly || action.packetRounds > 0))
-        .map(event => ({ ...event, at: (event.atS - startS) / action.duration }));
+        .map(event => ({ ...event, at: (event.atS - startS + leadInS) / action.duration }));
       this.next = 0;
       return;
     }

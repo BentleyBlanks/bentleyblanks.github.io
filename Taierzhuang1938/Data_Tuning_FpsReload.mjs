@@ -207,7 +207,7 @@ export const FPS_BOLT_HAND = Object.freeze({
   // In-shoulder ADS bolt retention (COD WWII / Easy Red 2): keep rifle shouldered
   // instead of kicking FOV all the way back to hipfire every round.
   boltAdsKeep: 0.72,
-  boltFireReadyT: 0.78,
+  boltFireReadyT: 0.90,
   boltDelayByWeapon: Object.freeze({ ZhongZheng: 0.035, Type38: 0.035 }),
   boltDurationByWeapon: Object.freeze({ ZhongZheng: 1.14, Type38: 1.22 }),
 });
@@ -235,7 +235,7 @@ export const FPS_BOLT_CYCLE = Object.freeze({
     // (55 mm a frame on the working hand) and the hand's return is held to it too.
     // The rifle rises to the cheek while the hand travels back, as in
     // the clip (the 2.30 s reference shouldered only after the regrip).
-    durationS: 1.95, startS: 0.02, fireReadyRefS: 1.68,
+    durationS: 1.95, startS: 0.02, fireReadyRefS: 1.83,
     pace: [[0, 0], [0.13, 0.13], [0.62, 0.392], [0.68, 0.420], [0.81, 0.505], [0.90, 0.560],
       [1.02, 0.735], [1.26, 0.825], [1.41, 0.940], [1.95, 1.215]],
     // Half-width (played s) of the centred smoothing on the whole-rifle tracks (lower, head,
@@ -332,19 +332,19 @@ export const FPS_BOLT_CYCLE = Object.freeze({
       // Change over to the top of the knob while the bolt is back (out of the frame), push the
       // bolt forward and the handle down from there.
       { at: 0.900, anchor: "bolt" },
-      { at: 0.915, anchor: "bolt", shape: "boltHookClear", offset: [0.004, -0.004, -0.012] },
+      { at: 0.915, anchor: "bolt", shape: "boltHookClear", offset: [0.010, 0.002, -0.010] },
       { at: 0.945, anchor: "boltClear", offset: [0.035, -0.010, -0.025], rotationTo: "boltTop", rotationMix: 0.4, through: true },
       { at: 0.990, anchor: "boltTop", offset: [0.056, 0.035, -0.014], shape: "boltTopClear", through: true },
       { at: 1.025, anchor: "boltTop", shape: "boltTopClear" },
       { at: 1.055, anchor: "boltTop" },
-      { at: 1.580, anchor: "boltTop" },
-      // Loosen before lifting, then turn back toward the stock above the ball.
-      { at: 1.595, anchor: "boltTop", shape: "boltTopClear", offset: [0.001, 0.005, 0] },
-      { at: 1.630, anchor: "boltTop", shape: "boltTopClear", offset: [0.008, 0.060, -0.005], through: true },
-      { at: 1.660, anchor: "boltTop", shape: "boltRest", offset: [0.040, 0.070, 0.020], rotationTo: "grip", rotationMix: 0.4, through: true },
-      { at: 1.800, anchor: "grip", offset: [0.095, -0.035, -0.020], shape: "boltRest", through: true },
-      { at: 1.870, anchor: "gripClear" },
-      { at: 1.935, anchor: "grip", weight: 0 },
+      { at: 1.440, anchor: "boltTop" },
+      // Loosen and slide outward off the ball before lifting, then turn back toward the stock.
+      { at: 1.460, anchor: "boltTop", shape: "boltTopClear", offset: [0.026, 0.004, 0.005] },
+      { at: 1.500, anchor: "boltTop", shape: "boltTopClear", offset: [0.044, 0.040, 0.002], through: true },
+      { at: 1.545, anchor: "boltTop", shape: "boltRest", offset: [0.055, 0.065, 0.020], rotationTo: "grip", rotationMix: 0.4, through: true },
+      { at: 1.690, anchor: "grip", offset: [0.095, -0.035, -0.020], shape: "boltRest", through: true },
+      { at: 1.760, anchor: "gripClear" },
+      { at: 1.825, anchor: "grip", weight: 0 },
     ],
     // Last round: the bolt stays back; the hand lets go after the pull.
     holdOpenHand: [
@@ -368,7 +368,7 @@ export const FPS_BOLT_CYCLE = Object.freeze({
       { at: 1.880, anchor: "grip", offset: [...HANYANG_173R.openGripOffset], weight: 0 },
     ],
     // Thumb leaves / regains its holding opposition, seconds.
-    thumb: Object.freeze({ releaseStart: 0.10, releaseEnd: 0.19, recoverStart: 1.82, recoverEnd: 1.94 }),
+    thumb: Object.freeze({ releaseStart: 0.10, releaseEnd: 0.19, recoverStart: 1.70, recoverEnd: 1.83 }),
     // Recorded bolt (boltHanYang, 0.91 s) cut at its own transients so each
     // sound lands on its beat: lift click .23, rear stop .25, forward slam .61, lock .68.
     sounds: [
