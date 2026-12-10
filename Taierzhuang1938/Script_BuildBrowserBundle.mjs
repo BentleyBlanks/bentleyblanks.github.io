@@ -294,9 +294,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const outputArg = process.argv.indexOf('--output-dir');
   const outputDir = outputArg >= 0 && process.argv[outputArg + 1] ? path.resolve(process.argv[outputArg + 1]) : projectDir;
   if (!preview && outputDir === projectDir) throw new Error('--deploy requires a separate --output-dir staging directory');
-  // --strip-dev-tools: ship without the developer tools (see Data_DevTools.mjs). Not the Pages default yet.
-  // The Pages build (--deploy) always drops the split-out tools; --preview keeps them for local acceptance.
-  const result = await BuildBrowserBundle(preview ? projectDir : outputDir, {stripDevTools: process.argv.includes('--strip-dev-tools'), stripSplitTools: !preview});
+  // --deploy drops developer tools by default unless --keep-dev-tools is passed;
+  // --preview keeps them for local acceptance (pass --strip-dev-tools to preview stripped).
+  const stripDevTools = process.argv.includes('--strip-dev-tools')
+    || (!preview && !process.argv.includes('--keep-dev-tools'));
+  const result = await BuildBrowserBundle(preview ? projectDir : outputDir, {stripDevTools, stripSplitTools: !preview});
   await fs.mkdir(outputDir, {recursive:true});
   for (const file of result.files) {
     const dest = path.join(outputDir, file.name);

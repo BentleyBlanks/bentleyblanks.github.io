@@ -1,4 +1,4 @@
-// Pages 只发布当前滕县工程；其他项目和完整历史继续留在 Git 与本地预览。
+// Pages 只发布滕县主页（/ -> /Taierzhuang1938/）及其运行时资产，不再发布任何子页面；其他项目、工具与子页面继续留在 Git 与本地预览。
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
@@ -10,8 +10,15 @@ export const PUBLISH_SOURCE_PATHS = Object.freeze([
   "Model/StrawSleepingMat/Model_StrawSleepingMatRolled.glb",
 ]);
 const rootFiles = new Set(["index.html", "404.html", ".nojekyll", "Data_Publication.json"]);
+const EXCLUDED_SOURCE_DIRS = Object.freeze([
+  "Taierzhuang1938/AdvancedTools/",
+  "Taierzhuang1938/AssetPipeline/",
+  "Taierzhuang1938/BgmReview/",
+  "Taierzhuang1938/docs/",
+]);
 export function IsPublishedSource(file) {
-  if (file.startsWith("Taierzhuang1938/AdvancedTools/") || file.startsWith("Taierzhuang1938/AssetPipeline/")) return false;
+  if (EXCLUDED_SOURCE_DIRS.some(dir => file.startsWith(dir))) return false;
+  if (file.endsWith(".html") && file !== "Taierzhuang1938/index.html") return false;
   return file.startsWith("Taierzhuang1938/") || PUBLISH_SOURCE_PATHS.slice(1).includes(file);
 }
 export function IsPublishedPath(file) {

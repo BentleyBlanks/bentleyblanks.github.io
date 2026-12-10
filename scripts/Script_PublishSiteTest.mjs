@@ -13,10 +13,9 @@ const base=(remote||`http://127.0.0.1:${server.address().port}`).replace(/\/$/,'
 const browser=await LaunchBrowser({extraArgs:['--mute-audio',...(process.argv.includes('--software')?['--use-angle=swiftshader','--enable-unsafe-swiftshader']:[])]});
 const shots=Arg('--shots');
 try{
-  // 贴图管理、Mixamo 动作预览已拆进 AdvancedTools/，不再发布（本地预览用）
+  // 线上仅发布滕县主页（/Taierzhuang1938/），不再发布任何子页面、开发工具或文档目录。
   for(const fixture of [
     {name:'Menu',route:'?quality=low&scale=small',ready:()=>window.Tengxian?.state?.ready},
-    {name:'Animation',route:'Animation/BackRifleRun/index.html',ready:()=>window.BackRifleReview?.ready&&document.getElementById('status')?.textContent.includes('独立 GLB 已载入')},
     ...(process.argv.includes('--gameplay')?[{name:'Gameplay',route:'?whitebox=p012&quality=low&scale=small',ready:()=>window.Tengxian?.state?.ready}]:[]),
   ]){
     const page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[],missing=[];
@@ -29,7 +28,14 @@ try{
     try{
       await page.goto(base+'/Taierzhuang1938/'+fixture.route,{waitUntil:'commit',timeout:60000});
       await page.waitForFunction(fixture.ready,null,{timeout:180000});
-      if(fixture.name==='MixamoPreview')await page.waitForLoadState('networkidle');
+      if(fixture.name==='Menu'){
+        const devState=await page.evaluate(()=>({
+          edRoot:!!document.getElementById('edRoot'),
+          editor:window.Tengxian?.editor??null,
+        }));
+        assert.equal(devState.edRoot,false,'published Menu must not ship developer tools DOM');
+        assert.equal(devState.editor,null,'published Menu must not expose developer editor');
+      }
       if(fixture.name==='Gameplay'){
         await page.locator('#bootStart').click();
         await page.waitForFunction(()=>window.Tengxian.state.running&&window.Tengxian.Debug.FirstLevelMission().time>1,null,{timeout:60000});
@@ -41,6 +47,20 @@ try{
     }catch(error){console.error(JSON.stringify({fixture:fixture.name,errors,missing,boot:await page.locator('#bootStep').textContent().catch(()=>null)}));throw error;}
     finally{await page.close();}
   }
+  const unpublished=[
+    'Animation/BackRifleRun/index.html',
+    'BgmReview/index.html',
+    'EnvironmentEditor.html',
+    'Probe.html',
+    'Tool_FirstLevelSpaceMap.html',
+    'AdvancedTools/ControlCenter.html',
+    'docs/Data_AgentReference.md',
+  ];
+  for(const rel of unpublished){
+    const res=await fetch(base+'/Taierzhuang1938/'+rel);
+    assert.equal(res.status,404,'unpublished subpage must return 404: '+rel);
+  }
+  console.log('PASS unpublished subpages: '+unpublished.length+' paths return 404');
 }finally{
   await browser.close();
   if(server)await new Promise(resolve=>server.close(resolve));

@@ -635,7 +635,7 @@ export async function PackageWindowsGame(rawOptions = {}, {
 
       Progress("bundle", 60, `构建生产浏览器模块包（${config.stripDevTools ? "已剔除开发与调试工具" : "保留内置开发工具"}）…`);
       const bundleArgs = ["--deploy", "--output-dir", txSiteDir];
-      if (config.stripDevTools) bundleArgs.push("--strip-dev-tools");
+      bundleArgs.push(config.stripDevTools ? "--strip-dev-tools" : "--keep-dev-tools");
       const bundleOut = await RunNodeStep(
         path.join(resolvedRepo, "Taierzhuang1938", "Script_BuildBrowserBundle.mjs"),
         bundleArgs,

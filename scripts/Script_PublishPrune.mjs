@@ -10,7 +10,7 @@
 //
 // 要从发布包里拿掉一类东西：先确认没有页面加载它（--check 会扫 fetch / import / new URL / loader.load 这类加载写法），
 // 再在 PUBLISH_EXCLUDE 加一行写清理由。要用的东西放进这些目录，线上就是 404。
-// Taierzhuang1938/docs/ 留着：台儿庄资料馆（TaierzhuangMuseum）的「主要底本」直接链到那里的 Markdown。
+// 2026-12-11 起 Pages 仅发布滕县主页（/Taierzhuang1938/），不再发布任何子页面、音频评审目录与开发文档目录。
 
 import fs from "node:fs";
 import path from "node:path";
@@ -30,6 +30,12 @@ export const PUBLISH_EXCLUDE = Object.freeze([
     ]) },
   { path: "Taierzhuang1938/AdvancedTools/", why: "已拆出游戏的高级工具与本地控制中心：只在本地预览使用；游戏里它们的入口由 Script_DevToolsSplit 的剔除版去掉，index.html 的 import map 条目在下面 StripAdvancedToolsImports 里一并摘掉" },
   { path: "Taierzhuang1938/AssetPipeline/", why: "资产导出规范（Data_AssetStandards.json 与判定模块）：导入管线、验收门禁与本地配置器用，游戏运行时不读" },
+  { path: "Taierzhuang1938/BgmReview/", why: "音频候选评审子页与候选曲目目录（约 19.3 MiB），仅本地选曲留档，不再发布到线上" },
+  { path: "Taierzhuang1938/docs/", why: "开发与历史参考文档（约 9.0 MiB），原外链方 TaierzhuangMuseum 已停发，主游戏运行时不加载" },
+  { path: "Taierzhuang1938/Animation/BackRifleRun/index.html", why: "国军背枪跑步独立动作审查子页：仅本地审查，同目录运行时 GLB 与 Data_BackRifleRun.json 照常保留" },
+  { path: "Taierzhuang1938/EnvironmentEditor.html", why: "环境编辑器独立弹窗子页：线上默认剔除开发工具，不对玩家开放" },
+  { path: "Taierzhuang1938/Probe.html", why: "渲染管线探针子页：仅本地自动化测试使用，不对玩家开放" },
+  { path: "Taierzhuang1938/Tool_FirstLevelSpaceMap.html", why: "第一关空间俯视图离线模板（含未替换占位符），仅本地脚本读取，不发布到线上" },
   { path: "TunnelLight1943/StyleConceptShots/", why: "地道里的光的风格概念图与两个 zip 包，没有页面引用" },
   { path: "Model/StrawSleepingMat/Source/", why: "随身草席的 Blender 源文件" },
   { path: "Taierzhuang1938/Model/TrainReference/Reference/", why: "火车参考图" },
@@ -131,14 +137,24 @@ export function CheckRepo({ root = repoRoot, tracked = null, runtimeFilter = () 
     const hit = tracked.some(excluded[i]);
     if (!hit) problems.push(`清单里的 ${e.path} 在仓库里已经没有了，删掉这一行`);
   }
-  const prefixes = PUBLISH_EXCLUDE.filter((e) => !e.path.includes("*")).map((e) => e.path);
+  const prefixes = PUBLISH_EXCLUDE.filter((e) => e.path.endsWith("/") && !e.path.includes("*")).map((e) => e.path);
   const tails = prefixes.map((p) => p.split("/").filter(Boolean).slice(1).join("/")).filter(Boolean);
   // 文件规则（含通配）也要拦：文件名常先写进常量，再由 loader 加载；glTF 的 uri 同样会被浏览器读取。
+  // 子目录里的 index.html 带上一级目录名匹配，避免把普通 ./index.html 误报成引用子页。
   const fileNames = [...new Set(tracked.filter((f) => PUBLISH_EXCLUDE.some((e, i) =>
-    !e.path.endsWith("/") && excluded[i](f))).map((f) => path.posix.basename(f)))];
+    !e.path.endsWith("/") && excluded[i](f))).map((f) => {
+    const base = path.posix.basename(f);
+    return base === "index.html" ? f.split("/").slice(-2).join("/") : base;
+  }))];
   const fileReference = fileNames.length ? new RegExp(fileNames.map(Esc).join("|")) : null;
   const LOAD = /(fetch\(|import\(|new URL\(|\.load(?:Async)?\(|src\s*=|href\s*=|<script[^>]*src=|<link[^>]*href=)/;
+  // 本地 Node 工具脚本与线上会被 Script_DevToolsStub 剔除的开发窗口入口不作为线上浏览器运行时检查。
+  const DEV_OR_LOCAL_SCRIPTS = new Set([
+    "Taierzhuang1938/Script_EditorEnvironmentWindow.mjs",
+    "Taierzhuang1938/Script_FirstLevelSpaceMap.mjs",
+  ]);
   const runtime = tracked.filter((f) => runtimeFilter(f) && /\.(html|mjs|js|css|gltf)$/.test(f) && !IsExcluded(f)
+    && !DEV_OR_LOCAL_SCRIPTS.has(f)
     && !/(Test|Probe|Shot|Cli|Bake|Audit|Bench|Build|Export|Author|Verify|Migrate)[A-Za-z0-9_]*\.(mjs|js)$/.test(f) && !f.startsWith("scripts/") && !f.includes("/_shots/"));
   for (const file of runtime) {
     const lines = fs.readFileSync(path.join(root, file), "utf8").split(/\r?\n/);
