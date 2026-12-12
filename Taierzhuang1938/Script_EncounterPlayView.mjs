@@ -77,6 +77,20 @@ export class EncounterPlayView {
     }
     this.camera.updateMatrixWorld();
   }
+  SetCastTargets(actors){
+    const items=actors.filter(a=>a.id==="player"||a.puppet);
+    if(!items.length)return;
+    const key=items.map(a=>a.id+":"+a.name).join("|");
+    if(key===this.targetKey)return;
+    this.targetKey=key;
+    this.select.replaceChildren(...items.map(a=>new Option(a.name,a.id)));
+    if(!items.some(a=>a.id===this.target))this.target="player";
+    this.select.value=this.target;
+    if(!this.ranksCameraSet){
+      this.distance=5.5;this.pitch=.4;this.yaw=.9;
+      this.ranksCameraSet=true;
+    }
+  }
   State(){return {count:this.count,mode:this.mode,target:this.target,camera:this.camera.position.toArray(),direction:this.camera.getWorldDirection(new THREE.Vector3()).toArray(),calls:this.renderer?.info.render.calls,triangles:this.renderer?.info.render.triangles};}
   Render(dt,options,before,after) {
     if(this.count!==2)return;

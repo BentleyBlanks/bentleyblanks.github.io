@@ -70,9 +70,9 @@ export function CompileChapter(spec,chapter,timeline,stages,duration){
     return {id:g.id,label:g.label,beat:beat.id,endBeat:beat.id,triggerId,enabled:true,side:g.side,
       target:g.side==="friend"?"enemy":"player",area:{shape:"circle",center:g.from,size:[1.5,1.5]},route:g.route,
       spawnOffsets:Array.from({length:g.count},(_,i)=>[(i-1)*.58,0]),
-      memberPlans:Array.from({length:g.count},(_,i)=>({
-        delay:0,waitSeconds:g.route.map(()=>0),route:g.route.slice(1).map(([x,z])=>[x,z+(i-1)*.63]),
-      })),
+      // Keep one editable polyline per group. No per-slot route can mask a
+      // change to the encounter document in the editor.
+      entryCorridor:g.side==="enemy"?{toWaypoint:1,width:4.5}:null,
       count:g.count,interval:.42,maxAlive:g.count,lifetime:120,speed:2,behavior:"advance",note:"缩编演出，人数并非史料数字"};
   });
   const defaultDocument={schema:ENCOUNTER_SCHEMA,id:spec.id,revision:spec.revision,triggers,groups,annotations:[]};

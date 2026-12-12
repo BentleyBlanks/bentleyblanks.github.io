@@ -7,6 +7,9 @@ export const RANKS_UI = {
     "0610.GullyEmptyAsk.01":"32fab367","0610.LuoDriveOn.01":"6416ea15",
     "1218.AidWater.01":"f21a50d4","1218.DoorSill.02":"ff505b32",
   },
+  // Dialogue clips have different room tone and projection. Keep the quiet
+  // speech below the shouted calls while leaving headroom on the voice bus.
+  voiceTrimDb:{"0107.PitOrder.04":-2,"0107.LitterHit.01":-1,"1218.DoorSill.02":6,"1218.AidWater.01":17},
   schema:"tengxian-ranks/1",home:"关卡目录",next:"继续",credits:"回到目录",source:"张宣武《台儿庄会战的前奏》",
   page:"页",player:"顺子", civilian:"乡亲", hold:"按住 F", wait:"等一下",crouch:"按 C 蹲下",
   loads:{

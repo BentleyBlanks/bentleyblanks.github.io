@@ -6283,6 +6283,7 @@ function FinishEmbeddedSettings() {
 
 /** 高级工具首页退出 = 回独立的标题菜单（去掉 editor 与各关卡参数后重载）。 */
 function ReturnToTitlePage() {
+  if(ranksBoot){window.location.assign(new URL("./ReturnToRanks.html",import.meta.url));return}
   window.location.assign(SandboxUrl(window.location.href, null));
 }
 

@@ -1503,7 +1503,7 @@ export class EncounterPlay {
     const member = group?.memberPlans?.[index % (group?.maxAlive || 1)];
     const splineCfg = group ? ResolveEncounterGroupSplineConfig(group) : ResolveScriptedSquadConfig(actor.groupId || actor.id);
     const rawRoute = group && ["guard", "suppress"].includes(group.behavior) ? null : actor.route || (group ? GroupPath(group, index) : null);
-    const preserveWaypointIndices = !!(member?.waitSeconds || group?.holdUntil || group?.behavior === "bounds");
+    const preserveWaypointIndices = !!(member?.waitSeconds || group?.entryCorridor || group?.holdUntil || group?.behavior === "bounds");
     const memberRole = index === 0 ? (spec.weapon === "Type11" || spec.weapon === "Zb26" ? "mgGunner" : "leader") : "rifleman";
     const route = rawRoute && rawRoute.length >= 2 && splineCfg && !preserveWaypointIndices
       ? BuildLiveSquadWaypoints({
@@ -1747,7 +1747,23 @@ export class EncounterPlay {
       target,
       suspicionPlayer:suspicionObserver?this.host.player.position:leadWaitLook,
     });
-    const allowCover=combat&&!guide;
+    // Tight street turns need the actor to enter the lane before switching
+    // to autonomous movement. Regain the route when pushed behind a corner.
+    const lane=group?.entryCorridor;
+    let returningToLane=false;
+    if(lane&&route?.length>1){
+      const end=Math.min(route.length-1,lane.toWaypoint);
+      const a=route[end],b=route.at(-1),dx=b[0]-a[0],dz=b[1]-a[1];
+      const pos=soldier.position;
+      const f=Math.min(1,Math.max(0,((pos.x-a[0])*dx+(pos.z-a[1])*dz)/(dx*dx+dz*dz||1)));
+      const nearest=[a[0]+f*dx,a[1]+f*dz];
+      const distance=Math.hypot(pos.x-nearest[0],pos.z-nearest[1]);
+      if(entry.routeIndex<=end||distance>lane.width){
+        returningToLane=true;
+        if(entry.routeIndex>end){target=nearest;moving=true}
+      }
+    }
+    const allowCover=combat&&!guide&&!returningToLane;
     const isEnemyCombat=combat&&!guide&&entry.spec.side==="ija";
     const isBayonetRush=isEnemyCombat&&!!group&&/BridgeRush/i.test(group.id);
     const isMgPost=isEnemyCombat&&!!group&&(["guard","suppress"].includes(group.behavior)||(group.weapon==="machineGun"&&!moving));
@@ -1803,7 +1819,8 @@ export class EncounterPlay {
       stance:allowCover?null:authoredStance,
       combat,moving,speed,arrivalRadius:Math.min(reachM,0.7),
       allowCover,coverSlackM:allowCover?(escortTethered?6.5:8.5):0,suppressible:allowCover,
-      tacticalRadiusM,fixBayonet:isBayonetRush,gazeYaw,gazePitch});
+      tacticalRadiusM:returningToLane?0:lane?Math.min(lane.width,tacticalRadiusM):tacticalRadiusM,
+      fixBayonet:isBayonetRush,gazeYaw,gazePitch});
   }
   NoFireArmed(frame) {
     return !!frame.stealth?.noFire&&this.host.player.position.z>=(frame.stealth.armMinZ??-Infinity);
@@ -2122,6 +2139,7 @@ export class EncounterPlay {
     this.tanks.PostSync(dt);
     this.playerPuppet=this.puppets.puppets.get("player");
     this.SetPlayerPuppetVisible(false);
+    if(this.journey)this.view.SetCastTargets?.(frame.actors);
     this.view.Update(id=>this.Position(id),dt);
     for(const actor of frame.actors)if(actor.kind==="tank"&&actor.pose==="burn"&&!this.smoke.has(actor.id)){
       const liveTank=this.tanks?.tanks?.get(actor.id)?.brain;
@@ -2366,7 +2384,7 @@ export class EncounterPlay {
       beat:openingCampaign?(this.opening?.State().keyframe||"01-1"):this.plan.beat.id,
       opening:this.openingActive,pendingOpening:this.pendingOpening,openingState:this.opening?.State()||null,
       relay:this.relay?.State()??null,
-      ranks:this.journey?{voiceLines:this.journey.voicesPlayed,load:this.journey.taken,
+      ranks:this.journey?{voiceLines:this.journey.voicesPlayed,played:[...this.journey.voiceRefs],load:this.journey.taken,
         hands:this.journey.arms?.Debug?.().visible??false,paired:this.journey.riding}:null,
       beatTimeline:this.activeBeatTimelineId||this.pendingBeatTimeline||null,
       timelines:this.timelines?.State()||null,

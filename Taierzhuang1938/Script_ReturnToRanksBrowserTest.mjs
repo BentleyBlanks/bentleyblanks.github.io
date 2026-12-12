@@ -2,6 +2,7 @@
 // No teleports, invulnerability, scene skips, injected flags or scripted deaths.
 import {LaunchBrowser} from "../PrairieFire1937/Script_BrowserTestKit.mjs";
 import {CompileEncounterVariant,ENCOUNTER_VARIANTS} from "./Script_EncounterVariants.mjs";
+import {RecordedLines} from "./Script_RanksCampaign.mjs";
 import assert from 'node:assert/strict';
 import {ServeRoot} from "./Script_DevServer.mjs";
 import {fileURLToPath} from "node:url";
@@ -52,15 +53,20 @@ async function Walk(spec){
       return {clock:records.sort((a,b)=>a-b)[6],res:[g.canvas?.width||g.renderer?.domElement?.width,g.canvas?.height||g.renderer?.domElement?.height],sound:g.audio?.ctx?.state};
     }));
    }
+   const loaded=await page.evaluate(keys=>keys.filter(key=>Tengxian.audio.voiceBank.has(key)),RecordedLines(variant.timeline).map(item=>item.key));
+   assert.equal(loaded.length,RecordedLines(variant.timeline).length,"Existing dialogue recordings decoded");
+   const visited=[],voices=new Set();
+   let checkpoint=0;
    for(const b of variant.timeline){
-    const stats=await page.evaluate(beat=>{
+    let stats;
+    for(let trial=0;trial<4;trial++){
+    stats=await page.evaluate(beat=>{
       const g=Tengxian,D=g.Debug,api=D.EncounterPlay,key=(code,v)=>D.Key("Key"+code,v),pl=g.player;
       const step=n=>g.StepFrames(n,1/30,false),current=()=>api.MissionState();
       if(beat.id!==current().beat)return {blocked:"unexpected entry",id:current().beat};
       if(!!(beat.crouch||beat.coverS)!==(pl.stance!=="stand"))D.Key('KeyC');
       if(beat.holdS)step(145);
       let idx=1,n=0,held=false;
-      const angles=[];
       while(n<440&&current().beat===beat.id&&!current().completed&&!current().failed){
         const p=pl.position,to=beat.p[Math.min(idx,beat.p.length-1)],dist=Math.hypot(p.x-to[0],p.z-to[1]);
         const forward=dist>.52&&!beat.clear;
@@ -82,18 +88,40 @@ async function Walk(spec){
       }
       if(beat.clear)D.Mouse(0,false);
       key("W",false);key("F",false);
-      const s=current(),p=g.player;
-      return {id:beat.id,next:s.beat,hp:p.health,bleed:p.bleeding,elapsed:n*.1,pos:p.position.toArray().map(v=>v.toFixed(1)),stance:p.stance,
+      const s=current(),p=g.player,doc=api.State();
+      return {id:beat.id,next:s.beat,hp:p.health,died:!!s.failed&&p.health<=0,finished:doc.completedBeats.includes(beat.id),pos:p.position.toArray().map(v=>v.toFixed(1)),stance:p.stance,ranks:s.ranks,relay:s.relay,
         blocked:n>=440||s.failed||!g.state.running||(!s.completed&&s.beat===beat.id),ready:s.completed,
         carry:g.carry.Phase,wait:s.waiting,extra:n>=440||s.failed?{a:api.Actors(),t:document.body.innerText.slice(0,220)}:undefined};
     },b);
+    for(const ref of stats.ranks?.played||[])voices.add(ref);
+    if(!stats.died||trial===3||error)break;
+    const retry=await page.evaluate(()=>{
+      const api=Tengxian.Debug.EncounterPlay;
+      const ok=api.Retry();Tengxian.StepFrames(2,1/60,false);
+      return {ok,beat:api.State().startBeat,failed:api.State().failed};
+    });
+    assert.deepEqual(retry,{ok:true,beat:b.id,failed:false},"retry at the same gameplay gate");
+    checkpoint=visited.length;
+    console.log("Retry after death",chapter,b.id,trial+1);
+    }
     console.log(chapter,stats.id,stats.next,stats.pos,stats.stance,stats.carry,stats.blocked?"BLOCKED "+JSON.stringify(stats):"OK");
     if(b.take||b.clear||b.holdS||b.put||b.crouch||b.caption||stats.blocked)await shot(b.id);
     if(stats.blocked||error)throw Error('blocked at '+b.id+" "+error);
+    assert(stats.finished,"the plan must acknowledge this exact beat");
+    visited.push(b.id);
+    if(b.take==="partner")assert(stats.ranks.paired,"the two-person carry is active");
+    if(b.holdS)assert(stats.relay.carrying&&stats.relay.hands,"stretcher grips and movement linked");
+    if(b.take&&b.take!=="partner")assert(stats.ranks.hands,"load uses two-handed rig");
    }
    const final=await page.evaluate(()=>{const g=Tengxian,s=g.Debug.EncounterPlay.State();return {completed:s.completed,done:s.completedBeats.length,visible:!document.querySelector('.ranksEnd').hidden, carry:g.carry.Active,save:localStorage.getItem('tengxian1938_return_to_ranks_v1')}});
-   console.log('Done',spec.id,final);
-   assert(final.completed&&final.visible&&final.done===variant.timeline.length&&!final.carry);
+   console.log('Done',spec.id,"recordings",voices.size,"/",loaded.length,final);
+   assert.deepEqual([...voices].sort(),loaded.sort(),"all annotated voice cues reached playback");
+   assert.deepEqual(visited,variant.timeline.map(beat=>beat.id));
+   assert.equal(final.done,variant.timeline.length-checkpoint);
+   assert(final.completed&&final.visible&&!final.carry);
+   const saved=JSON.parse(final.save);
+   assert.equal(saved.id,list[chapter]?.id||spec.id);
+   assert.equal(saved.finished,chapter===list.length);
    await page.waitForTimeout(1850);await shot('done');
 
 

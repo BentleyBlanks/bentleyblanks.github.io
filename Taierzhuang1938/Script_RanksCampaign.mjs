@@ -7,6 +7,7 @@ export function RecordedLines(timeline){
   return timeline.flatMap(beat=>(beat.lines||[]).filter(row=>row[4]).map(([at,,actor,text,ref])=>{
     const [set,scene,number]=ref.split(".");
     return {key:"Ranks."+ref,kind:"story",at,actor,text,ref,version:RANKS_UI.voiceVersions[ref],
+      gain:10**((RANKS_UI.voiceTrimDb[ref]||0)/20),
       file:"./Audio/Blockout"+set+"/AudioVoice_Blockout"+set+scene+"_"+number+".mp3",analyzeSpeech:true};
   }));
 }

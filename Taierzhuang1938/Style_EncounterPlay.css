@@ -104,6 +104,7 @@
   font:clamp(16px,1.7vw,30px)/1.5 "Songti SC",SimSun,serif; letter-spacing:.08em;
 }
 .relayHeading span {display:block; font-size:.7em;color:#ead8b8}
+body:has(#boot:not(.gone)) :is(.ranksJourney,.relayHeading){display:none!important}
 .ranksJourney{position:fixed;inset:0;pointer-events:none;z-index:16;color:#fff2d5;font-family:SimSun,serif}
 .ranksJourney [hidden]{display:none!important}
 .ranksMark{position:absolute;text-align:center;transform:translate(-50%,-50%);font:600 13px/1.2 sans-serif;letter-spacing:.03em;text-shadow:0 2px 3px #000,0 0 6px #000}

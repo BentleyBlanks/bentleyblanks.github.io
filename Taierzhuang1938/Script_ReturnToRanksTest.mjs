@@ -97,6 +97,7 @@ for(const [index,spec] of RANKS_CHAPTERS.entries()){
   edited.triggers[0].area.center[0]+=.6;
   assert.notDeepEqual(new EncounterPlayPlan(edited,0,v).Area(),new EncounterPlayPlan(undefined,0,v).Area());
 }
-assert.equal(total,48);
+assert.equal(total,51);
+assert.equal(CompileEncounterVariant(RANKS_CHAPTERS[0].id).playConfig.rescue.flights.length,6);
 assert.equal(voices,8);
 console.log("Return to Ranks: 6 playable entries, "+total+" gates, "+voices+" existing recordings verified");

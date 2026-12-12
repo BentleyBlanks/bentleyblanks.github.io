@@ -58,20 +58,26 @@ export class RanksJourney {
     if(entries.length)await audio.LoadVoices("",entries);
   }
   Reset(){
+    this.Speech(false);
     clearTimeout(this.delay);
-    this.buddy=null;this.sway=0;this.stride=0;this.effortS=0;this.stepAt=0;this.riding=false;
+    this.buddy=null;this.sway=0;this.stride=0;this.effortS=0;this.stepAt=0;this.riding=false;this.boardYaw=null;
     this.arms?.Update(0,{alive:false});
     document.body.classList.remove("ranksCivilian","ranksDone");
     for(const el of [this.end,this.card,this.marker,this.effort,this.reading])show(el,false);
     this.last=null;this.held=false;this.hold=0;this.phase="";this.done=false;
-    this.lastTime=-1;this.taken=null;this.canContinue=false;this.still=0;
-    this.voicesPlayed=0;
+    this.lastTime=-1;this.taken=null;this.still=0;this.speakingUntil=0;
+    this.voicesPlayed=0;this.voiceRefs=new Set();
     this.HideProp();
     if(this.carry?.load?.payload?.ranks)this.carry.Reset("restart");
   }
   HideProp(){
     this.propRoot.clear();this.propRoot.visible=false;
     this.plank?.geometry.dispose();this.plank?.material.dispose();this.plank=null;
+  }
+  Speech(on){
+    if(this.ducked===on)return;
+    this.host.audio?.SetDialogueDuck?.(on,{ambienceDb:-5,farDb:-3});
+    this.ducked=on;
   }
   Dispose(){
     this.Reset();this.arms?.Dispose();this.propRoot.removeFromParent();this.root.remove();
@@ -150,9 +156,14 @@ export class RanksJourney {
         const own=actor==="player"||(actor==="partner"&&this.taken==="partner");
         const pos=own?null:this.owner.Position(actor);
         const voice=this.host.audio.PlayDialogueLine("Ranks."+ref,{firstPerson:own,position:pos,volume:1});
-        if(voice)this.voicesPlayed++;
+        if(voice){
+          this.voicesPlayed++;
+          this.voiceRefs.add("Ranks."+ref);
+          this.speakingUntil=plan.elapsed+(this.host.audio.voiceBank.get("Ranks."+ref)?.duration||1);
+        }
       }
     }
+    this.Speech(this.speakingUntil>plan.elapsed);
     if(this.pendingSave&&this.owner.isCampaign&&!this.host.state.warming&&this.host.state.running&&!this.owner.starting&&dt>0){
       MarkRanks(plan.variant.id,this.pendingSave);
       this.pendingSave=null;
@@ -242,7 +253,19 @@ export class RanksJourney {
         return;
       }
       const board=this.taken==="board",x=p.position.x,z=p.position.z;
-      const end=this.plan.Area().center,yaw=board?Math.atan2(x-end[0],z-end[1]):p.yaw;
+      const end=this.plan.Area().center;
+      let yaw=p.yaw;
+      if(board){
+        const next=this.plan.variant.timeline[this.plan.beatIndex+1];
+        const target=b.take&&next?next.p[1]:end;
+        const desired=Math.atan2(x-target[0],z-target[1]);
+        if(this.boardYaw===null)this.boardYaw=desired;
+        if(Math.hypot(x-target[0],z-target[1])>1){
+          const delta=desired-this.boardYaw;
+          this.boardYaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-4*dt));
+        }
+        yaw=this.boardYaw;
+      }
       const span=board?1.29:.49,t=this.carry.View().t;
       const tx=x-Math.sin(yaw)*span,tz=z-Math.cos(yaw)*span;
       this.propRoot.position.set(tx,p.position.y+.24+t*(board ? .55 : .86)+.018*this.sway*Math.sin(this.stride*4.2),tz);
@@ -309,7 +332,7 @@ export class RanksJourney {
   }
   Finish(){
     if(this.done||!this.owner.isCampaign)return;
-    this.done=true;this.held=false;
+    this.done=true;this.held=false;this.Speech(false);
     const spec=this.plan.variant.spec,next=NextChapter(spec);
     this.host.ctx.ReleasePointerLock?.();
     this.endTitle.textContent=this.cfg?.finish||this.plan.config.rescue.finish;
