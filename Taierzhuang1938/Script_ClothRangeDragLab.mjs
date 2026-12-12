@@ -1,3 +1,4 @@
+import { T } from "./Script_Text.mjs";
 // 布料测试场专属：单被拖行实测工位（2026-12-05，仅在布料测试场按需启动，不改动正式战役脚本）。
 //
 // 专门验证并解决三项实测痛点：
@@ -294,10 +295,10 @@ export class ClothRangeDragLab {
     if (!show || !this.promptEl) return;
     let label = "";
     if (this.dragging) {
-      label = this.lockGrab ? "[F] 松开被角" : "拖行中 · 松开 [F] 放下";
+      label = this.lockGrab ? T("cloth.lab.release") : T("cloth.lab.dragRelease");
     } else {
       const distD = Math.hypot(this.playerPos.x - this.dongguaPos[0], this.playerPos.z - this.dongguaPos[1]);
-      if (distD <= 2.35) label = "[F] 抓起单被拖行冬瓜";
+      if (distD <= 2.35) label = T("cloth.lab.pull");
       else label = this.getNearbyPrompt?.(this.playerPos, this.playerYaw) || "";
     }
     this.nearbyPrompt = label || null;
@@ -984,7 +985,7 @@ export class ClothRangeDragLab {
 
     const units = [
       {
-        id: "labDonggua", name: "冬瓜", kind: "person", side: "nra", castId: "comrade",
+        id: "labDonggua", name: T("cloth.lab.name"), kind: "person", side: "nra", castId: "comrade",
         x: winterPose.wx, z: winterPose.wz,
         yawDeg: (winterPose.yaw * 180 / Math.PI) + 180, // Mixamo LayingIdle 头部在局部 +Z，翻转 180° 对齐单被头端
         stance: "prone", state: "down", visible: true, supine: true,
@@ -996,7 +997,7 @@ export class ClothRangeDragLab {
         groundRollRad: winterPose.cradleRollRad,
       },
       {
-        id: "labBlanket", name: "冬瓜单被", kind: "litter", side: "nra", bearers: 0,
+        id: "labBlanket", name: T("cloth.lab.blanket"), kind: "litter", side: "nra", bearers: 0,
         x: winterPose.wx, z: winterPose.wz,
         yawDeg: winterPose.yaw * 180 / Math.PI,
         stance: "stand", state: "down", visible: true,

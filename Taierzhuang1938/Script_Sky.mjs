@@ -27,7 +27,8 @@
 // 不重编译。
 
 import * as THREE from "three";
-import {FLARE_PREVIEW_NIGHT,FlareSceneScaleFor} from './Data_Tuning_FlareEffects.mjs';
+import {FlareSceneScaleFor} from './Script_FlareSceneScale.mjs';
+import {FLARE_PREVIEW_NIGHT} from './Data_Tuning_FlareEffects.mjs';
 import {
   Atmosphere, ATMOSPHERE_SAMPLE_GLSL, ATMOSPHERE_EARTH,
   MakeAtmospherePreset, PhysicalSunLight, SetActiveAtmosphere,

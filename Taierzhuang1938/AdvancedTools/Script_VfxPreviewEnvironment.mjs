@@ -13,7 +13,7 @@ import { EvaluateComponent, OffValues } from "../Script_EnvSystem.mjs";
 import { ComposeEnvironment } from "../Script_EnvComponents.mjs";
 import { EnvPresetUrl, SceneEnvUrl, ValidateEnvPreset } from "../Script_EnvPreset.mjs";
 import { SCENE_LIST } from "../Data_SceneAssets.mjs";
-import { FlareSceneScaleFor } from "../Data_Tuning_FlareEffects.mjs";
+import { FlareSceneScaleFor } from "../Script_FlareSceneScale.mjs";
 
 /** 指向太阳的单位向量（与 Script_Sky.SunDirectionFrom 同一换算：高度角、方位角按度）。 */
 export function SunDirectionFrom(elevationDeg, azimuthDeg) {

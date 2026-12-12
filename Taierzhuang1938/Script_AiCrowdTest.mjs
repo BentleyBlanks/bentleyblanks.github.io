@@ -7,6 +7,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 import { CROWD } from "./Data_Tuning_Ai.mjs";
 import { COVER } from "./Data_Tuning_AiCover.mjs";
+import { SOLDIER_TAGS } from "./Data_SoldierComponents.mjs";
 import { LitterSegments, LitterPush, BlockStepByLitters } from "./Script_LitterBlock.mjs";
 
 const source = fs.readFileSync(new URL("./Script_Ai.mjs", import.meta.url), "utf8").replace(/\r/g, "");
@@ -16,7 +17,11 @@ const director = vm.runInNewContext(
   { CROWD, COVER, Math, LitterSegments, LitterPush });
 
 let serial = 1;
-const Man = (x, z, extra = {}) => ({ id: serial++, side: "nra", alive: true, position: { x, y: 0, z }, vaultT: -1, ...extra });
+const Man = (x, z, extra = {}) => ({
+  id: serial++, side: "nra", alive: true, position: { x, y: 0, z }, vaultT: -1,
+  HasTag(tag) { return !!this[SOLDIER_TAGS.find(item=>item.tag===tag).field]; },
+  ...extra,
+});
 const Host = (soldiers) => Object.assign(Object.create(director), { soldiers });
 const Run = (host, frames, dt = 1 / 60) => {
   for (let i = 0; i < frames; i += 1) {
@@ -54,7 +59,7 @@ const Ok = (value, message) => { assert.ok(value, message); checks += 1; };
   Ok(min > CROWD.spacingM * 0.9, `a seven-man pile spreads out (closest pair ${min.toFixed(3)} m)`);
 }
 // ④ 钉住的人不挪，另一个人承担全部推开量；两个都钉住就谁也不动。
-for (const pin of [{ meleeCombat: {} }, { missionCarriageAction: {} }, { carryRole: "front" }, { missionAmbushClip: {} },
+for (const pin of [{ timelineControlled: true }, { meleeCombat: {} }, { missionCarriageAction: {} }, { carryRole: "front" }, { missionAmbushClip: {} },
   { p012OnMovingTrain: true }, { missionTrainPassenger: true, missionTrainReady: false }, { vaultT: 0.2 }, { crowdPinned: true }]) {
   const a = Man(0, 0, pin), b = Man(0.3, 0), host = Host([a, b]);
   Run(host, 120);

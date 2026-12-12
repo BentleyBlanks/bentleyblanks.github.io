@@ -4,7 +4,8 @@ import { Mulberry32 } from "./Script_Noise.mjs";
 import { MISSION_LAYOUT, MISSION_ROUTES } from "./Data_FirstLevelMissionLayout.mjs";
 import { FRONT_SORTIE, FRONT_TANK_PATH } from "./Data_FirstLevelFrontRoute.mjs";
 import { MISSION_STAGE_ROUTES, MISSION_REAR_ROUTES } from "./Data_FirstLevelMissionTopology.mjs";
-import { PLUME_STYLES, PlumeProfile } from "./Data_SmokePlumeStyles.mjs";
+import { PlumeProfile } from "./Script_SmokePlumeProfile.mjs";
+import { PLUME_STYLES } from "./Data_SmokePlumeStyles.mjs";
 
 export const DISTANT_SMOKE_SEED = 19380406;
 export const DISTANT_SMOKE_REGIONS = Object.freeze([

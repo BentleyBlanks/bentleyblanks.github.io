@@ -105,5 +105,4 @@ export const DATA_JSON_DEBT = Object.freeze([
 
 /** 已有的、不带版本号字段的 JSON（新加的要带 schema / format / version 之一；Script_DataJsonTest 守）。 */
 export const DATA_JSON_UNVERSIONED = Object.freeze([
-  "Data_FirstLevelSpaceSouthFingerprint.json",
 ]);

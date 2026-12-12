@@ -302,7 +302,7 @@ export class ClothRange {
   PromptForNearby(pos) {
     const item = this.FindNearbySpecimen(pos);
     if (!item) return '';
-    if (item.id === 'quilt') return `[F] ${item.action === 'lift' ? '放下' : '提起'}${T('cloth.quilt')}`;
+    if (item.id === 'quilt') return `[F] ${item.action === 'lift' ? T('cloth.lab.putDown') : T('cloth.lab.raise')}${T('cloth.quilt')}`;
     if (item.id === 'curtain') return `[F] ${T('cloth.push')}`;
     if (item.spec.bloodSample) return `[F] ${T('cloth.blood.inject')} · ${T(`cloth.${item.id}`)}`;
     return `[F] ${T('cloth.gust')} · ${T(`cloth.${item.id}`)}`;
@@ -670,22 +670,22 @@ export class ClothRange {
       { key: 'frontMaxH', min: 0.10, max: 0.28, step: 0.01, unit: 'm' },
       { key: 'playerSpeedScale', min: 0.18, max: 0.65, step: 0.01, unit: '×' },
     ];
-    return `<section class="edSection"><h3 class="h">冬瓜拖行</h3><div class="b">
+    return `<section class="edSection"><h3 class="h">${T('cloth.lab.dragHeader')}</h3><div class="b">
       ${dl.loading ? `<p role="status">${T('cloth.dragLab.loading')}</p>` : st?.ready ? `
         <div class="cloth-mode">
           <button type="button" class="edBtn${st.cameraMode === 'firstPerson' ? ' on' : ''}" data-drag-lab-action="fp" aria-pressed="${st.cameraMode === 'firstPerson'}">${T('cloth.dragLab.fp')}</button>
           <button type="button" class="edBtn${st.cameraMode === 'orbit' ? ' on' : ''}" data-drag-lab-action="orbit" aria-pressed="${st.cameraMode === 'orbit'}">${T('cloth.dragLab.orbit')}</button>
         </div>
         <div class="cloth-grid3" style="margin-top:6px">
-          <button type="button" class="edBtn${st.lockGrab ? ' on' : ''}" data-drag-lab-action="lockGrab" aria-pressed="${st.lockGrab}" title="${T('cloth.dragLab.lockGrab')}">锁定抓角</button>
-          <button type="button" class="edBtn${st.autoDemo ? ' on' : ''}" data-drag-lab-action="autoDemo" aria-pressed="${st.autoDemo}" title="${T('cloth.dragLab.autoDemo')}">自动绕圈</button>
+          <button type="button" class="edBtn${st.lockGrab ? ' on' : ''}" data-drag-lab-action="lockGrab" aria-pressed="${st.lockGrab}" title="${T('cloth.dragLab.lockGrab')}">${T('cloth.lab.lock')}</button>
+          <button type="button" class="edBtn${st.autoDemo ? ' on' : ''}" data-drag-lab-action="autoDemo" aria-pressed="${st.autoDemo}" title="${T('cloth.dragLab.autoDemo')}">${T('cloth.lab.orbitDemo')}</button>
           <button type="button" class="edBtn" data-drag-lab-action="reset">${T('cloth.dragLab.reset')}</button>
         </div>
         <div class="cloth-mode" style="margin-top:6px">
-          <button type="button" class="edBtn${st.blanketVariant !== 'scheme4' ? ' on' : ''}" data-drag-lab-action="variant7" aria-pressed="${st.blanketVariant !== 'scheme4'}">方案7 · 露絮川军被</button>
-          <button type="button" class="edBtn${st.blanketVariant === 'scheme4' ? ' on' : ''}" data-drag-lab-action="variant4" aria-pressed="${st.blanketVariant === 'scheme4'}">方案4 · 青灰陆军被</button>
+          <button type="button" class="edBtn${st.blanketVariant !== 'scheme4' ? ' on' : ''}" data-drag-lab-action="variant7" aria-pressed="${st.blanketVariant !== 'scheme4'}">${T('cloth.lab.variant7')}</button>
+          <button type="button" class="edBtn${st.blanketVariant === 'scheme4' ? ' on' : ''}" data-drag-lab-action="variant4" aria-pressed="${st.blanketVariant === 'scheme4'}">${T('cloth.lab.variant4')}</button>
         </div>
-        <details><summary>拖行参数</summary>
+        <details><summary>${T('cloth.lab.dragParameters')}</summary>
           ${controls.map(c => `<label class="cloth-control"><span class="l">${T(`cloth.dragLab.${c.key}`)}</span><output class="edVal" data-drag-lab-value="${c.key}">${st.cfg[c.key].toFixed(2)} ${c.unit}</output><span class="c"><input aria-label="${T(`cloth.dragLab.${c.key}`)}" data-drag-lab-param="${c.key}" type="range" min="${c.min}" max="${c.max}" step="${c.step}" value="${st.cfg[c.key]}"></span></label>`).join('')}
         </details>
         <div class="cloth-stats" data-drag-lab-stats></div>
@@ -720,16 +720,16 @@ export class ClothRange {
     }).join('')}</div>`;
     this.panelBody.innerHTML = `
       <div class="cloth-mode">
-        <button type="button" class="edBtn${!inFps ? ' on' : ''}" data-drag-lab-action="exitFps" aria-pressed="${!inFps}">环绕观察</button>
-        <button type="button" class="edBtn${inFps ? ' on' : ''}" data-drag-lab-action="enterFps" aria-pressed="${inFps}">第一人称</button>
+        <button type="button" class="edBtn${!inFps ? ' on' : ''}" data-drag-lab-action="exitFps" aria-pressed="${!inFps}">${T('cloth.lab.observer')}</button>
+        <button type="button" class="edBtn${inFps ? ' on' : ''}" data-drag-lab-action="enterFps" aria-pressed="${inFps}">${T('cloth.lab.playerView')}</button>
       </div>
       ${inFps ? `
         ${this.DragLabPanel()}
-        <section class="edSection"><h3 class="h">展厅瞬移</h3><div class="b">${sampleTabs}</div></section>
+        <section class="edSection"><h3 class="h">${T('cloth.lab.warp')}</h3><div class="b">${sampleTabs}</div></section>
       ` : `
-        <section class="edSection"><h3 class="h">样品</h3><div class="b">${sampleTabs}</div></section>
+        <section class="edSection"><h3 class="h">${T('cloth.lab.sampleLabel')}</h3><div class="b">${sampleTabs}</div></section>
         ${!this.ready ? `<p role="status">${T(this.error ? 'cloth.error' : 'cloth.loading')}</p>` : `
-        <section class="edSection"><h3 class="h">控制与视角</h3><div class="b">
+        <section class="edSection"><h3 class="h">${T('cloth.lab.controlsHeader')}</h3><div class="b">
           <div class="cloth-grid4">${this.Button('pause')}${this.Button('step')}${this.Button('wireframe')}${this.Button('reset')}</div>
           <div class="edBtns">${this.Button('focus', 'focus', 'edChip')}${this.Button('front', 'front', 'edChip')}${this.Button('back', 'back', 'edChip')}${this.Button('overview', 'overview', 'edChip')}${this.Button('compare', 'compare', 'edChip')}</div>
         </div></section>
