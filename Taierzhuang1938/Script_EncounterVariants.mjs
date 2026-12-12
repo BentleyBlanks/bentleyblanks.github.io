@@ -36,9 +36,18 @@ import {
 
 export { ENCOUNTER_DEFAULT_VARIANT_ID, ENCOUNTER_LEVELS, ENCOUNTER_VARIANTS, FormatFlowTime };
 
-const compiledVariantCache = new Map();
 import { RESCUE_FLOW } from "./Scenes/ReturnToRanksBeishahe/Data_LevelFlow.mjs";
 import { CompileRescueFlow } from "./Scenes/ReturnToRanksBeishahe/Script_LevelFlow.mjs";
+import { ChapterFlow, ChapterParts, CompileChapter } from "./Scenes/ReturnToRanksTown/Script_LevelFlow.mjs";
+
+const compiledVariantCache = new Map();
+
+function CompileRanksVariant(spec) {
+  const chapter=ChapterFlow(spec.id);
+  const parts=ChapterParts(chapter);
+  const {timeline,duration}=BuildTimeline(parts.beats);
+  return CompileChapter(spec,chapter,timeline,BuildStageTimeline(parts.stages,timeline),duration);
+}
 
 function CompileRelayVariant(spec) {
   const {timeline,duration}=BuildTimeline(RESCUE_FLOW.beats);
@@ -319,7 +328,8 @@ export function CompileEncounterVariant(variantOrId = ENCOUNTER_DEFAULT_VARIANT_
     ? variantOrId
     : GetEncounterVariantSpec(variantOrId);
   const usesMerged = spec.segments?.includes("L1_BeishaheMerged0813");
-  const compiled = spec.segments?.includes("BeishaheRelay") ? CompileRelayVariant(spec)
+  const compiled = spec.segments?.includes("RanksChapter") ? CompileRanksVariant(spec)
+    : spec.segments?.includes("BeishaheRelay") ? CompileRelayVariant(spec)
     : usesMerged ? CompileMergedVariant(spec) : CompileOriginalVariant(spec);
   if (typeof variantOrId === "string" && spec.id === variantOrId) {
     compiledVariantCache.set(variantOrId, compiled);

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#131410">
+<title>归队 · 滕县保卫战</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--white:#f8ecd1;--gold:#e3c394;--dim:#d1c2a6;--line:#ecdbb747;--song:"Songti SC",SimSun,serif}
+body{min-height:100vh;min-height:100svh;background:#12130f;color:var(--white);margin:0;font:16px/1.65 "Microsoft YaHei",system-ui,sans-serif}
+button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none;border:none;background:none;padding:0;display:inline-block;transition:background .18s,color .18s}
+button:hover,a:hover{color:#ffd897}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:5px}
+[hidden]{display:none!important}
+#paper{position:fixed;inset:0;z-index:-1;overflow:hidden}
+#paper::before{content:"";position:absolute;left:50%;top:50%;width:max(102vw,181.4vh);height:max(102vh,57.38vw);transform:translate(-50%,-50%);background:url("./Texture/Menu/Texture_ReturnToRanks.webp?v=2026121202") center/cover}
+#paper::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0b100fea,#151512ae 28%,transparent 65%),linear-gradient(#090b0936,transparent 23%,transparent 56%,#090b0afc 97%)}
+main{min-height:100vh;min-height:100svh;padding:5.4vh 6.6vw 4.4vh;display:flex;flex-direction:column;justify-content:space-between;gap:2.3em}
+header,footer,#actions,.row,.head{display:flex;justify-content:space-between;gap:1em;align-items:center}
+header{font:600 clamp(16px,1.55vw,26px) var(--song);letter-spacing:.22em;text-shadow:0 2px 4px #000}
+header span{border-left:5px solid #b14a31;padding-left:1.2em}
+header button{letter-spacing:.08em;font:15px sans-serif;padding:.45em .9em;background:#14161599;border:1px solid var(--line)}
+h1{font:normal clamp(100px,13vw,230px)/1.1 STXingkai,"华文行楷",KaiTi,var(--song);margin:.08em 0 .06em -.05em;letter-spacing:.04em}
+time{font:clamp(16px,1.45vw,23px) var(--song);letter-spacing:.24em;color:var(--gold)}
+p{margin:.3em 0 .7em}
+#location{font:clamp(18px,1.5vw,27px)/1.7 var(--song);color:#f1e3c9;letter-spacing:.14em;text-shadow:0 1px 6px black}
+#actions{justify-content:flex-start;gap:1.2em;margin-top:2.7em;flex-wrap:wrap}
+#actions a{font-size:clamp(15px,1.25vw,21px);letter-spacing:.11em;padding:.72em 1.65em;border:1px solid var(--line);background:#191a17b0}
+#actions a.main{background:var(--white);color:#241f17}
+#actions a:hover{background:#e9be85;color:#141613}
+nav{display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(.7em,1.65vw,32px)}
+.chapter{padding:1.2em 0;border-top:1px solid var(--line);color:#eddfc3;display:flex;flex-direction:column;align-items:flex-start;gap:.16em}
+.chapter.active{border-top:3px solid #d2714e;padding-top:calc(1.2em - 2px)}
+.chapter small,.chapter em{font-size:13px;font-style:normal;color:var(--dim)}
+.chapter strong{font:600 clamp(19px,1.8vw,32px)/1.7 var(--song);letter-spacing:.13em}
+.chapter b{color:var(--gold);font:16px Georgia,serif;margin-right:1.1em}
+.chapter:hover{border-top-color:#ede1bd}
+footer{color:#bcaf99;font-size:14px;margin-top:1.2em;flex-wrap:wrap}
+footer div{display:flex;gap:1.8em}
+dialog{background:#171a17;color:#e9deca;width:min(710px,93vw);border:1px solid #e7d09a5c;padding:0;max-height:89svh}
+dialog::backdrop{background:#080806cf}
+.head{font:600 23px var(--song);position:sticky;top:0;background:#171a17;padding:1em 1.35em;border-bottom:1px solid var(--line)}
+.head button{font:15px sans-serif}
+article{padding:1.1em 1.88em 1.6em;line-height:1.95}
+article h3{color:var(--gold);font:600 20px var(--song);margin-top:1em}
+article a{color:var(--gold);text-decoration:underline;text-underline-offset:.26em}
+article p{margin:1em 0}
+#intro{position:fixed;inset:0;background:#10120f;display:grid;place-content:center;text-align:center;z-index:2}
+#intro p{font:clamp(20px,2.4vw,37px)/1.9 var(--song);letter-spacing:.14em;animation:reveal 1.9s both}
+#intro button{color:var(--dim);font-size:14px;margin-top:3em}
+@keyframes reveal{from{opacity:0}to{opacity:1}}
+@media(max-width:760px){main{gap:3em}nav{grid-template-columns:repeat(3,1fr)}.chapter{padding:.6em 0}.chapter.active{padding-top:calc(.6em - 2px)}.chapter b{margin-right:.35em;font-size:13px}.chapter small{font-size:11px}.chapter em{display:none}#paper::before{left:31%}#actions{gap:.75em;margin-top:1.7em}#actions a{padding:.65em .96em}footer{font-size:12px}}
+</style>
+</head>
+<body>
+<div id="paper" aria-hidden="true"></div>
+<main>
+<header><span>滕县保卫战</span><button id="history">史料与演出</button></header>
+<section>
+<time>一九三八年三月　鲁南</time>
+<h1>归队</h1>
+<p id="location">北沙河　·　第二道防线</p>
+<div id="actions"><a class="main" id="start">开始战役</a><a id="resume" hidden>继续</a></div>
+</section>
+<section><nav id="chapters" aria-label="选择章节"></nav>
+<footer><span>WASD 行走　鼠标 环顾　C 蹲下　F 交互　Esc 暂停</span>
+<div><a id="designer">遭遇编辑器 ↗</a><a id="scene">场景编辑器 ↗</a></div></footer>
+</section>
+</main>
+<div id="intro" hidden><p>三月十八日，入暮。<br>附近的老乡往城外沙滩去，收殓死者。</p><button id="skip">回到四天前　↵</button></div>
+<dialog id="notes"><div class="head">史料与演出<button id="close">关闭 ×</button></div>
+<article>
+<h3>川军第一二二师第三六四旅第七二七团</h3>
+<p>张宣武团在北沙河部署第二道防线。回城时，第一营仍在洪町、高庙执行任务，第二营留置北沙河，暂归第一二七师指挥，张宣武带第三营回城。顺子与冬瓜是游戏虚构人物，安排在随团回城的第三营。</p>
+<h3>战役与个人</h3>
+<p>依据<a href="https://ks3-cn-beijing.ksyun.com/attachment/b1a9f551fb36af74de7926b2ba283874" target="_blank" rel="noopener">张宣武《台儿庄会战的前奏》</a>第 64—77 页。北沙河调动日期按张宣武记述用十五日，<a href="https://m.krzzjn.com/show-1013-69888.html" target="_blank" rel="noopener">刘晓焕《王铭章》</a>另有十四日说。城破与失守参校<a href="https://shandong-chorography.org/database/a/section/17/article/418/" target="_blank" rel="noopener">山东地方志《滕县保卫战》</a>。</p>
+<p>普通兵的对话、接力抬人、战斗编组与具体行走路线属于游戏演出。场景压缩了距离。两位士兵的经历不归到任何具名军人身上。后段村民救治、护送鲁福庆的经历单列，依据回忆第九节《感谢人民的支援》。</p>
+<p>本版使用原项目的角色、动作、环境和声音。新对白以字幕呈现。城楼、铺面、转运器具和村镇为代用布景。封面为创作插画。</p>
+</article></dialog>
+<script type="module">
+import {RANKS_CHAPTERS,RanksLink,RanksSave} from "./Script_RanksCampaign.mjs";
+const $=id=>document.getElementById(id);
+const saved=RanksSave(),current=RANKS_CHAPTERS.find(v=>v.id===saved?.id)||RANKS_CHAPTERS[0];
+let opening=null;
+function Focus(v){
+  $("designer").href="./AdvancedTools/Tool_LevelFlow.html?variant="+v.id;
+  $("scene").href="./AdvancedTools/SceneEditor.html?scene="+v.scene;
+  $("location").textContent=v.standalone.place;
+  document.querySelectorAll(".chapter").forEach(n=>n.classList.toggle("active",n.dataset.id===v.id));
+}
+for(const [i,v] of RANKS_CHAPTERS.entries()){
+ const a=document.createElement("a");
+ a.className="chapter";a.href=RanksLink(v);a.dataset.id=v.id;a.title=v.summary;
+ a.innerHTML="<small><b></b></small><strong></strong><em></em>";
+ a.querySelector("b").textContent=String(i+1).padStart(2,"0");
+ a.querySelector("small").append(["三月十四日","三月十五日","三月十六日","三月十七日","沿途村镇","尾声"][i]);
+ a.querySelector("strong").textContent=v.title.split(" · ").at(-1);
+ a.querySelector("em").textContent=["第二道防线","滕县北门","山货铺","北城墙","城外沙滩","两个月后"][i];
+ a.onfocus=a.onpointerenter=()=>Focus(v);
+ $("chapters").append(a);
+}
+Focus(current);
+$("start").href=RanksLink(RANKS_CHAPTERS[0]);
+$("start").onclick=e=>{
+ if(e.ctrlKey||e.metaKey||e.shiftKey)return;
+ e.preventDefault();$("intro").hidden=false;$("skip").focus();
+ opening=setTimeout(()=>$("skip").click(),4800);
+};
+$("skip").onclick=()=>{clearTimeout(opening);location.assign($("start").href)};
+if(saved&&!saved.finished){
+ $("resume").hidden=false;$("resume").href=RanksLink(current,saved.beat);
+ $("resume").textContent="继续 · "+current.title.split(" · ").at(-1);
+ $("resume").className="main";$("start").className="";
+}
+$("history").onclick=()=>$("notes").showModal();
+$("close").onclick=()=>$("notes").close();
+document.addEventListener("keydown",e=>{
+ if($("notes").open||e.repeat)return;
+ if(e.key==="Escape"&&opening){clearTimeout(opening);opening=null;$("intro").hidden=true}
+ if(e.code==="KeyF")($("intro").hidden?$("resume").hidden?$("start"):$("resume"):$("skip")).click();
+});
+window.addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
+</script>
+</body>
+</html>

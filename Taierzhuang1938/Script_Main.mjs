@@ -59,6 +59,7 @@ import { JieheField, JIEHE_LEVEL_ID, JIEHE_CAMERA_FAR } from "./Script_JieheFiel
 import { SandboxRangeFromParams } from "./Data_SandboxRanges.mjs";
 import { LoadSandboxPlugin, SandboxForPhase, SandboxWorldClasses, CreateEncounterPlayPluginInstance } from "./Script_SandboxRanges.mjs";
 import { CreateEncounterPlayPhase } from "./Script_EncounterPlayScene.mjs";
+import { RANKS_UI } from "./Data_RanksCampaign.mjs";
 import { ENCOUNTER_PLAY_STARTUP } from "./Data_Tuning_EncounterPlayStartup.mjs";
 import { FIRST_LEVEL_CAMPAIGN_STAGES, FIRST_LEVEL_CAMPAIGN_VARIANT_ID, FIRST_LEVEL_P012_WHITEBOX_LEVEL_ID } from "./Data_FirstLevelCampaign.mjs";
 // 玩法时间的唯一入口：慢放 / 暂停 / 单步都往这里登记（Script_GameClock）。
@@ -202,6 +203,7 @@ function BootProgress(step, t) { return step.from + step.span * t; }
  */
 function BootStartLabel() {
   if (SHOT) return T("boot.start.shot");
+  if (FIRST_LEVEL_CAMPAIGN_PHASE?.standalone) return RANKS_UI.enter;
   if (SANDBOX_RANGE?.bootLabel) return T(SANDBOX_RANGE.bootLabel);
   return T("boot.start.play");
 }
@@ -397,7 +399,16 @@ const bootStart = document.getElementById("bootStart");
 
 // 加载画面的战前报纸剪报（Script_BootPaper）。开机就亮，不等主场景；只拉一张图，几乎不占资源。
 // 出图模式下不建（截图里不许有它）。
-const bootPaper = SHOT ? null : new BootPaper({
+const ranksBoot=FIRST_LEVEL_CAMPAIGN_PHASE?.standalone;
+if (ranksBoot) {
+  boot.classList.add("ranksBoot");
+  document.getElementById("bootTitle").textContent=FIRST_LEVEL_CAMPAIGN_PHASE.label;
+  document.getElementById("bootSub").textContent=FIRST_LEVEL_CAMPAIGN_PHASE.place;
+  document.getElementById("bootPaperName").textContent=RANKS_UI.title;
+  document.getElementById("bootPaperNote").textContent=FIRST_LEVEL_CAMPAIGN_PHASE.brief.at(-1);
+  bootStart.textContent=RANKS_UI.enter;
+}
+const bootPaper = SHOT || ranksBoot ? null : new BootPaper({
   img: document.getElementById("bootPaper"),
   sub: document.getElementById("bootSub"),
   name: document.getElementById("bootPaperName"),
@@ -411,7 +422,7 @@ function ShowBoot(on) {
 
 /** 加载画面那行字与那条进度条。开机、换关、过场预热三条链共用这一只口。 */
 function SetBootStep(label, progress) {
-  bootStep.textContent = label;
+  bootStep.textContent = ranksBoot&&progress<1?RANKS_UI.loading+" "+Math.round(Clamp01(progress)*100)+"%":label;
   bootBar.style.width = `${Math.round(Clamp01(progress) * 100)}%`;
 }
 
@@ -6766,7 +6777,7 @@ const router = new InputRouter({
       if (input.stanceRequested !== "stand") p012Runtime?.RecordDodgeIntent(player.position, strafe?.View(), carry?.KindId);
       return;
     }
-    if (missionRuntime?.EmptyHands && (action.startsWith("slot:") || action.startsWith("cook:")
+    if ((missionRuntime?.EmptyHands || sandbox?.runtime?.journey?.HandsBusy) && (action.startsWith("slot:") || action.startsWith("cook:")
       || ["reload","melee","bayonet","bipod","cycleSlot"].includes(action))) return;
     // 两只手都在机枪上：换枪、拔刀、上刺刀、掏手榴弹一律等下了枪位再说（R 与 F 另有语义，见下）。
     if (emplacement?.Mounted && (action.startsWith("slot:") || action.startsWith("cook:")
@@ -6917,7 +6928,7 @@ function ReadKeys() {
   router.Read(input, { ads: player ? player.ads : 0 });
   // 白盒编辑器的触屏摇杆（手机验收，§4.5）：键盘没按方向键时写进走路输入
   if (BLOCKOUT) blockout?.TouchMove?.(input);
-  if(missionRuntime?.EmptyHands){input.fire=false;input.ads=false;}
+  if(missionRuntime?.EmptyHands||sandbox?.runtime?.journey?.HandsBusy){input.fire=false;input.ads=false;}
   if (SHOT_ADS) input.ads = true;
   if (SHOT_FIRE) input.fire = true;
 }

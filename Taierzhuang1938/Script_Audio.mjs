@@ -3879,6 +3879,15 @@ function IsFarBattleEvent(ev) { return !!ev && (!!ev.battle || FAR_BATTLE_EVENTS
  * 4 条就是 16 个常驻节点，占掉 NODE_BUDGET 的 13% —— 再多就要从枪声里抢了。
  */
 export const AMBIENCE_PRESETS = {
+  ranksVillage: {
+    space:"open",fallbackWind:.038,fallbackCut:470,
+    layers:[{bed:"windPlain",gain:.28,seg:13}],events:[],
+  },
+  ranksVillageNight: {
+    space:"open",fallbackWind:.036,fallbackCut:410,
+    layers:[{bed:"windPlain",gain:.25,seg:13},{bed:"battleFar",gain:.13,seg:11,battle:true}],
+    events:[],
+  },
   firstLevelCarriage: {
     space:"interior",fallbackWind:.06,fallbackCut:180,
     layers:[{bed:CARRIAGE_SOUND.trainBed,gain:CARRIAGE_SOUND.trainGain,seg:12},

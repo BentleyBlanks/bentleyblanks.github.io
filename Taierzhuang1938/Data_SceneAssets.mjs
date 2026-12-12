@@ -23,6 +23,10 @@ export const SCENE_CATEGORIES = Object.freeze([
  * category：对应 SCENE_CATEGORIES 里的 id。
  */
 export const SCENE_LIST = Object.freeze([
+  Object.freeze({ id:"ReturnToRanksTown",title:"归队 · 城内和东关",style:"formal",category:"encounter",
+    note:"回城、东关和城破共用这张缩尺城区样场" }),
+  Object.freeze({ id:"ReturnToRanksVillage",title:"归队 · 村镇和沙滩",style:"formal",category:"encounter",
+    note:"乡亲和尾声共用的转运场地" }),
   Object.freeze({ id:"ReturnToRanksBeishahe",title:"归队 · 第一关 · 北沙河",style:"formal",category:"encounter",
     note:"独立遭遇场景 · 伤员转运、土坎与交接棚" }),
   Object.freeze({ id: "FirstLevelWhitebox", title: "第一关 · 白盒", style: "whitebox", category: "level",

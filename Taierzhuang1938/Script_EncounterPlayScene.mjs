@@ -37,6 +37,7 @@ export function CreateEncounterPlayPhase({ variantId = null, campaign = false } 
   });
   if (!campaign) {
     base.encounterVariant = spec.id;
+    if(spec.standalone)base.ambience="silence";
     return base;
   }
   const phase = Object.assign(base, {
@@ -83,7 +84,7 @@ export function CreateEncounterPlayPhase({ variantId = null, campaign = false } 
   });
   if (spec.standalone) {
     const {title,place,minutes,brief}=spec.standalone;
-    Object.assign(phase,{label:title,place,minutes,brief,metaText:[place,spec.badge],standalone:true});
+    Object.assign(phase,{label:title,place,minutes,brief,metaText:[place,spec.badge],standalone:true,ambience:"silence"});
   }
   return phase;
 }

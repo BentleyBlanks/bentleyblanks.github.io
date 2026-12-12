@@ -1,0 +1,5814 @@
+{
+  "schema": "tengxian-scene/1",
+  "id": "ReturnToRanksTown",
+  "title": "归队 · 滕县北门、东门与东关",
+  "source": {
+    "reference": "张宣武《台儿庄会战的前奏》",
+    "notes": "独立游戏样场，缩短场间距离。地貌、美术、行走路线为临时布设。"
+  },
+  "bounds": {
+    "minX": -84,
+    "minZ": -120,
+    "maxX": 132,
+    "maxZ": 72
+  },
+  "spawn": {
+    "x": 0,
+    "z": -74,
+    "yawDeg": 180
+  },
+  "camera": {
+    "position": [
+      0,
+      2.1,
+      -74
+    ],
+    "yawDeg": 180,
+    "pitchDeg": -8,
+    "fovDeg": 65
+  },
+  "terrain": {
+    "file": "Scene_ReturnToRanksTown.height.bin",
+    "encoding": "int16-cm-le",
+    "minX": -84,
+    "minZ": -120,
+    "cellM": 0.5,
+    "cols": 432,
+    "rows": 384
+  },
+  "look": {
+    "heightTint": {
+      "lo": -0.9,
+      "hi": 2.2
+    },
+    "proceduralDressing": false,
+    "groundPaintCellM": 0.25,
+    "terrainLayers": "SunkenRoad"
+  },
+  "backdrop": {
+    "far": 730,
+    "ground": {
+      "color": "#605d56",
+      "y": 0.79,
+      "radiusM": 680,
+      "blendM": 30
+    },
+    "haze": {
+      "color": "#656260",
+      "fromM": 44,
+      "toM": 125,
+      "max": 0.73
+    },
+    "siteBounds": {
+      "minX": -84,
+      "minZ": -120,
+      "maxX": 132,
+      "maxZ": 72
+    },
+    "paint": []
+  },
+  "smokeColumns": [
+    {
+      "x": 70,
+      "z": 7,
+      "heightOffset": 0.22,
+      "options": {
+        "kind": "black",
+        "rate": 0,
+        "fire": 0.97,
+        "prewarm": true,
+        "fireEmission": 0.57,
+        "radius": 0.62,
+        "sizeStart": 0.49,
+        "lightIntensity": 5.1,
+        "lightRadius": 6.5,
+        "fireTint": [
+          1,
+          0.47,
+          0.16
+        ],
+        "backdrop": {
+          "type": "sootColumn",
+          "frame": 0,
+          "seed": 5110,
+          "height": 6.55,
+          "baseWidth": 1.1,
+          "crownWidth": 3.8,
+          "opacity": 0.125,
+          "life": 17,
+          "driftX": 2.3,
+          "driftZ": -3.35
+        }
+      }
+    },
+    {
+      "x": 90,
+      "z": -3,
+      "heightOffset": 0.14,
+      "options": {
+        "kind": "black",
+        "rate": 0,
+        "fire": 0,
+        "backdrop": {
+          "seed": 5220,
+          "life": 6,
+          "ignition": [
+            -12,
+            0.2,
+            -23
+          ],
+          "volume": {
+            "asset": "DitchFireSmoke",
+            "bounds": [
+              41,
+              32,
+              36
+            ],
+            "density": 0.69,
+            "speed": 0.58
+          }
+        }
+      }
+    },
+    {
+      "x": 30,
+      "z": -29,
+      "heightOffset": -0.15,
+      "options": {
+        "kind": "black",
+        "rate": 0,
+        "fire": 0,
+        "prewarm": true,
+        "backdrop": {
+          "type": "sootColumn",
+          "frame": 0,
+          "seed": 5113,
+          "height": 14.1,
+          "baseWidth": 5,
+          "crownWidth": 15,
+          "opacity": 0.069,
+          "life": 20,
+          "driftX": 6.1,
+          "driftZ": -8.8
+        }
+      }
+    },
+    {
+      "x": -21,
+      "z": 17,
+      "heightOffset": 0.11,
+      "options": {
+        "kind": "dust",
+        "rate": 0,
+        "fire": 0,
+        "backdrop": {
+          "seed": 5213,
+          "life": 8,
+          "volume": {
+            "asset": "SunkenRoadHaze",
+            "bounds": [
+              96,
+              35,
+              48
+            ],
+            "density": 0.378,
+            "speed": 0.35
+          }
+        }
+      }
+    },
+    {
+      "x": 59,
+      "z": -16,
+      "heightOffset": 1.3,
+      "options": {
+        "kind": "screen",
+        "volume": true,
+        "radius": 1.3,
+        "rate": 1,
+        "life": 14,
+        "rise": 0.32,
+        "sizeEnd": 39,
+        "opacity": 0.016,
+        "wind": {
+          "x": 0.54,
+          "z": -0.35
+        },
+        "colorA": [
+          0.063,
+          0.065,
+          0.068
+        ],
+        "colorB": [
+          0.094,
+          0.098,
+          0.101
+        ],
+        "fire": 0
+      }
+    }
+  ],
+  "paint": [
+    {
+      "id": "Ground",
+      "color": "#75675a",
+      "tint": [
+        1,
+        0.99,
+        0.95
+      ],
+      "poly": [
+        {
+          "x": -84,
+          "z": -120
+        },
+        {
+          "x": 132,
+          "z": -120
+        },
+        {
+          "x": 132,
+          "z": 72
+        },
+        {
+          "x": -84,
+          "z": 72
+        }
+      ],
+      "feather": 2
+    },
+    {
+      "id": "NorthRoad",
+      "color": "#897666",
+      "tint": [
+        1,
+        0.96,
+        0.87
+      ],
+      "line": [
+        {
+          "x": 0,
+          "z": -109
+        },
+        {
+          "x": 0,
+          "z": 25
+        }
+      ],
+      "halfW": 3,
+      "feather": 0.88,
+      "strength": 0.9
+    },
+    {
+      "id": "EastStreet",
+      "color": "#897666",
+      "tint": [
+        1,
+        0.96,
+        0.87
+      ],
+      "line": [
+        {
+          "x": -36,
+          "z": 0
+        },
+        {
+          "x": 98,
+          "z": 0
+        }
+      ],
+      "halfW": 3.7,
+      "feather": 0.88,
+      "strength": 0.9
+    },
+    {
+      "id": "SideLane",
+      "color": "#897666",
+      "tint": [
+        1,
+        0.96,
+        0.87
+      ],
+      "line": [
+        {
+          "x": 46,
+          "z": -27
+        },
+        {
+          "x": 46,
+          "z": 16
+        }
+      ],
+      "halfW": 2.5,
+      "feather": 0.88,
+      "strength": 0.9
+    },
+    {
+      "id": "WallLane",
+      "color": "#897666",
+      "tint": [
+        1,
+        0.96,
+        0.87
+      ],
+      "line": [
+        {
+          "x": 84,
+          "z": -23
+        },
+        {
+          "x": 84,
+          "z": 18
+        }
+      ],
+      "halfW": 2.5,
+      "feather": 0.88,
+      "strength": 0.9
+    }
+  ],
+  "ways": {
+    "roads": [
+      [
+        {
+          "x": 0,
+          "z": -109
+        },
+        {
+          "x": 0,
+          "z": 25
+        }
+      ],
+      [
+        {
+          "x": -36,
+          "z": 0
+        },
+        {
+          "x": 98,
+          "z": 0
+        }
+      ],
+      [
+        {
+          "x": 46,
+          "z": -27
+        },
+        {
+          "x": 46,
+          "z": 16
+        }
+      ],
+      [
+        {
+          "x": 84,
+          "z": -23
+        },
+        {
+          "x": 84,
+          "z": 18
+        }
+      ]
+    ],
+    "trenches": []
+  },
+  "markers": [
+    {
+      "id": "North",
+      "name": "北门",
+      "x": 0,
+      "z": -55,
+      "kind": "place"
+    },
+    {
+      "id": "Grain",
+      "name": "粮车",
+      "x": 0,
+      "z": -30,
+      "kind": "place"
+    },
+    {
+      "id": "Shop",
+      "name": "山货铺",
+      "x": 21,
+      "z": -5.4,
+      "kind": "place"
+    },
+    {
+      "id": "East",
+      "name": "东门",
+      "x": 34,
+      "z": 0,
+      "kind": "place"
+    },
+    {
+      "id": "Out",
+      "name": "东关",
+      "x": 64,
+      "z": 0,
+      "kind": "place"
+    },
+    {
+      "id": "Court",
+      "name": "歇脚院",
+      "x": 46,
+      "z": -10,
+      "kind": "place"
+    },
+    {
+      "id": "Alley",
+      "name": "横巷",
+      "x": -8,
+      "z": 2,
+      "kind": "place"
+    }
+  ],
+  "objects": [
+    {
+      "id": "Street1",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        -5.1,
+        0,
+        -55
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "墙垣",
+      "size": [
+        5,
+        4.3,
+        0.58
+      ],
+      "noClimb": true
+    },
+    {
+      "id": "Street2",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        -10.1,
+        0,
+        -55
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "墙垣",
+      "size": [
+        5,
+        4.3,
+        0.58
+      ],
+      "noClimb": true
+    },
+    {
+      "id": "Street3",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        -15.1,
+        0,
+        -55
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "墙垣",
+      "size": [
+        5,
+        4.3,
+        0.58
+      ],
+      "noClimb": true
+    },
+    {
+      "id": "Street4",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        -20.1,
+        0,
+        -55
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "墙垣",
+      "size": [
+        5,
+        4.3,
+        0.58
+      ],
+      "noClimb": true
+    },
+    {
+      "id": "Block5",
+      "asset": "Whitebox/Box",
+      "material": "Whitebox/Structure",
+      "pos": [
+        -3.38,
+        0,
+        -55
+      ],
+      "size": [
+        1.75,
+        4.45,
+        1.75
+      ],
+      "solid": true,
+      "group": "建筑",
+      "visual": false
+    },
+    {
+      "id": "Street6",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        -3.38,
+        0,
+        -55.7
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street7",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        -3.38,
+        0.75,
+        -55.7
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street8",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        -3.38,
+        1.5,
+        -55.7
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street9",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        -3.38,
+        2.25,
+        -55.7
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street10",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        -3.38,
+        3,
+        -55.7
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street11",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        -3.38,
+        3.75,
+        -55.7
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street12",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        -3.38,
+        0,
+        -55
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street13",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        -3.38,
+        0.75,
+        -55
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street14",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        -3.38,
+        1.5,
+        -55
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street15",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        -3.38,
+        2.25,
+        -55
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street16",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        -3.38,
+        3,
+        -55
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street17",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        -3.38,
+        3.75,
+        -55
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street18",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        -3.38,
+        0,
+        -54.3
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street19",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        -3.38,
+        0.75,
+        -54.3
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street20",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        -3.38,
+        1.5,
+        -54.3
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street21",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        -3.38,
+        2.25,
+        -54.3
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street22",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        -3.38,
+        3,
+        -54.3
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street23",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        -3.38,
+        3.75,
+        -54.3
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street24",
+      "asset": "Prop/clothLantern",
+      "pos": [
+        -2.04,
+        3.55,
+        -55.85
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        0.2,
+        0.3,
+        0.2
+      ]
+    },
+    {
+      "id": "Street25",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        5.1,
+        0,
+        -55
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "墙垣",
+      "size": [
+        5,
+        4.3,
+        0.58
+      ],
+      "noClimb": true
+    },
+    {
+      "id": "Street26",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        10.1,
+        0,
+        -55
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "墙垣",
+      "size": [
+        5,
+        4.3,
+        0.58
+      ],
+      "noClimb": true
+    },
+    {
+      "id": "Street27",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        15.1,
+        0,
+        -55
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "墙垣",
+      "size": [
+        5,
+        4.3,
+        0.58
+      ],
+      "noClimb": true
+    },
+    {
+      "id": "Street28",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        20.1,
+        0,
+        -55
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "墙垣",
+      "size": [
+        5,
+        4.3,
+        0.58
+      ],
+      "noClimb": true
+    },
+    {
+      "id": "Block29",
+      "asset": "Whitebox/Box",
+      "material": "Whitebox/Structure",
+      "pos": [
+        3.38,
+        0,
+        -55
+      ],
+      "size": [
+        1.75,
+        4.45,
+        1.75
+      ],
+      "solid": true,
+      "group": "建筑",
+      "visual": false
+    },
+    {
+      "id": "Street30",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        3.38,
+        0,
+        -55.7
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street31",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        3.38,
+        0.75,
+        -55.7
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street32",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        3.38,
+        1.5,
+        -55.7
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street33",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        3.38,
+        2.25,
+        -55.7
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street34",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        3.38,
+        3,
+        -55.7
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street35",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        3.38,
+        3.75,
+        -55.7
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street36",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        3.38,
+        0,
+        -55
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street37",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        3.38,
+        0.75,
+        -55
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street38",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        3.38,
+        1.5,
+        -55
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street39",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        3.38,
+        2.25,
+        -55
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street40",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        3.38,
+        3,
+        -55
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street41",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        3.38,
+        3.75,
+        -55
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street42",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        3.38,
+        0,
+        -54.3
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street43",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        3.38,
+        0.75,
+        -54.3
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street44",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        3.38,
+        1.5,
+        -54.3
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street45",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        3.38,
+        2.25,
+        -54.3
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street46",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        3.38,
+        3,
+        -54.3
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street47",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        3.38,
+        3.75,
+        -54.3
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street48",
+      "asset": "Prop/clothLantern",
+      "pos": [
+        2.04,
+        3.55,
+        -55.85
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        0.2,
+        0.3,
+        0.2
+      ]
+    },
+    {
+      "id": "Street49",
+      "asset": "Prop/battlefieldTimberBeam",
+      "pos": [
+        0,
+        4.14,
+        -55
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门楼",
+      "size": [
+        8.25,
+        0.54,
+        1.4
+      ]
+    },
+    {
+      "id": "Street50",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        0,
+        4.61,
+        -55
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "门楼",
+      "size": [
+        9.4,
+        3.1,
+        4.75
+      ]
+    },
+    {
+      "id": "Street51",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34,
+        0,
+        -5.1
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "墙垣",
+      "size": [
+        5,
+        4.3,
+        0.58
+      ],
+      "noClimb": true
+    },
+    {
+      "id": "Street52",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34,
+        0,
+        -10.1
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "墙垣",
+      "size": [
+        5,
+        4.3,
+        0.58
+      ],
+      "noClimb": true
+    },
+    {
+      "id": "Street53",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34,
+        0,
+        -15.1
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "墙垣",
+      "size": [
+        5,
+        4.3,
+        0.58
+      ],
+      "noClimb": true
+    },
+    {
+      "id": "Street54",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34,
+        0,
+        -20.1
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "墙垣",
+      "size": [
+        5,
+        4.3,
+        0.58
+      ],
+      "noClimb": true
+    },
+    {
+      "id": "Block55",
+      "asset": "Whitebox/Box",
+      "material": "Whitebox/Structure",
+      "pos": [
+        34,
+        0,
+        -3.38
+      ],
+      "size": [
+        1.75,
+        4.45,
+        1.75
+      ],
+      "solid": true,
+      "group": "建筑",
+      "visual": false
+    },
+    {
+      "id": "Street56",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        33.3,
+        0,
+        -3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street57",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        33.3,
+        0.75,
+        -3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street58",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        33.3,
+        1.5,
+        -3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street59",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        33.3,
+        2.25,
+        -3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street60",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        33.3,
+        3,
+        -3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street61",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        33.3,
+        3.75,
+        -3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street62",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34,
+        0,
+        -3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street63",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34,
+        0.75,
+        -3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street64",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34,
+        1.5,
+        -3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street65",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34,
+        2.25,
+        -3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street66",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34,
+        3,
+        -3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street67",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34,
+        3.75,
+        -3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street68",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34.7,
+        0,
+        -3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street69",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34.7,
+        0.75,
+        -3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street70",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34.7,
+        1.5,
+        -3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street71",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34.7,
+        2.25,
+        -3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street72",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34.7,
+        3,
+        -3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street73",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34.7,
+        3.75,
+        -3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street74",
+      "asset": "Prop/clothLantern",
+      "pos": [
+        33.15,
+        3.55,
+        -2.04
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        0.2,
+        0.3,
+        0.2
+      ]
+    },
+    {
+      "id": "Street75",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34,
+        0,
+        5.1
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "墙垣",
+      "size": [
+        5,
+        4.3,
+        0.58
+      ],
+      "noClimb": true
+    },
+    {
+      "id": "Street76",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34,
+        0,
+        10.1
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "墙垣",
+      "size": [
+        5,
+        4.3,
+        0.58
+      ],
+      "noClimb": true
+    },
+    {
+      "id": "Street77",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34,
+        0,
+        15.1
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "墙垣",
+      "size": [
+        5,
+        4.3,
+        0.58
+      ],
+      "noClimb": true
+    },
+    {
+      "id": "Street78",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34,
+        0,
+        20.1
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "墙垣",
+      "size": [
+        5,
+        4.3,
+        0.58
+      ],
+      "noClimb": true
+    },
+    {
+      "id": "Block79",
+      "asset": "Whitebox/Box",
+      "material": "Whitebox/Structure",
+      "pos": [
+        34,
+        0,
+        3.38
+      ],
+      "size": [
+        1.75,
+        4.45,
+        1.75
+      ],
+      "solid": true,
+      "group": "建筑",
+      "visual": false
+    },
+    {
+      "id": "Street80",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        33.3,
+        0,
+        3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street81",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        33.3,
+        0.75,
+        3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street82",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        33.3,
+        1.5,
+        3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street83",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        33.3,
+        2.25,
+        3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street84",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        33.3,
+        3,
+        3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street85",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        33.3,
+        3.75,
+        3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street86",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34,
+        0,
+        3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street87",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34,
+        0.75,
+        3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street88",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34,
+        1.5,
+        3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street89",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34,
+        2.25,
+        3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street90",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34,
+        3,
+        3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street91",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34,
+        3.75,
+        3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street92",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34.7,
+        0,
+        3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street93",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34.7,
+        0.75,
+        3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street94",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34.7,
+        1.5,
+        3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street95",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34.7,
+        2.25,
+        3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street96",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34.7,
+        3,
+        3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street97",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        34.7,
+        3.75,
+        3.38
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门垛",
+      "size": [
+        1.8,
+        0.87,
+        0.8
+      ]
+    },
+    {
+      "id": "Street98",
+      "asset": "Prop/clothLantern",
+      "pos": [
+        33.15,
+        3.55,
+        2.04
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        0.2,
+        0.3,
+        0.2
+      ]
+    },
+    {
+      "id": "Street99",
+      "asset": "Prop/battlefieldTimberBeam",
+      "pos": [
+        34,
+        4.14,
+        0
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门楼",
+      "size": [
+        8.25,
+        0.54,
+        1.4
+      ]
+    },
+    {
+      "id": "Street100",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        34,
+        4.61,
+        0
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "门楼",
+      "size": [
+        9.4,
+        3.1,
+        4.75
+      ]
+    },
+    {
+      "id": "Street101",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        -7,
+        0,
+        -43
+      ],
+      "yawDeg": -90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street102",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        -7,
+        0,
+        -33
+      ],
+      "yawDeg": -90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street103",
+      "asset": "Prop/ditchDamagedFarmhouse",
+      "pos": [
+        -7,
+        0,
+        -23
+      ],
+      "yawDeg": -90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        8.934,
+        3.436,
+        4.931
+      ]
+    },
+    {
+      "id": "Street104",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        -7,
+        0,
+        -13
+      ],
+      "yawDeg": -90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street105",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        -21,
+        0,
+        -7.4
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street106",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        -11,
+        0,
+        -7.4
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street107",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        10,
+        0,
+        -7.4
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street108",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        58,
+        0,
+        -7.4
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street109",
+      "asset": "Prop/ditchDamagedFarmhouse",
+      "pos": [
+        68,
+        0,
+        -7.4
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        8.934,
+        3.436,
+        4.931
+      ]
+    },
+    {
+      "id": "Street110",
+      "asset": "Prop/ditchDamagedFarmhouse",
+      "pos": [
+        96,
+        0,
+        -7.4
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        8.934,
+        3.436,
+        4.931
+      ]
+    },
+    {
+      "id": "Street111",
+      "asset": "Prop/ditchDamagedFarmhouse",
+      "pos": [
+        -25,
+        0,
+        -22
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        8.934,
+        3.436,
+        4.931
+      ]
+    },
+    {
+      "id": "Street112",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        -13,
+        0,
+        -22
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street113",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        11,
+        0,
+        -22
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street114",
+      "asset": "Prop/ditchDamagedFarmhouse",
+      "pos": [
+        23,
+        0,
+        -22
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        8.934,
+        3.436,
+        4.931
+      ]
+    },
+    {
+      "id": "Street115",
+      "asset": "Prop/ditchDamagedFarmhouse",
+      "pos": [
+        47,
+        0,
+        -22
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        8.934,
+        3.436,
+        4.931
+      ]
+    },
+    {
+      "id": "Street116",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        59,
+        0,
+        -22
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street117",
+      "asset": "Prop/fieldApproachOldElm",
+      "pos": [
+        -5,
+        0,
+        -94
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        7.316,
+        8.345,
+        4.899
+      ]
+    },
+    {
+      "id": "Street118",
+      "asset": "Prop/fieldApproachOldElm",
+      "pos": [
+        -7,
+        0,
+        -80
+      ],
+      "yawDeg": 41,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        7.316,
+        8.345,
+        4.899
+      ]
+    },
+    {
+      "id": "Street119",
+      "asset": "Prop/fieldApproachOldElm",
+      "pos": [
+        -9,
+        0,
+        -66
+      ],
+      "yawDeg": 82,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        7.316,
+        8.345,
+        4.899
+      ]
+    },
+    {
+      "id": "Street120",
+      "asset": "Prop/fieldApproachOldElm",
+      "pos": [
+        -5,
+        0,
+        -52
+      ],
+      "yawDeg": 123,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        7.316,
+        8.345,
+        4.899
+      ]
+    },
+    {
+      "id": "Street121",
+      "asset": "Prop/fieldApproachOldElm",
+      "pos": [
+        -7,
+        0,
+        -38
+      ],
+      "yawDeg": 164,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        7.316,
+        8.345,
+        4.899
+      ]
+    },
+    {
+      "id": "Street122",
+      "asset": "Prop/fieldApproachOldElm",
+      "pos": [
+        -9,
+        0,
+        -24
+      ],
+      "yawDeg": 205,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        7.316,
+        8.345,
+        4.899
+      ]
+    },
+    {
+      "id": "Street123",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        7,
+        0,
+        -43
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street124",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        7,
+        0,
+        -33
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street125",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        7,
+        0,
+        -23
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street126",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        7,
+        0,
+        -13
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street127",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        -21,
+        0,
+        7.4
+      ],
+      "yawDeg": 180,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street128",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        -11,
+        0,
+        7.4
+      ],
+      "yawDeg": 180,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street129",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        10,
+        0,
+        7.4
+      ],
+      "yawDeg": 180,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street130",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        21,
+        0,
+        7.4
+      ],
+      "yawDeg": 180,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street131",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        58,
+        0,
+        7.4
+      ],
+      "yawDeg": 180,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street132",
+      "asset": "Prop/ditchDamagedFarmhouse",
+      "pos": [
+        68,
+        0,
+        7.4
+      ],
+      "yawDeg": 180,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        8.934,
+        3.436,
+        4.931
+      ]
+    },
+    {
+      "id": "Street133",
+      "asset": "Prop/ditchDamagedFarmhouse",
+      "pos": [
+        96,
+        0,
+        7.4
+      ],
+      "yawDeg": 180,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        8.934,
+        3.436,
+        4.931
+      ]
+    },
+    {
+      "id": "Street134",
+      "asset": "Prop/ditchDamagedFarmhouse",
+      "pos": [
+        -25,
+        0,
+        22
+      ],
+      "yawDeg": 180,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        8.934,
+        3.436,
+        4.931
+      ]
+    },
+    {
+      "id": "Street135",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        -13,
+        0,
+        22
+      ],
+      "yawDeg": 180,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street136",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        11,
+        0,
+        22
+      ],
+      "yawDeg": 180,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street137",
+      "asset": "Prop/ditchDamagedFarmhouse",
+      "pos": [
+        23,
+        0,
+        22
+      ],
+      "yawDeg": 180,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        8.934,
+        3.436,
+        4.931
+      ]
+    },
+    {
+      "id": "Street138",
+      "asset": "Prop/ditchDamagedFarmhouse",
+      "pos": [
+        47,
+        0,
+        22
+      ],
+      "yawDeg": 180,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        8.934,
+        3.436,
+        4.931
+      ]
+    },
+    {
+      "id": "Street139",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        59,
+        0,
+        22
+      ],
+      "yawDeg": 180,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street140",
+      "asset": "Prop/fieldApproachOldElm",
+      "pos": [
+        5,
+        0,
+        -94
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        7.316,
+        8.345,
+        4.899
+      ]
+    },
+    {
+      "id": "Street141",
+      "asset": "Prop/fieldApproachOldElm",
+      "pos": [
+        7,
+        0,
+        -80
+      ],
+      "yawDeg": 41,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        7.316,
+        8.345,
+        4.899
+      ]
+    },
+    {
+      "id": "Street142",
+      "asset": "Prop/fieldApproachOldElm",
+      "pos": [
+        9,
+        0,
+        -66
+      ],
+      "yawDeg": 82,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        7.316,
+        8.345,
+        4.899
+      ]
+    },
+    {
+      "id": "Street143",
+      "asset": "Prop/fieldApproachOldElm",
+      "pos": [
+        5,
+        0,
+        -52
+      ],
+      "yawDeg": 123,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        7.316,
+        8.345,
+        4.899
+      ]
+    },
+    {
+      "id": "Street144",
+      "asset": "Prop/fieldApproachOldElm",
+      "pos": [
+        7,
+        0,
+        -38
+      ],
+      "yawDeg": 164,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        7.316,
+        8.345,
+        4.899
+      ]
+    },
+    {
+      "id": "Street145",
+      "asset": "Prop/fieldApproachOldElm",
+      "pos": [
+        9,
+        0,
+        -24
+      ],
+      "yawDeg": 205,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        7.316,
+        8.345,
+        4.899
+      ]
+    },
+    {
+      "id": "Street146",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        21,
+        0,
+        -11
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Block147",
+      "asset": "Whitebox/Box",
+      "material": "Whitebox/Step",
+      "pos": [
+        21,
+        0,
+        -5.4
+      ],
+      "size": [
+        8,
+        0.14,
+        4
+      ],
+      "solid": true,
+      "group": "建筑"
+    },
+    {
+      "id": "Street148",
+      "asset": "Prop/dugoutAidSplitTimber",
+      "pos": [
+        17.5,
+        0,
+        -7
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "铺面",
+      "size": [
+        0.26,
+        3.2,
+        0.26
+      ]
+    },
+    {
+      "id": "Street149",
+      "asset": "Prop/dugoutAidSplitTimber",
+      "pos": [
+        17.5,
+        0,
+        -3.8
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "铺面",
+      "size": [
+        0.26,
+        3.2,
+        0.26
+      ]
+    },
+    {
+      "id": "Street150",
+      "asset": "Prop/dugoutAidSplitTimber",
+      "pos": [
+        24.5,
+        0,
+        -7
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "铺面",
+      "size": [
+        0.26,
+        3.2,
+        0.26
+      ]
+    },
+    {
+      "id": "Street151",
+      "asset": "Prop/dugoutAidSplitTimber",
+      "pos": [
+        24.5,
+        0,
+        -3.8
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "铺面",
+      "size": [
+        0.26,
+        3.2,
+        0.26
+      ]
+    },
+    {
+      "id": "Street152",
+      "asset": "Prop/dugoutAidBrokenSodRoof",
+      "pos": [
+        21,
+        2.85,
+        -5.4
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "铺面",
+      "size": [
+        8.5,
+        1.1,
+        4.5
+      ]
+    },
+    {
+      "id": "Street153",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        21,
+        0,
+        -7.35
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "墙垣",
+      "size": [
+        8,
+        2.6,
+        0.58
+      ],
+      "noClimb": true
+    },
+    {
+      "id": "Street154",
+      "asset": "Prop/phRoughWoodTable",
+      "pos": [
+        21,
+        0.15,
+        -5.3
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "街巷",
+      "size": [
+        1.2,
+        0.75,
+        0.5
+      ]
+    },
+    {
+      "id": "Street155",
+      "asset": "Prop/phChineseWoodStool",
+      "pos": [
+        19.5,
+        0.15,
+        -5.3
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        0.4,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "Street156",
+      "asset": "Prop/clothLantern",
+      "pos": [
+        23.5,
+        1.82,
+        -4
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        0.2,
+        0.3,
+        0.2
+      ]
+    },
+    {
+      "id": "Street157",
+      "asset": "Prop/marketCrate01",
+      "pos": [
+        18.2,
+        0.15,
+        -5.4
+      ],
+      "yawDeg": 4,
+      "solid": true,
+      "group": "街巷",
+      "size": [
+        1.6,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "Street158",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        54,
+        0,
+        -14
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Block159",
+      "asset": "Whitebox/Box",
+      "material": "Whitebox/Step",
+      "pos": [
+        46,
+        0,
+        -12.3
+      ],
+      "size": [
+        8,
+        0.14,
+        4
+      ],
+      "solid": true,
+      "group": "建筑"
+    },
+    {
+      "id": "Street160",
+      "asset": "Prop/dugoutAidSplitTimber",
+      "pos": [
+        42.5,
+        0,
+        -13.9
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "铺面",
+      "size": [
+        0.26,
+        3.2,
+        0.26
+      ]
+    },
+    {
+      "id": "Street161",
+      "asset": "Prop/dugoutAidSplitTimber",
+      "pos": [
+        42.5,
+        0,
+        -10.7
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "铺面",
+      "size": [
+        0.26,
+        3.2,
+        0.26
+      ]
+    },
+    {
+      "id": "Street162",
+      "asset": "Prop/dugoutAidSplitTimber",
+      "pos": [
+        49.5,
+        0,
+        -13.9
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "铺面",
+      "size": [
+        0.26,
+        3.2,
+        0.26
+      ]
+    },
+    {
+      "id": "Street163",
+      "asset": "Prop/dugoutAidSplitTimber",
+      "pos": [
+        49.5,
+        0,
+        -10.7
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "铺面",
+      "size": [
+        0.26,
+        3.2,
+        0.26
+      ]
+    },
+    {
+      "id": "Street164",
+      "asset": "Prop/dugoutAidBrokenSodRoof",
+      "pos": [
+        46,
+        2.85,
+        -12.3
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "铺面",
+      "size": [
+        8.5,
+        1.1,
+        4.5
+      ]
+    },
+    {
+      "id": "Street165",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        46,
+        0,
+        -14.25
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "墙垣",
+      "size": [
+        8,
+        2.6,
+        0.58
+      ],
+      "noClimb": true
+    },
+    {
+      "id": "Street166",
+      "asset": "Prop/phRoughWoodTable",
+      "pos": [
+        46,
+        0.15,
+        -12.2
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "街巷",
+      "size": [
+        1.2,
+        0.75,
+        0.5
+      ]
+    },
+    {
+      "id": "Street167",
+      "asset": "Prop/phChineseWoodStool",
+      "pos": [
+        44.5,
+        0.15,
+        -12.2
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        0.4,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "Street168",
+      "asset": "Prop/clothLantern",
+      "pos": [
+        48.5,
+        1.82,
+        -10.9
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        0.2,
+        0.3,
+        0.2
+      ]
+    },
+    {
+      "id": "Street169",
+      "asset": "Prop/marketCrate01",
+      "pos": [
+        43.2,
+        0.15,
+        -12.3
+      ],
+      "yawDeg": 4,
+      "solid": true,
+      "group": "街巷",
+      "size": [
+        1.6,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "Street170",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        40,
+        0,
+        -6.85
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "墙垣",
+      "size": [
+        8.5,
+        3.3,
+        0.58
+      ],
+      "noClimb": true
+    },
+    {
+      "id": "Block171",
+      "asset": "Whitebox/Box",
+      "material": "Whitebox/Structure",
+      "pos": [
+        40,
+        0,
+        -6.85
+      ],
+      "size": [
+        0.5,
+        2.8,
+        8.5
+      ],
+      "solid": true,
+      "group": "建筑",
+      "visual": false
+    },
+    {
+      "id": "Block172",
+      "asset": "Whitebox/Box",
+      "material": "Whitebox/Structure",
+      "pos": [
+        74,
+        0,
+        8
+      ],
+      "size": [
+        0.53,
+        3,
+        11
+      ],
+      "solid": true,
+      "group": "建筑",
+      "visual": false
+    },
+    {
+      "id": "Street173",
+      "asset": "Prop/ryFirewoodStack",
+      "pos": [
+        -3.6,
+        null,
+        -42
+      ],
+      "yawDeg": 1386,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        2,
+        0.55,
+        0.8
+      ]
+    },
+    {
+      "id": "Street174",
+      "asset": "Prop/dugoutAidWickerBasket",
+      "pos": [
+        -2.77,
+        null,
+        -41.85
+      ],
+      "yawDeg": 378,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        0.6,
+        0.4,
+        0.34
+      ]
+    },
+    {
+      "id": "Street175",
+      "asset": "Prop/clothLantern",
+      "pos": [
+        3.5,
+        1.85,
+        -42
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "沿街灯",
+      "size": [
+        0.2,
+        0.3,
+        0.2
+      ]
+    },
+    {
+      "id": "Street176",
+      "asset": "Prop/dugoutAidSplitTimber",
+      "pos": [
+        3.9,
+        0,
+        -42
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "沿街灯",
+      "size": [
+        0.33,
+        2.68,
+        0.37
+      ]
+    },
+    {
+      "id": "Street177",
+      "asset": "Prop/clayWaterVat",
+      "pos": [
+        -3.6,
+        null,
+        -31
+      ],
+      "yawDeg": 1023,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        0.8,
+        0.9,
+        0.8
+      ]
+    },
+    {
+      "id": "Street178",
+      "asset": "Prop/ryCartWheel",
+      "pos": [
+        -2.77,
+        null,
+        -30.85
+      ],
+      "yawDeg": 279,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        0.9,
+        0.9,
+        0.12
+      ]
+    },
+    {
+      "id": "Street179",
+      "asset": "Prop/clothLantern",
+      "pos": [
+        3.5,
+        1.85,
+        -31
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "沿街灯",
+      "size": [
+        0.2,
+        0.3,
+        0.2
+      ]
+    },
+    {
+      "id": "Street180",
+      "asset": "Prop/dugoutAidSplitTimber",
+      "pos": [
+        3.9,
+        0,
+        -31
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "沿街灯",
+      "size": [
+        0.33,
+        2.68,
+        0.37
+      ]
+    },
+    {
+      "id": "Street181",
+      "asset": "Prop/ryFirewoodStack",
+      "pos": [
+        -3.6,
+        null,
+        -18
+      ],
+      "yawDeg": 594,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        2,
+        0.55,
+        0.8
+      ]
+    },
+    {
+      "id": "Street182",
+      "asset": "Prop/dugoutAidWickerBasket",
+      "pos": [
+        -2.77,
+        null,
+        -17.85
+      ],
+      "yawDeg": 162,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        0.6,
+        0.4,
+        0.34
+      ]
+    },
+    {
+      "id": "Street183",
+      "asset": "Prop/clothLantern",
+      "pos": [
+        3.5,
+        1.85,
+        -18
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "沿街灯",
+      "size": [
+        0.2,
+        0.3,
+        0.2
+      ]
+    },
+    {
+      "id": "Street184",
+      "asset": "Prop/dugoutAidSplitTimber",
+      "pos": [
+        3.9,
+        0,
+        -18
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "沿街灯",
+      "size": [
+        0.33,
+        2.68,
+        0.37
+      ]
+    },
+    {
+      "id": "Street185",
+      "asset": "Prop/clayWaterVat",
+      "pos": [
+        -3.6,
+        null,
+        -9
+      ],
+      "yawDeg": 297,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        0.8,
+        0.9,
+        0.8
+      ]
+    },
+    {
+      "id": "Street186",
+      "asset": "Prop/dugoutAidWickerBasket",
+      "pos": [
+        -2.77,
+        null,
+        -8.85
+      ],
+      "yawDeg": 81,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        0.6,
+        0.4,
+        0.34
+      ]
+    },
+    {
+      "id": "Street187",
+      "asset": "Prop/clothLantern",
+      "pos": [
+        3.5,
+        1.85,
+        -9
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "沿街灯",
+      "size": [
+        0.2,
+        0.3,
+        0.2
+      ]
+    },
+    {
+      "id": "Street188",
+      "asset": "Prop/dugoutAidSplitTimber",
+      "pos": [
+        3.9,
+        0,
+        -9
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "沿街灯",
+      "size": [
+        0.33,
+        2.68,
+        0.37
+      ]
+    },
+    {
+      "id": "Street189",
+      "asset": "Prop/ditchDamagedFarmhouse",
+      "pos": [
+        104,
+        0,
+        -48
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        8.934,
+        3.436,
+        4.931
+      ]
+    },
+    {
+      "id": "Street190",
+      "asset": "Prop/ditchDamagedFarmhouse",
+      "pos": [
+        -35,
+        0,
+        -48
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        8.934,
+        3.436,
+        4.931
+      ]
+    },
+    {
+      "id": "Street191",
+      "asset": "Prop/fieldApproachOldElm",
+      "pos": [
+        88,
+        0,
+        -52
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        7.316,
+        8.345,
+        4.899
+      ]
+    },
+    {
+      "id": "Street192",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        104,
+        0,
+        -38
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street193",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        -35,
+        0,
+        -38
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street194",
+      "asset": "Prop/fieldApproachOldElm",
+      "pos": [
+        95.573,
+        0,
+        -42
+      ],
+      "yawDeg": 30,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        7.316,
+        8.345,
+        4.899
+      ]
+    },
+    {
+      "id": "Street195",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        104,
+        0,
+        -28
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street196",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        -35,
+        0,
+        -28
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street197",
+      "asset": "Prop/fieldApproachOldElm",
+      "pos": [
+        96.184,
+        0,
+        -32
+      ],
+      "yawDeg": 60,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        7.316,
+        8.345,
+        4.899
+      ]
+    },
+    {
+      "id": "Street198",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        104,
+        0,
+        -18
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street199",
+      "asset": "Prop/ditchDamagedFarmhouse",
+      "pos": [
+        -35,
+        0,
+        -18
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        8.934,
+        3.436,
+        4.931
+      ]
+    },
+    {
+      "id": "Street200",
+      "asset": "Prop/fieldApproachOldElm",
+      "pos": [
+        89.27,
+        0,
+        -22
+      ],
+      "yawDeg": 90,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        7.316,
+        8.345,
+        4.899
+      ]
+    },
+    {
+      "id": "Street201",
+      "asset": "Prop/ditchDamagedFarmhouse",
+      "pos": [
+        104,
+        0,
+        -8
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        8.934,
+        3.436,
+        4.931
+      ]
+    },
+    {
+      "id": "Street202",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        -35,
+        0,
+        -8
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street203",
+      "asset": "Prop/fieldApproachOldElm",
+      "pos": [
+        81.189,
+        0,
+        -12
+      ],
+      "yawDeg": 120,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        7.316,
+        8.345,
+        4.899
+      ]
+    },
+    {
+      "id": "Street204",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        104,
+        0,
+        2
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street205",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        -35,
+        0,
+        2
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street206",
+      "asset": "Prop/fieldApproachOldElm",
+      "pos": [
+        79.37,
+        0,
+        -2
+      ],
+      "yawDeg": 150,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        7.316,
+        8.345,
+        4.899
+      ]
+    },
+    {
+      "id": "Street207",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        104,
+        0,
+        12
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street208",
+      "asset": "Prop/ditchDamagedFarmhouse",
+      "pos": [
+        -35,
+        0,
+        12
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        8.934,
+        3.436,
+        4.931
+      ]
+    },
+    {
+      "id": "Street209",
+      "asset": "Prop/fieldApproachOldElm",
+      "pos": [
+        85.485,
+        0,
+        8
+      ],
+      "yawDeg": 180,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        7.316,
+        8.345,
+        4.899
+      ]
+    },
+    {
+      "id": "Street210",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        104,
+        0,
+        22
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street211",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        -35,
+        0,
+        22
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street212",
+      "asset": "Prop/fieldApproachOldElm",
+      "pos": [
+        93.913,
+        0,
+        18
+      ],
+      "yawDeg": 210,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        7.316,
+        8.345,
+        4.899
+      ]
+    },
+    {
+      "id": "Street213",
+      "asset": "Prop/ditchDamagedFarmhouse",
+      "pos": [
+        104,
+        0,
+        32
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        8.934,
+        3.436,
+        4.931
+      ]
+    },
+    {
+      "id": "Street214",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        -35,
+        0,
+        32
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street215",
+      "asset": "Prop/fieldApproachOldElm",
+      "pos": [
+        96.904,
+        0,
+        28
+      ],
+      "yawDeg": 240,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        7.316,
+        8.345,
+        4.899
+      ]
+    },
+    {
+      "id": "Street216",
+      "asset": "Prop/fieldApproachTileFarmhouse",
+      "pos": [
+        104,
+        0,
+        42
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        9.331,
+        3.852,
+        4.96
+      ]
+    },
+    {
+      "id": "Street217",
+      "asset": "Prop/ditchDamagedFarmhouse",
+      "pos": [
+        -35,
+        0,
+        42
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "民居",
+      "size": [
+        8.934,
+        3.436,
+        4.931
+      ]
+    },
+    {
+      "id": "Street218",
+      "asset": "Prop/fieldApproachOldElm",
+      "pos": [
+        91.709,
+        0,
+        38
+      ],
+      "yawDeg": 270,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        7.316,
+        8.345,
+        4.899
+      ]
+    },
+    {
+      "id": "Street219",
+      "asset": "Prop/battlefieldTimberBeam",
+      "pos": [
+        6,
+        0,
+        4
+      ],
+      "yawDeg": 86,
+      "solid": false,
+      "group": "散落木料",
+      "size": [
+        1.2,
+        0.14,
+        0.18
+      ]
+    },
+    {
+      "id": "Street220",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        5,
+        0,
+        3.8
+      ],
+      "yawDeg": 60,
+      "solid": false,
+      "group": "杂物",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street221",
+      "asset": "Prop/dugoutAidEarthenRubble",
+      "pos": [
+        7,
+        0,
+        -3.8
+      ],
+      "yawDeg": 18,
+      "solid": false,
+      "group": "碎土",
+      "size": [
+        0.47,
+        0.33,
+        0.37
+      ]
+    },
+    {
+      "id": "Street222",
+      "asset": "Prop/battlefieldTimberBeam",
+      "pos": [
+        17,
+        0,
+        4
+      ],
+      "yawDeg": 86,
+      "solid": false,
+      "group": "散落木料",
+      "size": [
+        1.2,
+        0.14,
+        0.18
+      ]
+    },
+    {
+      "id": "Street223",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        16,
+        0,
+        3.8
+      ],
+      "yawDeg": 60,
+      "solid": false,
+      "group": "杂物",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street224",
+      "asset": "Prop/dugoutAidEarthenRubble",
+      "pos": [
+        18,
+        0,
+        -3.8
+      ],
+      "yawDeg": 18,
+      "solid": false,
+      "group": "碎土",
+      "size": [
+        0.47,
+        0.33,
+        0.37
+      ]
+    },
+    {
+      "id": "Street225",
+      "asset": "Prop/battlefieldTimberBeam",
+      "pos": [
+        24,
+        0,
+        4
+      ],
+      "yawDeg": 86,
+      "solid": false,
+      "group": "散落木料",
+      "size": [
+        1.2,
+        0.14,
+        0.18
+      ]
+    },
+    {
+      "id": "Street226",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        23,
+        0,
+        3.8
+      ],
+      "yawDeg": 60,
+      "solid": false,
+      "group": "杂物",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street227",
+      "asset": "Prop/dugoutAidEarthenRubble",
+      "pos": [
+        25,
+        0,
+        -3.8
+      ],
+      "yawDeg": 18,
+      "solid": false,
+      "group": "碎土",
+      "size": [
+        0.47,
+        0.33,
+        0.37
+      ]
+    },
+    {
+      "id": "Street228",
+      "asset": "Prop/battlefieldTimberBeam",
+      "pos": [
+        40,
+        0,
+        4
+      ],
+      "yawDeg": 86,
+      "solid": false,
+      "group": "散落木料",
+      "size": [
+        1.2,
+        0.14,
+        0.18
+      ]
+    },
+    {
+      "id": "Street229",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        39,
+        0,
+        3.8
+      ],
+      "yawDeg": 60,
+      "solid": false,
+      "group": "杂物",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street230",
+      "asset": "Prop/dugoutAidEarthenRubble",
+      "pos": [
+        41,
+        0,
+        -3.8
+      ],
+      "yawDeg": 18,
+      "solid": false,
+      "group": "碎土",
+      "size": [
+        0.47,
+        0.33,
+        0.37
+      ]
+    },
+    {
+      "id": "Street231",
+      "asset": "Prop/battlefieldTimberBeam",
+      "pos": [
+        49,
+        0,
+        4
+      ],
+      "yawDeg": 86,
+      "solid": false,
+      "group": "散落木料",
+      "size": [
+        1.2,
+        0.14,
+        0.18
+      ]
+    },
+    {
+      "id": "Street232",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        48,
+        0,
+        3.8
+      ],
+      "yawDeg": 60,
+      "solid": false,
+      "group": "杂物",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street233",
+      "asset": "Prop/dugoutAidEarthenRubble",
+      "pos": [
+        50,
+        0,
+        -3.8
+      ],
+      "yawDeg": 18,
+      "solid": false,
+      "group": "碎土",
+      "size": [
+        0.47,
+        0.33,
+        0.37
+      ]
+    },
+    {
+      "id": "Street234",
+      "asset": "Prop/battlefieldTimberBeam",
+      "pos": [
+        59,
+        0,
+        4
+      ],
+      "yawDeg": 86,
+      "solid": false,
+      "group": "散落木料",
+      "size": [
+        1.2,
+        0.14,
+        0.18
+      ]
+    },
+    {
+      "id": "Street235",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        58,
+        0,
+        3.8
+      ],
+      "yawDeg": 60,
+      "solid": false,
+      "group": "杂物",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street236",
+      "asset": "Prop/dugoutAidEarthenRubble",
+      "pos": [
+        60,
+        0,
+        -3.8
+      ],
+      "yawDeg": 18,
+      "solid": false,
+      "group": "碎土",
+      "size": [
+        0.47,
+        0.33,
+        0.37
+      ]
+    },
+    {
+      "id": "Street237",
+      "asset": "Prop/ryFirewoodStack",
+      "pos": [
+        -13,
+        null,
+        3.7
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        2,
+        0.55,
+        0.8
+      ]
+    },
+    {
+      "id": "Street238",
+      "asset": "Prop/dugoutAidWickerBasket",
+      "pos": [
+        -12.17,
+        null,
+        3.85
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        0.6,
+        0.4,
+        0.34
+      ]
+    },
+    {
+      "id": "Street239",
+      "asset": "Prop/clayWaterVat",
+      "pos": [
+        7,
+        null,
+        -4.1
+      ],
+      "yawDeg": 33,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        0.8,
+        0.9,
+        0.8
+      ]
+    },
+    {
+      "id": "Street240",
+      "asset": "Prop/ryCartWheel",
+      "pos": [
+        7.83,
+        null,
+        -3.95
+      ],
+      "yawDeg": 9,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        0.9,
+        0.9,
+        0.12
+      ]
+    },
+    {
+      "id": "Street241",
+      "asset": "Prop/ryFirewoodStack",
+      "pos": [
+        14,
+        null,
+        3.7
+      ],
+      "yawDeg": 66,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        2,
+        0.55,
+        0.8
+      ]
+    },
+    {
+      "id": "Street242",
+      "asset": "Prop/ryCartWheel",
+      "pos": [
+        14.83,
+        null,
+        3.85
+      ],
+      "yawDeg": 18,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        0.9,
+        0.9,
+        0.12
+      ]
+    },
+    {
+      "id": "Street243",
+      "asset": "Prop/clayWaterVat",
+      "pos": [
+        28,
+        null,
+        -4.1
+      ],
+      "yawDeg": 99,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        0.8,
+        0.9,
+        0.8
+      ]
+    },
+    {
+      "id": "Street244",
+      "asset": "Prop/dugoutAidWickerBasket",
+      "pos": [
+        28.83,
+        null,
+        -3.95
+      ],
+      "yawDeg": 27,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        0.6,
+        0.4,
+        0.34
+      ]
+    },
+    {
+      "id": "Street245",
+      "asset": "Prop/ryFirewoodStack",
+      "pos": [
+        42,
+        null,
+        3.7
+      ],
+      "yawDeg": 132,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        2,
+        0.55,
+        0.8
+      ]
+    },
+    {
+      "id": "Street246",
+      "asset": "Prop/ryCartWheel",
+      "pos": [
+        42.83,
+        null,
+        3.85
+      ],
+      "yawDeg": 36,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        0.9,
+        0.9,
+        0.12
+      ]
+    },
+    {
+      "id": "Street247",
+      "asset": "Prop/clayWaterVat",
+      "pos": [
+        63,
+        null,
+        -4.1
+      ],
+      "yawDeg": 165,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        0.8,
+        0.9,
+        0.8
+      ]
+    },
+    {
+      "id": "Street248",
+      "asset": "Prop/ryCartWheel",
+      "pos": [
+        63.83,
+        null,
+        -3.95
+      ],
+      "yawDeg": 45,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        0.9,
+        0.9,
+        0.12
+      ]
+    },
+    {
+      "id": "Street249",
+      "asset": "Prop/ryFirewoodStack",
+      "pos": [
+        70,
+        null,
+        3.7
+      ],
+      "yawDeg": 198,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        2,
+        0.55,
+        0.8
+      ]
+    },
+    {
+      "id": "Street250",
+      "asset": "Prop/dugoutAidWickerBasket",
+      "pos": [
+        70.83,
+        null,
+        3.85
+      ],
+      "yawDeg": 54,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        0.6,
+        0.4,
+        0.34
+      ]
+    },
+    {
+      "id": "Street251",
+      "asset": "Prop/fieldApproachLoadedCart",
+      "pos": [
+        -2.95,
+        0,
+        -30
+      ],
+      "yawDeg": -6,
+      "solid": true,
+      "group": "街巷",
+      "size": [
+        1.884,
+        1.94,
+        3.958
+      ]
+    },
+    {
+      "id": "Street252",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        1.9,
+        0,
+        -30
+      ],
+      "yawDeg": -5,
+      "solid": true,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street253",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        2.53,
+        0,
+        -30
+      ],
+      "yawDeg": 7,
+      "solid": true,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street254",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        3.16,
+        0,
+        -30
+      ],
+      "yawDeg": -5,
+      "solid": true,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street255",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        3.79,
+        0,
+        -30
+      ],
+      "yawDeg": 7,
+      "solid": true,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street256",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        2.14,
+        0.32,
+        -30
+      ],
+      "yawDeg": -5,
+      "solid": false,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street257",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        2.77,
+        0.32,
+        -30
+      ],
+      "yawDeg": 7,
+      "solid": false,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street258",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        3.4,
+        0.32,
+        -30
+      ],
+      "yawDeg": -5,
+      "solid": false,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street259",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        10,
+        0,
+        -3
+      ],
+      "yawDeg": -5,
+      "solid": true,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street260",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        10.63,
+        0,
+        -3
+      ],
+      "yawDeg": 7,
+      "solid": true,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street261",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        11.26,
+        0,
+        -3
+      ],
+      "yawDeg": -5,
+      "solid": true,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street262",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        11.89,
+        0,
+        -3
+      ],
+      "yawDeg": 7,
+      "solid": true,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street263",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        10.24,
+        0.32,
+        -3
+      ],
+      "yawDeg": -5,
+      "solid": false,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street264",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        10.87,
+        0.32,
+        -3
+      ],
+      "yawDeg": 7,
+      "solid": false,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street265",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        11.5,
+        0.32,
+        -3
+      ],
+      "yawDeg": -5,
+      "solid": false,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street266",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        18,
+        0,
+        -3.55
+      ],
+      "yawDeg": -5,
+      "solid": true,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street267",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        18.63,
+        0,
+        -3.55
+      ],
+      "yawDeg": 7,
+      "solid": true,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street268",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        19.26,
+        0,
+        -3.55
+      ],
+      "yawDeg": -5,
+      "solid": true,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street269",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        48.2,
+        0,
+        -3
+      ],
+      "yawDeg": -5,
+      "solid": true,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street270",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        48.83,
+        0,
+        -3
+      ],
+      "yawDeg": 7,
+      "solid": true,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street271",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        49.46,
+        0,
+        -3
+      ],
+      "yawDeg": -5,
+      "solid": true,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street272",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        50.09,
+        0,
+        -3
+      ],
+      "yawDeg": 7,
+      "solid": true,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street273",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        48.44,
+        0.32,
+        -3
+      ],
+      "yawDeg": -5,
+      "solid": false,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street274",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        49.07,
+        0.32,
+        -3
+      ],
+      "yawDeg": 7,
+      "solid": false,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street275",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        49.7,
+        0.32,
+        -3
+      ],
+      "yawDeg": -5,
+      "solid": false,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street276",
+      "asset": "Prop/marketBox02",
+      "pos": [
+        3,
+        0,
+        -18
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "街巷",
+      "size": [
+        1,
+        0.7,
+        0.6
+      ]
+    },
+    {
+      "id": "Street277",
+      "asset": "Prop/marketBox02",
+      "pos": [
+        3,
+        0,
+        -17
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "街巷",
+      "size": [
+        1,
+        0.7,
+        0.6
+      ]
+    },
+    {
+      "id": "Street278",
+      "asset": "Prop/marketBox02",
+      "pos": [
+        3,
+        0,
+        -16
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "街巷",
+      "size": [
+        1,
+        0.7,
+        0.6
+      ]
+    },
+    {
+      "id": "Street279",
+      "asset": "Prop/eastSmokeCourtyardGate",
+      "pos": [
+        -8,
+        null,
+        3.7
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        7.8,
+        2.21,
+        0.82
+      ]
+    },
+    {
+      "id": "Street280",
+      "asset": "Prop/singleBlanketCrumpled",
+      "pos": [
+        -7.7,
+        0.01,
+        2.4
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        0.45,
+        0.25,
+        0.45
+      ]
+    },
+    {
+      "id": "Street281",
+      "asset": "Prop/ditchStretcher",
+      "pos": [
+        1.53,
+        0.07,
+        -37
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        0.69,
+        0.128,
+        2.15
+      ]
+    },
+    {
+      "id": "Street282",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        74,
+        0,
+        -8
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "墙垣",
+      "size": [
+        11,
+        3.25,
+        0.58
+      ],
+      "noClimb": true
+    },
+    {
+      "id": "Street283",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        80,
+        0,
+        -15
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "墙垣",
+      "size": [
+        13,
+        3.6,
+        0.58
+      ],
+      "noClimb": true
+    },
+    {
+      "id": "Street284",
+      "asset": "Prop/cityWallBreachBrickCluster01",
+      "pos": [
+        55,
+        0,
+        -3
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        2.6,
+        0.9,
+        1.1
+      ]
+    },
+    {
+      "id": "Street285",
+      "asset": "Prop/cityWallBreachBrickCluster01",
+      "pos": [
+        58,
+        0,
+        -4
+      ],
+      "yawDeg": 28,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        2.6,
+        0.9,
+        1.1
+      ]
+    },
+    {
+      "id": "Street286",
+      "asset": "Prop/cityWallBreachBrickCluster01",
+      "pos": [
+        61,
+        0,
+        -3
+      ],
+      "yawDeg": 56,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        2.6,
+        0.9,
+        1.1
+      ]
+    },
+    {
+      "id": "Street287",
+      "asset": "Prop/cityWallBreachBrickCluster01",
+      "pos": [
+        64,
+        0,
+        -4
+      ],
+      "yawDeg": 84,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        2.6,
+        0.9,
+        1.1
+      ]
+    },
+    {
+      "id": "Street288",
+      "asset": "Prop/cityWallBreachBrickCluster01",
+      "pos": [
+        67,
+        0,
+        -3
+      ],
+      "yawDeg": 112,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        2.6,
+        0.9,
+        1.1
+      ]
+    },
+    {
+      "id": "Street289",
+      "asset": "Prop/cityWallBreachBrickCluster01",
+      "pos": [
+        70,
+        0,
+        -4
+      ],
+      "yawDeg": 140,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        2.6,
+        0.9,
+        1.1
+      ]
+    },
+    {
+      "id": "Street290",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        74,
+        0,
+        8
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "墙垣",
+      "size": [
+        11,
+        3.25,
+        0.58
+      ],
+      "noClimb": true
+    },
+    {
+      "id": "Street291",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        80,
+        0,
+        15
+      ],
+      "yawDeg": 0,
+      "solid": true,
+      "group": "墙垣",
+      "size": [
+        13,
+        3.6,
+        0.58
+      ],
+      "noClimb": true
+    },
+    {
+      "id": "Street292",
+      "asset": "Prop/cityWallBreachBrickCluster01",
+      "pos": [
+        55,
+        0,
+        3
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        2.6,
+        0.9,
+        1.1
+      ]
+    },
+    {
+      "id": "Street293",
+      "asset": "Prop/cityWallBreachBrickCluster01",
+      "pos": [
+        58,
+        0,
+        4
+      ],
+      "yawDeg": 28,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        2.6,
+        0.9,
+        1.1
+      ]
+    },
+    {
+      "id": "Street294",
+      "asset": "Prop/cityWallBreachBrickCluster01",
+      "pos": [
+        61,
+        0,
+        3
+      ],
+      "yawDeg": 56,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        2.6,
+        0.9,
+        1.1
+      ]
+    },
+    {
+      "id": "Street295",
+      "asset": "Prop/cityWallBreachBrickCluster01",
+      "pos": [
+        64,
+        0,
+        4
+      ],
+      "yawDeg": 84,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        2.6,
+        0.9,
+        1.1
+      ]
+    },
+    {
+      "id": "Street296",
+      "asset": "Prop/cityWallBreachBrickCluster01",
+      "pos": [
+        67,
+        0,
+        3
+      ],
+      "yawDeg": 112,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        2.6,
+        0.9,
+        1.1
+      ]
+    },
+    {
+      "id": "Street297",
+      "asset": "Prop/cityWallBreachBrickCluster01",
+      "pos": [
+        70,
+        0,
+        4
+      ],
+      "yawDeg": 140,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        2.6,
+        0.9,
+        1.1
+      ]
+    },
+    {
+      "id": "Street298",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        67,
+        0,
+        2.5
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "墙垣",
+      "size": [
+        2,
+        1.1,
+        0.58
+      ],
+      "noClimb": true
+    },
+    {
+      "id": "Street299",
+      "asset": "Prop/dugoutAidDamagedGrayBrickWall",
+      "pos": [
+        61,
+        0,
+        -2.62
+      ],
+      "yawDeg": 90,
+      "solid": true,
+      "group": "墙垣",
+      "size": [
+        2,
+        1.2,
+        0.58
+      ],
+      "noClimb": true
+    },
+    {
+      "id": "Street300",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        67.5,
+        0,
+        -1.8
+      ],
+      "yawDeg": -5,
+      "solid": true,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street301",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        68.13,
+        0,
+        -1.8
+      ],
+      "yawDeg": 7,
+      "solid": true,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street302",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        68.76,
+        0,
+        -1.8
+      ],
+      "yawDeg": -5,
+      "solid": true,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street303",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        67.74,
+        0.32,
+        -1.8
+      ],
+      "yawDeg": -5,
+      "solid": false,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street304",
+      "asset": "Prop/marketRiceSack01",
+      "pos": [
+        68.37,
+        0.32,
+        -1.8
+      ],
+      "yawDeg": 7,
+      "solid": false,
+      "group": "粮袋",
+      "size": [
+        0.7,
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "id": "Street305",
+      "asset": "Prop/battlefieldSandbag01",
+      "pos": [
+        64,
+        0,
+        1.9
+      ],
+      "yawDeg": -5,
+      "solid": true,
+      "group": "粮袋",
+      "size": [
+        1.8,
+        0.9,
+        0.9
+      ]
+    },
+    {
+      "id": "Street306",
+      "asset": "Prop/battlefieldSandbag01",
+      "pos": [
+        64.63,
+        0,
+        1.9
+      ],
+      "yawDeg": 7,
+      "solid": true,
+      "group": "粮袋",
+      "size": [
+        1.8,
+        0.9,
+        0.9
+      ]
+    },
+    {
+      "id": "Street307",
+      "asset": "Prop/battlefieldSandbag01",
+      "pos": [
+        65.26,
+        0,
+        1.9
+      ],
+      "yawDeg": -5,
+      "solid": true,
+      "group": "粮袋",
+      "size": [
+        1.8,
+        0.9,
+        0.9
+      ]
+    },
+    {
+      "id": "Street308",
+      "asset": "Prop/battlefieldSandbag01",
+      "pos": [
+        64.24,
+        0.32,
+        1.9
+      ],
+      "yawDeg": -5,
+      "solid": false,
+      "group": "粮袋",
+      "size": [
+        1.8,
+        0.9,
+        0.9
+      ]
+    },
+    {
+      "id": "Street309",
+      "asset": "Prop/battlefieldSandbag01",
+      "pos": [
+        64.87,
+        0.32,
+        1.9
+      ],
+      "yawDeg": 7,
+      "solid": false,
+      "group": "粮袋",
+      "size": [
+        1.8,
+        0.9,
+        0.9
+      ]
+    },
+    {
+      "id": "Street310",
+      "asset": "Prop/dugoutAidBareFieldElm",
+      "pos": [
+        -13,
+        null,
+        4.9
+      ],
+      "yawDeg": 0,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        7.98,
+        7.85,
+        4.44
+      ]
+    },
+    {
+      "id": "Street311",
+      "asset": "Prop/ditchBrokenElm",
+      "pos": [
+        11,
+        null,
+        4.9
+      ],
+      "yawDeg": 19,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        6.094,
+        7.413,
+        3.244
+      ]
+    },
+    {
+      "id": "Street312",
+      "asset": "Prop/dugoutAidBareFieldElm",
+      "pos": [
+        25,
+        null,
+        4.9
+      ],
+      "yawDeg": 38,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        7.98,
+        7.85,
+        4.44
+      ]
+    },
+    {
+      "id": "Street313",
+      "asset": "Prop/ditchBrokenElm",
+      "pos": [
+        40,
+        null,
+        4.9
+      ],
+      "yawDeg": 57,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        6.094,
+        7.413,
+        3.244
+      ]
+    },
+    {
+      "id": "Street314",
+      "asset": "Prop/dugoutAidBareFieldElm",
+      "pos": [
+        56,
+        null,
+        4.9
+      ],
+      "yawDeg": 76,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        7.98,
+        7.85,
+        4.44
+      ]
+    },
+    {
+      "id": "Street315",
+      "asset": "Prop/ditchBrokenElm",
+      "pos": [
+        70,
+        null,
+        4.9
+      ],
+      "yawDeg": 95,
+      "solid": false,
+      "group": "街巷",
+      "size": [
+        6.094,
+        7.413,
+        3.244
+      ]
+    }
+  ],
+  "fogVolumes": []
+}

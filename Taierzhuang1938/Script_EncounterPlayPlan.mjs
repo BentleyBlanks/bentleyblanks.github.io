@@ -167,19 +167,7 @@ export function EncounterFirstPlayable(variant = DEFAULT_VARIANT) {
   const v = ResolveVariant(variant);
   return v.BeatById(v.playConfig.firstPlayableBeat);
 }
-const OPENING_CUTSCENE_SEGMENTS = Object.freeze({
-  "01a": "01-1",
-  "01b": "01-2",
-  "01c": "01-2",
-  "01d": "01-3",
-  "01e": "01-3",
-  "02a": "01-4",
-  "02b": "02-1",
-  "02c": "02-1",
-  "02d": "02-1",
-  "02e": "02-1",
-  "02f": "02-2",
-});
+
 /**
  * Map a cinematic beat time (01a–02f) to its previewable 3D Timeline v2 opening segment.
  * Returns null for combat beats or non-opening cinematics (keeps EncounterCanPlay strict).
@@ -187,13 +175,13 @@ const OPENING_CUTSCENE_SEGMENTS = Object.freeze({
 export function EncounterCutsceneAt(time, variant = DEFAULT_VARIANT) {
   const v = ResolveVariant(variant);
   const beat = EncounterStartBeat(time, v);
-  if (!beat || !Object.hasOwn(OPENING_CUTSCENE_SEGMENTS, beat.id)) return null;
+  if (!beat || !Object.hasOwn(v.playConfig.openingSegments || {}, beat.id)) return null;
   const first = EncounterFirstPlayable(v);
   if (!first) return null;
   return Object.freeze({
     kind: "opening",
     timelineId: "FirstLevelOpeningCampaign",
-    segmentId: OPENING_CUTSCENE_SEGMENTS[beat.id],
+    segmentId: v.playConfig.openingSegments[beat.id],
     beatId: beat.id,
     handoffTime: first.start,
   });

@@ -820,6 +820,24 @@ canvas#view { display: block; width: 100vw; height: 100vh; }
   z-index: 10; overflow: hidden;
 }
 #boot.gone { display: none; }
+#boot.ranksBoot {
+  overflow: hidden;
+  background: #0e110f;
+}
+#boot.ranksBoot::before {
+  content:""; position:absolute; left:50%; top:50%;
+  width:max(102vw,181.4vh);height:max(102vh,57.38vw);
+  transform:translate(-50%,-50%);
+  background:linear-gradient(90deg,#111511f0 0%,#1115117d 50%,#11151115 100%),
+    linear-gradient(0deg,#090907ff 0%,#09090744 55%,#0001),
+    url("./Texture/Menu/Texture_ReturnToRanks.webp?v=2026121202") center/cover;
+}
+#boot.ranksBoot #bootPaperWrap { display:none }
+#boot.ranksBoot #bootHead { top:34%; left:7vw }
+#boot.ranksBoot #bootTitle { font:clamp(28px,4.2vw,79px) "Songti SC",SimSun,serif; letter-spacing:.12em }
+#boot.ranksBoot #bootSub { font:clamp(16px,1.6vw,29px) "Songti SC",SimSun,serif; margin-top:1.5em;color:#e4cc9e }
+#boot.ranksBoot #bootCard { left:7vw; bottom:155px; max-width:80vw }
+#boot.ranksBoot #bootPaperNote { color:#ddd1b9; font-size:clamp(13px,1.05vw,19px) }
 /* 报纸图是「纸 + 一圈黑边」的紧裁图，横幅 / 近方 / 竖幅三种宽高比都有：按高度与宽度两头封顶、比例自动保持。
    外层 #bootPaperWrap 管位置、拖拽倾斜（变量由 Script_BootPaper 写）和 lighten 混合 —— 图边的黑与页面黑融成一片，
    不留方框边；混合挂在外层；内层 surface 同步漂移 img 与后台绘制的 PBR canvas。

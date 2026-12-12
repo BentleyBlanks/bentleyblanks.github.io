@@ -15,6 +15,8 @@ import { BlockoutPuppets } from "./Script_EditorBlockoutPuppets.mjs";
 import { EncounterWinterDrag, ENCOUNTER_DRAG } from "./Script_EncounterDrag.mjs";
 import { EncounterDragHandsView } from "./Script_FirstLevelP012CarryView.mjs";
 import { EncounterRelay } from "./Script_EncounterRelay.mjs";
+import { RanksJourney } from "./Script_EncounterJourney.mjs";
+import { RANKS_UI } from "./Data_RanksCampaign.mjs";
 import { TerrainTrailSystem } from "./Script_TerrainTrails.mjs";
 import { SpeakingCastOptions } from "./Script_FirstLevelSpeakingCast.mjs";
 import { EncounterPlayView } from "./Script_EncounterPlayView.mjs";
@@ -169,12 +171,15 @@ export class EncounterPlay {
     this.groundAt=groundAt;
     this.puppets=new BlockoutPuppets({scene:host.scene,actorFactory:host.actorFactory,library:host.library,loadCast:LoadEncounterCast,
       groundAt,formalOnly:true,asyncBlood:true,riggedPoseOnly:true,
-      characterKeys:[...new Set([...Object.values(this.plan.config.casts).map(id=>XBOT_CAST_CHARACTERS[id]).filter(Boolean),...Object.values(XBOT_FACTION_CHARACTERS).flat()])]});
+      characterKeys:[...new Set([...Object.values(this.plan.config.casts).map(id=>XBOT_CAST_CHARACTERS[id]).filter(Boolean),
+        ...(!this.variant.spec.standalone||this.plan.document.groups.length||this.plan.config.chapter&&!this.plan.config.chapter.quiet
+          ?Object.values(XBOT_FACTION_CHARACTERS).flat():[])])]});
     this.tanks=new EncounterTankRuntime(host,this.puppets,{groundAt});
     this.artillery=new EncounterArtilleryRuntime(host,this.variant,{groundAt});
     this.rearguard=new EncounterRearguardRuntime(host,this.variant,{groundAt});
     this.winterDrag=new EncounterWinterDrag();
     this.relay=this.plan.config.rescue?new EncounterRelay(this):null;
+    this.journey=this.variant.spec.standalone?new RanksJourney(this):null;
     this.dragHidViewmodel=false;
     this.dragHandsView=null;
     this.dragHandsFailed=false;
@@ -393,7 +398,8 @@ export class EncounterPlay {
     this.RenderHud();
     if(this.isCampaign&&this.host.ctx.hudRoot&&!this.host.state.menu)this.host.ctx.hudRoot.style.display="";
     if(this.host.viewmodel)this.host.viewmodel.root.visible=true;
-    if(!this.variant.spec.standalone)this.onComplete?.(this.MissionState());
+    if(this.journey)this.journey.Finish();
+    else this.onComplete?.(this.MissionState());
   }
   PlayEndingTimeline() {
     if(this.endingPlaying||this.completedHandled||this.disposed)return;
@@ -513,6 +519,7 @@ export class EncounterPlay {
     }
   }
   ResetWinterDrag() {
+    this.journey?.Reset();
     this.relay?.Reset();
     this.winterDrag?.Reset();
     this.lastDragDropPos=null;
@@ -535,8 +542,8 @@ export class EncounterPlay {
     if(!this.active||!this.ready||!this.combatStarted||this.openingActive||this.failed||this.plan.completed||this.officerDuel)return null;
     const ui=this.plan.config.ui;
     const drag=this.winterDrag;
-    if(this.relay&&this.plan.beat.holdS&&this.OwnsInteractKey()){
-      return [{keys:T("hud.key.holdF"),label:this.relay.cfg.lift,kind:"carry"}];
+    if(this.journey&&(this.plan.beat.holdS||this.plan.beat.hold)&&this.OwnsInteractKey()){
+      return [{keys:T("hud.key.holdF"),label:this.relay?.cfg.lift||this.plan.beat.act,kind:"carry"}];
     }
     if(drag?.dragBeat){
       if(drag.dragging)return [{keys:"F",label:ui.dragActiveTitle,kind:"carry"}];
@@ -694,7 +701,7 @@ export class EncounterPlay {
   }
   InitOfficerDuel() {
     this.ClearOfficerDuel();
-    if(this.plan.beat.id!=="02g")return;
+    if(this.plan.beat.id!==this.plan.config.openingHandoffBeat)return;
     const officerEntry=this.entries.get("openingOfficer");
     if(!officerEntry?.soldier?.alive)return;
     this.officerDuel={
@@ -706,7 +713,7 @@ export class EncounterPlay {
     this.host.interact?.Register?.({
       id:"opening_pickup_dadao",kind:"interact",gesture:"tap",label:"抄起川军大刀",
       Anchor:()=>this.host.player.position,reachM:4,facingDot:null,priority:95,once:true,tag:"opening02g",
-      Enabled:()=>!!this.officerDuel&&!this.officerDuel.bladeEquipped&&this.plan.beat.id==="02g",
+      Enabled:()=>!!this.officerDuel&&!this.officerDuel.bladeEquipped&&this.plan.beat.id===this.plan.config.openingHandoffBeat,
       OnComplete:()=>{this.EquipOpeningDadao();return true;},
     });
     this.ShowAdrenalineUi(false,"按 [F] 抄起川军大刀 — 劈死扑来的日军军官");
@@ -738,7 +745,7 @@ export class EncounterPlay {
     this.host.interact?.Register?.({
       id:"opening_pickup_rifle",kind:"interact",gesture:"tap",label:"抄起汉阳造",
       Anchor:()=>this.host.player.position,reachM:4,facingDot:null,priority:95,once:true,tag:"opening02g",
-      Enabled:()=>!!this.officerDuel&&this.officerDuel.phase==="pickupRifle"&&this.plan.beat.id==="02g",
+      Enabled:()=>!!this.officerDuel&&this.officerDuel.phase==="pickupRifle"&&this.plan.beat.id===this.plan.config.openingHandoffBeat,
       OnComplete:()=>{this.EquipOpeningRifle();return true;},
     });
     this.ShowAdrenalineUi(false,"按 [F] 抄起汉阳造，打掉岔口日军");
@@ -755,7 +762,7 @@ export class EncounterPlay {
   UpdateOfficerDuel(dt) {
     const duel=this.officerDuel;
     if(!duel)return;
-    if(this.plan.beat.id!=="02g"){this.ClearOfficerDuel();return;}
+    if(this.plan.beat.id!==this.plan.config.openingHandoffBeat){this.ClearOfficerDuel();return;}
     const realDt=Math.min(0.1,Math.max(1/240,this.host.ctx.clock?.realDt||dt||1/60));
     if(duel.hitstopLeft>0){
       duel.hitstopLeft-=realDt;
@@ -840,7 +847,7 @@ export class EncounterPlay {
     return this.plan.completed&&!this.endingPlaying&&!this.timelines?.HasActive()?0:dt;
   }
   RenderFailure(status,hint){
-    if(this.isCampaign&&!(this.variant.spec.standalone&&this.plan.completed)){if(!this.failureCard.hidden)this.failureCard.hidden=true;return;}
+    if(this.isCampaign){if(!this.failureCard.hidden)this.failureCard.hidden=true;return;}
     const show=(this.failed||this.plan.completed)&&this.ready&&!this.starting&&this.DeathSettled();
     if(show){
       const [title,text]=this.failureCard.children;
@@ -885,8 +892,15 @@ export class EncounterPlay {
       ?this.opening.Load().catch(error=>{console.warn("[EncounterPlay] Opening timeline unavailable, falling back to 02g",error);this.pendingOpening=false;this.combatStarted=true;})
       :null;
     const beatTimelineUrls=Object.values(this.plan.config.beatTimelines||{}).map(b=>b?.url).filter(Boolean);
-    const timelinePreload=this.timelines.PreloadDependencies([...new Set([FIRST_LEVEL_BRIDGE_DEMO_TIMELINE_URL,FIRST_LEVEL_DONGGUA_DRAG_INTRO_TIMELINE_URL,FIRST_LEVEL_ENDING_TIMELINE_URL,...beatTimelineUrls])]);
-    await Promise.all([this.puppets.xbot.Load({preloadClips:combatClipFiles}),PreloadDeathLibrary(),sfxWarm,openingLoad,timelinePreload,this.puppets.LoadTankette(),this.puppets.LoadBlanket(),this.puppets.LoadStretcher()]);
+    const campaignAssets=this.journey?[]:[FIRST_LEVEL_BRIDGE_DEMO_TIMELINE_URL,FIRST_LEVEL_DONGGUA_DRAG_INTRO_TIMELINE_URL,FIRST_LEVEL_ENDING_TIMELINE_URL];
+    const timelinePreload=this.timelines.PreloadDependencies([...new Set([...campaignAssets,...beatTimelineUrls])]);
+    const props=this.journey?[]:[this.puppets.LoadTankette(),this.puppets.LoadBlanket()];
+    await Promise.all([this.puppets.xbot.Load({preloadClips:combatClipFiles}),PreloadDeathLibrary(),sfxWarm,openingLoad,timelinePreload,...props,this.puppets.LoadStretcher(),this.journey?.LoadAudio()]);
+    if(this.journey){
+      const clips=RANKS_UI.preload.map(id=>this.puppets.xbot.derived?.[id]?.file
+        ? "Derived/"+this.puppets.xbot.derived[id].file : XBOT_PREVIZ_CLIPS[id]?.file).filter(Boolean);
+      await Promise.all(clips.map(file=>this.puppets.xbot.Clip(file)));
+    }
     if(this.disposed)return;
     if(!this.puppets.xbot.ready)throw new Error("Character library could not load");
     this.castTexturesReady??=PrepareCastTextures(this.puppets.xbot.kits,(done,total)=>
@@ -1144,7 +1158,7 @@ export class EncounterPlay {
     if(!env?.active)return;
     const config=this.plan.config.environment;
     const night=Math.round((frame.nightBlend||0)*config.steps)/config.steps;
-    const hour=frame.beat.id<config.duskBeat?config.dayHour:config.duskHour+(config.nightHour-config.duskHour)*night;
+    const hour=frame.beat.hour??(frame.beat.id<config.duskBeat?config.dayHour:config.duskHour+(config.nightHour-config.duskHour)*night);
     if(snap||this.environmentHour!==hour) {env.SetHour(hour);this.environmentHour=hour;}
     if(snap) {
       this.previousEnvironmentObserverMode=env.observerMode;
@@ -1619,7 +1633,7 @@ export class EncounterPlay {
   Order(entry,frame) {
     const {soldier,group,route}=entry;
     if(!soldier.alive||soldier.HasTag?.("timelineControlled"))return;
-    if(this.officerDuel&&entry.actor.id==="openingOfficer"&&frame.beat.id==="02g")return;
+    if(this.officerDuel&&entry.actor.id==="openingOfficer"&&frame.beat.id===this.plan.config.openingHandoffBeat)return;
     const cfg=this.plan.config;
     const reachM=this.stealth&&entry.actor.id==="liu"&&["09a","09b"].includes(frame.beat.id)?0.18:cfg.routeReachM;
     const current=frame.actors.find(a=>a.id===entry.actor.id);
@@ -1922,7 +1936,8 @@ export class EncounterPlay {
     this.UpdateDragHandsView(dt,this.winterDrag.dragging?this.winterDrag:null);
     this.EmitWinterDragFeedback();
     const dragPosition=this.winterDrag.dragBeat?this.winterDrag.position:undefined;
-    const relayEvents=this.relay?.Step(dt);
+    const chapterEvents=this.journey?.Step(dt);
+    const relayEvents=this.relay?.Step(dt)??chapterEvents;
     if(!stealth.alarm)this.plan.Step(dt,[player.position.x,player.position.z],alive,{departed,escorted,facts,partyArrived:this.PartyAtEndpoint(),dragPosition,...relayEvents});
     if(this.isCampaign&&this.plan.completed&&!this.completedHandled&&!this.endingPlaying){
       if(this.timelines?.Get("FirstLevelBridgeDemolition")?.active){
@@ -2101,6 +2116,7 @@ export class EncounterPlay {
       yawDeg:player.yaw*180/Math.PI,stance:player.stance,state:"alive",visible:this.view.count===2||this.preparingPuppets===true,
       weapon:state.activeSlot==="melee"?"Dadao":this.host.Weapon()});
     this.relay?.Pose(units,dt);
+    this.journey?.Pose(units,dt);
     this.puppets.SyncFrame(units,dt,this.view.count===2?null:player.position);
     this.relay?.AfterSync();
     this.tanks.PostSync(dt);
@@ -2142,9 +2158,12 @@ export class EncounterPlay {
   ApplyCamera(camera) {
     if(this._openingActive)return this.opening.ApplyCamera(camera);
     if(this.timelines?.ApplyCamera(camera))return true;
+    if(this.journey?.Camera(camera))return true;
     return false;
   }
-  SetPlayerPuppetVisible(visible){for(const human of this.playerPuppet?.humans||[]){
+  SetPlayerPuppetVisible(visible){
+    this.journey?.ShowRider(visible);
+    for(const human of this.playerPuppet?.humans||[]){
     // This proxy is revealed only inside the observer draw, after the main
     // camera's batch collection. Keep its attachments on their ordinary Mesh path.
     this.host.ctx.actorBatch?.Remove(human.actor);human.actor.root.visible=visible;
@@ -2225,7 +2244,7 @@ export class EncounterPlay {
       }
       return true;
     }
-    if(this.relay?.OnKey(detail))return true;
+    if(this.journey?.OnKey(detail)||this.relay?.OnKey(detail))return true;
     if(detail.code==="Blur"){this.winterDrag?.Release();return undefined;}
     if(this.rearguard?.OnKey?.(detail))return true;
     if(detail.code==="KeyF"){
@@ -2275,7 +2294,7 @@ export class EncounterPlay {
       :"";
     const rgHint=this.rearguard?.HudHint?.()||"";
     const hint=this.failed&&(stealthState?.active||this.noFireFailure)?ui.stealthRetry:stealthState?.locked?ui.stealthPull:this.stealth&&frame.beat.id==="09b"&&distance<=reachM&&!this.PartyAtEndpoint()?ui.waitParty:stealthState?.active&&frame.beat.id==="09b"&&this.stealth.exitStartedElapsed===null?ui.stealthWait:this.failed?ui.retry:this.plan.completed?ui.stop:
-      this.relay?.Hint()||dragHint||
+      this.relay?.Hint()||this.journey?.Hint()||dragHint||
       (this.OwnsInteractKey()?(actionLabel?`F · ${actionLabel}`:ui.interact):
       rgHint||
       (this.plan.waiting==="combat"?ui.clear:this.plan.waiting==="drag"?ui.drag:this.plan.waiting==="event"?ui.event:this.plan.waiting==="escort"?ui.escort:this.plan.waiting==="departure"?ui.departure:distance>reachM?ui.reach+" "+distance.toFixed(0)+" m":""));
@@ -2283,7 +2302,7 @@ export class EncounterPlay {
       interact:this.OwnsInteractKey()&&!this.winterDrag?.dragBeat});
     const rgSpeech=!this.failed?this.rearguard?.ActiveSpeech?.():null;
     if(rgSpeech)dialogue.unshift(rgSpeech);
-    if(this.officerDuel&&!this.failed&&frame.beat.id==="02g"){
+    if(this.officerDuel&&!this.failed&&frame.beat.id===this.plan.config.openingHandoffBeat){
       const duel=this.officerDuel;
       if(duel.nextSpeech&&duel.elapsed>=duel.nextSpeech.at&&duel.elapsed<=duel.nextSpeech.until){
         dialogue.unshift(duel.nextSpeech.line);
@@ -2302,6 +2321,7 @@ export class EncounterPlay {
   }
   AfterRender(dt,options){
     if(this.openingActive)return;
+    this.journey?.Render();
     this.view.Render(dt,options,()=>this.SetPlayerPuppetVisible(true),()=>this.SetPlayerPuppetVisible(false));
     this.speech.Render();
     this.ProjectDragWorldTag();
@@ -2346,6 +2366,8 @@ export class EncounterPlay {
       beat:openingCampaign?(this.opening?.State().keyframe||"01-1"):this.plan.beat.id,
       opening:this.openingActive,pendingOpening:this.pendingOpening,openingState:this.opening?.State()||null,
       relay:this.relay?.State()??null,
+      ranks:this.journey?{voiceLines:this.journey.voicesPlayed,load:this.journey.taken,
+        hands:this.journey.arms?.Debug?.().visible??false,paired:this.journey.riding}:null,
       beatTimeline:this.activeBeatTimelineId||this.pendingBeatTimeline||null,
       timelines:this.timelines?.State()||null,
       time:this._openingActive?(this.opening?.State().t||0):this.plan.time,
@@ -2386,6 +2408,7 @@ export class EncounterPlay {
   }
   Fail() {
     if(this.failed)return true;
+    this.journey?.Reset();
     this.relay?.Reset();
     this.failed=true;
     this.winterDrag?.Release();
@@ -2508,6 +2531,7 @@ export class EncounterPlay {
     this.warmWoundTowel?.Dispose();this.warmWoundTowel=null;
     this.dragHandsView?.Dispose();this.dragHandsView=null;
     this.relay?.Dispose();this.relay=null;
+    this.journey?.Dispose();this.journey=null;
     this.RestoreBlastHook();
     this.host.audio.Music(null,{fadeOut:0});this.host.audio.Dispose();this.view.Dispose();
     for(const entry of this.entries.values())this.host.ai.Remove(entry.soldier);

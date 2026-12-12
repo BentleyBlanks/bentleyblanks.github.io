@@ -1,0 +1,39 @@
+{
+  "schema": "tengxian-env-scene/1",
+  "scene": "ReturnToRanksVillage",
+  "time": {
+    "hour": 13,
+    "speed": 0,
+    "paused": true
+  },
+  "volumes": [
+    {
+      "id": "Fallback",
+      "name": "鲁南天光",
+      "shape": "global",
+      "priority": 0,
+      "blendS": 0,
+      "mode": "full",
+      "preset": "FirstLevelEncounterDusk"
+    },
+    {
+      "id": "Twilight",
+      "name": "时段",
+      "shape": "box",
+      "center": [
+        20,
+        0,
+        -15
+      ],
+      "size": [
+        320,
+        400,
+        320
+      ],
+      "priority": 8,
+      "blendS": 0,
+      "mode": "full",
+      "preset": "FirstLevelEncounterDusk"
+    }
+  ]
+}

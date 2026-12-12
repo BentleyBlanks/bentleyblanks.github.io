@@ -150,6 +150,13 @@ export class EncounterRelay {
     const pitch=Math.atan2(ground(...head)-ground(...foot),2*cfg.distance);
     Object.assign(litter,{x,z,yawDeg,bearers:0,groundOffsetY:height-ground(x,z)-.12});
     Object.assign(patient,{x,z,yawDeg:yawDeg+180,groundOffsetY:height-ground(x,z)+.04,groundPitchRad:-pitch,lie:"along",supine:true});
+    const clock=plan.beatElapsed;
+    const pose=(target,clip)=>{if(target)Object.assign(target,{clip,directClip:true,clipSeconds:clock})};
+    if(beat.establish)pose(partner,"PvKneelDig");
+    if(beat.coverS&&clock<1.65)pose(partner,"DuckBlast");
+    if(beat.holdS&&!carrying)pose(partner,"PvCrouchGripLitter");
+    if(beat.load==="down")pose(unit("orderly"),"CareMedicBandage");
+    if(!carrying&&beat.load!=="down")pose(patient,"WoundedSupineIdle");
     if(carrying){
       Object.assign(partner,{x:head[0],z:head[1],yawDeg,stance:"stand",carryRole:"front"});
       this.host.viewmodel.root.visible=false;

@@ -46,7 +46,7 @@ export function CompileRescueFlow(spec,timeline,stages,duration) {
   const mapped=fn=>Object.fromEntries(timeline.map(beat=>[beat.id,fn(beat)]));
   const dialogue=mapped(beat=>beat.lines.map(([at,duration,actor,text])=>({at,duration,actor,text})));
   const playConfig={
-    ...ENCOUNTER_PLAY,scene:spec.scene,firstPlayableBeat:timeline[0].id,
+    ...ENCOUNTER_PLAY,openingHandoffBeat:null,openingSegments:{},scene:spec.scene,firstPlayableBeat:timeline[0].id,
     casts:flow.casts,music:flow.music,ambience:flow.ambience,
     environment:{...ENCOUNTER_PLAY.environment,dayHour:13,duskBeat:"99"},
     ui:{...ENCOUNTER_PLAY.ui,complete:flow.handoff.finish,event:"等待同伴",interact:"F · 交互",stop:flow.handoff.endNote},

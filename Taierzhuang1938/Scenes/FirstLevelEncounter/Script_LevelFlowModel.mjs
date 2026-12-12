@@ -394,39 +394,39 @@ function OpeningRetreat(time, index) {
       ...identity,
     };
   }
-  const jump = BeatById("02f").start + 1.8 + index * 0.08;
+  const entry = BeatById("02f"), contactStart = BeatById("02g").start, returning = BeatById("02h").start;
+  const jump = entry.start + 1.8 + index * 0.08;
   if (time < jump) return {p: rim, pose: "kneel", ...identity};
-  if (time < BeatById("02f").end) {
+  if (time < entry.end) {
     const stormRoute = plan.stormVia ? [rim, ...plan.stormVia, landing] : [rim, landing];
-    return {p: SampleRoute(stormRoute, (time - jump) / (BeatById("02f").end - jump)), pose: "run", ...identity};
+    return {p: SampleRoute(stormRoute, (time - jump) / (entry.end - jump)), pose: "run", ...identity};
   }
   const melee = openingMeleePlans.find(plan => plan.ally === index);
   if (melee) {
     const extra = {...identity, heading: Math.PI / 2, meleePartnerId: `opening${6 + openingMeleePlans.indexOf(melee)}`};
     if (time < melee.contact) return {p: SampleRoute([landing, melee.allyPosition],
-      (time - BeatById("02g").start) / (melee.contact - BeatById("02g").start)), pose: "run", ...extra};
+      (time - contactStart) / (melee.contact - contactStart)), pose: "run", ...extra};
     return {p: melee.allyPosition, pose: time < melee.escape ? "melee" : index < 10 ? "dead" : "wounded", ...extra};
   }
   if (index < FLOW_OPENING_DEFENSE.positions.length) {
     const defense = FLOW_OPENING_DEFENSE;
-    const departure = BeatById("02g").start + defense.delay + index * defense.memberInterval;
+    const departure = contactStart + defense.delay + index * defense.memberInterval;
     const position = defense.positions[index];
     const arrival = departure + Distance(landing, position) / defense.speed;
-    if (time >= departure && time < BeatById("02h").start) return {
+    if (time >= departure && time < returning) return {
       p: SampleRoute([landing, position], (time - departure) / (arrival - departure)),
       pose: time < arrival ? "run" : "shoot", firing: time >= arrival,
       groupId: "OpeningDefense", status: time < arrival ? "追出支沟" : "沟口阻击", ...identity,
     };
-    if (time >= BeatById("02h").start) {
+    if (time >= returning) {
       if (index >= 3) return {p: position, pose: "dead", ...identity};
-      const returning = BeatById("02h").start;
       const returned = returning + Distance(position, landing) / defense.speed;
       return {p: SampleRoute([position, landing], (time - returning) / (returned - returning)),
         pose: time < returned ? "run" : "stand", status: "停止追击，回救冬瓜", ...identity};
     }
   }
   let pose = "stand";
-  if (index >= 3 && time >= BeatById("02h").start) pose = index < 10 ? "dead" : "wounded";
+  if (index >= 3 && time >= returning) pose = index < 10 ? "dead" : "wounded";
   return {p: landing, pose, ...identity};
 }
 
@@ -592,12 +592,13 @@ const dragRearguardTracks = FLOW_DRAG_REARGUARD.map(plan => ({...plan,track:Keys
   fall:BeatById(plan.fallBeat).start+BeatById(plan.fallBeat).duration*plan.fallFraction}));
 
 function CampActors(actors, time) {
-  if (time < BeatById("04b").start || time > BeatById("05a").end) return;
+  const unload = BeatById("04b");
+  if (time < unload.start || time > BeatById("05a").end) return;
   for (const plan of campDefenseTracks) {
     const actor = actors.find(entry => entry.id === plan.id);
     actor.p = Track(plan.track, time);
     const moving = Distance(actor.p, Track(plan.track, time + 0.02)) > 0.001;
-    const deployed = time >= BeatById("04b").start + BeatById("04b").duration * plan.readyFraction;
+    const deployed = time >= unload.start + unload.duration * plan.readyFraction;
     Object.assign(actor, {pose: moving ? "run" : deployed ? "shoot" : "stand",
       firing: deployed && !moving, heavy: plan.heavy === true && deployed && !moving, coveringEvacuation: true,
       status: moving ? "转移阵位" : deployed ? "前沿阻击" : "准备前出"});

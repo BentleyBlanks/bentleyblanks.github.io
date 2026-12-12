@@ -18,6 +18,10 @@ const projectDir = path.resolve(here, "..");
 
 /** 供界面取字的纯数据模块（都不许 import three，Node 里要能直接 import）。 */
 const UI_MODULES = [
+  "Data_RanksCampaign.mjs", "Data_EncounterVariants.mjs",
+  "Scenes/ReturnToRanksBeishahe/Data_LevelFlow.mjs",
+  "Scenes/ReturnToRanksTown/Data_LevelFlow.mjs",
+  "Scenes/ReturnToRanksVillage/Data_LevelFlow.mjs",
   "Data_Locale_zhCN.mjs",   // 语言表：绝大多数界面文案的家
   "Data_FirstLevelMission.mjs",
   "Data_FirstLevelMissionDialogue.mjs",

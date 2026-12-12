@@ -1522,6 +1522,13 @@ export const TEXTURE_MANIFEST = Object.freeze([
     ],
   },
   {
+    id: "ReturnToRanks", kind: "menu", tier: "ui",
+    source: { provider: "imagegen", date: "2026-12-12", prompt: "_import/Prompts/Texture_ReturnToRanks.txt",
+      note:"《归队》使用既有四格分镜图版的右上角，提取单格并压缩为 WebP。" },
+    consumers: [{file:"Style_Game.css",token:"Texture_ReturnToRanks"}, {file:"ReturnToRanks.html",token:"Texture_ReturnToRanks"}],
+    files: [["Menu/Texture_ReturnToRanks.webp","Image",768,432]],
+  },
+  {
     id: "MissionMenuArt", kind: "menu", tier: "ui",
     source: { provider: "imagegen", date: "2026-08-31" },
     consumers: [{ file: "Script_Menu.mjs", token: "Texture_MissionCh" }, { file: "Style_Menu.css", token: "Texture_MissionCh1NanLu" }],

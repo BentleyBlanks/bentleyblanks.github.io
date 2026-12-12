@@ -102,10 +102,10 @@ assert.ok(ENCOUNTER_LEVELS.some((l) => l.id === "L1" && l.available === true), "
 assert.ok(ENCOUNTER_LEVELS.some((l) => l.id === "L2" && l.available === false), "第二关预留选关槽位");
 assert.equal(ENCOUNTER_DEFAULT_VARIANT_ID, "L1_BeishaheMerged", "遭遇编辑器默认启动为北沙河单村合并版");
 assert.equal(CompileEncounterVariant().id, "L1_BeishaheMerged", "未指定变体时默认编译北沙河单村合并版");
-assert.equal(ENCOUNTER_VARIANTS.length, 3, "《往南的路》保留两个变体，《归队》单独登记");
-assert.deepEqual(ENCOUNTER_VARIANTS.map((v) => v.id), ["L1_Original", "L1_BeishaheMerged", "ReturnToRanks_Beishahe"]);
+assert.equal(ENCOUNTER_VARIANTS.length, 8, "《往南的路》保留两个变体，《归队》另有五关与尾声");
+assert.deepEqual(ENCOUNTER_VARIANTS.map((v) => v.id), ["L1_Original","L1_BeishaheMerged","ReturnToRanks_Beishahe","RanksReturn","RanksEast","RanksBreach","RanksVillagers","RanksRoll"]);
 assert.deepEqual(ENCOUNTER_VARIANTS.filter(v=>v.level==="L1").map(v=>v.id), ["L1_Original","L1_BeishaheMerged"]);
-assert.equal(new Set(ENCOUNTER_VARIANTS.map(v=>v.storageKey)).size,3);
+assert.equal(new Set(ENCOUNTER_VARIANTS.map(v=>v.storageKey)).size,8);
 for (const spec of ENCOUNTER_VARIANTS) {
   assert.ok(SCENE_IDS.includes(spec.scene), `变体 ${spec.id} 绑定的场景 ${spec.scene} 已在 SCENE_LIST 注册`);
 }

@@ -47,6 +47,8 @@ const browserLockWriteGraceMs = 10 * 1000;
 // 七章通关链不再存在）。expectedFailures 基线机制保留在 AssessResult 里，现在没有测试登记基线。
 
 export const testDefs = {
+  ReturnToRanksTest: {file:"Script_ReturnToRanksTest.mjs",desc:"Return to Ranks campaign registries, scene links, physical event gates, recordings and spawn occlusion"},
+  ReturnToRanksBrowserTest: {file:"Script_ReturnToRanksBrowserTest.mjs",timeoutMs:1800000,desc:"Full chapter route with real input through six Encounter Play entries"},
   EncounterPlayTest: {file:"Script_EncounterPlayTest.mjs",desc:"Independent scene, keyframe starts, real arrival and survival, reinforcement slots and immutable drafts"},
   EncounterTankTest: {file:"Script_EncounterTankTest.mjs",desc:"Type 94 tankette combat AI, walk-in warning bursts, cover suppression, armor aggro, Yao decoy and dead-zone rules"},
   EncounterRearguardTest: {file:"Script_EncounterRearguardTest.mjs",desc:"Beishahe 09c wall-breach shortcut and 10c scorched-earth rearguard: fire barricades, decoy firecrackers, reactive knee-mortar, Liu Type 89 call-in and flare transition"},
@@ -561,11 +563,13 @@ export const testDefs = {
 };
 
 export const browserTests = new Set([
+  "BladeBloodBrowserTest",
   "LevelFlowChatBrowserTest",
   "LevelFlowBrowserTest",
   "LevelFlowDebugBrowserTest",
   "LevelFlowBeishaheBrowserTest",
   "LevelFlowTouchBrowserTest",
+  "ReturnToRanksBrowserTest",
   "EncounterPlayBrowserTest",
   "TrenchExitBrowserTest",
   "EncounterLibraryBrowserTest",
@@ -683,6 +687,7 @@ export const tier0Fast = [
   "EnvironmentProfileTest",
   "EncounterTankTest",
   "EncounterRearguardTest",
+  "ReturnToRanksTest",
   "EncounterVariantsTest",
   "HairGroomTest",
   "TimelineTest",
@@ -818,7 +823,7 @@ export const domains = {
   singleBlanket: { label: "Rigged thin cotton sheet", tests: ["SingleBlanketAssetTest", "BlanketClothTest", "TextureStandardsTest", "AssetStandardsTest"] },
   clothRange: { label: "独立布料测试场与双面吸血", tests: ["ClothRangeTest", "ClothBloodTest", "ClothBloodAsyncTest", "ClothRangeBrowserTest", "ClothBloodBrowserTest", "BlanketClothTest", "ModelFacingTest", "AssetStandardsTest", "MotionVectorContractTest", "ModuleGraphTest", "TextTest"] },
   historyCodex: {label:"Historical codex",tests:["HistoryCodexBrowserTest","HistoryLedgerCheck","MenuStartupTest","ModuleGraphTest","TextTest","TextureStandardsTest"]},
-  levelFlow: { label: "第一关遭遇编排与试玩", tests: ["EncounterArchitectureTest", "EncounterPlayTest", "EncounterTankTest", "EncounterRearguardTest", "EncounterVariantsTest", "EncounterLibraryTest", "EncounterLibraryBrowserTest", "EncounterPlayBrowserTest", "EncounterWeaponStallBrowserTest", "EncounterInputBrowserTest", "EncounterWeaponPickupBrowserTest", "TimelineDirectorTest", "TimelineDirectorBrowserTest", "TrenchExitTest", "TrenchExitBrowserTest", "VillageStealthPlayTest", "VillageStealthPlayBrowserTest", "LevelFlowTest", "LevelFlowVillageTest", "LevelFlowBeishaheBrowserTest", "LevelFlowAmbushTest", "LevelFlowFrontDefenseTest", "LevelFlowCodexTest", "LevelFlowChatBrowserTest", "LevelFlowBrowserTest", "LevelFlowDebugBrowserTest", "LevelFlowTouchBrowserTest", "ModuleGraphTest"] },
+  levelFlow: { label: "第一关遭遇编排与试玩", tests: ["ReturnToRanksTest","ReturnToRanksBrowserTest","EncounterArchitectureTest", "EncounterPlayTest", "EncounterTankTest", "EncounterRearguardTest", "EncounterVariantsTest", "EncounterLibraryTest", "EncounterLibraryBrowserTest", "EncounterPlayBrowserTest", "EncounterWeaponStallBrowserTest", "EncounterInputBrowserTest", "EncounterWeaponPickupBrowserTest", "TimelineDirectorTest", "TimelineDirectorBrowserTest", "TrenchExitTest", "TrenchExitBrowserTest", "VillageStealthPlayTest", "VillageStealthPlayBrowserTest", "LevelFlowTest", "LevelFlowVillageTest", "LevelFlowBeishaheBrowserTest", "LevelFlowAmbushTest", "LevelFlowFrontDefenseTest", "LevelFlowCodexTest", "LevelFlowChatBrowserTest", "LevelFlowBrowserTest", "LevelFlowDebugBrowserTest", "LevelFlowTouchBrowserTest", "ModuleGraphTest"] },
   advancedTools: { label: "高级工具拆分：控制中心 / 独立工具宿主 / 拆分边界 / 线上剔除", tests: ["CameraProfileTest", "EnvironmentProfileTest", "AdvancedToolsTest", "AdvancedToolsBrowserTest", "PropLibraryBrowserTest", "AssetStandardsTest", "AssetStandardsSaveTest", "AssetStandardsBrowserTest", "DevToolsIsolationTest", "ToolsHomeTest", "ModuleGraphTest", "TextTest"], tier2Tests: ["ToolStudioParityBrowserTest"] },  graphicsProfile: { label: "画质档与白盒材质", tests: ["CameraProfileTest", "EnvironmentProfileTest", "GraphicsProfileTest", "WhiteboxMaterialTest", "WhiteboxShaderWarmTest", "SamplerBudgetTest"] },
   allyGait: {label:"First-level crouch and carry locomotion",tests:["AllyGaitTest","AllyGaitBrowserTest","ActorLocomotionTest","ModuleGraphTest"]},
   breakableTrees: {label:"Destructible tree scenery",tests:["BreakableTreesTest","BreakableTreesBrowserTest","ModelFacingTest","AssetStandardsTest"]},
@@ -962,7 +967,7 @@ export const domains = {
 };
 
 const changedDomainRules = [
-  { domain: "levelFlow", pattern: /LevelFlow|EncounterCodex|EncounterPlay|EncounterTank|EncounterArtillery|EncounterVariants|EncounterFarmland|BeishaheDem|BeishaheGeography|SceneInherit|VillageStealthPlay|FirstLevelEncounter|FirstLevelMerged|FirstLevelCampaign|FirstLevelOpeningTimeline|TimelineAsset|TimelineActions|TimelineBindings|TimelineDirector|FirstLevelDongguaDragIntro|FirstLevelBridgeDemolition|FirstLevelEndingNightMarch|FirstLevelOpeningCampaign|FirstLevelSquadSpline|ArchivedP012Split|SceneSurface/ },
+  { domain: "levelFlow", pattern: /EncounterDrag|EncounterRearguard|ReturnToRanks|RanksCampaign|EncounterJourney|EncounterRelay|LevelFlow|EncounterCodex|EncounterPlay|EncounterTank|EncounterArtillery|EncounterVariants|EncounterFarmland|BeishaheDem|BeishaheGeography|SceneInherit|VillageStealthPlay|FirstLevelEncounter|FirstLevelMerged|FirstLevelCampaign|FirstLevelOpeningTimeline|TimelineAsset|TimelineActions|TimelineBindings|TimelineDirector|FirstLevelDongguaDragIntro|FirstLevelBridgeDemolition|FirstLevelEndingNightMarch|FirstLevelOpeningCampaign|FirstLevelSquadSpline|ArchivedP012Split|SceneSurface/ },
   { domain: "advancedTools", pattern: /AssetStandards|AssetPipeline|AdvancedTools|DevToolsSplit|Tool_Studio|ToolStudio|ControlCenter|Script_PublishPrune|Script_PublishScope|Script_StampImportMaps|Script_BuildBrowserBundle/ },  {domain:'oldGengCharacter',pattern:/OldGeng/i},
   {domain:'yaowaCharacter',pattern:/Yaowa/i},
   {domain:'liuWencaiCharacter',pattern:/LiuWencai/i},
@@ -1074,7 +1079,7 @@ const changedDomainRules = [
   {domain:'explosives',pattern:/Script_SceneCraters/},
   {domain:'render',pattern:/TerrainTrail|VehicleTrack/},
   {domain:'motionVector',pattern:/MotionVector|PostPrepass|Script_Post\.mjs|Actor|Skinn|Skeleton|Viewmodel|FpsArm|BackRifle|Binoculars|Data_Tuning_Graphics/},
-  { domain: "render", pattern: /UniformColors/ },
+  { domain: "render", pattern: /EastTrackFigures|SunShadowSampling|ToneMapCurves|UniformColors/ },
   // 人物表面层（2026-09-28 B3）：补丁读蒙皮前的 position（运动矢量）、改人物材质（采样器 / 预热 / 远景合批）。
   { domain: "render", pattern: /CharacterSurface|BakeCharacterDetail|Texture_(CharacterSkinDetail|IjaUniformWoolDetail)/ },
   { domain: "motionVector", pattern: /CharacterSurface/ },

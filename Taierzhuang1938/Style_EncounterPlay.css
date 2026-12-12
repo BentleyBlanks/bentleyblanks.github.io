@@ -104,3 +104,21 @@
   font:clamp(16px,1.7vw,30px)/1.5 "Songti SC",SimSun,serif; letter-spacing:.08em;
 }
 .relayHeading span {display:block; font-size:.7em;color:#ead8b8}
+.ranksJourney{position:fixed;inset:0;pointer-events:none;z-index:16;color:#fff2d5;font-family:SimSun,serif}
+.ranksJourney [hidden]{display:none!important}
+.ranksMark{position:absolute;text-align:center;transform:translate(-50%,-50%);font:600 13px/1.2 sans-serif;letter-spacing:.03em;text-shadow:0 2px 3px #000,0 0 6px #000}
+.ranksMark i{display:block;font:normal 29px/.9 sans-serif;margin-bottom:5px}
+.ranksEffort{position:absolute;left:44%;width:12%;height:3px;top:58%;background:#261e16cc}
+.ranksEffort i{display:block;height:100%;background:#f6ce83}
+.ranksReading{position:absolute;bottom:18%;width:min(38em,78vw);left:50%;transform:translateX(-50%);font-size:clamp(17px,1.36vw,29px);line-height:1.85;text-align:center;text-shadow:0 1px 4px #000;background:#151211ae;padding:.7em 1em}
+.ranksEnd{display:flex;justify-content:center;align-items:center;flex-direction:column;position:absolute;inset:0;pointer-events:auto;text-align:center;background:linear-gradient(#0a0e1085,#0a0b0bf0);animation:ranksFade 1.8s both}
+.ranksEnd h2{font:normal clamp(30px,3.3vw,58px)/1.4 SimSun,serif;letter-spacing:.17em}
+.ranksEnd p{font-size:clamp(18px,1.4vw,28px);line-height:1.9;max-width:32em;padding:0 1em}
+.ranksEnd small{color:#c4b595;letter-spacing:.12em;font-size:15px}
+.ranksEnd button{font:17px sans-serif;letter-spacing:.1em;border:1px solid #d2bc94a3;margin-top:48px;background:#16171477;padding:.8em 1.45em;color:inherit;cursor:pointer}
+.ranksEnd button:disabled{opacity:.5}
+.ranksEnd button:hover{background:#67442f}
+.ranksEnd .ranksHome{border:0;margin-top:8px;color:#cabda2;font-size:14px}
+@keyframes ranksFade{from{opacity:0}to{opacity:1}}
+.ranksCivilian .hudCombat,.ranksCivilian .hudCrosshair,.ranksDone .hudCombat,.ranksDone .hudObjective,.ranksDone .hudCrosshair{display:none!important}
+.ranksChange{position:fixed;inset:0;display:grid;place-items:center;background:#141614;color:#eee3cc;font:clamp(24px,2.7vw,50px) SimSun,serif;letter-spacing:.22em;z-index:2000;pointer-events:auto}

@@ -749,7 +749,7 @@ export class BlockoutPuppets {
         x += fx * offset * sign; z += fz * offset * sign;
       }
       actor.root.visible = puppet.visible;
-      const effectiveDrive = drive || (unit.clip ? { clip: unit.clip, clipSeconds: unit.clipSeconds ?? this.elapsed } : null);
+      const effectiveDrive = drive || (unit.clip ? { clip: unit.clip, clipSeconds: unit.clipSeconds ?? this.elapsed, direct:unit.directClip } : null);
       const lieAlong = this._LieAlong(puppet, human, effectiveDrive);
       // 挂在车上：根放在车底下地面 + ride.y（不贴地）；否则倒地的取身体范围里最低的地面、站着的取脚下
       const baseGroundY = seat ? seat.y
@@ -1291,7 +1291,8 @@ export class BlockoutPuppets {
     const soldier = human.soldier;
     const clip = PREVIZ_CLIP_REMAP[drive?.clip] ?? drive?.clip ?? null;
     const xbotEntry = clip ? XBOT_PREVIZ_CLIPS[clip] : null;
-    if (clip && xbotEntry?.file && !xbotEntry.retarget && !xbotEntry.mirror && !this.opening?.api?.OpeningClipMeta?.(clip)) {
+    const derived = drive?.direct && this.xbot?.derived?.[clip];
+    if (derived || (clip && xbotEntry?.file && !xbotEntry.retarget && !xbotEntry.mirror && !this.opening?.api?.OpeningClipMeta?.(clip))) {
       soldier.openingStoryboardPose = null;
       soldier.openingStoryboardTravel = null;
       human.clipName = clip;
@@ -1300,8 +1301,8 @@ export class BlockoutPuppets {
       return {
         bayonetFixed: !!xbotEntry.bayonetFixed,
         xbotOnly: true,
-        duration: Number.isFinite(xbotEntry.duration) ? xbotEntry.duration : null,
-        loop: !!xbotEntry.loop,
+        duration: derived?.duration ?? (Number.isFinite(xbotEntry.duration) ? xbotEntry.duration : null),
+        loop: !!(derived?.loop ?? xbotEntry.loop),
       };
     }
     human.clipXBotOnly = false;

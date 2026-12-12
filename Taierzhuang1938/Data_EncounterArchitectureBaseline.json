@@ -36,8 +36,8 @@
   "sceneScriptBeatDebt": {
     "Scenes/FirstLevelEncounter/Script_LevelFlowBeishahe.mjs": 148,
     "Scenes/FirstLevelEncounter/Script_LevelFlowEncounter.mjs": 65,
-    "Scenes/FirstLevelEncounter/Script_LevelFlowModel.mjs": 193,
+    "Scenes/FirstLevelEncounter/Script_LevelFlowModel.mjs": 191,
     "Scenes/FirstLevelEncounter/Script_LevelFlowVillage.mjs": 12,
-    "Scenes/FirstLevelMerged/Script_LevelFlowMerged.mjs": 233
+    "Scenes/FirstLevelMerged/Script_LevelFlowMerged.mjs": 67
   }
 }
