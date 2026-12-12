@@ -23,6 +23,8 @@ export const SCENE_CATEGORIES = Object.freeze([
  * category：对应 SCENE_CATEGORIES 里的 id。
  */
 export const SCENE_LIST = Object.freeze([
+  Object.freeze({ id:"ReturnToRanksBeishahe",title:"归队 · 第一关 · 北沙河",style:"formal",category:"encounter",
+    note:"独立遭遇场景 · 伤员转运、土坎与交接棚" }),
   Object.freeze({ id: "FirstLevelWhitebox", title: "第一关 · 白盒", style: "whitebox", category: "level",
     note: "白盒编辑器的编辑与预演跑这个" }),
   Object.freeze({ id: "FirstLevel", title: "第一关 · 正式", style: "formal", category: "level", previewParam: "firstLevelScenePreview", previewCameraOptional: true,

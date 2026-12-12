@@ -79,6 +79,20 @@ export function BuildEncounterMap(scene, options = {}) {
       ...(tree ? { material: "Whitebox/Foliage" } : {}),
     };
   });
+  // Independent encounter scenes supply their own roads and markers, without
+  // the campaign's inherited villages, route overlays or trench surfaces.
+  if (options.variantSpec?.localMap) {
+    const {minX,maxX,minZ,maxZ}=scene.bounds;
+    const markers=(scene.markers||[]).map(m=>({...m,p:[m.x,m.z]}));
+    return {
+      bounds:[minX,maxX,minZ,maxZ],objects,airWalls,airWallSplines,farObjects,
+      roads:(scene.ways?.roads||[]).map((line,i)=>({id:"Road"+i,width:3,points:line.map(Point)})),
+      trenches:(scene.ways?.trenches||[]).map((line,i)=>({id:"Trench"+i,width:3,points:line.map(Point)})),
+      ramps:[],railways:[],labels:markers,markers,floors:[],planningPockets:[],
+      fields:[],fieldZones:[],footpaths:[],smokeColumns:scene.smokeColumns||[],paint:scene.paint||[],
+      playCorridor:null,river:[],groves:[],wells:[],
+    };
+  }
   const ramps = structuredClone(scene.surface?.ramps || FLOW_GROUND.ramps);
   const roads = [
     { id: "TankGroundRoad", points: FLOW_GROUND.road, width: 5 },

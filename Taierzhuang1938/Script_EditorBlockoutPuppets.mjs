@@ -781,7 +781,7 @@ export class BlockoutPuppets {
       const mps = puppet.moving && !(puppet.down && !litter0(unit)) ? puppet.speedMps : 0;
       const litter = unit.kind === "litter";
       const aim = drive ? !!drive.aim : !!unit.aim;
-      const carryRole = litter ? human.slot : drive?.carryRole || null;
+      const carryRole = litter ? human.slot : drive?.carryRole || unit.carryRole || null;
       // 要顺着躺的人还没倒下：倒地片段换成腿蜷得最窄的那段（LIE_DEATH_VARIANT），躺在被子 / 担架上不伸出去
       if (puppet.down && human.slot === "main" && !actor.ragdollState && !effectiveDrive?.clip && (drive ? drive.lie : unit.lie) === "along") {
         const rig = actor.characterRig;

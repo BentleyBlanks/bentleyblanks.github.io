@@ -57,7 +57,11 @@ export class LevelFlowPlay {
   SetCursorTime(time){this.cursorTime=time;this.UpdateControls();}
   UpdateControls() {
     const variant=this.ActiveVariant();
-    const cutscene=this.menu.value==="opening"
+    const hasOpening=!variant?.spec?.skipOpening;
+    this.menu.querySelector('[value="opening"]').hidden=!hasOpening;
+    if(!hasOpening&&this.menu.value==="opening")this.menu.value="beginning";
+    this.menu.querySelector('[value="beginning"]').textContent=hasOpening?"从首个战斗段开始":"从关卡开头开始";
+    const cutscene=this.menu.value==="opening"&&hasOpening
       ?{kind:"opening",segmentId:"01-1",handoffTime:EncounterFirstPlayable(variant||undefined)?.start||0}
       :this.menu.value==="current"?EncounterCutsceneAt(this.cursorTime,variant||undefined):null;
     const allowed=this.menu.value==="beginning"||!!cutscene||EncounterCanPlay(this.cursorTime,variant||undefined);
@@ -130,6 +134,7 @@ export class LevelFlowPlay {
     if(this.active)return false;
     const variant=this.ActiveVariant();
     this.saved=this.snapshot();
+    if(mode==="opening"&&variant?.spec?.skipOpening)mode="beginning";
     const cutscene=mode==="opening"
       ?{kind:"opening",segmentId:"01-1",handoffTime:EncounterFirstPlayable(variant||undefined).start}
       :mode==="current"?EncounterCutsceneAt(this.saved.time,variant||undefined):null;

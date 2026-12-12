@@ -240,6 +240,13 @@ function PopulateVariantPicker() {
     btn.classList.toggle("selected", lvl.id === currentLevel.id);
     btn.title = lvl.note || lvl.title;
     btn.textContent = lvl.title;
+    if (lvl.available && lvl.id !== currentLevel.id) {
+      btn.addEventListener("click", () => {
+        const next = ENCOUNTER_VARIANTS.find(v => v.id === ENCOUNTER_DEFAULT_VARIANT_ID && v.level === lvl.id)
+          || ENCOUNTER_VARIANTS.find(v => v.level === lvl.id);
+        if (next) SwitchVariant(next.id);
+      });
+    }
     if (!lvl.available) {
       const tag = document.createElement("span");
       tag.className = "lfSoonTag";
@@ -404,7 +411,9 @@ function PopulateVariantPicker() {
     branchesEl.append(row);
   }
 
-  graph.append(trunk, connector, branchesEl);
+  branchesEl.style.gridColumn = sharedStages.size ? "" : "1 / -1";
+  if (sharedStages.size) graph.append(trunk, connector);
+  graph.append(branchesEl);
 }
 
 function PopulateTimeline() {

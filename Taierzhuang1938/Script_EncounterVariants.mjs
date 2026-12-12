@@ -37,6 +37,14 @@ import {
 export { ENCOUNTER_DEFAULT_VARIANT_ID, ENCOUNTER_LEVELS, ENCOUNTER_VARIANTS, FormatFlowTime };
 
 const compiledVariantCache = new Map();
+import { RESCUE_FLOW } from "./Scenes/ReturnToRanksBeishahe/Data_LevelFlow.mjs";
+import { CompileRescueFlow } from "./Scenes/ReturnToRanksBeishahe/Script_LevelFlow.mjs";
+
+function CompileRelayVariant(spec) {
+  const {timeline,duration}=BuildTimeline(RESCUE_FLOW.beats);
+  const stages=BuildStageTimeline(RESCUE_FLOW.stages,timeline);
+  return CompileRescueFlow(spec,timeline,stages,duration);
+}
 
 export function GetEncounterVariantSpec(variantId) {
   return ENCOUNTER_VARIANTS.find((v) => v.id === variantId)
@@ -311,7 +319,8 @@ export function CompileEncounterVariant(variantOrId = ENCOUNTER_DEFAULT_VARIANT_
     ? variantOrId
     : GetEncounterVariantSpec(variantOrId);
   const usesMerged = spec.segments?.includes("L1_BeishaheMerged0813");
-  const compiled = usesMerged ? CompileMergedVariant(spec) : CompileOriginalVariant(spec);
+  const compiled = spec.segments?.includes("BeishaheRelay") ? CompileRelayVariant(spec)
+    : usesMerged ? CompileMergedVariant(spec) : CompileOriginalVariant(spec);
   if (typeof variantOrId === "string" && spec.id === variantOrId) {
     compiledVariantCache.set(variantOrId, compiled);
   }

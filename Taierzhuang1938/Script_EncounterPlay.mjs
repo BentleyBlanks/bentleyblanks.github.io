@@ -14,6 +14,7 @@ import { GroupPath } from "./Scenes/FirstLevelEncounter/Script_LevelFlowEncounte
 import { BlockoutPuppets } from "./Script_EditorBlockoutPuppets.mjs";
 import { EncounterWinterDrag, ENCOUNTER_DRAG } from "./Script_EncounterDrag.mjs";
 import { EncounterDragHandsView } from "./Script_FirstLevelP012CarryView.mjs";
+import { EncounterRelay } from "./Script_EncounterRelay.mjs";
 import { TerrainTrailSystem } from "./Script_TerrainTrails.mjs";
 import { SpeakingCastOptions } from "./Script_FirstLevelSpeakingCast.mjs";
 import { EncounterPlayView } from "./Script_EncounterPlayView.mjs";
@@ -173,6 +174,7 @@ export class EncounterPlay {
     this.artillery=new EncounterArtilleryRuntime(host,this.variant,{groundAt});
     this.rearguard=new EncounterRearguardRuntime(host,this.variant,{groundAt});
     this.winterDrag=new EncounterWinterDrag();
+    this.relay=this.plan.config.rescue?new EncounterRelay(this):null;
     this.dragHidViewmodel=false;
     this.dragHandsView=null;
     this.dragHandsFailed=false;
@@ -391,7 +393,7 @@ export class EncounterPlay {
     this.RenderHud();
     if(this.isCampaign&&this.host.ctx.hudRoot&&!this.host.state.menu)this.host.ctx.hudRoot.style.display="";
     if(this.host.viewmodel)this.host.viewmodel.root.visible=true;
-    this.onComplete?.(this.MissionState());
+    if(!this.variant.spec.standalone)this.onComplete?.(this.MissionState());
   }
   PlayEndingTimeline() {
     if(this.endingPlaying||this.completedHandled||this.disposed)return;
@@ -428,7 +430,7 @@ export class EncounterPlay {
   }
   BuildUi() {
     document.body.classList.add(this.isCampaign?"encounterCampaign":"encounterGame");
-    this.style=document.createElement("link");this.style.rel="stylesheet";this.style.href=new URL("./Style_EncounterPlay.css?v=20261204DongguaDragHeavyV3",import.meta.url).href;document.head.append(this.style);
+    this.style=document.createElement("link");this.style.rel="stylesheet";this.style.href=new URL("./Style_EncounterPlay.css?v=20261212Ranks1",import.meta.url).href;document.head.append(this.style);
     this.speech=new EncounterPlayDialogue(this.host,this.view,id=>{
       const position=this.Position(id),soldier=this.entries.get(id)?.soldier;
       return position?{position,pose:soldier?.stance}:null;
@@ -511,6 +513,7 @@ export class EncounterPlay {
     }
   }
   ResetWinterDrag() {
+    this.relay?.Reset();
     this.winterDrag?.Reset();
     this.lastDragDropPos=null;
     this.stretcherHandoff=null;
@@ -532,6 +535,9 @@ export class EncounterPlay {
     if(!this.active||!this.ready||!this.combatStarted||this.openingActive||this.failed||this.plan.completed||this.officerDuel)return null;
     const ui=this.plan.config.ui;
     const drag=this.winterDrag;
+    if(this.relay&&this.plan.beat.holdS&&this.OwnsInteractKey()){
+      return [{keys:T("hud.key.holdF"),label:this.relay.cfg.lift,kind:"carry"}];
+    }
     if(drag?.dragBeat){
       if(drag.dragging)return [{keys:"F",label:ui.dragActiveTitle,kind:"carry"}];
       if(drag.canGrab)return [{keys:T("hud.key.holdF"),label:ui.dragHoldTitle,kind:"carry"}];
@@ -834,7 +840,7 @@ export class EncounterPlay {
     return this.plan.completed&&!this.endingPlaying&&!this.timelines?.HasActive()?0:dt;
   }
   RenderFailure(status,hint){
-    if(this.isCampaign){if(!this.failureCard.hidden)this.failureCard.hidden=true;return;}
+    if(this.isCampaign&&!(this.variant.spec.standalone&&this.plan.completed)){if(!this.failureCard.hidden)this.failureCard.hidden=true;return;}
     const show=(this.failed||this.plan.completed)&&this.ready&&!this.starting&&this.DeathSettled();
     if(show){
       const [title,text]=this.failureCard.children;
@@ -1132,7 +1138,7 @@ export class EncounterPlay {
     this.view.SetLayout(1);this.host.post.NotifyCameraCut();this.view.post?.NotifyCameraCut();
     this.speech.Clear();this.stealth?.Reset();this.areaGuard?.Reset();this.areaFailure=null;this.host.hud.SetMissionArea?.(null);this.noFireFailure=null;this.failureCard.hidden=true;
   }
-  IsSoldier(a){return a.id!=="player"&&a.kind==="person"&&["friend","enemy"].includes(a.side);}
+  IsSoldier(a){return !a.puppet&&a.id!=="player"&&a.kind==="person"&&["friend","enemy"].includes(a.side);}
   SyncEnvironment(frame,snap=false) {
     const {env,envBridge}=this.host.ctx;
     if(!env?.active)return;
@@ -1916,7 +1922,8 @@ export class EncounterPlay {
     this.UpdateDragHandsView(dt,this.winterDrag.dragging?this.winterDrag:null);
     this.EmitWinterDragFeedback();
     const dragPosition=this.winterDrag.dragBeat?this.winterDrag.position:undefined;
-    if(!stealth.alarm)this.plan.Step(dt,[player.position.x,player.position.z],alive,{departed,escorted,facts,partyArrived:this.PartyAtEndpoint(),dragPosition});
+    const relayEvents=this.relay?.Step(dt);
+    if(!stealth.alarm)this.plan.Step(dt,[player.position.x,player.position.z],alive,{departed,escorted,facts,partyArrived:this.PartyAtEndpoint(),dragPosition,...relayEvents});
     if(this.isCampaign&&this.plan.completed&&!this.completedHandled&&!this.endingPlaying){
       if(this.timelines?.Get("FirstLevelBridgeDemolition")?.active){
         // Wait for the concurrent 13d bridge demolition setpiece to finish before cutting to 13e.
@@ -2093,7 +2100,9 @@ export class EncounterPlay {
     units.push({...EncounterActorSpec({id:"player",name:"",side:"player",kind:"person",p:[player.position.x,player.position.z],pose:"stand"},null,this.variant),
       yawDeg:player.yaw*180/Math.PI,stance:player.stance,state:"alive",visible:this.view.count===2||this.preparingPuppets===true,
       weapon:state.activeSlot==="melee"?"Dadao":this.host.Weapon()});
+    this.relay?.Pose(units,dt);
     this.puppets.SyncFrame(units,dt,this.view.count===2?null:player.position);
+    this.relay?.AfterSync();
     this.tanks.PostSync(dt);
     this.playerPuppet=this.puppets.puppets.get("player");
     this.SetPlayerPuppetVisible(false);
@@ -2216,6 +2225,7 @@ export class EncounterPlay {
       }
       return true;
     }
+    if(this.relay?.OnKey(detail))return true;
     if(detail.code==="Blur"){this.winterDrag?.Release();return undefined;}
     if(this.rearguard?.OnKey?.(detail))return true;
     if(detail.code==="KeyF"){
@@ -2265,7 +2275,7 @@ export class EncounterPlay {
       :"";
     const rgHint=this.rearguard?.HudHint?.()||"";
     const hint=this.failed&&(stealthState?.active||this.noFireFailure)?ui.stealthRetry:stealthState?.locked?ui.stealthPull:this.stealth&&frame.beat.id==="09b"&&distance<=reachM&&!this.PartyAtEndpoint()?ui.waitParty:stealthState?.active&&frame.beat.id==="09b"&&this.stealth.exitStartedElapsed===null?ui.stealthWait:this.failed?ui.retry:this.plan.completed?ui.stop:
-      dragHint||
+      this.relay?.Hint()||dragHint||
       (this.OwnsInteractKey()?(actionLabel?`F · ${actionLabel}`:ui.interact):
       rgHint||
       (this.plan.waiting==="combat"?ui.clear:this.plan.waiting==="drag"?ui.drag:this.plan.waiting==="event"?ui.event:this.plan.waiting==="escort"?ui.escort:this.plan.waiting==="departure"?ui.departure:distance>reachM?ui.reach+" "+distance.toFixed(0)+" m":""));
@@ -2322,7 +2332,7 @@ export class EncounterPlay {
     return this.variant.stages.map((stage,index)=>({
       number:index+1,id:stage.id,title:stage.title,
       entryBeat:(index===0?EncounterFirstPlayable(this.variant):stage.beats.find(b=>EncounterCanPlay(b.start,this.variant))||stage.beats[0])?.id||null,
-      opening:index===0,current:stage.id===currentStageId,
+      opening:index===0&&!this.variant.spec.skipOpening,current:stage.id===currentStageId,
     }));
   }
   MissionState(){
@@ -2335,6 +2345,7 @@ export class EncounterPlay {
       stage:stageObj?.id||stageId,stageNumber:stageIndex+1,stageTitle:stageObj?.title||"",
       beat:openingCampaign?(this.opening?.State().keyframe||"01-1"):this.plan.beat.id,
       opening:this.openingActive,pendingOpening:this.pendingOpening,openingState:this.opening?.State()||null,
+      relay:this.relay?.State()??null,
       beatTimeline:this.activeBeatTimelineId||this.pendingBeatTimeline||null,
       timelines:this.timelines?.State()||null,
       time:this._openingActive?(this.opening?.State().t||0):this.plan.time,
@@ -2375,6 +2386,7 @@ export class EncounterPlay {
   }
   Fail() {
     if(this.failed)return true;
+    this.relay?.Reset();
     this.failed=true;
     this.winterDrag?.Release();
     if(this.host.player){this.host.player.carrySpeedScale=1;this.host.player.dragFeel=null;}
@@ -2495,6 +2507,7 @@ export class EncounterPlay {
     this.rearguard?.Dispose();
     this.warmWoundTowel?.Dispose();this.warmWoundTowel=null;
     this.dragHandsView?.Dispose();this.dragHandsView=null;
+    this.relay?.Dispose();this.relay=null;
     this.RestoreBlastHook();
     this.host.audio.Music(null,{fadeOut:0});this.host.audio.Dispose();this.view.Dispose();
     for(const entry of this.entries.values())this.host.ai.Remove(entry.soldier);

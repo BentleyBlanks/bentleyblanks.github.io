@@ -5,6 +5,10 @@ export const ENCOUNTER_DEFAULT_VARIANT_ID = "L1_BeishaheMerged";
 
 export const ENCOUNTER_LEVELS = Object.freeze([
   Object.freeze({
+    id:"ReturnToRanks", code:"01",title:"归队 · 北沙河", available:true,
+    note:"独立第一关 · 顺子与冬瓜转运伤员",
+  }),
+  Object.freeze({
     id: "L1",
     code: "01",
     title: "第一关 · 往南的路",
@@ -96,5 +100,24 @@ export const ENCOUNTER_VARIANTS = Object.freeze([
       "Scenes/FirstLevelMerged/Data_LevelFlowMerged.mjs",
       "Scenes/FirstLevelMerged/Script_LevelFlowMerged.mjs",
     ]),
+  }),
+  Object.freeze({
+    id:"ReturnToRanks_Beishahe",level:"ReturnToRanks",title:"归队 · 第一关 · 北沙河",badge:"独立关卡",
+    isBaseline:true,scene:"ReturnToRanksBeishahe",sceneLabel:"北沙河 · 后送凹路",
+    summary:"三月十四日 · 遇袭、两人抬架、过坎、交接与折返",
+    revision:"2026-12-12-01",storageKey:"tengxian1938_encounter_ReturnToRanks_Beishahe_v1",
+    baseVariant:null,legacyStorageKey:null,forkAtStage:null,forkNote:null,sharedStages:[],
+    segments:["BeishaheRelay"],tracks:[{label:"北沙河 · 伤员转运",span:1,shared:false}],
+    mapMaxZ:9,playRegionMaxZ:9,duskBlendZ:[90,100],localMap:true,skipOpening:true,
+    standalone:{title:"归队 · 第一关 · 北沙河",place:"1938 年 3 月 14 日 · 北沙河",minutes:3,
+      brief:["跟冬瓜抬伤员，越过土坎，送到接应的木棚。","WASD 行走 · C 蹲下 · F 交互 · 按住 F 抬担架"]},
+    stampPaths:[
+      "Scenes/ReturnToRanksBeishahe/Scene_ReturnToRanksBeishahe.json",
+      "Scenes/ReturnToRanksBeishahe/Scene_ReturnToRanksBeishahe.height.bin",
+      "Scenes/ReturnToRanksBeishahe/Environment_ReturnToRanksBeishahe.json",
+      "Environment/EnvPreset_AircraftEvacuationDitch.json",
+      "Scenes/ReturnToRanksBeishahe/Data_LevelFlow.mjs",
+      "Scenes/ReturnToRanksBeishahe/Script_LevelFlow.mjs",
+    ],
   }),
 ]);

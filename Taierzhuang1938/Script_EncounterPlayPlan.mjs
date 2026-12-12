@@ -201,6 +201,7 @@ export function EncounterCutsceneAt(time, variant = DEFAULT_VARIANT) {
 /** Resolve a campaign stage number/id or beat id into { time, opening, stage, beat }. */
 export function ResolveEncounterStageStart(variant = DEFAULT_VARIANT, stageOrBeat = null, { skipOpening = false } = {}) {
   const v = ResolveVariant(variant);
+  skipOpening ||= !!v.spec?.skipOpening;
   const firstPlayable = EncounterFirstPlayable(v);
   if (stageOrBeat == null || stageOrBeat === "") {
     return { time: firstPlayable.start, opening: !skipOpening, stage: v.stages[0], beat: firstPlayable };
@@ -244,6 +245,7 @@ export function EncounterActorSpec(actor, carrier = null, variant = DEFAULT_VARI
   };
   if (actor.kind === "quilt" && (actor.carried || next.state === "down")) next.lie = "along";
   if (actor.kind === "quilt" && actor.pose === "wounded") next.supine = true;
+  if (actor.unarmed) next.weapon = null;
   if (actor.parentId && carrier) {
     const yaw = -(carrier.heading || 0), c = Math.cos(yaw), s = Math.sin(yaw), dx = actor.p[0] - carrier.p[0], dz = actor.p[1] - carrier.p[1];
     next.ride = { on: carrier.id, x: c * dx - s * dz, z: s * dx + c * dz, y: actor.elevation || 0, yawDeg: next.yawDeg - yaw * 180 / Math.PI };

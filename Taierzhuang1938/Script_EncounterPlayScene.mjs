@@ -39,7 +39,7 @@ export function CreateEncounterPlayPhase({ variantId = null, campaign = false } 
     base.encounterVariant = spec.id;
     return base;
   }
-  return Object.assign(base, {
+  const phase = Object.assign(base, {
     id: "FirstLevelP012Whitebox",
     contentId: CHAPTER.id,
     sandbox: true,
@@ -81,6 +81,11 @@ export function CreateEncounterPlayPhase({ variantId = null, campaign = false } 
       activities: {},
     },
   });
+  if (spec.standalone) {
+    const {title,place,minutes,brief}=spec.standalone;
+    Object.assign(phase,{label:title,place,minutes,brief,metaText:[place,spec.badge],standalone:true});
+  }
+  return phase;
 }
 
 export const ENCOUNTER_PLAY_PHASE = CreateEncounterPlayPhase({ campaign: false });

@@ -3153,7 +3153,7 @@ function InstallCampaignEncounter({ variantId, startStage = null } = {}) {
     variantId,
     startStage,
     onComplete: () => {
-      Progress.MarkCleared(FIRST_LEVEL_P012_WHITEBOX_LEVEL_ID, 0);
+      if (!FIRST_LEVEL_CAMPAIGN_PHASE?.standalone) Progress.MarkCleared(FIRST_LEVEL_P012_WHITEBOX_LEVEL_ID, 0);
       ShowPauseMenu();
       menu?.OpenSandboxComplete();
     },
